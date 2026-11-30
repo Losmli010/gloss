@@ -21,9 +21,9 @@ import os
 import sys
 from typing import Any
 
-import check_i18n
 import gate_report
 import tomllib
+from i18n import literal
 
 from . import manifests
 
@@ -154,7 +154,7 @@ def rs_face_lines(src: str, faces: frozenset[str]) -> dict[int, tuple[int, str]]
     取复用文案门禁的状态机（注释、属性与内联测试模块天然出界），片段内容按
     行归集，行号即所在行（单行口径）。"""
     texts: dict[int, str] = {}
-    check_i18n.literal_lines(src, texts)
+    literal.literal_lines(src, texts)
     return {
         line: (line, fragment)
         for line, fragment in texts.items()
