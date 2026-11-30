@@ -687,3 +687,54 @@ def test_gate_missing_root_is_a_usage_error(tmp_path: Path) -> None:
     proc = subprocess.run([sys.executable, GATE, str(tmp_path / "nowhere")], capture_output=True)
     assert proc.returncode == 2
     assert b"usage:" in proc.stderr
+
+
+# ---- 实例配对检索的认领语义（表达式化后的形态锁定）----
+
+SCAN_CASES = [
+    # 属性行与函数同行
+    ("#[test]\nfn a() {}\n", {"a"}),
+    # 函数在属性行次行
+    ("#[test]\nfn a()\n{\n}\n", {"a"}),
+    # 中间其它属性行（忽略属性、条件属性）
+    ("#[test]\n#[ignore]\n#[cfg(unix)]\nfn a() {}\n", {"a"}),
+    # 中间注释行
+    ("#[test]\n// plain note\nfn a() {}\n", {"a"}),
+    # 中间无函数行；认领停在首个含函数名的行（注释里的函数字样也算）
+    ("#[test]\nlet x = 1;\nfn a() {}\n", {"a"}),
+    ("#[test]\n// fn fake() {}\nfn real() {}\n", {"fake"}),
+    # 异步测试属性同款认领
+    ("#[tokio::test]\nasync fn t() {}\n", {"t"}),
+    # 属性行认领后待定态复位，后续函数不再登记
+    ("#[test] fn a() {}\nfn b() {}\n", {"a"}),
+    # 属性行在文件尾无函数可认领，不登记
+    ("#[test]\nstruct S;\n", set()),
+    # 函数字样在字符串里不构成属性行，不触发认领
+    ('let s = "#[test]";\nfn a() {}\n', set()),
+]
+
+
+@pytest.mark.parametrize(
+    "body,expected",
+    SCAN_CASES,
+    ids=[f"form_{i}" for i in range(len(SCAN_CASES))],
+)
+def test_src_instance_pairing_claims_nearest_fn(
+    tmp_path: Path, body: str, expected: set[str]
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "t.rs").write_text(body, encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True, capture_output=True)
+    instances = check_test_bdd.src_test_instances(str(tmp_path))
+    assert instances == {name: {"src/t.rs"} for name in expected} if expected else instances == {}
+
+
+def test_src_instance_instances_counted_per_file(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    (tmp_path / "src").mkdir()
+    for name in ("one.rs", "two.rs"):
+        (tmp_path / "src" / name).write_text("#[test]\nfn shared() {}\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True, capture_output=True)
+    instances = check_test_bdd.src_test_instances(str(tmp_path))
+    assert instances == {"shared": {"src/one.rs", "src/two.rs"}}
