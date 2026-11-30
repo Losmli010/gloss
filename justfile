@@ -316,7 +316,7 @@ constraints:
 
 # 界面文案统一进文案表（文案字面量、装入点、词条表唯一、词条语言规范）
 i18n:
-    {{py}} scripts/hooks/check_i18n.py
+    {{py}} scripts/hooks/i18n/__main__.py
 
 # 注释纪律：源码（Rust）只留中文文件头注释，注释主体全中文，专名只进全角括号注记，不变量注释纯英文
 comments:

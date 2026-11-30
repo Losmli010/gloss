@@ -49,6 +49,10 @@ FAMILY_STEMS: dict[str, str] = {
     # 约束门禁、语言规范库与注释门禁子包的包初始化脚本撞名
     "scripts/hooks/language_spec/__init__.py": "language_spec_init",
     "scripts/hooks/comments/__init__.py": "comments_init",
+    "scripts/hooks/i18n/__init__.py": "i18n_init",
+    # 文案门禁子包与约束门禁子包的命令入口脚本撞名
+    "scripts/hooks/constraints/__main__.py": "constraints_main",
+    "scripts/hooks/i18n/__main__.py": "i18n_main",
     # 应用入口、评测命令行入口与站点脚本入口三方撞名
     "src/main.rs": "main",
     "crates/gloss-eval/src/main.rs": "eval_main",
