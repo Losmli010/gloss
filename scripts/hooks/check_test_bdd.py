@@ -674,7 +674,7 @@ def collect(root: str, loader: Any = None) -> tuple[list[str], list[gate_report.
     inventory = test_index.inventory_from_tracked(tracked)
     require_inventory(root, inventory)
 
-    src_instances = src_test_instances(root)
+    src_instances = src_test_instances(root, tracked=[p for p in tracked if p.endswith(".rs")])
     declared_targets = target_test_names(root, loader=loader)
     target_instances = target_test_instances(root, loader=loader, declared=declared_targets)
     instances: dict[str, set[str]] = {}
