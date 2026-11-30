@@ -203,3 +203,10 @@ def test_quick_reference_categories_cover_router_gates() -> None:
     )
     for name in gates:
         assert "comments/%s.py" % name in covered
+
+
+def test_quick_reference_root_resolves_to_repository() -> None:
+    from comments import comment_rules  # noqa: E402
+
+    assert Path(comment_rules.ROOT) == Path(__file__).parents[3]
+    assert Path(comment_rules.HOOKS) == Path(__file__).parents[1]
