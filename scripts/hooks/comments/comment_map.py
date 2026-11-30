@@ -7,10 +7,10 @@
 测试一对记录名，测试目标与内联测试同规，另有少量自由主题记录（登记表、
 豁免留痕、重构记录）不锚定单一源文件，同样在登记表之列。
 
-用法：python3 scripts/dev/comment_map.py <path>，打印规范记录路径；
-python3 scripts/dev/comment_map.py --ensure <path>，缺档时按标准前言建档；
-python3 scripts/dev/comment_map.py --reverse <record>，反查源文件路径；
-python3 scripts/dev/comment_map.py --doctor --fix，全量体检并删除陈旧记录。
+用法：python3 scripts/hooks/comments/comment_map.py <path>，打印规范记录路径；
+python3 scripts/hooks/comments/comment_map.py --ensure <path>，缺档时按标准前言建档；
+python3 scripts/hooks/comments/comment_map.py --reverse <record>，反查源文件路径；
+python3 scripts/hooks/comments/comment_map.py --doctor --fix，全量体检并删除陈旧记录。
 
 退出码：零通过，一发现待处理项，二用法错误，三无法完成判定。
 """
@@ -21,7 +21,7 @@ import os
 import subprocess
 import sys
 
-_HOOKS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "hooks"))
+_HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _HOOKS not in sys.path:
     sys.path.insert(0, _HOOKS)
 

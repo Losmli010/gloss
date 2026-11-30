@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TOOLS_PATH = os.path.join(ROOT, "tools.toml")
 
 

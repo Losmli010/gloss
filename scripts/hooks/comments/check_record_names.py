@@ -17,13 +17,12 @@ import os
 import sys
 
 _HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_DEV = os.path.abspath(os.path.join(_HOOKS, "..", "dev"))
-for _entry in (_HOOKS, _DEV):
-    if _entry not in sys.path:
-        sys.path.insert(0, _entry)
+if _HOOKS not in sys.path:
+    sys.path.insert(0, _HOOKS)
 
-import comment_map  # noqa: E402
 import gate_report  # noqa: E402
+
+from comments import comment_map  # noqa: E402
 
 RULE_RECORD_NAME = "COMMENT-RECORD-NAME"
 RULE_RECORD_STALE = "COMMENT-RECORD-STALE"
@@ -38,7 +37,7 @@ STALE_REMEDY = (
 )
 COLLISION_REMEDY = (
     "register a semantic family prefix for every member in FAMILY_STEMS"
-    " (scripts/dev/comment_map.py), then git mv the records to the prefixed names"
+    " (scripts/hooks/comments/comment_map.py), then git mv the records to the prefixed names"
 )
 
 

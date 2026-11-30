@@ -138,7 +138,7 @@ just check             # 完整质量门禁（提交前门禁加检查器单测�
 
 ### 记录文件
 
-决策过程、备选方案对比，以及来自任务、拉取请求与评审的来龙去脉，写进 `docs/comments/<file name>_comment.md`，测试的验收意图与辅助契约写进 `<file name>_tests_comment.md`——同一源文件一对记录，测试目标与内联测试同规；`<file name>` 取源文件名去掉扩展名，`mod` 文件取父目录名加 `_mod`。按符号锚定、不写行号；跨文件同名加语义家族前缀；改到对应代码时同步更新。命名映射的单一事实源住 `scripts/dev/comment_map.py`：`just comment-name` 取规范记录路径（`--ensure` 缺档建档、`--reverse` 反查源文件），跨文件同名与自由主题记录（登记表、豁免留痕等不锚定单一源文件的记录）都在其登记表显式登记；记录名合法性、解析不到源文件的陈旧记录与未登记撞名由 `just comments` 机器判定，陈旧记录一律删除，`just comments-doctor` 全量体检并可一键清理。
+决策过程、备选方案对比，以及来自任务、拉取请求与评审的来龙去脉，写进 `docs/comments/<file name>_comment.md`，测试的验收意图与辅助契约写进 `<file name>_tests_comment.md`——同一源文件一对记录，测试目标与内联测试同规；`<file name>` 取源文件名去掉扩展名，`mod` 文件取父目录名加 `_mod`。按符号锚定、不写行号；跨文件同名加语义家族前缀；改到对应代码时同步更新。命名映射的单一事实源住 `scripts/hooks/comments/comment_map.py`：`just comment-name` 取规范记录路径（`--ensure` 缺档建档、`--reverse` 反查源文件），跨文件同名与自由主题记录（登记表、豁免留痕等不锚定单一源文件的记录）都在其登记表显式登记；记录名合法性、解析不到源文件的陈旧记录与未登记撞名由 `just comments` 机器判定，陈旧记录一律删除，`just comments-doctor` 全量体检并可一键清理。
 
 记录目录随仓库跟踪，改名与合并用 `git mv` 保留历史；被跟踪文件里不留指向记录文件的指针。
 

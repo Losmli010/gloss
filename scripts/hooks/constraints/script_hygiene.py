@@ -1,14 +1,12 @@
 """约束门禁·脚本卫生：脚本目录（scripts/）的桶间依赖与路径引导两类判定。
 跨桶导入的出边只开放脚本根（scripts）单点小库，开发桶（dev）与三个叶桶
-（perf、release、ci）禁入，存量过渡边按显式白名单放行并随依赖单向化拉取
-请求删除；路径引导（sys.path.insert）按解析后的目标路径判定，定案只许子
-包文件的宿主桶根与脚本根（scripts）两类目标、非测试文件至多一处、测试文
-件零处，同目录与本桶根插入按冗余判罚，静态解析不了的写法即罚——改惯例形
-态或行尾加放行标记带缘由放行。判定经抽象语法树静态解析，支持路径函数族
-（os.path）与路径对象族（pathlib）的惯用形态；脚本面缺席按跳过处置（约
-束单测的假仓夹具没有脚本树，属常态）。违规经统一诊断出口带规则标识即时打
-印，证据行完整不截断。桶模型、过渡白名单条目与解析近似口径的取舍见记录文
-件。
+（perf、release、ci）禁入；路径引导（sys.path.insert）按解析后的目标路径判
+定，定案只许子包文件的宿主桶根与脚本根（scripts）两类目标、非测试文件至多
+一处、测试文件零处，同目录与本桶根插入按冗余判罚，静态解析不了的写法即罚
+——改惯例形态或行尾加放行标记带缘由放行。判定经抽象语法树静态解析，支持
+路径函数族（os.path）与路径对象族（pathlib）的惯用形态；脚本面缺席按跳过
+处置（约束单测的假仓夹具没有脚本树，属常态）。违规经统一诊断出口带规则标
+识即时打印，证据行完整不截断。桶模型与解析近似口径的取舍见记录文件。
 """
 
 from __future__ import annotations
@@ -25,9 +23,7 @@ RULE_SCRIPT_DEP = "SCRIPT-DEP"
 RULE_SCRIPT_BOOTSTRAP = "SCRIPT-BOOTSTRAP"
 
 SCRIPT_DEP_REMEDY = (
-    "consume single-point libraries from the scripts root or keep imports"
-    " inside the bucket; whitelisted transition edges retire together with"
-    " the module moves"
+    "consume single-point libraries from the scripts root or keep imports inside the bucket"
 )
 BOOTSTRAP_REMEDY = (
     "bootstrap the own bucket root from a subpackage script or the scripts"
@@ -46,54 +42,6 @@ SCRIPTS_DIR = "scripts"
 PRUNE_DIRS = frozenset({".git", "__pycache__"})
 
 ALLOW_MARKER = "bootstrap:allow"
-
-# 过渡白名单：条目随依赖单向化拉取请求整段删除，保证红牌不进主分支；每条
-# 带缘由，与该拉取请求的归位步骤一一对应。依赖条目为（导入方路径，顶层模块
-# 名，缘由），引导条目为（脚本路径，解析后目标路径，缘由）。
-DEP_TRANSITION_EDGES = (
-    (
-        "scripts/hooks/check_duplication.py",
-        "tool_version",
-        "tool_version still lives in the dev bucket; the move to the scripts"
-        " root retargets this edge",
-    ),
-    (
-        "scripts/hooks/comments/check_record_names.py",
-        "comment_map",
-        "comment_map still lives in the dev bucket; the move into the comments"
-        " package removes this edge",
-    ),
-    (
-        "scripts/dev/comment_map.py",
-        "gate_report",
-        "comment_map consumes the gate infrastructure until it moves into the comments package",
-    ),
-)
-
-BOOTSTRAP_TRANSITION = (
-    (
-        "scripts/dev/comment_map.py",
-        "scripts/hooks",
-        "comment_map consumes the gate infrastructure until it moves into the comments package",
-    ),
-    (
-        "scripts/hooks/check_duplication.py",
-        "scripts/dev",
-        "tool_version still lives in the dev bucket; the move to the scripts"
-        " root retargets this insert",
-    ),
-    (
-        "scripts/hooks/comments/check_record_names.py",
-        "scripts/dev",
-        "comment_map still lives in the dev bucket; the move into the comments"
-        " package removes this insert",
-    ),
-    (
-        "scripts/hooks/comments/check_record_punct_test.py",
-        "scripts/dev",
-        "the rule quick-reference check reads the dev-side registry until that module moves",
-    ),
-)
 
 
 class _Unresolved(Exception):
@@ -304,14 +252,6 @@ def _line_text(lines: list[str], lineno: int) -> str:
     return lines[lineno - 1] if 0 < lineno <= len(lines) else ""
 
 
-def _dep_allowed(rel: str, top: str) -> bool:
-    return any(entry[0] == rel and entry[1] == top for entry in DEP_TRANSITION_EDGES)
-
-
-def _bootstrap_allowed(rel: str, target: str) -> bool:
-    return any(entry[0] == rel and entry[1] == target for entry in BOOTSTRAP_TRANSITION)
-
-
 def _classify_target(rel: str, target: str) -> str | None:
     """引导目标的定案分类：违规返回消息，放行返回空。"""
     file_dir = os.path.dirname(rel)
@@ -340,8 +280,8 @@ def _judge_dep(
     lines: list[str],
     rep: manifests.Reporter,
 ) -> bool:
-    """桶间依赖判定：跨桶导入只许指向脚本根（scripts），过渡白名单边放行；
-    测试文件不判（跨目录导入走包限定形态，随生产引导归位自然收敛）。"""
+    """桶间依赖判定：跨桶导入只许指向脚本根（scripts）；测试文件不判（跨
+    目录导入走包限定形态，随生产引导归位自然收敛）。"""
     if is_test:
         return True
     own = _bucket_of(rel)
@@ -352,8 +292,6 @@ def _judge_dep(
             continue
         buckets = {_bucket_of(p) for p in providers}
         if own in buckets or "scripts" in buckets:
-            continue
-        if _dep_allowed(rel, top):
             continue
         clean = False
         buckets = "/".join(sorted(buckets))
@@ -418,8 +356,6 @@ def _judge_bootstrap(
             targets = None
         rel_targets = [manifests.rel(root, t) for t in targets] if targets else None
         if is_test:
-            if rel_targets and all(_bootstrap_allowed(rel, t) for t in rel_targets):
-                continue
             clean = False
             rep.note(
                 gate_report.Finding(
@@ -450,7 +386,7 @@ def _judge_bootstrap(
             continue
         for target in rel_targets:
             message = _classify_target(rel, target)
-            if message is None or _bootstrap_allowed(rel, target):
+            if message is None:
                 continue
             clean = False
             rep.note(
@@ -522,7 +458,7 @@ def run(
     if dep_clean:
         oks.append(
             "script import direction (%d scripts scanned; cross-bucket imports"
-            " reach only the scripts root or listed transition edges)" % len(readable)
+            " reach only the scripts root)" % len(readable)
         )
     if boot_clean:
         oks.append(
