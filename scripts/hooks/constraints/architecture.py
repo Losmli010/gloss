@@ -8,10 +8,11 @@
 from __future__ import annotations
 
 import os
-import re
+import sys
 from typing import Any
 
 import gate_report
+import rg_engine
 
 from . import manifests
 
@@ -81,7 +82,7 @@ CORE_FORBIDDEN_PREFIX = (
     "rustls-",
 )
 
-EVAL_ASSET_RE = re.compile(r"include_str!\(.*gloss-eval|include_bytes!\(.*gloss-eval")
+EVAL_ASSET_EXPRESSION = r"include_str!\(.*gloss-eval|include_bytes!\(.*gloss-eval"
 
 
 def core_forbidden(key: str) -> bool:
@@ -161,32 +162,38 @@ def run(
             )
             eval_dep_violations += 1
     eval_asset_violations = 0
-    for f in manifests.walk_rs(
-        os.path.join(root, "crates"),
-        os.path.join(root, "src"),
-        os.path.join(root, "tests"),
-        os.path.join(root, "benches"),
-    ):
-        if manifests.rel(root, f).startswith("crates/gloss-eval/"):
+    rs_files = [
+        f
+        for f in (
+            manifests.rel(root, f)
+            for f in manifests.walk_rs(
+                os.path.join(root, "crates"),
+                os.path.join(root, "src"),
+                os.path.join(root, "tests"),
+                os.path.join(root, "benches"),
+            )
+        )
+        if not f.startswith("crates/gloss-eval/")
+    ]
+    try:
+        hits = rg_engine.run(root, [EVAL_ASSET_EXPRESSION], rs_files)
+    except RuntimeError as exc:
+        gate_report.fail(gate_report.infra_failure("cannot complete the eval asset scan: %s" % exc))
+        sys.exit(gate_report.EXIT_INFRA)
+    for f in rs_files:
+        file_hits = hits.get(f)
+        if not file_hits:
             continue
-        hit_line = 0
-        hit_text = ""
-        for lineno, line in enumerate(manifests.read_text(f, loader).split("\n"), 1):
-            if EVAL_ASSET_RE.search(line):
-                hit_line = lineno
-                hit_text = line
-                break
-        if not hit_line:
-            continue
+        line = min(file_hits)
         eval_asset_violations += 1
         rep.note(
             gate_report.Finding(
                 rule=RULE_EVAL_ASSET,
-                path=manifests.rel(root, f),
-                line=hit_line,
+                path=f,
+                line=line,
                 message="eval asset isolation: this file embeds a gloss-eval asset into"
                 " production code",
-                evidence=hit_text,
+                evidence=file_hits[line],
                 remedy=EVAL_ASSET_REMEDY,
             )
         )

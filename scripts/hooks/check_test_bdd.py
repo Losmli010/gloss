@@ -29,12 +29,15 @@ from collections import Counter
 from typing import Any
 
 import gate_report
+import rg_engine
 import test_index
 
 BDD_REL = "docs/tests/bdd.md"
 UNIT_CHAPTER = test_index.UNIT_CHAPTER
 FN_RE = re.compile(r"fn\s+([A-Za-z0-9_]+)")
 TEST_ATTR_RE = re.compile(r"^\s*#\[(?:tokio::)?test\]")
+# 配对检索的候选行：属性行或含函数名的行；分类与认领判定在调用方按行号升序重放
+ATTR_OR_FN_EXPRESSION = r"(?:^\s*#|fn\s+[A-Za-z0-9_]+)"
 MANUAL_CHAPTER = "## 发版人工步骤"
 
 RULE_BDD_STALE = "BDD-STALE"
@@ -100,27 +103,27 @@ def tracked_rs_files(root: str, loader: Any = None) -> list[str]:
     return [p for p in tracked_files(root, loader) if p.endswith(".rs")]
 
 
-def src_test_instances(
-    root: str, tracked: list[str] | None = None, loader: Any = None
-) -> dict[str, set[str]]:
+def src_test_instances(root: str, tracked: list[str] | None = None) -> dict[str, set[str]]:
     """测试属性（#[test]）与异步测试属性（#[tokio::test]）函数名到定义文件
     （仓库相对路径）集合。
 
-    属性行触发待定态（pending）；跳过中间的其它属性行（如忽略属性）取最近的
-    函数（fn）名；属性与函数同行也支持。实例按文件计：同名测试落在几个文件
+    属性行与函数名的配对检索委托共享引擎（rg_engine）：一次检索筛出属性行
+    与含函数名的行两类候选，判定按行号升序重放原逐行状态机——属性行触发
+    待定态（pending）、跳过中间的其它属性行取最近的函数名、属性与函数同行
+    也支持，未命中的行对状态机无影响。实例按文件计：同名测试落在几个文件
     就是几个实例，供限定行数对账与限定符文件绑定用。"""
+    rels = tracked if tracked is not None else tracked_rs_files(root)
+    try:
+        hits = rg_engine.run(root, [ATTR_OR_FN_EXPRESSION], rels)
+    except RuntimeError as exc:
+        gate_report.fail(
+            gate_report.infra_failure("cannot complete the test instance scan: %s" % exc)
+        )
+        sys.exit(gate_report.EXIT_INFRA)
     instances: dict[str, set[str]] = {}
-    rels = tracked if tracked is not None else tracked_rs_files(root, loader)
-    for rel in rels:
+    for rel, file_hits in hits.items():
         pending = False
-        path = os.path.join(root, rel)
-        if loader is not None:
-            lines = loader.read_text(path, errors="replace").split("\n")
-        else:
-            with open(path, encoding="utf-8", errors="replace") as fh:
-                lines = fh.read().split("\n")
-        for line in lines:
-            line = line.rstrip("\n")
+        for line in (file_hits[n] for n in sorted(file_hits)):
             if TEST_ATTR_RE.match(line):
                 m = FN_RE.search(line)
                 if m:
@@ -671,7 +674,7 @@ def collect(root: str, loader: Any = None) -> tuple[list[str], list[gate_report.
     inventory = test_index.inventory_from_tracked(tracked)
     require_inventory(root, inventory)
 
-    src_instances = src_test_instances(root, loader=loader)
+    src_instances = src_test_instances(root)
     declared_targets = target_test_names(root, loader=loader)
     target_instances = target_test_instances(root, loader=loader, declared=declared_targets)
     instances: dict[str, set[str]] = {}
