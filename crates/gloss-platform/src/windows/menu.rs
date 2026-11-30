@@ -130,11 +130,11 @@ fn forward_menu_events(
         open_settings: Mutex::new(on_open_settings),
         quit: Mutex::new(on_quit),
     });
-    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         if event.id == settings_id || event.id == quit_id {
             actions.dispatch(event.id.as_ref());
         }
-    }));
+    })));
 }
 
 type Bitmap = (u32, u32, Vec<u8>);
