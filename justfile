@@ -324,15 +324,15 @@ comments:
 
 # 注释纪律规则速查：按类别打印脚本路径与文件头（规则唯一出处），不另存副本
 comments-rules *args:
-    {{py}} scripts/dev/comment_rules.py {{args}}
+    {{py}} scripts/hooks/comments/comment_rules.py {{args}}
 
 # 记录命名助手：源文件路径到规范记录路径，缺档可按标准前言建档，也能反查源文件
 comment-name *args:
-    {{py}} scripts/dev/comment_map.py {{args}}
+    {{py}} scripts/hooks/comments/comment_map.py {{args}}
 
 # 注释记录体检：非法名、撞名与陈旧记录全量扫描，缺省只报告不落盘，显式传参才删除陈旧记录
 comments-doctor *args:
-    {{py}} scripts/dev/comment_map.py --doctor {{args}}
+    {{py}} scripts/hooks/comments/comment_map.py --doctor {{args}}
 
 # 校验单条提交信息是否符合提交规范
 lint-commit file:
@@ -356,7 +356,7 @@ pr-lint-draft title-file body-file:
 
 # 安装本地仓库钩子（克隆后运行一次，可重复运行）；环境初始化（setup）已含此步
 install-hooks:
-    {{py}} scripts/hooks/install_hooks.py
+    {{py}} scripts/dev/install_hooks.py
 
 # ---- 克隆门禁与观察（判罚模式已并轨进提交前门禁与持续集成，观察与判定辅助仍本地按需）----
 

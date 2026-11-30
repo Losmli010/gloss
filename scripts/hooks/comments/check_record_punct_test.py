@@ -192,8 +192,7 @@ def test_word_apostrophe_passes() -> None:
 
 
 def test_quick_reference_categories_cover_router_gates() -> None:
-    sys.path.insert(0, str(Path(__file__).parents[3] / "scripts" / "dev"))
-    import comment_rules  # noqa: E402
+    from comments import comment_rules  # noqa: E402
 
     covered = {rel for category in comment_rules.CATEGORIES for rel in category.paths}
     gates = (
@@ -204,3 +203,10 @@ def test_quick_reference_categories_cover_router_gates() -> None:
     )
     for name in gates:
         assert "comments/%s.py" % name in covered
+
+
+def test_quick_reference_root_resolves_to_repository() -> None:
+    from comments import comment_rules  # noqa: E402
+
+    assert Path(comment_rules.ROOT) == Path(__file__).parents[3]
+    assert Path(comment_rules.HOOKS) == Path(__file__).parents[1]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """注释纪律规则速查：按类别打印判罚脚本的文件头（模块级文档字符串）与脚本
 路径。类别到脚本的对应只此一份，注释纪律一节只写类别名、不写路径；放行标
-记另附常量现值。用法：python3 scripts/dev/comment_rules.py，可带类别名只读
+记另附常量现值。用法：python3 scripts/hooks/comments/comment_rules.py，可带类别名只读
 给出的类别，类别名见不带参数时打印的索引。脚本缺失、文件头缺失或不可解析
 均属无法完成读取，失败关闭退出。
 """
@@ -13,7 +13,7 @@ import os
 import sys
 from typing import NamedTuple
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 HOOKS = os.path.join(ROOT, "scripts", "hooks")
 
 

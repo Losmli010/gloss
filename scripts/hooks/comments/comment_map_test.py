@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import comment_map
+from comments import comment_map
 
 # ---- 纯函数 ----
 

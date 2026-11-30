@@ -35,9 +35,9 @@ from typing import Any, Callable
 import tomllib
 
 _HOOKS = os.path.dirname(os.path.abspath(__file__))
-_DEV = os.path.abspath(os.path.join(_HOOKS, "..", "dev"))
-if _DEV not in sys.path:
-    sys.path.insert(0, _DEV)
+_SCRIPTS = os.path.abspath(os.path.join(_HOOKS, ".."))
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
 
 import gate_report  # noqa: E402
 import tool_version  # noqa: E402
