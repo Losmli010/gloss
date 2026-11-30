@@ -42,7 +42,7 @@
 
 ## 登记清单
 
-- 2026-10-28 新登记 `I18N-LANGUAGE`（词条语言规范，见 check_i18n 记录）：登记表行随规则标识同步落在 `gate_rules_comment.md`。
+- 2026-10-28 新登记 `I18N-LANGUAGE`（词条语言规范，沿革见 language 记录——原 check_i18n 记录随文案域拆包改名分档）：登记表行随规则标识同步落在 `gate_rules_comment.md`。
 
 ## I18N-REGISTRY（期三，2026-10-29）
 

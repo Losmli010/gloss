@@ -384,7 +384,7 @@ def test_python_docstring_section_ref_knife(tmp_path: Path) -> None:
 def test_corner_bracket_sample_same_family_rule_across_faces(tmp_path: Path) -> None:
     """同文同判对拍：同一含直角引号样本经注释块、文档字符串与词条三面判
     定产出同族规则（PROSE-FOREIGN），锁定分诊三刀加核心判据的三面一致性。"""
-    import check_i18n  # noqa: E402
+    from i18n import language  # noqa: E402
 
     from comments import check_script_comments  # noqa: E402
 
@@ -400,7 +400,7 @@ def test_corner_bracket_sample_same_family_rule_across_faces(tmp_path: Path) -> 
     (tmp_path / "crates/gloss-app/i18n/en.toml").write_text(
         'gloss_app_title = "Gloss"\n', encoding="utf-8"
     )
-    _, entry_finds = check_i18n.language_findings(str(tmp_path))
+    _, entry_finds = language.language_findings(str(tmp_path))
     assert any("PROSE-FOREIGN" in f.rule for f in comment_finds)
     assert any("PROSE-FOREIGN" in f.rule for f in doc_finds)
     assert any("PROSE-FOREIGN" in f.rule for f in entry_finds)

@@ -29,6 +29,7 @@
 - 2026-11-21 克隆门禁域开立：新增 `DUP-NEW`、`DUP-ALLOW-REASON`、`DUP-STALE` 三标识，判罚点落 check_duplication.py（判罚口径住该脚本记录文件）；克隆域启用放行标记 dup:allow，缘由校验复用通用域共享助手；体检模式只出 `DUP-STALE` 不出其余两标识，判罚并轨进提交前门禁在克隆治理方案的后续拉取请求。
 - 2026-11-28 脚本目录重构门禁固化：约束域新增 `SCRIPT-DEP` 与 `SCRIPT-BOOTSTRAP` 两标识，判罚点落 constraints/script_hygiene.py（脚本桶间依赖白名单加路径引导规范，判罚口径与过渡白名单条目住 script_hygiene 记录）；引导豁免走行尾 bootstrap:allow 放行标记，缘由核对在其判罚现场复用共享助手，标记不进源码注释面的共享标记清单（对齐拉取请求快照标记的先例）；过渡白名单随依赖单向化拉取请求收紧删除。
 - 2026-11-30 依赖单向化落地：两模块归位（版本单点迁脚本根、命名映射与规则速查迁注释子包）后过渡白名单整段删除，`SCRIPT-DEP` 与 `SCRIPT-BOOTSTRAP` 收紧为定案形态——红牌自此零放行出口，豁免只剩行尾 bootstrap:allow 加缘由一类。
+- 2026-11-30 文案表域拆包：单文件门禁（check_i18n.py）按五条检查的族边界拆入文案门禁子包（scripts/hooks/i18n/ 的 literal、loadpoint、catalog、language、registry 五模块），文案表域七标识的判罚点随迁各模块，判罚口径与豁免方式零变化；沿革记录随拆分改名承袭（git mv）并按族分档。
 
 ## 登记表
 

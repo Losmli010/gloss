@@ -26,11 +26,11 @@ _HOOKS = os.path.dirname(os.path.abspath(__file__))
 
 import check_agents_doc  # noqa: E402
 import check_duplication  # noqa: E402
-import check_i18n  # noqa: E402
 import check_secrets  # noqa: E402
 import check_test_bdd  # noqa: E402
 import constraints  # noqa: E402
 import gate_report  # noqa: E402
+import i18n  # noqa: E402
 from comments import check_comments  # noqa: E402
 
 REPO_ROOT = os.path.abspath(os.path.join(_HOOKS, "..", ".."))
@@ -40,7 +40,7 @@ GATES = (
     ("agents-doc", check_agents_doc),
     ("test-bdd", check_test_bdd),
     ("constraints", constraints),
-    ("i18n", check_i18n),
+    ("i18n", i18n),
     ("comments", check_comments),
     ("duplicates", check_duplication),
 )
