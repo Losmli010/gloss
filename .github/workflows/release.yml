@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  # 手动触发只验构建面：版本一致性按输入标签校验；发布与站点部署两作业只在
+  # 标签推送运行（见各自作业级条件），分支实跑不落发布页与页面托管
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "发布标签：v 前缀加三段数字，须与根清单版本一致（如 v0.2.12）"
+        required: true
+        type: string
 
 # 最小权限：顶层只读；仅发布作业在托管平台（GitHub）创建发布页需要写，见其作业级权限。
 permissions:
@@ -26,6 +34,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       APP: target/${{ matrix.target }}/release/bundle/osx/Gloss.app
+      # 标签单点：手动触发取输入标签，标签推送取推送标签；版本校验与产物命名同源消费
+      TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
       - name: Checkout
@@ -95,8 +105,8 @@ jobs:
         shell: bash
         run: |
           # 与本地校验配方共用同一脚本（版本单点在根包清单的工作区段）
-          python scripts/release/check_release_tag.py "${GITHUB_REF_NAME}"
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          python scripts/release/check_release_tag.py "${TAG}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust toolchain
         # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
@@ -167,9 +177,11 @@ jobs:
           path: gloss-${{ steps.version.outputs.version }}-${{ matrix.target }}.zip
           if-no-files-found: error
 
+  # 发布作业只在标签推送运行：手动触发的构建验证不落发布页
   release:
     name: Publish GitHub Release
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     # 唯一需要写权限的作业：发布产物到托管平台（GitHub）发布页。
     permissions:
@@ -203,10 +215,11 @@ jobs:
 
   # 站点部署：发布成功后把站点资源、本标签的二进制与更新清单发上托管平台（GitHub）页面托管。
   # 页面托管部署失败不回滚发布，作业显式失败可见；补救是重跑本作业，消费同一次
-  # 运行的产物；产物超保留期则重跑整个工作流。
+  # 运行的产物；产物超保留期则重跑整个工作流。只在标签推送运行，随发布作业跳过。
   deploy-web:
     name: Deploy web to GitHub Pages
     needs: release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     # 页面托管部署需要的最小写权限，顶层仍为只读。
     permissions:
