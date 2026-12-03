@@ -121,5 +121,5 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
 
 ## 桥不再组装 RunRequest（轻量形式化方法 P1，2026-12-03）
 
-- `Command::RunTask` 的 `generation` 是线格式 `u64`（类型化代数只在机器与壳侧），桥拆解命令后原样贯穿 `run_one`/`run_task`/回传事件——拆参直传替代原先“线值经 `RunRequest` 再组一轮”的中转，`crate::machine::RunRequest` 依赖随之移除：后台运行时与状态机类型解耦，线格式解码/编码的边界清楚落在壳（flow/task.rs 的收发点），桥不引入任何 `from_wire`。
-- 行为零变化：`run_one` 的参数就是原 `RunRequest` 的四个字段加 span，取消竞速、崩溃屏障与事件回传次序原样。
+- `Command::RunTask` 的 `generation` 是线格式 `u64`（类型化代数只在机器与壳侧），桥拆解命令后装进本模块私有的线值载荷结构体 `WireTask`（generation、input、options、cancel 四字段）再交 `run_one` 原样解构贯穿 `run_task`/回传事件——`crate::machine::RunRequest` 依赖随之移除：后台运行时与状态机类型解耦，线格式解码/编码的边界清楚落在壳（flow/task.rs 的收发点），桥不引入任何 `from_wire`。
+- 行为零变化：`WireTask` 的字段就是原 `RunRequest` 携带的四项（线格式），`run_one` 的取消竞速、崩溃屏障与事件回传次序原样。

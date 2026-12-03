@@ -7,7 +7,7 @@
 
 - **问题现场**（计划 §0/§4 T0）：`generation: u64` 与探测编号 `probe.id: u64` 在类型上同形——“把探测编号传给 `accept_chunk` 当代数”“随手传个常量”都是合法表达式，只能靠人眼与用例拦截；计划判定这是本仓库最高投入产出比的一处类型收口。
 - **方案**：`Generation`/`ProbeId` 两个字段私有的 newtype（形状与取舍见 types 记录），机器内部仍共用 `next_id` 一个计数器——“共用计数器”是实现细节不进类型，两类型各自只认自己的铸造口：探测编号 `ProbeId::mint`（`begin_probe` 独占），代数 `ProbeId::promote`（`commit_probe` 独占，即“编号提升为代数”的那一行）。`accept_chunk`/`accept_done`/`accept_classified`/`accept_repairing`/`accept_failed`/`fail_transport` 收 `Generation`，`commit_probe`/`commit_probe_failed` 收 `ProbeId`，`RunRequest.generation` 与 `generation()`/`probe_id()` 访问器随类型改。
-- **线格式不动**：通道②③④载荷仍是 `u64`——`begin_probe` 发命令时 `id.wire()` 编码，解码只发生在壳的单一收发点（flow/task.rs 的 `drain_events`，见 flow_task 记录）；后台运行时不再组装 `RunRequest`（桥只消费线值，见 pipeline 记录）。回传过滤、陈旧判定、探测互斥等全部可观察行为零变化：51 条内联用例与 `tests/pipeline.rs` 的 17 条集成测试逐调用点换型后原样通过。
+- **线格式不动**：通道②③④载荷仍是 `u64`——`begin_probe` 发命令时 `id.wire()` 编码，解码只发生在壳的单一收发点（flow/task.rs 的 `drain_events`，见 flow_task 记录）；后台运行时不再组装 `RunRequest`（桥只消费线值，见 pipeline 记录）。回传过滤、陈旧判定、探测互斥等全部可观察行为零变化：五十二条内联用例（P0 登记用例入列后 `machine.rs` 实测五十二个测试函数）与 `tests/pipeline.rs` 的 17 条集成测试逐调用点换型后原样通过。
 - **`Default` 改手写**：`Generation` 不派生 `Default`（公开的零代数构造口恰是类型化要堵的路），机器的派生 `Default` 随之手写、`generation` 字段取 `Generation::first()`。
 - **剩余风险**：`from_wire` 仍是公开口——任何代码都能从裸 `u64` 现造代数。运行时半边的防线是 `WIRE-DECODE-LOCALITY` 文本门禁（constraints 包 typed_algebra 域）：调用点只许出现在登记的通道解码函数体内，测试与基准豁免；见 typed_algebra 记录。
 

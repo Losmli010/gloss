@@ -7,13 +7,13 @@
 - 字段私有的 newtype（计划 §4 T0）：外部拿不到元组构造器，`Generation(0)`、传裸 `u64`、传探测编号都不再是合法表达式——“手滑与语义混用”这类本仓库最真实的错误在编译期失去表示。派生 `PartialOrd`/`Ord`（陈旧比较可表达），不派生 `Default`：`default()` 等于公开的零代数构造口，恰是类型化要堵的路。
 - `first()`（`pub(super)`）：新状态机的初始代数，仅机器构造路径可调。
 - `mint` 不存在——代数没有独立铸造口，唯一的升值路径是 `ProbeId::promote`（提交路径），这把“代数只在提交路径赋值”写进了类型。
-- `from_wire(raw)`：从通道④线格式（`u64`）还原，调用点受 `WIRE-DECODE-LOCALITY` 门禁约束，只许出现在壳的单一收发点（`drain_events`）；测试与基准不受限。
+- `from_wire(raw)`：从通道④线格式（`u64`）还原，调用点受 `WIRE-DECODE-LOCALITY` 门禁约束，只许出现在壳的单一收发点（`drain_events` 的分派臂 `accept_event`，壳事件消费路径的全部逐事件解码都在此函数体）；测试与基准不受限。
 - `wire()`：编码回线格式（`u64`），供通道③下发装配、日志字段与会话侧（线格式空间）比较。
 
 ## ProbeId（在途探测的编号，轻量形式化方法 P1，2026-12-03）
 
 - 与 `Generation` 共用同一个单调计数器是**实现细节，不进类型**（计划 §4 T0）：探测编号只在 `begin_probe` 经 `mint(counter)` 铸造，代数只在 `commit_probe` 经 `promote()` 从探测编号升格——两类型之间没有 `From`/比较混用面，`accept_*` 家族收 `Generation`、提交段收 `ProbeId`，“用探测编号过滤推理回传”这类混用在编译期不可表达。
-- `promote()`（`pub(super)`）：提交路径独占的升格口；`from_wire`/`wire()` 与 `Generation` 同规（通道④的 `InputReady`/探测期 `TaskFailed` 载的是探测编号的线值，解码点同样在 `drain_events`）。
+- `promote()`（`pub(super)`）：提交路径独占的升格口；`from_wire`/`wire()` 与 `Generation` 同规（通道④的 `InputReady`/探测期 `TaskFailed` 载的是探测编号的线值，解码点同样在 `accept_event`）。
 
 ## ErrorAction（失败卡的动作按钮）
 

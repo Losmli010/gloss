@@ -3,13 +3,17 @@
 数体内，别处经线值现造代数等于绕开“壳的单一收发点”这条编译期事实的运行
 时半边。豁免口径：集成测试与基准目录（tests/、benches/）整文件放行，源文
 件里测试门控属性（cfg test）标注的块内构造放行——每条用例都从线值起步，
-逐条绕道不现实。放行表按（文件，函数名）登记，登记的解码函数缺席即判罚
-（表与代码单边漂移不得静默）；移动解码点必须连动改表。字符串字面量与注释
-先置空再判（等长遮罩保住行号），字符字面量按启发式识别、撇号后非闭合引号
-视为生存期标记忽略；已知盲区：经别名间接调用的调用点在纯文本判定下不可见
-（裸引用无括号不构成调用形态），跨行的生僻字面量形态可能误遮代码括号，仓
-库源码经统一格式化，实害有限。违规经统一诊断出口带规则标识报告，证据行完
-整不截断。判定口径与取舍见记录文件。
+逐条绕道不现实；属性贴的是分号终结条目（属性链后先见分号）时视为无块可
+豁免，不吞并后续生产代码。放行表按（文件，函数名）登记，登记的解码函数缺
+席（含只在测试块内同名、无函数体声明）即判罚（表与代码单边漂移不得静
+默）；移动解码点必须连动改表。字符串字面量与注释先置空再判（等长遮罩保
+住行号）：普通字符串按转义扫描，原始字符串字面量（raw string）整段置空、
+内部反斜杠不转义，字符字面量按启发式识别、撇号后非闭合引号视为生存期标
+记忽略。调用形态按限定符或点号前缀的还原口引用识别，不以括号为必要条件
+——直接调用、高阶函数传参与函数指针别名同在判罚面；定义处无前置点号，不
+构成命中。已知边界：判定按名字工作，重定义同名函数属定义面（编译期可见
+性管辖），不在本规则的调用形态判罚面。违规经统一诊断出口带规则标识报告，
+证据行完整不截断。判定口径与取舍见记录文件。
 """
 
 from __future__ import annotations
@@ -35,30 +39,47 @@ DECODE_TABLE_REMEDY = (
 )
 
 # 放行表：线格式还原口（from_wire）的调用点只允许出现在这些函数体内；键为仓库相对路径。
-# 接收分派助手（accept_event）是批处理入口（drain_events）的分派臂，解码面与宿主同边界
+# 接收分派助手（accept_event）是批处理入口（drain_events）的分派臂，与宿主同边界，
+# 全部解码调用都在此函数体内
 DECODE_FUNCTIONS = {
-    "crates/gloss-app/src/flow/task.rs": ("drain_events", "accept_event"),
+    "crates/gloss-app/src/flow/task.rs": ("accept_event",),
 }
 
 # 测试与基准目标整文件放行：路径段命中即豁免（用例与测量都从线值起步）
 EXEMPT_DIR_SEGMENTS = ("tests", "benches")
 
-# 调用形态：限定符或方法调用带括号；定义处无前置点号，不构成命中
-WIRE_CALL = re.compile(r"(?:\.|::)\s*from_wire\s*\(")
+# 调用形态：限定符或点号前缀的还原口引用——不以括号为必要条件，高阶函数
+# 传参与函数指针别名同样命中；定义处无前置点号，不构成命中
+WIRE_CALL = re.compile(r"(?:\.|::)\s*from_wire\b")
 
 CFG_TEST_ATTR = re.compile(r"#\[\s*cfg\s*\(\s*test\s*\)\s*\]")
 
 CHAR_LITERAL = re.compile(r"'(\\(?:x[0-9a-fA-F]{2}|u\{[^}]*\}|.)|[^'\\])'")
 
+# 原始字符串起点：前一位非标识符字符的字母系前缀加零或多个井号再接引号；
+# 终结引号须配同数量的井号，内部反斜杠不转义
+RAW_STRING = re.compile(r"(?<![A-Za-z0-9_])(?:b|c)?r(#*)\"")
+
 
 def mask_code(text: str) -> str:
-    """非代码字符统一置空格（等长）：字符串字面量、行注释与块注释的内容不
-    参与判罚与括号配对；等长遮罩保住字节下标与行号的对应关系。"""
+    """非代码字符统一置空格（等长）：字符串字面量（普通与原始）、行注释与
+    块注释的内容不参与判罚与括号配对；等长遮罩保住字节下标与行号的对应关
+    系。"""
     out = list(text)
     i = 0
     n = len(text)
     while i < n:
         ch = text[i]
+        m = RAW_STRING.match(text, i)
+        if m is not None:
+            hashes = m.group(1)
+            terminator = '"' + hashes
+            end = text.find(terminator, m.end())
+            end = n if end < 0 else end + 1 + len(hashes)
+            for k in range(i, min(end, n)):
+                out[k] = " "
+            i = end
+            continue
         if ch == '"':
             j = i + 1
             while j < n:
@@ -113,10 +134,29 @@ def match_block(masked: str, open_idx: int) -> int | None:
     return None
 
 
+def attr_chain_end(masked: str, pos: int) -> int:
+    """跳过紧跟的属性链（井号方括号形式，内容已遮罩、只含配对方括号），返
+    回其后首个非属性位置。"""
+    i = pos
+    n = len(masked)
+    while True:
+        while i < n and masked[i] in " \t\r\n":
+            i += 1
+        if masked.startswith("#[", i):
+            j = masked.find("]", i)
+            if j < 0:
+                return i
+            i = j + 1
+            continue
+        return i
+
+
 def block_after(masked: str, search_from: int) -> tuple[int, int] | None:
-    """自给定下标（search_from）起找第一个开括号并返回整个块的下标区间。"""
+    """自给定下标（search_from）起找首个开括号并返回整个块的下标区间；分号
+    先于开括号（贴的是分号终结条目）返回空（None），不吞并后续代码块。"""
     open_idx = masked.find("{", search_from)
-    if open_idx < 0:
+    semi_idx = masked.find(";", search_from)
+    if open_idx < 0 or (semi_idx >= 0 and semi_idx < open_idx):
         return None
     close_idx = match_block(masked, open_idx)
     if close_idx is None:
@@ -125,30 +165,37 @@ def block_after(masked: str, search_from: int) -> tuple[int, int] | None:
 
 
 def cfg_test_spans(masked: str) -> list[tuple[int, int]]:
-    """测试门控属性（cfg test）身后第一个块的下标区间清单：属性直接贴函数
-    时块即函数体，函数体本身也属测试面，过覆盖无害。"""
+    """测试门控属性（cfg test）标注块的下标区间清单：先跳过紧跟的属性链再
+    找首个块，分号先到即视为无块可豁免；属性直接贴函数时块即函数体，函数体
+    本身也属测试面，过覆盖无害。"""
     spans = []
     for m in CFG_TEST_ATTR.finditer(masked):
-        span = block_after(masked, m.end())
+        span = block_after(masked, attr_chain_end(masked, m.end()))
         if span is not None:
             spans.append(span)
     return spans
 
 
 def decode_spans(
-    masked: str, functions: tuple[str, ...]
+    masked: str, functions: tuple[str, ...], exempt: list[tuple[int, int]]
 ) -> tuple[list[tuple[int, int]], list[str]]:
-    """放行表登记的解码函数体下标区间清单与缺席函数名清单。"""
+    """放行表登记的解码函数体下标区间清单与缺席函数名清单：落在测试块内的
+    同名函数不作数（漂移守卫只认生产面），无函数体（分号终结的声明）或生产
+    面无此名同样计缺席。"""
     spans = []
     missing = []
     for name in functions:
-        m = re.search(r"\bfn\s+%s\b" % re.escape(name), masked)
-        if m is None:
+        found = []
+        for m in re.finditer(r"\bfn\s+%s\b" % re.escape(name), masked):
+            if in_spans(m.start(), exempt):
+                continue
+            span = block_after(masked, m.end())
+            if span is not None:
+                found.append(span)
+        if not found:
             missing.append(name)
-            continue
-        span = block_after(masked, m.end())
-        if span is not None:
-            spans.append(span)
+        else:
+            spans.extend(found)
     return spans, missing
 
 
@@ -180,7 +227,7 @@ def run(
         text = manifests.read_text(path, loader)
         masked = mask_code(text)
         exempt = cfg_test_spans(masked)
-        allowed, missing = decode_spans(masked, DECODE_FUNCTIONS.get(rel, ()))
+        allowed, missing = decode_spans(masked, DECODE_FUNCTIONS.get(rel, ()), exempt)
         for name in missing:
             rep.note(
                 gate_report.Finding(
