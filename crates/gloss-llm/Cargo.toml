@@ -40,6 +40,9 @@ tokio = { version = "1", default-features = false, features = ["time"] }
 # 异步测试跑异步测试宏；测试工具特性供虚拟时钟（空闲超时、重试退避与线级
 # 集成测试的确定性等待）。
 futures = { version = "0.3", default-features = false, features = ["std"] }  # deps:allow 消费面在共享测试桩库（源在核心库 tests/stubs，按路径属性并入，扫描面看不到）
+# 流式事件解码器的性质测试：任意字节流任意切分的解码等价与单行上限判定，
+# 样例数经环境变量统一定标（缺省即定标值），正则支持特性不在消费面。
+proptest = { version = "1", default-features = false, features = ["std"] }
 tokio = { version = "1", default-features = false, features = ["macros", "rt", "test-util"] }
 
 [lints]

@@ -828,3 +828,180 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod prop {
+    use super::{SensitiveKind, detect_sensitive};
+    use proptest::prelude::*;
+
+    fn luhn_complete(prefix: &[u8]) -> String {
+        let mut sum = 0u32;
+        for (from_right, &digit) in prefix.iter().rev().enumerate() {
+            let mut value = u32::from(digit);
+            if from_right % 2 == 0 {
+                value *= 2;
+                if value > 9 {
+                    value -= 9;
+                }
+            }
+            sum += value;
+        }
+        let check = ((10 - sum % 10) % 10) as u8;
+        let mut digits = prefix.to_vec();
+        digits.push(check);
+        digits
+            .iter()
+            .map(|&digit| char::from(b'0' + digit))
+            .collect()
+    }
+
+    fn card_digits() -> impl Strategy<Value = String> {
+        prop::collection::vec(0u8..10, 12..=18)
+            .prop_filter("a card number must not repeat one digit", |digits| {
+                digits.iter().any(|&digit| digit != digits[0])
+            })
+            .prop_map(|digits| luhn_complete(&digits))
+    }
+
+    fn card_texts() -> impl Strategy<Value = String> {
+        (card_digits(), any::<bool>(), any::<bool>(), any::<bool>()).prop_map(
+            |(digits, spaced, dashed, ragged)| {
+                if !spaced && !dashed {
+                    return digits;
+                }
+                let separator = if spaced { ' ' } else { '-' };
+                let period = if ragged { 3 } else { 4 };
+                let mut text = String::new();
+                for (index, digit) in digits.chars().enumerate() {
+                    if index > 0 && index % period == 0 {
+                        text.push(separator);
+                    }
+                    text.push(digit);
+                }
+                text
+            },
+        )
+    }
+
+    fn digit_free() -> impl Strategy<Value = String> {
+        any::<String>().prop_filter("the surrounding prose must not carry digits", |text| {
+            !text.chars().any(|ch| ch.is_ascii_digit())
+        })
+    }
+
+    fn body_char() -> impl Strategy<Value = char> {
+        prop_oneof![
+            6 => prop::char::range('a', 'z'),
+            2 => prop::char::range('A', 'Z'),
+            3 => prop::char::range('0', '9'),
+            1 => Just('_'),
+            1 => Just('.'),
+            1 => Just('-'),
+        ]
+    }
+
+    fn token_body(min: usize, max: usize) -> impl Strategy<Value = String> {
+        (
+            prop::collection::vec(body_char(), (min - 1)..=(max - 1)),
+            prop::char::range('0', '9'),
+        )
+            .prop_map(|(chars, digit)| {
+                let mut body: String = chars.into_iter().collect();
+                body.insert(0, digit);
+                body
+            })
+    }
+
+    fn upper_digits(min: usize, max: usize) -> impl Strategy<Value = String> {
+        prop::collection::vec(
+            prop_oneof![prop::char::range('A', 'Z'), prop::char::range('0', '9')],
+            min..=max,
+        )
+        .prop_map(|chars| chars.into_iter().collect())
+    }
+
+    fn token_prefixes() -> impl Strategy<Value = String> {
+        prop::sample::select(vec![
+            "sk-".to_owned(),
+            "sk_live_".to_owned(),
+            "sk_test_".to_owned(),
+            "ghp_".to_owned(),
+            "gho_".to_owned(),
+            "ghs_".to_owned(),
+            "ghu_".to_owned(),
+            "ghr_".to_owned(),
+            "xoxb-".to_owned(),
+            "xoxp-".to_owned(),
+        ])
+    }
+
+    fn contexts() -> impl Strategy<Value = (String, String)> {
+        let leads = prop_oneof![
+            2 => Just(String::new()),
+            1 => Just("key: ".to_owned()),
+            1 => Just("\"".to_owned()),
+            1 => Just("export K=".to_owned()),
+            1 => Just("密钥 ".to_owned()),
+        ];
+        let tails = prop_oneof![2 => Just(String::new()), 1 => Just(" 上下文".to_owned())];
+        (leads, tails)
+    }
+
+    proptest! {
+        #[test]
+        fn luhn_valid_card_numbers_are_blocked(
+            digits in card_texts(),
+            before in digit_free(),
+            after in digit_free(),
+        ) {
+            let text = format!("{before}{digits}{after}");
+            prop_assert!(
+                detect_sensitive(&text).is_some(),
+                "a Luhn-valid card number must be blocked"
+            );
+        }
+
+        #[test]
+        fn credential_shaped_strings_are_blocked(
+            shape in prop_oneof![
+                4 => (token_prefixes(), token_body(4, 48)).prop_map(|(prefix, body)| format!("{prefix}{body}")),
+                1 => upper_digits(16, 24).prop_map(|body| format!("AKIA{body}")),
+                1 => token_body(20, 40).prop_map(|body| format!("Bearer {body}")),
+                1 => token_body(4, 24).prop_map(|body| {
+                    format!("-----BEGIN RSA PRIVATE KEY-----\n{body}\n-----END RSA PRIVATE KEY-----") // secrets:allow 合成测试形态，非真实凭据
+                }),
+            ],
+            context in contexts(),
+        ) {
+            let text = format!("{}{}{}", context.0, shape, context.1);
+            let expected = if shape.contains("PRIVATE KEY") {
+                SensitiveKind::PrivateKey
+            } else {
+                SensitiveKind::Token
+            };
+            prop_assert_eq!(
+                detect_sensitive(&text),
+                Some(expected),
+                "a credential-shaped string must be blocked"
+            );
+        }
+    }
+
+    #[test]
+    fn benign_corpus_stays_unblocked() {
+        for text in [
+            "a_very_long_snake_case_identifier_with_123_numbers_inside",
+            "The disk-space-2024 report is ready.",
+            "https://example.com/v1/chat/completions?model=gloss",
+            "let model = resolved_model(TaskKind::TranslateWord);",
+            "版本 2.13.4-rc.1 于 2026-12-04 发布",
+            "SHA 摘要 d41d8cd98f00b204e9800998ecf8427e 校验通过",
+            "这是一段足够长的中文说明文字，用来确认非 ASCII 的长句不会被当成随机串。",
+            "user@example.com 写信给我",
+            "const WIDTH: f64 = 3.0 * 1.25;",
+            "1f 2e 3d 4c 5b 6a",
+        ] {
+            assert_eq!(detect_sensitive(text), None, "{text} is ordinary text");
+        }
+    }
+}

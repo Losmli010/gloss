@@ -49,3 +49,12 @@ web/latest/*
 
 # 任务隔离的多检出工作树（git worktree）目录（本地状态，不进仓库）
 .worktrees/
+
+# 模糊测试的运行产物：构建目录、崩溃工件与覆盖档案只留本地；最小化后的崩溃
+# 沉淀为常规单元测试，语料目录（fuzz/corpus）随仓跟踪
+fuzz/target/
+fuzz/artifacts/
+fuzz/coverage/
+# 语料目录：种子随仓跟踪；运行新增样本按内容哈希落同目录不入库，有价值的样本最小化后改名成种子再入库
+fuzz/corpus/sse_decode/*
+!fuzz/corpus/sse_decode/seed_*

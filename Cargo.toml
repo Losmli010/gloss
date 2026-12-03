@@ -132,6 +132,8 @@ egui = {
     "default_fonts",
   ]
 }
+# 基准目标按测试配置编译并入源文件的性质组：版本与特性面随两个分包的开发依赖。
+proptest = { version = "1", default-features = false, features = ["std"] }  # deps:allow 消费面在基准并入的传输分包源文件（按路径属性并入，扫描面看不到）
 # 流式事件解码基准并入的传输分包源文件的序列化（serde）派生面：版本与特性面随传输分包。
 serde = { version = "1", default-features = false, features = ["derive", "std"] }  # deps:allow 消费面在基准并入的传输分包源文件（按路径属性并入，扫描面看不到）
 # 自检标准错误结构化信号行的数据格式（JSON）序列化。

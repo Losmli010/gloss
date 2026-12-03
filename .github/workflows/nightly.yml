@@ -1,0 +1,72 @@
+name: Nightly
+
+on:
+  schedule:
+    # 每夜一档（北京时间凌晨四点）：夜间扩样与模糊测试共用此宿主，后续选择性
+    # 证明作业（轻量形式化方法 P4）并入同一条工作流；拉取请求（PR）门禁不跑本文件。
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+# 最小权限：夜间作业只需读代码。
+permissions:
+  contents: read
+
+jobs:
+  # 性质测试夜间扩样：样例数远超常规定标（256），走同一配方只翻样例数一处；
+  # 纯逻辑无平台差异，单平台即可。
+  properties:
+    name: Properties (expanded)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
+        run: rustup toolchain install
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Run expanded property tests
+        run: just prop 20000
+
+  # 模糊测试：流式事件解码目标按固定时长预算跑覆盖率制导，崩溃工件只留作业
+  # 日志与工件目录；最小化后的崩溃沉淀为常规单元测试随仓提交。
+  fuzz:
+    name: Fuzz (SSE)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust nightly toolchain
+        # 模糊化构建依赖夜间工具链的清理器与覆盖率插桩旗标，与仓库钉住的稳定
+        # 工具链并存，不改工具链文件。
+        run: rustup toolchain install nightly --profile minimal
+
+      - name: Install cargo-fuzz
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+
+      - name: Run fuzz target
+        run: just fuzz sse_decode 600

@@ -62,6 +62,8 @@
 | rejects_a_line_beyond_the_limit | 超长行拒绝终结流 | 给定超 `MAX_LINE_BYTES` 的无换行洪泛，当解析，则协议错误终结流、后续不再解析 | 2026-09-19 |
 | error_without_code_reports_the_message_only | 无码错误只报消息 | 给定只有 `message` 的错误对象，当解析，则文案不带前导冒号 | 2026-09-19 |
 | error_classification_checks_code_and_type | 错误分类查码与类型 | 给定 `code` 通用而 `type` 细分类（或反之），当解析，则按细分类识别 | 2026-09-19 |
+| arbitrary_splits_decode_identically_to_the_whole_feed | 性质·任意切分解码等价 | 给定任意字节流（数据行、结束原因块、心跳注释、其它字段、坏 `JSON`、非法 `UTF-8`、任意原始字节段与任意尾巴的组合）与任意切分点集，当逐片喂入，则事件序列与整块喂入完全一致，且终结条目必为末项 | 2026-12-04 |
+| a_line_beyond_the_limit_fails_under_any_split | 性质·单行上限任意切分触发 | 给定超 `MAX_LINE_BYTES` 的无换行洪泛（任意不含终结行的短前缀加洪泛，超出量随机）与随机切分点，当逐片喂入，则恰以 `sse line exceeds limit` 的失败条目终结、其后喂入与收尾都无产出，且与整块喂入一致 | 2026-12-04 |
 
 ## 集成测试
 

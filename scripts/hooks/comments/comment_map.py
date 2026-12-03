@@ -43,6 +43,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-eval/Cargo.toml": "gloss-eval_Cargo",
     "crates/gloss-llm/Cargo.toml": "gloss-llm_Cargo",
     "crates/gloss-platform/Cargo.toml": "gloss-platform_Cargo",
+    "fuzz/Cargo.toml": "fuzz_Cargo",
     # 根自述与图标资产自述撞名
     "README.md": "README",
     "assets/icons/README.md": "icons_README",

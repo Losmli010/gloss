@@ -1,0 +1,6 @@
+data: {not-json}
+
+data: {"choices":[{"delta":{"content":"迟"}}]}
+
+data: [DONE]
+
