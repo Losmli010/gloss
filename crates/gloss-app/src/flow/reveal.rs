@@ -7,6 +7,7 @@ use gloss_core::model::ScreenPoint;
 use winit::dpi::LogicalPosition;
 
 use crate::app::GlossApp;
+use crate::machine::Generation;
 use crate::present::windows::Placement;
 
 impl GlossApp {
@@ -23,7 +24,7 @@ impl GlossApp {
     pub(crate) fn dismiss_overlay(&mut self, reason: &'static str) {
         info!(
             thread = thread::UI,
-            generation = self.machine.generation(),
+            generation = self.machine.generation().wire(),
             reason,
             "overlay dismissed"
         );
@@ -40,10 +41,10 @@ impl GlossApp {
 
 pub(super) fn show_position(
     anchor: Option<(u64, ScreenPoint)>,
-    generation: u64,
+    generation: Generation,
     centered: LogicalPosition<f64>,
 ) -> (LogicalPosition<f64>, Placement) {
-    match anchor.filter(|(anchored_gen, _)| *anchored_gen == generation) {
+    match anchor.filter(|(anchored_gen, _)| *anchored_gen == generation.wire()) {
         Some((_, pos)) => {
             let position = LogicalPosition::new(
                 f64::from(pos.x) + SELECTION_OFFSET_X,
@@ -64,7 +65,7 @@ mod tests {
     use winit::dpi::LogicalPosition;
 
     use crate::app::test_support::{
-        DrivenApp, driven_app, plain_outcome, text_input, trigger_selection,
+        DrivenApp, driven_app, generation, plain_outcome, probe_id, text_input, trigger_selection,
     };
     use crate::channel::{Command, PlatformEvent};
     use crate::machine::AppState;
@@ -77,7 +78,7 @@ mod tests {
         let anchor = Some((1, ScreenPoint::new(100, 200)));
         let centered = LogicalPosition::new(500.0, 500.0);
 
-        let (position, placement) = show_position(anchor, 1, centered);
+        let (position, placement) = show_position(anchor, generation(1), centered);
         assert_eq!(
             position,
             LogicalPosition::new(116.0, 220.0),
@@ -89,11 +90,11 @@ mod tests {
             "跟随触发必须记为定点摆放"
         );
 
-        let (position, placement) = show_position(anchor, 2, centered);
+        let (position, placement) = show_position(anchor, generation(2), centered);
         assert_eq!(position, centered, "代数对不上（后续触发）回落居中");
         assert_eq!(placement, Placement::Centered);
 
-        let (position, placement) = show_position(None, 1, centered);
+        let (position, placement) = show_position(None, generation(1), centered);
         assert_eq!(position, centered, "无划词锚点回落居中");
         assert_eq!(placement, Placement::Centered);
     }
@@ -143,7 +144,7 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         app.handle_overlay_action(crate::ui::popup::OverlayAction::Confirm);
         let Command::RunTask { cancel, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
@@ -157,7 +158,7 @@ mod tests {
         );
         assert!(app.machine.overlay_view().is_none());
         assert!(
-            !app.accept_done(1, plain_outcome("迟到结果")),
+            !app.accept_done(generation(1), plain_outcome("迟到结果")),
             "a late outcome after dismissal must be dropped"
         );
     }

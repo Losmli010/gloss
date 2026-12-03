@@ -97,7 +97,7 @@ mod tests {
     use gloss_core::model::{GlossError, Lang};
 
     use crate::app::test_support::{
-        DrivenApp, driven_app, driven_app_with, text_input, trigger_selection,
+        DrivenApp, driven_app, driven_app_with, generation, probe_id, text_input, trigger_selection,
     };
     use crate::channel::PlatformEvent;
     use crate::stubs::ports::MemoryConfigStore;
@@ -124,7 +124,7 @@ mod tests {
         );
         assert_eq!(
             app.machine.generation(),
-            0,
+            generation(0),
             "settings must not consume a gen"
         );
     }
@@ -160,7 +160,7 @@ mod tests {
         assert!(app.settings.is_none(), "successful save closes the session");
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         app.handle_overlay_action(crate::ui::popup::OverlayAction::Confirm);
         let crate::channel::Command::RunTask { options, .. } = cmd_rx.try_recv().unwrap().payload
         else {

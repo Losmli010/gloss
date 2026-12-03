@@ -129,7 +129,7 @@ mod tests {
     use gloss_core::ports::SceneProbe;
 
     use crate::app::test_support::{
-        DrivenApp, driven_app, driven_app_with_scene, trigger_selection,
+        DrivenApp, driven_app, driven_app_with_scene, generation, probe_id, trigger_selection,
     };
     use crate::channel::{AcquireCommand, PlatformEvent};
     use crate::machine::AppState;
@@ -225,7 +225,7 @@ mod tests {
         );
         assert_eq!(
             app.machine.generation(),
-            0,
+            generation(0),
             "a suppressed trigger keeps no generation"
         );
         assert_eq!(app.machine.state(), AppState::Idle);
@@ -258,8 +258,8 @@ mod tests {
             AppState::Idle,
             "the probe leaves the state machine alone until content arrives"
         );
-        assert_eq!(app.machine.generation(), 0);
-        assert_eq!(app.machine.probe_id(), Some(1));
+        assert_eq!(app.machine.generation(), generation(0));
+        assert_eq!(app.machine.probe_id(), Some(probe_id(1)));
         assert!(
             matches!(
                 ac_rx
@@ -307,7 +307,7 @@ mod tests {
             ac_rx.try_recv().is_err(),
             "a focused password field must stop the clipboard probe"
         );
-        assert_eq!(app.machine.generation(), 0);
+        assert_eq!(app.machine.generation(), generation(0));
         assert_eq!(app.machine.probe_id(), None);
         assert_eq!(app.machine.state(), AppState::Idle);
 

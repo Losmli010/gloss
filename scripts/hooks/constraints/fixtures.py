@@ -106,6 +106,15 @@ def new_fixture(root: Path, agents_body: str | None = None) -> None:
         'let _v: String = toml::from_str("k = 1").unwrap();\n'
     )
 
+    # 类型化代数域的放行表基线：解码单点登记文件在场且函数体内无还原调用，
+    # 登记物缺席按放行表漂移判罚
+    decode_file = root / "crates/gloss-app/src/flow/task.rs"
+    decode_file.parent.mkdir(parents=True)
+    decode_file.write_text(
+        "//! 编排用例·任务段桩。\nfn drain_events() {}\nfn accept_event() {}\n",
+        encoding="utf-8",
+    )
+
     # 桩副本目录夹具：让“桩副本一致”检查有可比对象
     for crate in ("gloss-core", "gloss-app"):
         (root / "crates" / crate / "tests/stubs").mkdir(parents=True)

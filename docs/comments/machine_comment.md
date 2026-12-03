@@ -3,6 +3,14 @@
 > 按符号锚定（不写行号，防漂移）。改到相关符号时同步更新本文件。
 > 本文件随仓库跟踪（docs/comments/ 入库），文件内不留指向本文件的指针。
 
+## Generation/ProbeId 类型化代数（轻量形式化方法 P1，2026-12-03）
+
+- **问题现场**（计划 §0/§4 T0）：`generation: u64` 与探测编号 `probe.id: u64` 在类型上同形——“把探测编号传给 `accept_chunk` 当代数”“随手传个常量”都是合法表达式，只能靠人眼与用例拦截；计划判定这是本仓库最高投入产出比的一处类型收口。
+- **方案**：`Generation`/`ProbeId` 两个字段私有的 newtype（形状与取舍见 types 记录），机器内部仍共用 `next_id` 一个计数器——“共用计数器”是实现细节不进类型，两类型各自只认自己的铸造口：探测编号 `ProbeId::mint`（`begin_probe` 独占），代数 `ProbeId::promote`（`commit_probe` 独占，即“编号提升为代数”的那一行）。`accept_chunk`/`accept_done`/`accept_classified`/`accept_repairing`/`accept_failed`/`fail_transport` 收 `Generation`，`commit_probe`/`commit_probe_failed` 收 `ProbeId`，`RunRequest.generation` 与 `generation()`/`probe_id()` 访问器随类型改。
+- **线格式不动**：通道②③④载荷仍是 `u64`——`begin_probe` 发命令时 `id.wire()` 编码，解码只发生在壳的单一收发点（flow/task.rs 的 `drain_events`，见 flow_task 记录）；后台运行时不再组装 `RunRequest`（桥只消费线值，见 pipeline 记录）。回传过滤、陈旧判定、探测互斥等全部可观察行为零变化：51 条内联用例与 `tests/pipeline.rs` 的 17 条集成测试逐调用点换型后原样通过。
+- **`Default` 改手写**：`Generation` 不派生 `Default`（公开的零代数构造口恰是类型化要堵的路），机器的派生 `Default` 随之手写、`generation` 字段取 `Generation::first()`。
+- **剩余风险**：`from_wire` 仍是公开口——任何代码都能从裸 `u64` 现造代数。运行时半边的防线是 `WIRE-DECODE-LOCALITY` 文本门禁（constraints 包 typed_algebra 域）：调用点只许出现在登记的通道解码函数体内，测试与基准豁免；见 typed_algebra 记录。
+
 ## 三段式探测—确认—提交（2026-10-27，发送前确认方案）
 
 - **问题现场**：两段式（见下节）把“误滑”挡在了取材之外，但取材产物一到
@@ -67,7 +75,7 @@
 
 - **问题现场**：用户报“划词后弹窗快速消失”。日志实证：2026-10-01
   20:28–20:32（本地）连续 14 次划词中 11 次在取材开始后恒 ~400ms（=360ms
-  让渡预算耗尽）被 `dismiss_overlay("empty selection")` 收回。前台应用对
+  让渡预算耗尽）被 `dismiss_overlay(“empty selection”)` 收回。前台应用对
   `kAXSelectedTextAttribute` **稳定**返回空——不是 2026-09-30 那次“还没写
   好”的竞态（让渡补读已修），是无障碍树未激活/不暴露选中文本的应用根本
   读不到。真实划词被“误滑静默收回”分支吃掉：先显骨架再收回，就是用户
@@ -193,7 +201,7 @@
 ## TaskStateMachine 状态字段（接口契约）
 
 - `next_id`：代数与探测编号共用的单调计数器：两路探测都从这里领号，永不复用。
-- `generation`：当前已提交会话的代数：`accept_chunk`/`accept_done`/`accept_failed` 的陈旧过滤基准。探测编号在提交时才提升为代数。
+- `generation`：当前已提交会话的代数：`accept_chunk`/`accept_done`/`accept_failed` 的陈旧过滤基准。探测编号在提交时才提升为代数（2026-12-03 P1 起字段类型是 `Generation`，见下节）。
 - `probe`：在途的探测（划词或剪贴板图片，同一时刻至多一个）。新探测与收起都会替换或清掉它。
 - `current_cancel`：在途推理的取消令牌：提交与收起时取消（唯一取消机制）。只在 `Translating` 存在——完成、失败与收起都清空，重试时换新令牌。
 - `active_request`：当前任务的请求副本（input + options）：推理期间随行，可重试失败后留在 Error 态供 `retry` 原样重发；完成、隐藏与不可重试失败即清。
@@ -337,7 +345,7 @@
 ## task_options 全量显式构造（同日补充）
 
 - `..Default::default()` 的结构体更新语法会**先完整构造缺省 TaskOptions
-  再覆盖**——缺省模型 id（`Arc::from("deepseek-flash")`）被分配出来立即
+  再覆盖**——缺省模型 id（`Arc::from(“deepseek-flash”)`）被分配出来立即
   丢弃，每次探测白付一次分配（Arc 头比短 String 堆块还大，字节数反而
   回退）。改为四字段全量显式构造：新增选项字段时此处编译报错强制补齐，
   不会静默漏填。

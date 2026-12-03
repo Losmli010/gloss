@@ -49,7 +49,7 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
 
 ## 任务桥 catch_unwind 与 release panic=abort（P2-1，2026-10-13）
 
-- 为什么 release 上 `panic = "abort"` 后任务桥的 `catch_unwind` 保留而不删除：
+- 为什么 release 上 `panic = “abort”` 后任务桥的 `catch_unwind` 保留而不删除：
   release 下后台 panic 不再转 TaskFailed、进程直接崩（行为变更须在 PR 描述
   显式记录，开 PR 时落实；决策已确认属产品行为变更）；dev/test 构建仍是
   unwind（test 目标由 cargo 强制 unwind），
@@ -58,9 +58,9 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
   锁定——删除即同时退化测试 profile。`#[cfg(panic)]` 按构建策略走双路径的方案
   也不取：两份代码只差一个分支，维护面翻倍而 release 无任何行为差。
 - futures 依赖因此无特性可收窄：`FutureExt::catch_unwind`（本文件）在
-  futures-util 0.3.34 里位于 `#[cfg(feature = "std")]` 之后，是 std 特性的唯一
+  futures-util 0.3.34 里位于 `#[cfg(feature = “std”)]` 之后，是 std 特性的唯一
   使用证据；`StreamExt::next`（update 的流式读取）无特性门、零特性可用——维持
-  `default-features = false, features = ["std"]` 不动。
+  `default-features = false, features = [“std”]` 不动。
 
 ## start_command_runtime 的 worker_threads（2026-10-16，内存优化方案）
 
@@ -87,7 +87,7 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
 ## run_one（单条任务命令的执行体）
 
 - 取消与执行竞速：取消即时生效，覆盖缓存查询与流式读取的全部 await 点；被取消的任务不发任何回传——App 取消时已 gen+1，迟到产物本就该被丢弃。
-- 执行体包在 catch_unwind 里：unwind 构建（dev/test）下后台 panic 转 TaskFailed（错误卡给用户“服务异常”而不是永悬的推理中），循环自身继续消费。生效边界：release 以 `panic = "abort"` 构建时 panic 在事发点 abort 进程，`Err(payload)` 分支不可达——屏障仅为 unwind 构建保留。
+- 执行体包在 catch_unwind 里：unwind 构建（dev/test）下后台 panic 转 TaskFailed（错误卡给用户“服务异常”而不是永悬的推理中），循环自身继续消费。生效边界：release 以 `panic = “abort”` 构建时 panic 在事发点 abort 进程，`Err(payload)` 分支不可达——屏障仅为 unwind 构建保留。
 
 ## prewarm_secret（密钥预热旁路）
 
@@ -118,3 +118,8 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
   产物恒存缓存（“恒存完成产物”语义内），缓存命中回放原样带回，回放点
   不为此重跑判定器（重判随规则表升级漂移）。契约无效直降产物清单为空且
   不进缓存，语义不变。
+
+## 桥不再组装 RunRequest（轻量形式化方法 P1，2026-12-03）
+
+- `Command::RunTask` 的 `generation` 是线格式 `u64`（类型化代数只在机器与壳侧），桥拆解命令后原样贯穿 `run_one`/`run_task`/回传事件——拆参直传替代原先“线值经 `RunRequest` 再组一轮”的中转，`crate::machine::RunRequest` 依赖随之移除：后台运行时与状态机类型解耦，线格式解码/编码的边界清楚落在壳（flow/task.rs 的收发点），桥不引入任何 `from_wire`。
+- 行为零变化：`run_one` 的参数就是原 `RunRequest` 的四个字段加 span，取消竞速、崩溃屏障与事件回传次序原样。

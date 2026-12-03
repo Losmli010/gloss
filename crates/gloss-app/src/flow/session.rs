@@ -6,6 +6,8 @@ use gloss_core::guard::FrontApp;
 use gloss_core::log::Span;
 use gloss_core::model::ScreenPoint;
 
+use crate::machine::Generation;
+
 #[derive(Default)]
 pub(crate) struct Session {
     pub(crate) selection_anchor: Option<(u64, ScreenPoint)>,
@@ -16,10 +18,10 @@ pub(crate) struct Session {
 }
 
 impl Session {
-    pub(crate) fn span_for(&self, generation: u64) -> Option<Span> {
+    pub(crate) fn span_for(&self, generation: Generation) -> Option<Span> {
         self.task_span
             .as_ref()
-            .filter(|(current, _)| *current == generation)
+            .filter(|(current, _)| *current == generation.wire())
             .map(|(_, span)| span.clone())
     }
 }

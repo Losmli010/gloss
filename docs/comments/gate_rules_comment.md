@@ -30,6 +30,7 @@
 - 2026-11-28 脚本目录重构门禁固化：约束域新增 `SCRIPT-DEP` 与 `SCRIPT-BOOTSTRAP` 两标识，判罚点落 constraints/script_hygiene.py（脚本桶间依赖白名单加路径引导规范，判罚口径与过渡白名单条目住 script_hygiene 记录）；引导豁免走行尾 bootstrap:allow 放行标记，缘由核对在其判罚现场复用共享助手，标记不进源码注释面的共享标记清单（对齐拉取请求快照标记的先例）；过渡白名单随依赖单向化拉取请求收紧删除。
 - 2026-11-30 依赖单向化落地：两模块归位（版本单点迁脚本根、命名映射与规则速查迁注释子包）后过渡白名单整段删除，`SCRIPT-DEP` 与 `SCRIPT-BOOTSTRAP` 收紧为定案形态——红牌自此零放行出口，豁免只剩行尾 bootstrap:allow 加缘由一类。
 - 2026-11-30 文案表域拆包：单文件门禁（check_i18n.py）按五条检查的族边界拆入文案门禁子包（scripts/hooks/i18n/ 的 literal、loadpoint、catalog、language、registry 五模块），文案表域七标识的判罚点随迁各模块，判罚口径与豁免方式零变化；沿革记录随拆分改名承袭（git mv）并按族分档。
+- 2026-12-03 类型化代数域开立：新增 `WIRE-DECODE-LOCALITY` 一标识，判罚点落 constraints/typed_algebra.py（轻量形式化方法 P1 的 `from_wire` 调用点文本门禁，放行表按（文件，函数）登记壳的单一解码点；判罚口径与豁免口径住 typed_algebra 记录）。
 
 ## 登记表
 
@@ -145,6 +146,7 @@
 | 克隆 | `DUP-STALE` | 基线条目陈旧 | 门禁线宽下文件对克隆行合计归零（含文件对整对消失）即报，只经体检模式出口，不进判罚模式；一键清理剔除后重写基线 | 带清理旗标重跑体检，或核实条目仍覆盖活克隆 |
 | 约束 | `SCRIPT-DEP` | 脚本桶间依赖越界 | 脚本目录生产脚本的跨桶导入指向 scripts 根单点小库之外即拦——dev 桶与三个叶桶（perf、release、ci）禁入；提供者按顶层导入名静态定位，同名多桶并存按宽松处置（宁漏勿误），测试文件不判 | 无（2026-11-30 起定案形态，过渡白名单已删） |
 | 约束 | `SCRIPT-BOOTSTRAP` | 路径引导越轨 | sys.path.insert 按解析后的目标判定——只许子包文件的宿主桶根与 scripts 根两类目标，非测试文件至多一处、测试文件零处，同目录与本桶根插入按冗余判罚，静态解析不了即拦 | 行尾 bootstrap:allow 加缘由 |
+| 约束 | `WIRE-DECODE-LOCALITY` | 线格式解码越点 | `Generation`/`ProbeId` 的 `from_wire` 调用点落在放行表登记的通道解码函数体之外即拦；tests/、benches/ 目录与 `#[cfg(test)]` 块内放行，登记的解码文件或函数缺席同判（放行表与代码单边漂移不得静默）；字符串字面量与注释先等长遮罩再判定 | 移动解码点时连动改 constraints/typed_algebra.py 的放行表与记录文件（无行级放行标记） |
 
 ## 退出码与标识的关系
 

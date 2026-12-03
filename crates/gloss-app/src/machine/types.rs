@@ -1,5 +1,6 @@
-//! 状态机的状态词汇表：稳定态、浮层视图、失败语义与在途探测的载荷类型。
-//! 决策逻辑归状态机本体与策略模块，这里只有数据形状。
+//! 状态机的状态词汇表：稳定态、浮层视图、失败语义、在途探测的载荷类型，
+//! 以及代数与探测编号两个私有铸造的编号类型。决策逻辑归状态机本体与策略
+//! 模块，这里只有数据形状。
 
 use tokio_util::sync::CancellationToken;
 
@@ -51,6 +52,44 @@ pub enum FailureCause {
     TransportChannel,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Generation(u64);
+
+impl Generation {
+    pub(super) const fn first() -> Self {
+        Self(0)
+    }
+
+    pub const fn wire(self) -> u64 {
+        self.0
+    }
+
+    pub fn from_wire(raw: u64) -> Self {
+        Self(raw)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProbeId(u64);
+
+impl ProbeId {
+    pub(super) fn mint(counter: u64) -> Self {
+        Self(counter)
+    }
+
+    pub(super) fn promote(self) -> Generation {
+        Generation(self.0)
+    }
+
+    pub const fn wire(self) -> u64 {
+        self.0
+    }
+
+    pub fn from_wire(raw: u64) -> Self {
+        Self(raw)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputOutcome {
     Pending,
@@ -67,7 +106,7 @@ pub enum FailureOutcome {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunRequest {
-    pub generation: u64,
+    pub generation: Generation,
     pub input: TaskInput,
     pub options: TaskOptions,
     pub cancel: CancellationToken,
@@ -84,7 +123,7 @@ pub enum ProbeSource {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct ProbeTask {
-    pub(super) id: u64,
+    pub(super) id: ProbeId,
     pub(super) pending: PendingOptions,
     pub(super) source: ProbeSource,
 }

@@ -140,6 +140,7 @@ REGISTERED_RULES = frozenset(
         "DUP-ALLOW-REASON",
         "DUP-STALE",
         "SCRIPT-DEP",
+        "WIRE-DECODE-LOCALITY",
         "SCRIPT-BOOTSTRAP",
     }
 )
