@@ -1736,6 +1736,68 @@ mod tests {
     }
 
     #[test]
+    fn every_error_variant_maps_to_its_registered_action() {
+        let cases: &[(GlossError, Option<ErrorAction>)] = &[
+            (GlossError::EngineNetwork, Some(ErrorAction::Retry)),
+            (GlossError::EngineRateLimited, Some(ErrorAction::Retry)),
+            (GlossError::EngineAuth, Some(ErrorAction::OpenSettings)),
+            (
+                GlossError::UnsupportedModality,
+                Some(ErrorAction::OpenSettings),
+            ),
+            (
+                GlossError::JsonModeUnsupported,
+                Some(ErrorAction::OpenSettings),
+            ),
+            (
+                GlossError::Config("x".into()),
+                Some(ErrorAction::OpenSettings),
+            ),
+            (GlossError::SelectionUnavailable, None),
+            (GlossError::SelectionEmpty, None),
+            (GlossError::AccessibilityDenied, None),
+            (GlossError::PlatformUnsupported, None),
+            (GlossError::ImageUnavailable, None),
+            (GlossError::ImageTooLarge, None),
+            (GlossError::EmptyCompletion, None),
+            (GlossError::EngineResponse("bad".into()), None),
+        ];
+        for (error, registered) in cases {
+            let mut machine = TaskStateMachine::new();
+            assert_eq!(probe(&mut machine, &Config::default()), 1);
+            commit_confirmed(&mut machine, 1, text_input("x"));
+            assert_eq!(
+                machine.accept_failed(1, error),
+                FailureOutcome::Shown,
+                "{error:?} must land its failure card on the inference path"
+            );
+            assert_landed_action(&mut machine, error, *registered);
+        }
+    }
+
+    fn assert_landed_action(
+        machine: &mut TaskStateMachine,
+        error: &GlossError,
+        registered: Option<ErrorAction>,
+    ) {
+        assert!(
+            matches!(
+                machine.overlay_view(),
+                Some(OverlayView::Failed {
+                    cause: FailureCause::Task(landed),
+                    action,
+                }) if landed == error && *action == registered
+            ),
+            "{error:?} must carry exactly its registered action {registered:?}"
+        );
+        assert_eq!(
+            machine.retry().is_some(),
+            registered == Some(ErrorAction::Retry),
+            "{error:?} must expose exactly its registered retry exit"
+        );
+    }
+
+    #[test]
     fn new_commit_and_hide_supersede_the_retry_request() {
         let mut machine = TaskStateMachine::new();
         assert_eq!(probe(&mut machine, &Config::default()), 1);
