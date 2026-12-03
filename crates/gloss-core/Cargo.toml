@@ -47,6 +47,9 @@ url = { version = "2", default-features = false, features = ["std"] }
 # 端口单测：流式消费用流工具，异步测试跑异步测试宏；测试工具特性供
 # 虚拟时钟（空闲超时、重试退避的确定性测试）。
 futures = { version = "0.3", default-features = false, features = ["std"] }
+# 解析器与敏感闸门的性质测试：任意字符串的全函数性与闸门的构造性判定，
+# 样例数经环境变量统一定标（缺省即定标值），正则支持特性不在消费面。
+proptest = { version = "1", default-features = false, features = ["std"] }
 tokio = { version = "1", default-features = false, features = ["macros", "rt", "test-util", "time"] }
 
 [features]

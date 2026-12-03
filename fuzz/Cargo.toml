@@ -1,0 +1,31 @@
+# 模糊测试工作区（独立于主工作区）：流式事件（SSE）解码目标的覆盖率制导入口，
+# 正常构建为空壳——主工作区不含本目录，完整质量门禁（just check）不触及；
+# 入口在模糊配方（just fuzz），夜间作业同走该配方。模糊化依赖只在本清单。
+[package]
+name = "gloss-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# 模糊工具（cargo-fuzz）的工作区识别标记，缺它工具拒绝运行本清单
+[package.metadata]
+cargo-fuzz = true
+
+# 防止并入父级工作区：本目录是独立工作区，锁文件随仓提交保证夜间可复现
+[workspace]
+
+[[bin]]
+bench = false
+doc = false
+name = "sse_decode"
+path = "fuzz_targets/sse_decode.rs"
+test = false
+
+[dependencies]
+# 解码器住库内私有实现，目标以路径属性并入生产源文件（与基准、测试桩同源机制），
+# 核心库只为其域错误类型；序列化面随传输分包源文件的派生与解析需要。
+gloss-core = { path = "../crates/gloss-core", default-features = false }
+libfuzzer-sys = "0.4"
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }

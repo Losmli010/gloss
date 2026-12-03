@@ -56,6 +56,9 @@
 | windows_executable_names_block_the_scene_gate | 系统名单按规范化键命中场景闸门 | 给定名单内可执行文件名（裸名与改写大小写）与名单外进程（资源管理器）的前台应用事实，当 `trigger_block`，则名单内两例按命中条目拦截、名单外放行（两平台同跑，系统（macOS）名单行为不变） | 2026-11-07 |
 | windows_process_keys_match_regardless_of_exact_spelling | 系统名单按规范化键不依赖确切拼写 | 给定 `1Password7.exe` 与 `1Password 7.exe` 两种拼写及大小写变体、纯名称字段（无 `bundle` `id`）与名单外近似名（`1password-manager.exe`、`explorer7.exe`）的前台应用事实，当 `trigger_block`，则规范化后（小写、去 `.exe` 后缀、去空格）两种拼写都命中同一键、近似名放行 | 2026-11-07 |
 | the_self_flag_is_not_consumed_by_the_sensitive_list | `is_self` 与敏感名单无关 | 给定 `is_self` 为真的名单外前台应用，当判闸门，则放行（`is_self` 只归触发决策的防误触分支，不是名单命中） | 2026-09-30 |
+| luhn_valid_card_numbers_are_blocked | 性质·卡号构造性必拦 | 给定随机数字串补出校验位构造的 `Luhn` 合法卡号（13 至 19 位，无分隔、空格、连字符与不规则分组变体，两侧任意无数字散文），当 `detect_sensitive`，则必得命中 | 2026-12-04 |
+| credential_shaped_strings_are_blocked | 性质·密钥形态构造性必拦 | 给定前缀令牌（十大前缀，主体首位为数字保证短档过线）、`AKIA` 编号（16 字符以上大写与数字）、`Bearer` 令牌与（PEM）私钥块四族形态加良性上下文，当 `detect_sensitive`，则前三族得 `Token`、私钥块得 `PrivateKey` | 2026-12-04 |
+| benign_corpus_stays_unblocked | 性质·良性语料确定性不拦 | 给定固定良性语料（带数字的长标识符、复合词、链接、短十六进制摘要、中文长句、邮箱等），当 `detect_sensitive`，则一律不命中（误判面用固定语料确定性断言，不做统计断言） | 2026-12-04 |
 
 ### `crates/gloss-core/src/domain/model.rs`
 
@@ -77,6 +80,9 @@
 | task_ok_builds_the_three_contract_variants | 任务契约三变体构建 | 给定词卡、代码、句译、图像与通用的嵌套契约（JSON），当 `validate_task`，则 `note` 原样、`structured` 按 `kind` 落 `WordCard/Code/Plain`（坏条目跳过） | 2026-10-12 |
 | task_soft_rules_fall_back_field_by_field | 任务软约束逐级回落 | 给定 `structured` 缺失、非对象、变体内字段类型错、`null` 的回复，当 `validate_task`，则按空变体与缺省回落、`note` 保留、清单外疏证键就地忽略（`kind` 决定变体） | 2026-10-11 |
 | empty_structured_covers_every_kind | 空疏证变体覆盖全 `kind` | 给定五个 `kind`，当 `empty_structured`，则词卡空 `WordCard`、代码空 `Code`（无语言判定）、句译、图像与通用落空 `Plain` | 2026-10-12 |
+| parsers_never_panic_on_arbitrary_strings | 性质·解析器全函数性 | 给定任意字符串（合法任务对象、分类对象、围栏、截断与非（JSON）散文的组合），当 `validate_task`（五个任务各一遍）、`validate_classify` 与 `format_detail`（四类违约各一遍），则一律不 `panic`、不越界，且判定只落在各自固定的违约集与五档细节里 | 2026-12-04 |
+| task_ok_note_is_nonblank_and_structured_shape_matches_the_kind | 性质·任务 `Ok` 分支形态一致 | 给定任意回复串，当 `validate_task` 对各任务判定为 `Ok`，则注去空白后非空、结构化载荷变体与任务类别一致（词卡、代码、平铺三对应），且注与回复对象 `note` 字段逐字一致 | 2026-12-04 |
+| classify_ok_choice_carries_a_template_category_with_its_kind | 性质·分类 `Ok` 分支形态一致 | 给定任意 `kind` 对象串，当 `validate_classify` 判定为 `Ok`，则类别必属固定模板集，且映射到对应任务（`Fallback` 落通用任务） | 2026-12-04 |
 | format_detail_maps_fence_truncation_and_non_object_shapes | 格式细节矩阵：围栏、截断与非对象 | 给定围栏包裹、合法非对象（JSON）、中途截断与首字节语法错各原始回复，当 `format_detail`，则分别落 `Fenced`、`NotAnObject`、`Truncated` 与无细节（细节是纯结构事实，围栏内原文不随行） | 2026-10-29 |
 | format_detail_maps_missing_note_shapes_to_key_or_string_details | 格式细节矩阵：注键缺失与非字符串 | 给定缺 `note` 键、`note` 为 `null`、非字符串与纯空白、不可解析的各回复，当 `format_detail`，则分别落 `NoteKeyMissing`、`NoteNotString` 与无细节 | 2026-10-29 |
 | format_detail_returns_none_for_undetailed_violations_and_legal_input | 无细节违约与合法输入无细节 | 给定 `EmptyReply`、`KindNotAllowed` 与契约合法回复，当 `format_detail`，则恒返回无细节（细分只补格式违约的位置，不改硬约束数量与降级语义） | 2026-10-29 |

@@ -25,3 +25,23 @@
 - classify_category_names_match_the_validator_exactly：类别常量逐个过
   `validate_classify`，类别段渲染与校验器共用同一集合（一致性测试的
   分类一份）。
+
+## 性质测试（mod prop，轻量形式化方法方案 P2，2026-12-04）
+
+- 三组性质内联在本文件的 `mod prop`（第一层（L1）单元测试）：解析器全函数性、任务与
+  分类 `Ok` 分支的形态一致性（不变量 INV-8 的解析器半边）。样例数与定标同传输分包：
+  环境变量 `PROPTEST_CASES` 统一 256，夜间扩样走配方参数。
+- `parsers_never_panic_on_arbitrary_strings`：对任意回复串把三个入口全走一遍——
+  `validate_task`（五个 `kind` 各一遍）、`validate_classify`、`format_detail`（四类违约
+  各一遍）；不 panic 即通过。生成器是分层组合：`serde_json` 构造的合法任务对象（注、
+  疏证、例句全是任意串，序列化转义保证合法（JSON）形态真实可达）、围栏包裹变体、
+  按字符位截断变体、分类对象（四个模板类别与任意类别混采）与裸任意串——样本直达
+  深路径（`Ok`/截断/非对象/围栏）而不靠运气。
+- `task_ok_note_is_nonblank_and_structured_shape_matches_the_kind`：`Ok` 判定的三条
+  形态保证——注去空白后非空（硬约束）、结构化载荷变体与 `kind` 的三对应（词卡、代码、
+  平铺）、注与回复对象 `note` 字段逐字一致（测试侧独立解析回读，不摸实现内部）。
+- `classify_ok_choice_carries_a_template_category_with_its_kind`：`Ok` 判定的类别必属
+  模板固定集，且映射与校验器一致（`Fallback` 落通用任务）；映射期望值在测试侧独立
+  写出，与实现同源错会被期望值表拦住。
+- 误报面不做统计断言：本模块不产假阳性率的随机主张，敏感闸门的反面固定语料在
+  guard.rs 的性质组里（见 guard_tests_comment.md）。

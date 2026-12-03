@@ -14,6 +14,9 @@ default:
 # 行覆盖率下限：低于即失败（本地与持续集成共用同一判定）
 coverage_min := "70"
 
+# 性质测试样例数定标：配方、全量测试与持续集成同值，夜间扩样经配方参数翻倍数
+prop_cases := "256"
+
 # 门禁解释器入口：全部脚本配方经此变量调用，解释器升级只翻这一处
 py := "python3.12"
 
@@ -201,12 +204,20 @@ lint-fix:
 
 # 运行全部测试：第三层（L3）双自检只在系统（macOS）全量必跑，系统（Windows）跑共享面
 test:
-    {{ if os() == "windows" { "just test-shared" } else { "cargo test --workspace --all-features" } }}
+    {{ if os() == "windows" { "just test-shared" } else { "PROPTEST_CASES={{prop_cases}} cargo test --workspace --all-features" } }}
 
 # 共享面测试：全工作区目标，根包的测试桩单独补跑，第三层（L3）双自检暂不进系统（Windows）
 test-shared:
-    cargo test --workspace --all-features --exclude gloss
-    cargo test -p gloss --all-features --bin gloss
+    PROPTEST_CASES={{prop_cases}} cargo test --workspace --all-features --exclude gloss
+    PROPTEST_CASES={{prop_cases}} cargo test -p gloss --all-features --bin gloss
+
+# 性质测试快速入口：只跑各模块性质组，样例数走统一变量（缺省 256），夜间扩样以参数传 20000，失败样例自动落各包性质回归目录回放
+prop cases="{{prop_cases}}":
+    PROPTEST_CASES={{cases}} cargo test --workspace --all-features -- prop::
+
+# 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）
+fuzz target="sse_decode" seconds="600":
+    cargo +nightly fuzz run {{target}} --fuzz-dir fuzz -- --max_total_time={{seconds}}
 
 # 检查器单测：脚本目录与客户端钩子目录的测试，全树发现
 hooks-test:
@@ -243,9 +254,9 @@ audit:
 deny:
     cargo deny check
 
-# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库与传输分包的纯逻辑层（确需异步运行时的测试组跳过）；持续集成（CI）必跑，本地按需
+# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库与传输分包的纯逻辑层（确需异步运行时的测试组跳过；性质组在解释执行下逐样例放大约三个量级，同口径跳过）；持续集成（CI）必跑，本地按需
 miri:
-    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file
+    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file --skip schema::prop:: --skip guard::prop::
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-llm --lib -- openai::sse::tests
 
 # 完整质量门禁：提交前门禁加检查器单测与全量测试

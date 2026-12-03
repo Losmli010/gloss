@@ -1,0 +1,6 @@
+: keep-alive
+event: message
+id: 7
+data: {"choices":[{"delta":{"content":"好"}}]}
+
+data: [DONE]

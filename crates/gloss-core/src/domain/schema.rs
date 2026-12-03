@@ -626,3 +626,198 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod prop {
+    use super::{
+        CLASSIFY_CATEGORY_NAMES, FormatDetail, Violation, format_detail, validate_classify,
+        validate_task,
+    };
+    use crate::task::{OutcomeStructured, TaskKind};
+    use proptest::prelude::*;
+
+    fn note_object(note: String, structured: Option<(String, Vec<String>)>) -> String {
+        let mut object = serde_json::Map::new();
+        object.insert("note".into(), serde_json::Value::String(note));
+        if let Some((phonetic, examples)) = structured {
+            let mut payload = serde_json::Map::new();
+            payload.insert("phonetic".into(), serde_json::Value::String(phonetic));
+            payload.insert(
+                "examples".into(),
+                serde_json::Value::Array(
+                    examples
+                        .into_iter()
+                        .map(serde_json::Value::String)
+                        .collect(),
+                ),
+            );
+            object.insert("structured".into(), serde_json::Value::Object(payload));
+        }
+        serde_json::Value::Object(object).to_string()
+    }
+
+    fn note_parts() -> impl Strategy<Value = (String, Option<String>, Vec<String>)> {
+        (
+            any::<String>(),
+            prop::option::of(any::<String>()),
+            prop::collection::vec(any::<String>(), 0..3),
+        )
+    }
+
+    fn classify_payloads() -> impl Strategy<Value = String> {
+        let name = prop_oneof![
+            2 => any::<String>(),
+            1 => Just("TranslateWord".to_owned()),
+            1 => Just("TranslateSentence".to_owned()),
+            1 => Just("ExplainCode".to_owned()),
+            1 => Just("Fallback".to_owned()),
+        ];
+        (name, any::<bool>()).prop_map(|(name, spaced)| {
+            let body = format!("{{\"kind\":\"{name}\"}}");
+            if spaced {
+                format!("\n  {body}  ")
+            } else {
+                body
+            }
+        })
+    }
+
+    fn replies() -> impl Strategy<Value = String> {
+        prop_oneof![
+            3 => note_parts().prop_map(|(note, phonetic, examples)| {
+                note_object(note, phonetic.map(|phonetic| (phonetic, examples)))
+            }),
+            1 => note_parts().prop_map(|(note, phonetic, examples)| {
+                format!(
+                    "```json\n{}\n```",
+                    note_object(note, phonetic.map(|phonetic| (phonetic, examples)))
+                )
+            }),
+            2 => (note_parts(), any::<usize>()).prop_map(|((note, phonetic, examples), cut)| {
+                let body = note_object(note, phonetic.map(|phonetic| (phonetic, examples)));
+                let at = cut % (body.chars().count() + 1);
+                body.chars().take(at).collect()
+            }),
+            2 => classify_payloads(),
+            3 => any::<String>(),
+        ]
+    }
+
+    proptest! {
+        #[test]
+        fn parsers_never_panic_on_arbitrary_strings(raw in replies()) {
+            for kind in [
+                TaskKind::TranslateWord,
+                TaskKind::TranslateSentence,
+                TaskKind::ExplainCode,
+                TaskKind::ImageExplain,
+                TaskKind::General,
+            ] {
+                let verdict = validate_task(kind, &raw);
+                prop_assert!(
+                    matches!(
+                        verdict,
+                        Ok(_) | Err(Violation::EmptyReply)
+                            | Err(Violation::NotJson)
+                            | Err(Violation::MissingNote)
+                    ),
+                    "the verdict must stay inside the violation set"
+                );
+            }
+            let verdict = validate_classify(&raw);
+            prop_assert!(
+                matches!(
+                    verdict,
+                    Ok(_) | Err(Violation::EmptyReply)
+                        | Err(Violation::NotJson)
+                        | Err(Violation::KindNotAllowed)
+                ),
+                "the verdict must stay inside the violation set"
+            );
+            for violation in [
+                Violation::EmptyReply,
+                Violation::NotJson,
+                Violation::MissingNote,
+                Violation::KindNotAllowed,
+            ] {
+                let detail = format_detail(violation, &raw);
+                prop_assert!(
+                    detail.iter().all(|seen| {
+                        matches!(
+                            seen,
+                            FormatDetail::Fenced
+                                | FormatDetail::NotAnObject
+                                | FormatDetail::Truncated
+                                | FormatDetail::NoteKeyMissing
+                                | FormatDetail::NoteNotString
+                        )
+                    }),
+                    "a detailed verdict must carry one of the fixed details"
+                );
+            }
+        }
+
+        #[test]
+        fn task_ok_note_is_nonblank_and_structured_shape_matches_the_kind(raw in replies()) {
+            for kind in [
+                TaskKind::TranslateWord,
+                TaskKind::ExplainCode,
+                TaskKind::TranslateSentence,
+                TaskKind::ImageExplain,
+                TaskKind::General,
+            ] {
+                if let Ok((note, structured)) = validate_task(kind, &raw) {
+                    prop_assert!(!note.trim().is_empty(), "an accepted note must be non-blank");
+                    let shape_matches = matches!(
+                        (&kind, &structured),
+                        (TaskKind::TranslateWord, OutcomeStructured::WordCard { .. })
+                            | (TaskKind::ExplainCode, OutcomeStructured::Code { .. })
+                            | (
+                                TaskKind::TranslateSentence
+                                    | TaskKind::ImageExplain
+                                    | TaskKind::General,
+                                OutcomeStructured::Plain { .. }
+                            )
+                    );
+                    prop_assert!(shape_matches, "{kind:?} must land on its contract variant");
+                    let trimmed = raw.trim();
+                    if let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) {
+                        prop_assert_eq!(
+                            Some(note.as_str()),
+                            value.get("note").and_then(|v| v.as_str()),
+                            "the accepted note is the reply's note field verbatim"
+                        );
+                    } else {
+                        return Err(TestCaseError::fail(
+                            "an accepted task reply must parse back as JSON",
+                        ));
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn classify_ok_choice_carries_a_template_category_with_its_kind(raw in classify_payloads()) {
+            if let Ok(choice) = validate_classify(&raw) {
+                prop_assert!(
+                    CLASSIFY_CATEGORY_NAMES.contains(&choice.model_kind.as_str()),
+                    "an accepted category must come from the fixed template set"
+                );
+                let expected = match choice.model_kind.as_str() {
+                    "TranslateWord" => Some(TaskKind::TranslateWord),
+                    "TranslateSentence" => Some(TaskKind::TranslateSentence),
+                    "ExplainCode" => Some(TaskKind::ExplainCode),
+                    "Fallback" => Some(TaskKind::General),
+                    _ => None,
+                };
+                if let Some(kind) = expected {
+                    prop_assert_eq!(choice.kind, kind);
+                } else {
+                    return Err(TestCaseError::fail(
+                        "an accepted category must map onto a task kind",
+                    ));
+                }
+            }
+        }
+    }
+}

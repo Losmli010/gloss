@@ -552,3 +552,149 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod prop {
+    use super::{MAX_LINE_BYTES, SseDecoder, SseItem};
+    use gloss_core::model::GlossError;
+    use proptest::prelude::*;
+
+    fn delta_line() -> Vec<u8> {
+        "data: {\"choices\":[{\"delta\":{\"content\":\"光泽\"},\"index\":0}]}\n"
+            .as_bytes()
+            .to_vec()
+    }
+
+    fn fragments() -> impl Strategy<Value = Vec<Vec<u8>>> {
+        let fragment = prop_oneof![
+            Just(delta_line()),
+            Just(b": keep-alive\r\n".to_vec()),
+            Just(b"event: message\r\n".to_vec()),
+            Just(b"id: 7\r\n".to_vec()),
+            Just(b"data:\n".to_vec()),
+            Just(b"\r\n".to_vec()),
+            Just(b"data: {broken json\n".to_vec()),
+            Just(b"data: [DONE]\n".to_vec()),
+            Just(b"data: {\"error\":{\"message\":\"boom\"}}\n".to_vec()),
+            Just(b"noise\r\n".to_vec()),
+            Just(vec![0xff, 0xfe, b'\n']),
+            Just(
+                "data: {\"choices\":[{\"delta\":{\"content\":\"尾\"}}]}"
+                    .as_bytes()
+                    .to_vec()
+            ),
+        ];
+        prop::collection::vec(fragment, 0..14)
+    }
+
+    fn payloads() -> impl Strategy<Value = Vec<u8>> {
+        (fragments(), any::<String>()).prop_map(|(parts, tail)| {
+            let mut bytes: Vec<u8> = parts.into_iter().flatten().collect();
+            bytes.extend_from_slice(tail.as_bytes());
+            bytes
+        })
+    }
+
+    fn flood_prefixes() -> impl Strategy<Value = Vec<u8>> {
+        let fragment = prop_oneof![
+            Just(delta_line()),
+            Just(b": keep-alive\r\n".to_vec()),
+            Just(b"event: message\r\n".to_vec()),
+            Just(b"data:\n".to_vec()),
+            Just(b"\r\n".to_vec()),
+        ];
+        prop::collection::vec(fragment, 0..8)
+            .prop_map(|parts| parts.into_iter().flatten().collect::<Vec<u8>>())
+    }
+
+    fn split_points() -> impl Strategy<Value = Vec<u32>> {
+        prop::collection::vec(0u32..=4096, 1..=12).prop_map(|mut points| {
+            points.sort_unstable();
+            points.dedup();
+            points
+        })
+    }
+
+    fn flood_points() -> impl Strategy<Value = Vec<u32>> {
+        prop::collection::vec(0u32..=4096, 1..=3).prop_map(|mut points| {
+            points.sort_unstable();
+            points.dedup();
+            points
+        })
+    }
+
+    fn decode_whole(payload: &[u8]) -> Vec<SseItem> {
+        let mut decoder = SseDecoder::new();
+        let mut items = decoder.push(payload);
+        items.extend(decoder.finish());
+        items
+    }
+
+    fn decode_in_chunks(payload: &[u8], points: &[u32]) -> Vec<SseItem> {
+        let mut decoder = SseDecoder::new();
+        let mut items = Vec::new();
+        let mut start = 0;
+        for point in points {
+            let end = (*point as usize) * payload.len() / 4096;
+            items.extend(decoder.push(&payload[start..end]));
+            start = end;
+        }
+        items.extend(decoder.push(&payload[start..]));
+        items.extend(decoder.finish());
+        items
+    }
+
+    fn flood_payload(prefix: &[u8], extra: usize) -> Vec<u8> {
+        let mut payload = prefix.to_vec();
+        payload.resize(payload.len() + MAX_LINE_BYTES + extra, b'a');
+        payload
+    }
+
+    fn limit_failure_diagnostic(items: &[SseItem]) -> Option<&str> {
+        match items.last() {
+            Some(SseItem::Failed(GlossError::EngineResponse(text))) => Some(text.as_str()),
+            _ => None,
+        }
+    }
+
+    fn terminal_is_last(items: &[SseItem]) -> bool {
+        items
+            .iter()
+            .position(|item| matches!(item, SseItem::Done { .. } | SseItem::Failed(_)))
+            .is_none_or(|at| at == items.len() - 1)
+    }
+
+    proptest! {
+        #[test]
+        fn arbitrary_splits_decode_identically_to_the_whole_feed(
+            payload in payloads(),
+            points in split_points(),
+        ) {
+            let whole = decode_whole(&payload);
+            prop_assert!(
+                terminal_is_last(&whole),
+                "a terminal item must be the last one"
+            );
+            prop_assert_eq!(whole, decode_in_chunks(&payload, &points));
+        }
+
+        #[test]
+        fn a_line_beyond_the_limit_fails_under_any_split(
+            prefix in flood_prefixes(),
+            extra in 1..=48usize,
+            points in flood_points(),
+        ) {
+            let payload = flood_payload(&prefix, extra);
+            let whole = decode_whole(&payload);
+            match limit_failure_diagnostic(&whole) {
+                Some(text) => prop_assert_eq!(text, "sse line exceeds limit"),
+                None => {
+                    return Err(TestCaseError::fail(
+                        "the overflow must end the stream with the limit failure",
+                    ));
+                }
+            }
+            prop_assert_eq!(whole, decode_in_chunks(&payload, &points));
+        }
+    }
+}

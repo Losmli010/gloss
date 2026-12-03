@@ -1,0 +1,6 @@
+data: {"choices":[{"delta":{"content":"前"}}]}
+
+data: {"error":{"message":"Rate limit reached","type":"rate_limit_exceeded"}}
+
+data: {"choices":[{"delta":{"content":"迟"}}]}
+

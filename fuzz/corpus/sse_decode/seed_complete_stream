@@ -1,0 +1,10 @@
+data: {"choices":[{"delta":{"role":"assistant"},"index":0}]}
+
+data: {"choices":[{"delta":{"content":"光泽"},"index":0}]}
+
+data: {"choices":[{"delta":{"content":"普照"},"index":0}]}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
+
+data: [DONE]
+
