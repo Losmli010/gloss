@@ -26,6 +26,18 @@
 | hide_overlay_cancels_the_image_stream_and_drops_late_events | 收起浮层取消图像流并丢弃迟到事件 | 给定慢流中的图像任务已收到分类与首个 `chunk`，当 `hide_overlay` 取消在途令牌，则不再有任何回传事件、`attached_image` 清空、机器侧拒绝该任务的迟到 `chunk` 并回 `Idle` | 2026-10-10 |
 | classify_reads_the_kind_from_a_bare_kind_script | 分类从裸 JSON `kind` 脚本判型 | 给定 `{"kind":"ExplainCode"}` 裸 JSON 脚本与契约任务脚本（脚本队列两份），当 `classify`，则解析出 `kind`（无提示直通——分类完全交给 `LLM`），全链路引擎恰 2 次调用 | 2026-10-12 |
 
+文件：`crates/gloss-app/tests/model_conformance.rs`（`L1`，动作序列穷举判据——动作词汇 14 个经驱动器翻译成对状态机的真实调用，广度优先按状态键去重全枚举到深度 8，陈旧代与陈旧探测编号以 ±1 扰动显式施加；判据只读公共观察面，逐步检查不变量目录的编号一至六，状态数或墙钟超停损自动降级为深度 6 全枚举加深度 20 固定种子随机序列，违反判据即打印可回放动作序列）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| every_action_sequence_keeps_the_generation_monotonic | 不变量编号一（单调）的全序列检查 | 给定动作词汇的全组合序列（深度 8 全枚举），当逐步驱动状态机，则代数只在提交落定时严格递增且等于所提交的探测编号、其余任何动作不动代数、探测编号逐次领新不复用 | 2026-12-04 |
+| stale_calls_leave_every_observable_untouched | 不变量编号二（隔离）的全序列检查 | 给定全部陈旧代（±1 扰动）与陈旧探测编号的回传调用，当逐步调用 `accept` 族与 `fail_transport`，则调用一律被拒且可观察投影（状态、视图、代数、请求、图像、令牌）完全不变 | 2026-12-04 |
+| a_settled_generation_absorbs_every_further_product | 不变量编号三（终态吸收）的全序列检查 | 给定同代 `done` 与 `failed` 落定后的全部当代回传入口（`chunk`、`classified`、`repairing`、第二次 `done` 与 `failed`），当逐步调用，则一律不被采纳且投影不动 | 2026-12-04 |
+| retry_pairs_exactly_with_the_surviving_request | 不变量编号四（重试配对）的全序列检查 | 给定全部可达状态，当逐态探测 `retry` 出口，则 `Failed{Retry}` 与降级产物卡的 `retry` 恒取到请求且重发输入与卡片或上次下发一致，`Failed{None}` 的 `retry` 恒为 `None` | 2026-12-04 |
+| any_sequence_keeps_at_most_one_inflight_token_alive | 不变量编号五（令牌卫生）的全序列检查 | 给定全部动作序列与历次下发交出的取消令牌，当逐步检查，则未取消且未终结的在途令牌至多一个，经 `hide` 或提交让位离开 `Translating` 时在途令牌必被取消 | 2026-12-04 |
+| show_and_error_cards_never_fall_back_to_idle_without_hide | 不变量编号六（可见性单调）的全序列检查 | 给定进入 `Show` 与 `Error` 后的全部动作序列，当逐步驱动，则唯一能回到 `Idle` 的动作是 `hide`（新提交落待确认卡、重试回流式） | 2026-12-04 |
+| a_fixed_seed_walk_of_twenty_steps_stays_within_every_criterion | 停损降级预案与序列回放能力 | 给定固定种子伪随机游走 20 步（停损触发时的降级序列形态），当逐前缀回放并施加全部六条判据，则全部成立且回放确定 | 2026-12-04 |
+
 ## 快照测试
 
 `popup` 快照基线：`popup_word_card`、`popup_streaming`、`popup_failed`、`popup_failed_auth`、`popup_selfcheck`、`popup_code_streaming`、`popup_code_outcome`、`popup_image_outcome`、`popup_image_streaming`、`popup_image_failed`、`popup_degraded_outcome`、`popup_long_line`、`popup_unverified_outcome`（2026-10-30 随降级批注方案重录：图标自复制钮前移到复制钮后、形制自警告三角改批注气泡、页脚下留批注卡展开余量）、`popup_violation_hint_hover`（2026-10-30 起：降级批注悬停态基线，真实窗口几何下悬停批注图标录得，行文本由结构化树断言另行锁定）；`popup` 待确认卡基线中英双份：`popup_pending_text_zh/en`、`popup_pending_image_zh/en`（发送前确认是用户手按的关键界面，中文形态一并锁定）；`settings` 快照基线（2026-11-10 起随提示文案分平台分套，文件名带 `.macos`/`.windows` 后缀，`snapshot_name` 按构建目标取套）：`settings_main`、`settings_notice`、`settings_invalid`、`settings_update_up_to_date`、`settings_update_available`、`settings_update_downloading`、`settings_update_ready`、`settings_update_failed_install` 各平台一套（`windows` 套随本拉取请求落库，`macos` 套由系统（macOS）腿产出候选、经差异审查后采纳）；`settings_default_kind_disabled` 单套留存（未分平台前录得，改到跨字段规则版式时同步重录）。其余基线统一英文文案加浅色主题渲染（2026-10-01 起）：`kittest` 自建上下文无（CJK）字体，英文基线可读可审；待确认卡基线（2026-10-27 起）经测试内安装（CJK）字体后中英各录一份，浅色主题同规。
