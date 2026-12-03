@@ -19,7 +19,13 @@ pub(super) fn error_action(error: &GlossError) -> Option<ErrorAction> {
         | GlossError::UnsupportedModality
         | GlossError::JsonModeUnsupported
         | GlossError::Config(_) => Some(ErrorAction::OpenSettings),
-        _ => None,
+        GlossError::SelectionUnavailable
+        | GlossError::SelectionEmpty
+        | GlossError::AccessibilityDenied
+        | GlossError::PlatformUnsupported
+        | GlossError::ImageUnavailable
+        | GlossError::ImageTooLarge => None,
+        GlossError::EmptyCompletion | GlossError::EngineResponse(_) => None,
     }
 }
 

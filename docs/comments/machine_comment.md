@@ -341,3 +341,50 @@
   丢弃，每次探测白付一次分配（Arc 头比短 String 堆块还大，字节数反而
   回退）。改为四字段全量显式构造：新增选项字段时此处编译报错强制补齐，
   不会静默漏填。
+
+## error_action 删通配臂、显式枚举全部变体（轻量形式化方法 P0，2026-12-03）
+
+- 原形态以 `_ => None` 兜底八类错误；现按语义分组显式落臂：可重试
+  （EngineNetwork、EngineRateLimited → Retry）、引导设置（EngineAuth、
+  UnsupportedModality、JsonModeUnsupported、Config → OpenSettings）、取材侧
+  六变体（SelectionUnavailable、SelectionEmpty、AccessibilityDenied、
+  PlatformUnsupported、ImageUnavailable、ImageTooLarge → None）、引擎响应体
+  两变体（EmptyCompletion、EngineResponse → None）。映射值逐项不变，
+  `land_error` 的下游行为（含 `land_error` 对 Retry 的请求副本配对）零变化。
+- **为什么收口**：通配臂下新增 GlossError 变体不引起任何失败，
+  land_error 的“Retry ⇒ 请求副本存在”配对可能被静默打开——`begin_probe`
+  不清 `active_request`，若取材失败携带被映射为 Retry 的新变体，失败卡会
+  配上一个不属于本次失败的旧请求。显式枚举后新增变体即编译失败
+  （E0004，本地以注入临时变体 `ProbeTimeout` 实证：错误落在
+  `machine/policy.rs` 的本函数；同一注入下 `ui/i18n.rs` 的
+  `Text::for_error` 对 GlossError 的穷尽匹配同报 E0004——新增变体的
+  编译期表态实际有两处收口，修完本函数并不能编过），逼迫作者对每一类
+  错误显式表态。这是编译期收口，纯测试给不了；注入只为取证，不随本
+  PR 提交。
+- **剩余风险**：只剩“把某变体显式映射成 `Retry`”这类主动决策；映射值由
+  变体登记用例 `every_error_variant_maps_to_its_registered_action` 逐变体
+  锁定（改错任一映射 → 用例红），错绑路径的运行时防线归后续阶段的序列
+  判据与注入清单。
+
+## 不变量目录核对（轻量形式化方法方案 §3.1，P0，2026-12-03）
+
+计划 §3.1 的“现有保障”列逐条核对如下：测试名全为完整名，登记于
+`docs/tests/gloss-app.md`（`tests/pipeline.rs`、guard、sse、classify 各归其
+包清单）；“归属”回答“今日由谁检查”，P2/P3 指方案后续阶段，本表只核对
+现状，不新增判据。
+
+| 编号 | 核对结论 | 归属 |
+| --- | --- | --- |
+| INV-1 单调 | 计划所列成立：`commit_probe_promotes_the_generation_and_supersedes_the_previous_session`（提交使代数等于新探测编号、旧代数被取代）；编号严格递增不复用另有 `selection_probe_takes_an_id_without_touching_the_generation`、`pasteboard_probe_takes_an_id_without_touching_the_session`、`probes_are_mutually_exclusive_across_triggers`（1→2→3 连续领号）佐证 | 既有单例；“任意序列下的单调检查”无，归 P3 |
+| INV-2 隔离 | 陈旧拒绝单例齐：`commit_probe`/`commit_probe_failed` 陈旧编号见 `stale_probe_results_are_dropped`、`probes_are_mutually_exclusive_across_triggers`、`hide_overlay_drops_the_outstanding_probe`；陈旧代 `accept_chunk` 见 `blocked_input_is_not_redispatched_by_any_later_path`、`accept_classified` 见 `classified_kind_updates_the_streaming_chip_only_once_current`、`accept_repairing` 见 `the_repair_marker_clears_the_stream_and_refuses_stale_rounds`。计划称“`fail_transport` 与 `accept_failed` 无反例用例”——`accept_failed` 属实（现有拒绝用例 `failed_guard_matches_translating_only`、`hide_abandons_inflight_and_drops_late_events`、`confirm_pending_is_refused_outside_the_pending_card` 全由状态守卫达成，非陈旧代）；`fail_transport` 不完全属实：上引 `blocked_input_is_not_redispatched_by_any_later_path` 内含一例陈旧代调用，但只断言代数不动、未断言全投影。陈旧代 `accept_done` 无机器层反例（`hide_abandons_inflight_and_drops_late_events` 的拒绝由视图守卫达成；端到端陈旧过滤另见 `tests/pipeline.rs` 的 `superseded_trigger_cancels_and_filters_late_events`） | 既有单例；“跨入口序列检查”无，归 P3 |
+| INV-3 终态吸收 | done 后的 classified、repairing 分别见 `classified_kind_updates_the_streaming_chip_only_once_current`、`the_repair_marker_clears_the_stream_and_refuses_stale_rounds`；done 后 failed 被拒见 `confirm_pending_is_refused_outside_the_pending_card`，failed 后再 failed 被拒见 `failed_guard_matches_translating_only`；done/failed 后的 chunk 无专门用例（`update_streaming` 的视图守卫结构性拒之） | 既有单例；“组合序列”未覆盖，归 P3 |
+| INV-4 重试配对 | 条款级正例在：Retry ⇒ 请求在见 `retryable_failure_keeps_request_and_retry_redispatches_it`、`error_actions_follow_the_mapping_table`；None ⇒ `retry()` 为 None 见 `image_too_large_failure_lands_in_the_failure_card`、`transport_failure_lands_in_error`；降级产物保留请求见 `a_degraded_done_keeps_the_request_and_retry_redispatches_it`、`a_cached_degraded_hit_keeps_the_request_copy_for_retry`；P0 起逐变体登记另见 `every_error_variant_maps_to_its_registered_action`。计划口径“无”指错绑路径无判据——属实：`commit_probe_failed` 携带可重试类错误时是否配对到陈旧请求副本无用例（今日取材错误面全部映射 None，不可达是事实不是保证） | 既有单例＋P0 登记用例；错绑路径归 P3 注入 |
+| INV-5 令牌卫生 | “取消”断言见 `hide_abandons_inflight_and_drops_late_events`（收起）、`commit_probe_promotes_the_generation_and_supersedes_the_previous_session`、`pasteboard_commit_supersedes_and_a_new_task_clears_the_image`（提交让位）；“清空”断言见 `a_degraded_done_keeps_the_request_and_retry_redispatches_it`（完成）与 `transport_failure_lands_in_error`（通道降级）；accept_failed 路径的旧令牌是否已取消无用例断言，至多一个未取消令牌亦无直接用例（由换新与提交取消的结构保证） | 既有单例；“所有路径”穷举归 P3 |
+| INV-6 可见性单调 | 无判据（计划口径属实：状态机测试无相关断言；结构性上把视图置 `None` 的入口只有 `hide_overlay`） | 无；归 P3 判据 |
+| INV-7 缓存纯度 | 计划所列成立：`tests/pipeline.rs` 的 `violating_replies_repair_then_degrade_without_cache`（降级产物不入缓存，重跑再次触达引擎） | 既有集成测试；“性质检查”归 P2（捕获归属不变） |
+| INV-8 有界且不 panic | SSE 样例见 gloss-llm 的 `rejects_a_line_beyond_the_limit`（上限加一即拒）、`decodes_identically_for_every_chunk_split`、`byte_by_byte_input_keeps_multibyte_characters_intact`、`finish_drops_a_truncated_tail`；解析器样例见 gloss-core 的 `classify_violation_matrix_covers_empty_not_json_and_kind`、`task_violation_matrix_covers_empty_not_json_and_missing_note`、`format_detail_returns_none_for_undetailed_violations_and_legal_input`。均为手挑样例 | 样例；“任意输入检查”归 P2 |
+| INV-9 闸门不可绕过 | 判定正反例见 gloss-core guard：`token_prefixes_are_detected`、`card_numbers_pass_luhn_only`、`private_key_blocks_are_detected_before_tokens`、`high_entropy_strings_are_detected`、`ordinary_text_is_never_flagged`、`prose_about_tokens_is_not_a_hit`；提交路径见机器层 `suspicious_input_is_dropped_while_the_visible_session_survives`、`blocked_input_is_not_redispatched_by_any_later_path`（旁路封锁）与反例 `ordinary_input_still_passes_the_content_gate`；壳层另见 flow/task.rs 的 `suspicious_input_is_suppressed_and_shows_nothing` | 正反例各若干；“构造性性质”归 P2 |
+
+阶段门核对（方案 §5.3）：九条中“无保障且写不出判据”的只有 INV-6 一条
+（其余“无”均是缺穷举/性质维度而非陈述模糊），不超过三条，P2/P3 照常
+放行。

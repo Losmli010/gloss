@@ -77,3 +77,21 @@
   同测试后半段用第二次探测提交正常产物：正常产物落 Show 即清
   active_request，`retry()` 返回 None——两种 Show（可重试的降级卡 / 不可
   重试的正常卡）在同一测试内对照。
+
+## 变体登记（轻量形式化方法 P0，2026-12-03）
+
+- `every_error_variant_maps_to_its_registered_action`：错误→动作映射表的
+  逐变体登记钉。全部十四个 `GlossError` 变体各起一台空白机器，经
+  探测→提交→确认→`accept_failed` 走到 `land_error`，断言失败卡的
+  `FailureCause::Task` 原样携带该变体、`action` 与登记值逐项相等，并按
+  登记值对照重试出口：登记 Retry 的变体 `retry()` 必取到请求原件（INV-4
+  “Retry ⇒ 请求存在”的逐变体正面），登记 None/OpenSettings 的变体
+  `retry()` 必为 None（请求副本被清，不剩死按钮）。统一走推理路径而非
+  探测失败路径，是因为划词探测的静默名单会把两个取材变体截在
+  `land_error` 之前、且探测失败时刻请求副本恒空，Retry 映射在该路径上
+  不可观察。
+- 与 `error_actions_follow_the_mapping_table` 的分工：后者钉“代表性变体
+  经完整失败流程的出口形状”（用户点按钮得到什么），本用例钉“每一个变体
+  的登记值本身”（改错任一映射 → 红）。编译期的另一半在
+  `error_action` 的显式枚举：新增变体不写映射即 E0004（缘由与注入实证见
+  machine_comment.md 的 P0 节）。

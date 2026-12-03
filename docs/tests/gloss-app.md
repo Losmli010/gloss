@@ -245,6 +245,7 @@
 | transport_failure_lands_in_error | 传输失败落错误态 | 给定推理通道不可用，当 `fail_transport`，则落 `Error`、失败视图无动作按钮、`retry` 为 `None` | 2026-09-19 |
 | retryable_failure_keeps_request_and_retry_redispatches_it | 可重试失败保留请求 | 给定网络类失败，当落 `Error`，则失败原因按变体记录（`FailureCause::Task(EngineNetwork)`）、`retry` 同代数按原 `input+options` 新令牌重发且回流式视图（不回读配置） | 2026-10-03 |
 | error_actions_follow_the_mapping_table | 错误动作按映射表 | 给定限流、鉴权、模态、配置、JSON 模式不支持类失败，当映射，则限流可重试，其余引导打开设置且不可重试（`JSON` 模式不支持重发同请求无益） | 2026-10-11 |
+| every_error_variant_maps_to_its_registered_action | 错误变体逐一登记动作出口 | 给定全部十四个 `GlossError` 变体逐个经推理失败落卡，当 `accept_failed`，则失败卡原样携带该变体且动作出口与登记值逐项相等（登记可重试的 `retry` 取到原请求，登记其余的请求副本清空、`retry` 为 `None`）；改错任一映射值该用例即红，新增变体不写映射编译失败（`error_action` 显式枚举） | 2026-12-03 |
 | new_commit_and_hide_supersede_the_retry_request | 新提交与隐藏取代重试 | 给定失败卡在场时新探测，则 `retry` 仍在（误滑不得杀掉重试出口）；当提交产物或隐藏，则 `retry` 返回 `None` | 2026-10-03 |
 | suspicious_input_is_dropped_while_the_visible_session_survives | 可疑内容丢弃且当前显示保留 | 给定可见会话（产物卡在场）时到达带令牌的探测产物，当提交，则结果是 `Blocked{Token}`、探测消费、可见会话的状态与视图原样保留、已完结会话的令牌不被取消 | 2026-10-01 |
 | blocked_input_is_not_redispatched_by_any_later_path | 被拦下的取材没有旁路 | 给定已拦下的探测产物（卡号命中），当 `retry`、同编号重复提交、同编号 `chunk/done/failed`、以及同编号通道故障（`fail_acquire`、`fail_transport`）陆续到达，则全部被拒且状态机不被触碰；新探测后同一份可疑文本仍被拦下 | 2026-10-01 |
