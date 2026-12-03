@@ -355,9 +355,12 @@
   land_error 的“Retry ⇒ 请求副本存在”配对可能被静默打开——`begin_probe`
   不清 `active_request`，若取材失败携带被映射为 Retry 的新变体，失败卡会
   配上一个不属于本次失败的旧请求。显式枚举后新增变体即编译失败
-  （E0004，本地以注入临时变体 `ProbeTimeout` 实证：错误正落在
-  `machine/policy.rs` 的本函数），逼迫作者对每一类错误显式表态。这是编译期
-  收口，纯测试给不了；注入只为取证，不随本 PR 提交。
+  （E0004，本地以注入临时变体 `ProbeTimeout` 实证：错误落在
+  `machine/policy.rs` 的本函数；同一注入下 `ui/i18n.rs` 的
+  `Text::for_error` 对 GlossError 的穷尽匹配同报 E0004——新增变体的
+  编译期表态实际有两处收口，修完本函数并不能编过），逼迫作者对每一类
+  错误显式表态。这是编译期收口，纯测试给不了；注入只为取证，不随本
+  PR 提交。
 - **剩余风险**：只剩“把某变体显式映射成 `Retry`”这类主动决策；映射值由
   变体登记用例 `every_error_variant_maps_to_its_registered_action` 逐变体
   锁定（改错任一映射 → 用例红），错绑路径的运行时防线归后续阶段的序列
@@ -379,7 +382,7 @@
 | INV-5 令牌卫生 | “取消”断言见 `hide_abandons_inflight_and_drops_late_events`（收起）、`commit_probe_promotes_the_generation_and_supersedes_the_previous_session`、`pasteboard_commit_supersedes_and_a_new_task_clears_the_image`（提交让位）；“清空”断言见 `a_degraded_done_keeps_the_request_and_retry_redispatches_it`（完成）与 `transport_failure_lands_in_error`（通道降级）；accept_failed 路径的旧令牌是否已取消无用例断言，至多一个未取消令牌亦无直接用例（由换新与提交取消的结构保证） | 既有单例；“所有路径”穷举归 P3 |
 | INV-6 可见性单调 | 无判据（计划口径属实：状态机测试无相关断言；结构性上把视图置 `None` 的入口只有 `hide_overlay`） | 无；归 P3 判据 |
 | INV-7 缓存纯度 | 计划所列成立：`tests/pipeline.rs` 的 `violating_replies_repair_then_degrade_without_cache`（降级产物不入缓存，重跑再次触达引擎） | 既有集成测试；“性质检查”归 P2（捕获归属不变） |
-| INV-8 有界且不 panic | SSE 样例见 gloss-llm 的 `rejects_a_line_beyond_the_limit`（上限加一即拒）、`decodes_identically_for_every_chunk_split`、`byte_by_byte_input_keeps_multibyte_characters_intact`、`finish_drops_a_truncated_tail`；解析器样例见 gloss-core 的 `task_violation_matrix_covers_empty_not_json_and_kind`、`format_detail_returns_none_for_undetailed_violations_and_legal_input`。均为手挑样例 | 样例；“任意输入检查”归 P2 |
+| INV-8 有界且不 panic | SSE 样例见 gloss-llm 的 `rejects_a_line_beyond_the_limit`（上限加一即拒）、`decodes_identically_for_every_chunk_split`、`byte_by_byte_input_keeps_multibyte_characters_intact`、`finish_drops_a_truncated_tail`；解析器样例见 gloss-core 的 `classify_violation_matrix_covers_empty_not_json_and_kind`、`task_violation_matrix_covers_empty_not_json_and_missing_note`、`format_detail_returns_none_for_undetailed_violations_and_legal_input`。均为手挑样例 | 样例；“任意输入检查”归 P2 |
 | INV-9 闸门不可绕过 | 判定正反例见 gloss-core guard：`token_prefixes_are_detected`、`card_numbers_pass_luhn_only`、`private_key_blocks_are_detected_before_tokens`、`high_entropy_strings_are_detected`、`ordinary_text_is_never_flagged`、`prose_about_tokens_is_not_a_hit`；提交路径见机器层 `suspicious_input_is_dropped_while_the_visible_session_survives`、`blocked_input_is_not_redispatched_by_any_later_path`（旁路封锁）与反例 `ordinary_input_still_passes_the_content_gate`；壳层另见 flow/task.rs 的 `suspicious_input_is_suppressed_and_shows_nothing` | 正反例各若干；“构造性性质”归 P2 |
 
 阶段门核对（方案 §5.3）：九条中“无保障且写不出判据”的只有 INV-6 一条
