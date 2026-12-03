@@ -39,3 +39,31 @@
   当前两组性质 256 例全绿，故无样例文件入库）。
 - Miri：传输分包的 Miri 段按名过滤 `openai::sse::tests`，性质组天然不在过滤面；核心库
   的性质组跳过口径见 justfile 记录的 miri 节。
+
+## 评审整改（PR #390 findings，2026-12-04）
+
+- 判据补强：单行上限性质（`a_line_beyond_the_limit_fails_under_any_split`）原实现里
+  洪泛体总在最后一次推入才越限，“失败后继续喂入无产出”实际上从未被执行。现把两个
+  解码器随条目交回，显式断言超限失败之后继续喂入非空字节（`data: [DONE]\n`）与收尾
+  都无产出——行为清单里“其后喂入与收尾都无产出”一句由本条性质真实兑现。
+- 生成器补强：碎片清单补“带 `finish_reason` 的数据行”，`payloads()` 按权重混入
+  `prop::collection::vec(any::<u8>(), 0..256)` 的任意原始字节流（裸回车、跨块截断的
+  非法 UTF-8 等此前只有字面量碎片的面）。
+- 判据元验证（方案 §4.6 注入第 8 条，本地做、不提交）：把生产检查行
+  `self.pending.len() > MAX_LINE_BYTES` 临时放宽为 `> MAX_LINE_BYTES + 1`（上限 +1
+  字节放行），实跑 `cargo test -p gloss-llm --lib a_line_beyond_the_limit`：
+  `a_line_beyond_the_limit_fails_under_any_split` 当场变红，最小反例
+  `prefix = []`、`extra = 1`（即恰好 MAX+1 字节的洪泛不再触发上限），既有样例
+  `rejects_a_line_beyond_the_limit` 同场变红；还原后全绿。INV-8 的上限判据对
+  “放行一字节”这类放宽有失败机制，不是装饰性断言。
+- 生产缺陷候补（§5.4 单独立项，本 PR 不夹带）：单行上限只约束“未被换行终结的累积
+  pending”。带换行的超长行（实测 MAX+1 字节加 `\n`）无论整块喂入还是任意切分喂入
+  都会在同一次推入里被整行排空、上限检查永远不触发，超长行内容被静默解析（探针输出
+  整块与切分同为 `[Delta("first"), Done]`，切分结果无分歧——评审里“切分在 `\n` 前则
+  触发上限”的假设实测不成立，因为排空先于检查发生在同一次 `push` 内）。真正的问题
+  是无界内存：单行长度本身无上界，远端一条巨型带换行行会把 pending 与排空副本推到
+  任意大小。修复方向是给“排空前的整行”设界，属生产行为变更，另立 PR。
+- 生产缺陷候补之二：`map_api_error` 的诊断只对 `error.message` 截断，`error.code`
+  与 `error.kind` 原样进 `EngineResponse(format!("{code}: {message}"))`，远端可用
+  超长 `code` 把诊断撑到任意长（fuzz 目标文件头原声明的“诊断有界”因此不成立，
+  已改写为“不崩溃、终结条目必为末项”，有界性留待缺陷修复后再补断言）。

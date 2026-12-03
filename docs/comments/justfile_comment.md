@@ -27,12 +27,21 @@
 - 2026-11-11 配方加 `--lib` 限定库目标：集成目标 stubs_behavior 的 6 个 tokio 用例是顶层裸名（libtest 不带目标名前缀），无法按组过滤，该目标整体退出 Miri 面——其中 2 个纯测试是测试支撑桩（MemoryConfigStore）的验收，生产面 UB 检查集中在库目标，此代价随收窄一并接受；库目标内新增运行时用例落入既有组则自动被组级过滤覆盖。CI（Linux）侧 classify 组与 stubs 目标退出 Miri 面（此前在 epoll shim 下在跑），常规测试（非 Miri）覆盖不变，UB 检查面的这一收窄随 C3 第二步（gloss-llm 分包迁配方）再评估。
 - 2026-12-04 跳过面再加两处（轻量形式化方法方案 P2）：核心库性质组 `schema::prop::` 与 `guard::prop::`——proptest 在解释执行下逐样例放大约三个量级，256 例样组实测近 6 分钟（`PROPTEST_CASES=4` 实测 353 秒），超出整个 Miri 段的既有预算，按“上游组件在 Miri 下不可靠或超预算即裁剪并记录”的先例跳过；性质组的内存安全面与生产实现同源、由传输分包段（其按名过滤不含性质组——传输侧性质组本就不在过滤面）与常规测试覆盖。传输分包段按名过滤 `openai::sse::tests`，性质组天然不在面内，配方未改。
 
-## prop（2026-12-04，轻量形式化方法方案 P2）
+## prop（2026-12-04，轻量形式化方法方案 P2；评审整改同日）
 
-- 性质测试快速入口：只跑各模块 `prop` 性质组（过滤 `prop::`），样例数经配方参数透传给
-  环境变量 `PROPTEST_CASES`，缺省 256——与 `test`/`test-shared` 配方里的同一变量同源，
-  全仓只有这一处定标数字；夜间扩样以参数传 20000，持续集成（CI）不另设独立性质作业，
-  性质随 `just test` 进测试矩阵。
+- 性质测试快速入口：只跑承载性质组的纯逻辑分包库目标
+  （`cargo test -p gloss-core -p gloss-llm --lib -- prop::`），不跑全工作区——
+  全工作区面在无界面系统（Linux 夜间作业）不可编译（`gloss-platform::bootstrap`
+  门控在 macOS/Windows），且根包两个 `harness = false` 自检目标（overlay/startup）
+  不带运行器的名称过滤，传 `prop::` 也会整场运行第三层图形自检；后续其他纯逻辑
+  分包新增性质组时在此追加 `-p`。
+- 样例数经配方参数透传给环境变量 `PROPTEST_CASES`，缺省取定标变量
+  （`prop cases=prop_cases:`，参数缺省值引用变量不加引号）——评审发现的插值坑：
+  `{{prop_cases}}` 写在 `if` 表达式的字符串字面量里或参数缺省的引号里都不插值，
+  只是普通文本，会以非法环境变量值一路传给 proptest 并被静默回退到内置缺省；
+  字面量处必须用 `+` 拼接（见 `test` 配方）。缺省 256 与 `test`/`test-shared`
+  配方同源，全仓只有一处定标数字；夜间扩样以参数传 20000，持续集成（CI）不另设
+  独立性质作业，性质随 `just test` 进测试矩阵。
 - 失败样例由 proptest 自动持久化到各包 `proptest-regressions/`，入库即回放路径；落点
   按“从源文件向上找到包根（`lib.rs`/`main.rs` 所在目录）再平行展开”推导，实测为
   `crates/<包>/proptest-regressions/<相对路径>.txt`。
@@ -42,6 +51,9 @@
 - 模糊测试入口走独立工作区 `fuzz/`（cargo-fuzz 体例，`[workspace]` 自挂防误并入主
   工作区，`[package.metadata]` 的 `cargo-fuzz = true` 是工具的识别标记，缺它拒绝运行）；
   正常构建、静态检查与完整质量门禁（`just check`）都不触及，依赖只在该清单。
+- 语料逐字节保真：仓库换行归一会剥掉种子里的回车字节，`.gitattributes` 对
+  `fuzz/corpus/**` 关闭文本处理（`-text`）；种子带 `seed_` 前缀随仓跟踪，覆盖
+  `\r\n` 剥离、未终结尾巴丢弃与“完整无换行末行在 `finish()` 吐出增量”三支。
 - 每目标固定时长预算经参数透传给 libFuzzer 的 `--max_total_time`，缺省 600 秒；崩溃
   工件目录（`fuzz/artifacts`、`fuzz/coverage`、`fuzz/target`）与语料目录的运行新增样本
   （哈希名）已忽略，种子（`seed_` 前缀）随仓跟踪，最小化后的崩溃沉淀为常规第一层（L1）

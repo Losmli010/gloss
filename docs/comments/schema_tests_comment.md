@@ -45,3 +45,20 @@
   写出，与实现同源错会被期望值表拦住。
 - 误报面不做统计断言：本模块不产假阳性率的随机主张，敏感闸门的反面固定语料在
   guard.rs 的性质组里（见 guard_tests_comment.md）。
+
+## 评审整改（PR #390 findings，2026-12-04）
+
+- 判据收紧：`parsers_never_panic_on_arbitrary_strings` 里 `format_detail` 的断言原为
+  “结果属于五个细节变体”——`FormatDetail` 本身只有五个变体，该断言是编译期恒真式，
+  抓不住跨违约错派。现按违约类别收紧：`EmptyReply` 与 `KindNotAllowed` 恒 `None`；
+  `NotJson` 只许 `None | Fenced | NotAnObject | Truncated`；`MissingNote` 只许
+  `None | NoteKeyMissing | NoteNotString`——任何跨类错派当场变红。
+- 生成器补强：`note_parts()` 增加可选 `code_language` 字段（代码讲解契约的第三个
+  软约束字段进入采样面）；`classify_ok_choice_carries_a_template_category_with_its_kind`
+  的生成器从专用分类串换成 `replies()` 全谱（`Ok` 分支经其中的分类对象族仍然高频
+  命中，`Err` 侧则多了任务对象与任意串的组合）。
+- 判据元验证（方案 §4.6 解析器侧注入，本地做、不提交）：把 `validate_task` 的注
+  非空过滤（`!note.trim().is_empty()`）临时删掉（放宽硬约束），实跑
+  `cargo test -p gloss-core --lib task_ok_note_is_nonblank`：
+  `task_ok_note_is_nonblank_and_structured_shape_matches_the_kind` 当场变红，最小
+  反例 `raw = "{\"note\":\"\"}"`；还原后全绿。`Ok` 分支的注非空判据有失败机制。

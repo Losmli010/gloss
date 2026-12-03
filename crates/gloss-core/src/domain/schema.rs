@@ -636,10 +636,13 @@ mod prop {
     use crate::task::{OutcomeStructured, TaskKind};
     use proptest::prelude::*;
 
-    fn note_object(note: String, structured: Option<(String, Vec<String>)>) -> String {
+    fn note_object(
+        note: String,
+        structured: Option<(String, Vec<String>, Option<String>)>,
+    ) -> String {
         let mut object = serde_json::Map::new();
         object.insert("note".into(), serde_json::Value::String(note));
-        if let Some((phonetic, examples)) = structured {
+        if let Some((phonetic, examples, code_language)) = structured {
             let mut payload = serde_json::Map::new();
             payload.insert("phonetic".into(), serde_json::Value::String(phonetic));
             payload.insert(
@@ -651,17 +654,27 @@ mod prop {
                         .collect(),
                 ),
             );
+            if let Some(code_language) = code_language {
+                payload.insert(
+                    "code_language".into(),
+                    serde_json::Value::String(code_language),
+                );
+            }
             object.insert("structured".into(), serde_json::Value::Object(payload));
         }
         serde_json::Value::Object(object).to_string()
     }
 
-    fn note_parts() -> impl Strategy<Value = (String, Option<String>, Vec<String>)> {
-        (
+    type StructuredParts = (String, Vec<String>, Option<String>);
+    type NoteParts = (String, Option<StructuredParts>);
+
+    fn note_parts() -> impl Strategy<Value = NoteParts> {
+        let structured = (
             any::<String>(),
-            prop::option::of(any::<String>()),
             prop::collection::vec(any::<String>(), 0..3),
-        )
+            prop::option::of(any::<String>()),
+        );
+        (any::<String>(), prop::option::of(structured))
     }
 
     fn classify_payloads() -> impl Strategy<Value = String> {
@@ -684,17 +697,12 @@ mod prop {
 
     fn replies() -> impl Strategy<Value = String> {
         prop_oneof![
-            3 => note_parts().prop_map(|(note, phonetic, examples)| {
-                note_object(note, phonetic.map(|phonetic| (phonetic, examples)))
+            3 => note_parts().prop_map(|(note, structured)| note_object(note, structured)),
+            1 => note_parts().prop_map(|(note, structured)| {
+                format!("```json\n{}\n```", note_object(note, structured))
             }),
-            1 => note_parts().prop_map(|(note, phonetic, examples)| {
-                format!(
-                    "```json\n{}\n```",
-                    note_object(note, phonetic.map(|phonetic| (phonetic, examples)))
-                )
-            }),
-            2 => (note_parts(), any::<usize>()).prop_map(|((note, phonetic, examples), cut)| {
-                let body = note_object(note, phonetic.map(|phonetic| (phonetic, examples)));
+            2 => (note_parts(), any::<usize>()).prop_map(|((note, structured), cut)| {
+                let body = note_object(note, structured);
                 let at = cut % (body.chars().count() + 1);
                 body.chars().take(at).collect()
             }),
@@ -734,27 +742,35 @@ mod prop {
                 ),
                 "the verdict must stay inside the violation set"
             );
-            for violation in [
-                Violation::EmptyReply,
-                Violation::NotJson,
-                Violation::MissingNote,
-                Violation::KindNotAllowed,
-            ] {
-                let detail = format_detail(violation, &raw);
-                prop_assert!(
-                    detail.iter().all(|seen| {
-                        matches!(
-                            seen,
-                            FormatDetail::Fenced
-                                | FormatDetail::NotAnObject
-                                | FormatDetail::Truncated
-                                | FormatDetail::NoteKeyMissing
-                                | FormatDetail::NoteNotString
-                        )
-                    }),
-                    "a detailed verdict must carry one of the fixed details"
-                );
-            }
+            prop_assert_eq!(
+                format_detail(Violation::EmptyReply, &raw),
+                None,
+                "the empty-reply violation never carries a detail"
+            );
+            prop_assert_eq!(
+                format_detail(Violation::KindNotAllowed, &raw),
+                None,
+                "the kind violation never carries a detail"
+            );
+            let not_json = format_detail(Violation::NotJson, &raw);
+            prop_assert!(
+                matches!(
+                    not_json,
+                    None | Some(FormatDetail::Fenced)
+                        | Some(FormatDetail::NotAnObject)
+                        | Some(FormatDetail::Truncated)
+                ),
+                "the not-json violation must detail only fence, shape or truncation: {not_json:?}"
+            );
+            let missing_note = format_detail(Violation::MissingNote, &raw);
+            prop_assert!(
+                matches!(
+                    missing_note,
+                    None | Some(FormatDetail::NoteKeyMissing)
+                        | Some(FormatDetail::NoteNotString)
+                ),
+                "the missing-note violation must detail only key or note shape: {missing_note:?}"
+            );
         }
 
         #[test]
@@ -797,7 +813,7 @@ mod prop {
         }
 
         #[test]
-        fn classify_ok_choice_carries_a_template_category_with_its_kind(raw in classify_payloads()) {
+        fn classify_ok_choice_carries_a_template_category_with_its_kind(raw in replies()) {
             if let Ok(choice) = validate_classify(&raw) {
                 prop_assert!(
                     CLASSIFY_CATEGORY_NAMES.contains(&choice.model_kind.as_str()),

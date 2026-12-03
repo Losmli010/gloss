@@ -58,6 +58,11 @@ jobs:
         with:
           tool: cargo-fuzz
 
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
       - name: Cache Cargo dependencies
         uses: swatinem/rust-cache@v2
         with:

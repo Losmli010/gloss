@@ -112,3 +112,18 @@
   验证后即删；当前全部性质 256 例全绿，无样例文件入库）。入库前过密钥门禁：本组
   生成器专产卡号与密钥形态合成串，一旦未来真实失败样例带着此类形态入库，按方案
   口径定点 `secrets:allow` 并注明“合成测试形态，非真实凭据”。
+
+## 评审整改（PR #390 findings，2026-12-04）
+
+- 生成器下界修正：`token_body(min, max)` 原先生成 `min..=max` 个字符再插入首位数字，
+  实际长度为 `(min+1)..=(max+1)`，永不触及 `SHORT_TOKEN_BODY == 4` 与
+  `MIN_BEARER_BODY == 20` 的精确下界。改为生成 `(min-1)..=(max-1)` 个字符再插入，
+  长度即精确的 `min..=max`；若生产把短档下限误改成 5 或持票人下限误改成 21，性质
+  当场有红。长档纯小写主体（不看形状）由既有样例
+  `the_long_tier_of_prefixed_bodies_ignores_shape` 覆盖，不在本性质重复。
+- 判据元验证（方案 §4.6 注入第 9 条，本地做、不提交）：把 `luhn_ok` 里“奇数位加倍、
+  超 9 减 9”的加权整段删掉（只做位和取模），实跑
+  `cargo test -p gloss-core --lib luhn_valid_card_numbers`：
+  `luhn_valid_card_numbers_are_blocked` 当场变红，最小反例
+  `digits = "0000020000006"`（测试侧构造的真 Luhn 合法卡号，13 位）；还原后全绿。
+  INV-9 对“删一位加权”有失败机制。

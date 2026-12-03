@@ -576,6 +576,7 @@ mod prop {
             Just(b"data: {broken json\n".to_vec()),
             Just(b"data: [DONE]\n".to_vec()),
             Just(b"data: {\"error\":{\"message\":\"boom\"}}\n".to_vec()),
+            Just(b"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n".to_vec(),),
             Just(b"noise\r\n".to_vec()),
             Just(vec![0xff, 0xfe, b'\n']),
             Just(
@@ -588,11 +589,17 @@ mod prop {
     }
 
     fn payloads() -> impl Strategy<Value = Vec<u8>> {
-        (fragments(), any::<String>()).prop_map(|(parts, tail)| {
-            let mut bytes: Vec<u8> = parts.into_iter().flatten().collect();
-            bytes.extend_from_slice(tail.as_bytes());
-            bytes
-        })
+        (
+            fragments(),
+            prop::collection::vec(any::<u8>(), 0..256),
+            any::<String>(),
+        )
+            .prop_map(|(parts, raw, tail)| {
+                let mut bytes: Vec<u8> = parts.into_iter().flatten().collect();
+                bytes.extend_from_slice(&raw);
+                bytes.extend_from_slice(tail.as_bytes());
+                bytes
+            })
     }
 
     fn flood_prefixes() -> impl Strategy<Value = Vec<u8>> {
@@ -623,14 +630,14 @@ mod prop {
         })
     }
 
-    fn decode_whole(payload: &[u8]) -> Vec<SseItem> {
+    fn decode_whole(payload: &[u8]) -> (Vec<SseItem>, SseDecoder) {
         let mut decoder = SseDecoder::new();
         let mut items = decoder.push(payload);
         items.extend(decoder.finish());
-        items
+        (items, decoder)
     }
 
-    fn decode_in_chunks(payload: &[u8], points: &[u32]) -> Vec<SseItem> {
+    fn decode_in_chunks(payload: &[u8], points: &[u32]) -> (Vec<SseItem>, SseDecoder) {
         let mut decoder = SseDecoder::new();
         let mut items = Vec::new();
         let mut start = 0;
@@ -641,7 +648,11 @@ mod prop {
         }
         items.extend(decoder.push(&payload[start..]));
         items.extend(decoder.finish());
-        items
+        (items, decoder)
+    }
+
+    fn stays_silent_after_failure(decoder: &mut SseDecoder) -> bool {
+        decoder.push(b"data: [DONE]\n").is_empty() && decoder.finish().is_empty()
     }
 
     fn flood_payload(prefix: &[u8], extra: usize) -> Vec<u8> {
@@ -670,12 +681,13 @@ mod prop {
             payload in payloads(),
             points in split_points(),
         ) {
-            let whole = decode_whole(&payload);
+            let (whole, _decoder) = decode_whole(&payload);
             prop_assert!(
                 terminal_is_last(&whole),
                 "a terminal item must be the last one"
             );
-            prop_assert_eq!(whole, decode_in_chunks(&payload, &points));
+            let (chunked, _chunk_decoder) = decode_in_chunks(&payload, &points);
+            prop_assert_eq!(whole, chunked);
         }
 
         #[test]
@@ -685,7 +697,7 @@ mod prop {
             points in flood_points(),
         ) {
             let payload = flood_payload(&prefix, extra);
-            let whole = decode_whole(&payload);
+            let (whole, mut whole_decoder) = decode_whole(&payload);
             match limit_failure_diagnostic(&whole) {
                 Some(text) => prop_assert_eq!(text, "sse line exceeds limit"),
                 None => {
@@ -694,7 +706,16 @@ mod prop {
                     ));
                 }
             }
-            prop_assert_eq!(whole, decode_in_chunks(&payload, &points));
+            let (chunked, mut chunked_decoder) = decode_in_chunks(&payload, &points);
+            prop_assert_eq!(whole, chunked);
+            prop_assert!(
+                stays_silent_after_failure(&mut whole_decoder),
+                "the whole-feed decoder must stay silent after the failure"
+            );
+            prop_assert!(
+                stays_silent_after_failure(&mut chunked_decoder),
+                "the chunked decoder must stay silent after the failure"
+            );
         }
     }
 }

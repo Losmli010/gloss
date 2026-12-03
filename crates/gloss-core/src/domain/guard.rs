@@ -902,7 +902,7 @@ mod prop {
 
     fn token_body(min: usize, max: usize) -> impl Strategy<Value = String> {
         (
-            prop::collection::vec(body_char(), min..=max),
+            prop::collection::vec(body_char(), (min - 1)..=(max - 1)),
             prop::char::range('0', '9'),
         )
             .prop_map(|(chars, digit)| {
