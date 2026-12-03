@@ -215,6 +215,10 @@ test-shared:
 prop cases=prop_cases:
     PROPTEST_CASES={{cases}} cargo test -p gloss-core -p gloss-llm --all-features --lib -- prop::
 
+# 序列穷举快速入口：动作序列穷举与不变量判据（深度 8 全枚举，状态数或墙钟超停损自动降级为深度 6 加固定种子深游走）
+model:
+    cargo test -p gloss-app --test model_conformance
+
 # 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）
 fuzz target="sse_decode" seconds="600":
     cargo +nightly fuzz run {{target}} --fuzz-dir fuzz -- --max_total_time={{seconds}}

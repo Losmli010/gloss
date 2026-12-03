@@ -14,12 +14,12 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
 | 发版人工步骤 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 集成测试 | 0 | 0 | 0 | 17 | 5 | 0 | 0 | 22 |
+| 集成测试 | 0 | 0 | 0 | 24 | 5 | 0 | 0 | 29 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 46 | 0 | 0 | 0 | 46 |
 | 单元测试 | 0 | 231 | 174 | 333 | 51 | 103 | 5 | 897 |
 
-登记文件行数：`bdd.md`（本文件） 452 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 629 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 193 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 452 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 641 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 193 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 
