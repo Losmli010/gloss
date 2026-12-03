@@ -14,3 +14,7 @@
 ## Session::span_for
 
 - 指定代数的任务 span（副本，供 `enter()` 借用）；代数不符或尚无任务时为 `None`。
+
+## Session::span_for 的类型化入参（轻量形式化方法 P1，2026-12-03）
+
+- `span_for` 与 `Session::task_span` 的比较基准改为 `Generation`（机器访问器同型）：会话内字段仍是线格式 `u64`（`task_span` 在探测分派时记的是探测编号线值，属“管线上下文”不是决策值），比较经 `generation.wire()` 回线格式——探测编号升格为代数后两者同值，语义与 P1 之前一致。

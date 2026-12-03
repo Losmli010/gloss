@@ -32,7 +32,7 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::channel::AppEndpoints;
 use crate::flow::session::Session;
-use crate::machine::{AppState, TaskStateMachine};
+use crate::machine::{AppState, Generation, TaskStateMachine};
 use crate::present::render::{render_frame, render_frame_with};
 use crate::present::workspace::Workspace;
 use crate::runtime::cache::TaskCache;
@@ -95,7 +95,7 @@ impl GlossApp {
         }
     }
 
-    pub(crate) fn span_for(&self, generation: u64) -> Option<Span> {
+    pub(crate) fn span_for(&self, generation: Generation) -> Option<Span> {
         self.session.span_for(generation)
     }
 
@@ -363,6 +363,14 @@ pub(crate) mod test_support {
 
     pub(crate) fn text_input(text: &str) -> TaskInput {
         TaskInput::Text { text: text.into() }
+    }
+
+    pub(crate) fn generation(wire: u64) -> crate::machine::Generation {
+        crate::machine::Generation::from_wire(wire)
+    }
+
+    pub(crate) fn probe_id(wire: u64) -> crate::machine::ProbeId {
+        crate::machine::ProbeId::from_wire(wire)
     }
 
     pub(crate) fn plain_outcome(note: &str) -> gloss_core::task::TaskOutcome {

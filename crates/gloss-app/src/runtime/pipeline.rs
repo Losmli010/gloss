@@ -42,7 +42,6 @@ use gloss_core::ports::SecretStore;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::channel::{Command, Event, Traced};
-use crate::machine::RunRequest;
 use crate::runtime::cache::{TaskCache, cache_key};
 use crate::runtime::finalize::complete;
 
@@ -108,13 +107,13 @@ async fn consume_loop(bridge: TaskBridge, mut commands: UnboundedReceiver<Traced
                 options,
                 cancel,
             } => {
-                let request = RunRequest {
+                let task = WireTask {
                     generation,
                     input,
                     options,
                     cancel,
                 };
-                run_one(&bridge, request, span).await
+                run_one(&bridge, task, span).await
             }
             Command::PrewarmSecret { keychain_id } => prewarm_secret(&bridge, keychain_id),
         }
@@ -125,13 +124,20 @@ async fn consume_loop(bridge: TaskBridge, mut commands: UnboundedReceiver<Traced
     );
 }
 
-async fn run_one(bridge: &TaskBridge, request: RunRequest, span: Span) {
-    let RunRequest {
+struct WireTask {
+    generation: u64,
+    input: gloss_core::task::TaskInput,
+    options: gloss_core::task::TaskOptions,
+    cancel: tokio_util::sync::CancellationToken,
+}
+
+async fn run_one(bridge: &TaskBridge, task: WireTask, span: Span) {
+    let WireTask {
         generation,
         input,
         options,
         cancel,
-    } = request;
+    } = task;
     async {
         tokio::select! {
             _ = cancel.cancelled() => {

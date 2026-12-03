@@ -31,19 +31,33 @@ use types::{PendingOptions, ProbeTask};
 pub use policy::{TriggerDecision, trigger_decision};
 pub(crate) use policy::{event_kind, should_reveal, task_options};
 pub use types::{
-    AppState, ErrorAction, FailureCause, FailureOutcome, InputOutcome, OverlayView, ProbeSource,
-    RunRequest,
+    AppState, ErrorAction, FailureCause, FailureOutcome, Generation, InputOutcome, OverlayView,
+    ProbeId, ProbeSource, RunRequest,
 };
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct TaskStateMachine {
     next_id: u64,
-    generation: u64,
+    generation: Generation,
     probe: Option<ProbeTask>,
     current_cancel: Option<CancellationToken>,
     active_request: Option<(TaskInput, TaskOptions)>,
     attached_image: Option<Arc<[u8]>>,
     overlay_view: Option<OverlayView>,
+}
+
+impl Default for TaskStateMachine {
+    fn default() -> Self {
+        Self {
+            next_id: 0,
+            generation: Generation::first(),
+            probe: None,
+            current_cancel: None,
+            active_request: None,
+            attached_image: None,
+            overlay_view: None,
+        }
+    }
 }
 
 struct StreamingFields<'a> {
@@ -57,11 +71,11 @@ impl TaskStateMachine {
         Self::default()
     }
 
-    pub fn generation(&self) -> u64 {
+    pub fn generation(&self) -> Generation {
         self.generation
     }
 
-    pub fn probe_id(&self) -> Option<u64> {
+    pub fn probe_id(&self) -> Option<ProbeId> {
         self.probe.as_ref().map(|probe| probe.id)
     }
 
@@ -101,7 +115,7 @@ impl TaskStateMachine {
             | TriggerDecision::SelfSuppressed
             | TriggerDecision::Unwired => return None,
         }
-        let id = self.next_id + 1;
+        let id = ProbeId::mint(self.next_id + 1);
         self.next_id += 1;
         self.probe = Some(ProbeTask {
             id,
@@ -109,14 +123,16 @@ impl TaskStateMachine {
             source,
         });
         Some(match source {
-            ProbeSource::Selection => AcquireCommand::AcquireText { generation: id },
-            ProbeSource::PasteboardImage => {
-                AcquireCommand::AcquireClipboardImage { generation: id }
-            }
+            ProbeSource::Selection => AcquireCommand::AcquireText {
+                generation: id.wire(),
+            },
+            ProbeSource::PasteboardImage => AcquireCommand::AcquireClipboardImage {
+                generation: id.wire(),
+            },
         })
     }
 
-    pub fn commit_probe(&mut self, probe_id: u64, input: TaskInput) -> InputOutcome {
+    pub fn commit_probe(&mut self, probe_id: ProbeId, input: TaskInput) -> InputOutcome {
         let source = match self.probe.as_ref() {
             Some(probe) if probe.id == probe_id => probe.source,
             _ => return InputOutcome::Ignored,
@@ -144,13 +160,13 @@ impl TaskStateMachine {
             cancel.cancel();
         }
         self.active_request = None;
-        self.generation = id;
+        self.generation = id.promote();
         self.attached_image = attached;
         self.overlay_view = Some(OverlayView::Pending { input, options });
         InputOutcome::Pending
     }
 
-    pub fn commit_probe_failed(&mut self, probe_id: u64, error: &GlossError) -> FailureOutcome {
+    pub fn commit_probe_failed(&mut self, probe_id: ProbeId, error: &GlossError) -> FailureOutcome {
         let source = match self.probe.as_ref() {
             Some(probe) if probe.id == probe_id => probe.source,
             _ => return FailureOutcome::Ignored,
@@ -194,7 +210,7 @@ impl TaskStateMachine {
 
     fn update_streaming<R>(
         &mut self,
-        generation: u64,
+        generation: Generation,
         apply: impl FnOnce(StreamingFields<'_>) -> R,
     ) -> Option<R> {
         if generation != self.generation {
@@ -215,12 +231,12 @@ impl TaskStateMachine {
         }
     }
 
-    pub fn accept_chunk(&mut self, generation: u64, delta: String) -> bool {
+    pub fn accept_chunk(&mut self, generation: Generation, delta: String) -> bool {
         self.update_streaming(generation, |view| view.raw.push_str(&delta))
             .is_some()
     }
 
-    pub fn accept_done(&mut self, generation: u64, outcome: TaskOutcome) -> bool {
+    pub fn accept_done(&mut self, generation: Generation, outcome: TaskOutcome) -> bool {
         if generation != self.generation {
             return false;
         }
@@ -236,12 +252,12 @@ impl TaskStateMachine {
         true
     }
 
-    pub fn accept_classified(&mut self, generation: u64, kind: TaskKind) -> bool {
+    pub fn accept_classified(&mut self, generation: Generation, kind: TaskKind) -> bool {
         self.update_streaming(generation, |view| *view.classified = Some(kind))
             .is_some()
     }
 
-    pub fn accept_repairing(&mut self, generation: u64) -> bool {
+    pub fn accept_repairing(&mut self, generation: Generation) -> bool {
         self.update_streaming(generation, |view| {
             view.raw.clear();
             *view.repairing = true;
@@ -249,7 +265,7 @@ impl TaskStateMachine {
         .is_some()
     }
 
-    pub fn accept_failed(&mut self, generation: u64, error: &GlossError) -> FailureOutcome {
+    pub fn accept_failed(&mut self, generation: Generation, error: &GlossError) -> FailureOutcome {
         if generation != self.generation || self.state() != AppState::Translating {
             return FailureOutcome::Ignored;
         }
@@ -322,7 +338,7 @@ impl TaskStateMachine {
         self.overlay_view = None;
     }
 
-    pub fn fail_transport(&mut self, generation: u64) {
+    pub fn fail_transport(&mut self, generation: Generation) {
         if generation != self.generation || self.state() != AppState::Translating {
             return;
         }
@@ -387,11 +403,23 @@ mod tests {
         format!("key sk-{}", "aB3".repeat(8))
     }
 
-    fn probe(machine: &mut TaskStateMachine, config: &Config) -> u64 {
+    fn generation(wire: u64) -> Generation {
+        Generation::from_wire(wire)
+    }
+
+    fn probe_id(wire: u64) -> ProbeId {
+        ProbeId::from_wire(wire)
+    }
+
+    fn probe(machine: &mut TaskStateMachine, config: &Config) -> ProbeId {
         probe_using(machine, config, Locale::Zh)
     }
 
-    fn probe_using(machine: &mut TaskStateMachine, config: &Config, system_locale: Locale) -> u64 {
+    fn probe_using(
+        machine: &mut TaskStateMachine,
+        config: &Config,
+        system_locale: Locale,
+    ) -> ProbeId {
         let command = machine
             .begin_probe(
                 ProbeSource::Selection,
@@ -403,10 +431,10 @@ mod tests {
         let AcquireCommand::AcquireText { generation } = command else {
             panic!("acquire text expected");
         };
-        generation
+        probe_id(generation)
     }
 
-    fn pasteboard_probe(machine: &mut TaskStateMachine, config: &Config) -> u64 {
+    fn pasteboard_probe(machine: &mut TaskStateMachine, config: &Config) -> ProbeId {
         let command = machine
             .begin_probe(
                 ProbeSource::PasteboardImage,
@@ -418,7 +446,7 @@ mod tests {
         let AcquireCommand::AcquireClipboardImage { generation } = command else {
             panic!("acquire clipboard image expected");
         };
-        generation
+        probe_id(generation)
     }
 
     fn image_input(png: &[u8]) -> TaskInput {
@@ -442,7 +470,7 @@ mod tests {
 
     fn commit_confirmed(
         machine: &mut TaskStateMachine,
-        probe_id: u64,
+        probe_id: ProbeId,
         input: TaskInput,
     ) -> RunRequest {
         committed(machine.commit_probe(probe_id, input));
@@ -474,19 +502,20 @@ mod tests {
     #[test]
     fn selection_probe_takes_an_id_without_touching_the_generation() {
         let mut machine = TaskStateMachine::new();
-        let probe_id = probe(&mut machine, &Config::default());
+        let probed = probe(&mut machine, &Config::default());
         assert_eq!(
-            probe_id, 1,
+            probed.wire(),
+            1,
             "the selection probe takes the first id from the counter"
         );
         assert_eq!(
             machine.generation(),
-            0,
+            generation(0),
             "a probe takes a probe id, not a generation: the visible session is untouched"
         );
         assert_eq!(
             machine.probe_id(),
-            Some(1),
+            Some(probe_id(1)),
             "the outstanding probe parks until its product arrives"
         );
     }
@@ -569,13 +598,13 @@ mod tests {
         );
 
         assert_eq!(
-            probe(&mut machine, &Config::default()),
+            probe(&mut machine, &Config::default()).wire(),
             1,
             "the same gesture probes once the scene clears"
         );
         assert_eq!(
             machine.generation(),
-            0,
+            generation(0),
             "the probe itself still leaves the generation alone"
         );
     }
@@ -614,13 +643,14 @@ mod tests {
             ..Default::default()
         };
 
-        let probe_id = probe(&mut machine, &config);
+        let probed = probe(&mut machine, &config);
         assert_eq!(
-            probe_id, 1,
+            probed.wire(),
+            1,
             "the gesture dispatches no kind; the LLM layer classifies"
         );
 
-        let request = commit_confirmed(&mut machine, 1, text_input("fn main() {}"));
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("fn main() {}"));
         assert_eq!(
             request.options.model.as_ref(),
             "frozen-model",
@@ -640,8 +670,8 @@ mod tests {
             language: Language::En,
             ..Default::default()
         };
-        assert_eq!(probe(&mut explicit, &chosen), 1);
-        let request = commit_confirmed(&mut explicit, 1, text_input("hello"));
+        assert_eq!(probe(&mut explicit, &chosen).wire(), 1);
+        let request = commit_confirmed(&mut explicit, probe_id(1), text_input("hello"));
         assert_eq!(
             request.options.prompt_locale,
             Some(Locale::En),
@@ -651,8 +681,8 @@ mod tests {
         let mut following = TaskStateMachine::new();
         let factory = Config::default();
         assert_eq!(factory.language, Language::System);
-        assert_eq!(probe_using(&mut following, &factory, Locale::En), 1);
-        let request = commit_confirmed(&mut following, 1, text_input("hello"));
+        assert_eq!(probe_using(&mut following, &factory, Locale::En).wire(), 1);
+        let request = commit_confirmed(&mut following, probe_id(1), text_input("hello"));
         assert_eq!(
             request.options.prompt_locale,
             Some(Locale::En),
@@ -676,8 +706,8 @@ mod tests {
             ..Default::default()
         };
 
-        assert_eq!(probe(&mut machine, &before), 1);
-        let request = commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &before).wire(), 1);
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert_eq!(
             request.options.target_lang,
             Some(Lang::En),
@@ -693,8 +723,8 @@ mod tests {
             Some(Locale::En),
             "the prompt locale is frozen with the rest of the options"
         );
-        assert_eq!(probe(&mut machine, &after), 2);
-        let request = commit_confirmed(&mut machine, 2, text_input("world"));
+        assert_eq!(probe(&mut machine, &after).wire(), 2);
+        let request = commit_confirmed(&mut machine, probe_id(2), text_input("world"));
         assert_eq!(request.options.target_lang, Some(Lang::Zh));
         assert_eq!(request.options.model.as_ref(), "after-model");
         assert_eq!(request.options.prompt_locale, Some(Locale::Zh));
@@ -703,10 +733,14 @@ mod tests {
     #[test]
     fn commit_lands_the_pending_card_and_confirm_dispatches_the_task() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
 
-        committed(machine.commit_probe(1, text_input("hello")));
-        assert_eq!(machine.generation(), 1, "the probe id is promoted");
+        committed(machine.commit_probe(probe_id(1), text_input("hello")));
+        assert_eq!(
+            machine.generation(),
+            generation(1),
+            "the probe id is promoted"
+        );
         assert_eq!(machine.state(), AppState::PendingConfirm);
         assert!(
             machine.current_cancel().is_none(),
@@ -722,7 +756,7 @@ mod tests {
         ));
 
         let request = confirmed(&mut machine);
-        assert_eq!(request.generation, 1);
+        assert_eq!(request.generation, generation(1));
         assert_eq!(machine.state(), AppState::Translating);
         assert!(machine.current_cancel().is_some());
         assert!(matches!(
@@ -736,7 +770,7 @@ mod tests {
         );
         assert_eq!(
             machine.generation(),
-            1,
+            generation(1),
             "confirmation never bumps the generation"
         );
     }
@@ -749,8 +783,8 @@ mod tests {
             model: "frozen-model".into(),
             ..Default::default()
         };
-        assert_eq!(probe(&mut machine, &config), 1);
-        committed(machine.commit_probe(1, text_input("hello")));
+        assert_eq!(probe(&mut machine, &config).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), text_input("hello")));
 
         let request = confirmed(&mut machine);
         assert_eq!(
@@ -773,19 +807,19 @@ mod tests {
             "no card, no confirmation"
         );
 
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert!(
             machine.confirm_pending().is_none(),
             "a streaming session has nothing to confirm"
         );
-        assert!(machine.accept_done(1, plain_outcome("产物")));
+        assert!(machine.accept_done(generation(1), plain_outcome("产物")));
         assert!(
             machine.confirm_pending().is_none(),
             "a settled outcome card has nothing to confirm"
         );
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Ignored,
             "the outcome already settled this generation"
         );
@@ -795,8 +829,8 @@ mod tests {
     #[test]
     fn hide_drops_the_pending_card_without_a_token_to_cancel() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        committed(machine.commit_probe(1, text_input("hello")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), text_input("hello")));
         machine.hide_overlay();
         assert_eq!(machine.state(), AppState::Idle);
         assert!(machine.overlay_view().is_none());
@@ -809,11 +843,11 @@ mod tests {
     #[test]
     fn a_new_commit_supersedes_the_pending_card_and_confirm_acts_on_the_current_card() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        committed(machine.commit_probe(1, text_input("旧待确认")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), text_input("旧待确认")));
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
-        committed(machine.commit_probe(2, text_input("新待确认")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        committed(machine.commit_probe(probe_id(2), text_input("新待确认")));
         let request = confirmed(&mut machine);
         assert!(
             matches!(
@@ -822,7 +856,7 @@ mod tests {
             ),
             "the confirmation dispatches only the card that is on screen"
         );
-        assert_eq!(request.generation, 2);
+        assert_eq!(request.generation, generation(2));
         assert!(
             machine.confirm_pending().is_none(),
             "a consumed pending card must not confirm twice"
@@ -832,8 +866,8 @@ mod tests {
     #[test]
     fn a_cache_hit_settles_the_pending_card_straight_to_the_outcome() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        committed(machine.commit_probe(1, text_input("hello")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), text_input("hello")));
 
         assert!(machine.settle_cached(plain_outcome("缓存产物")));
         assert_eq!(
@@ -859,7 +893,7 @@ mod tests {
         );
         assert_eq!(
             machine.generation(),
-            1,
+            generation(1),
             "settling never moves the generation"
         );
         assert!(
@@ -871,8 +905,8 @@ mod tests {
     #[test]
     fn a_cached_degraded_hit_keeps_the_request_copy_for_retry() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        committed(machine.commit_probe(1, text_input("hello")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), text_input("hello")));
 
         assert!(machine.settle_cached(degraded_outcome()));
         assert_eq!(machine.state(), AppState::Show);
@@ -901,13 +935,13 @@ mod tests {
             "no card, no settle"
         );
 
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert!(
             !machine.settle_cached(plain_outcome("流式中")),
             "a streaming session has nothing to settle"
         );
-        assert!(machine.accept_done(1, plain_outcome("产物")));
+        assert!(machine.accept_done(generation(1), plain_outcome("产物")));
         assert!(
             !machine.settle_cached(plain_outcome("已定格")),
             "an outcome card is not a pending card either"
@@ -917,10 +951,10 @@ mod tests {
     #[test]
     fn a_cached_pasteboard_hit_settles_with_the_image_retained() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         let png: Arc<[u8]> = Arc::from(&b"png-bytes"[..]);
         committed(machine.commit_probe(
-            1,
+            probe_id(1),
             TaskInput::Image {
                 png: Arc::clone(&png),
             },
@@ -946,20 +980,24 @@ mod tests {
     #[test]
     fn commit_probe_promotes_the_generation_and_supersedes_the_previous_session() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
 
-        let request = commit_confirmed(&mut machine, 1, text_input("hello"));
-        assert_eq!(request.generation, 1);
-        assert_eq!(machine.generation(), 1, "the probe id is promoted");
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
+        assert_eq!(request.generation, generation(1));
+        assert_eq!(
+            machine.generation(),
+            generation(1),
+            "the probe id is promoted"
+        );
         assert_eq!(machine.state(), AppState::Translating);
         assert!(machine.current_cancel().is_some());
         assert!(machine.probe_id().is_none(), "the probe is consumed");
 
         let old_cancel = request.cancel;
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
         assert_eq!(machine.state(), AppState::Translating, "探测不动当前会话");
-        committed(machine.commit_probe(2, text_input("world")));
-        assert_eq!(machine.generation(), 2);
+        committed(machine.commit_probe(probe_id(2), text_input("world")));
+        assert_eq!(machine.generation(), generation(2));
         assert_eq!(machine.state(), AppState::PendingConfirm, "提交落待确认卡");
         assert!(
             old_cancel.is_cancelled(),
@@ -975,7 +1013,7 @@ mod tests {
 
         assert!(
             matches!(
-                machine.commit_probe(2, text_input("again")),
+                machine.commit_probe(probe_id(2), text_input("again")),
                 InputOutcome::Ignored
             ),
             "a consumed probe accepts no duplicate commit"
@@ -985,14 +1023,14 @@ mod tests {
     #[test]
     fn a_probe_leaves_a_visible_session_completely_untouched() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let request = commit_confirmed(&mut machine, 1, text_input("hello"));
-        machine.accept_chunk(1, "已到达的正文".into());
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
+        machine.accept_chunk(generation(1), "已到达的正文".into());
         let view_before = machine.overlay_view().cloned();
         let state_before = machine.state();
         let cancel_before = request.cancel.clone();
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
         assert_eq!(machine.state(), state_before);
         assert_eq!(machine.overlay_view(), view_before.as_ref());
         assert!(machine.current_cancel().is_some());
@@ -1001,7 +1039,7 @@ mod tests {
             "probing must not cancel the visible session's task"
         );
 
-        let outcome = machine.commit_probe_failed(2, &GlossError::SelectionEmpty);
+        let outcome = machine.commit_probe_failed(probe_id(2), &GlossError::SelectionEmpty);
         assert_eq!(outcome, FailureOutcome::SilentlyDropped);
         assert_eq!(machine.state(), state_before, "误滑连状态都不碰");
         assert_eq!(machine.overlay_view(), view_before.as_ref());
@@ -1011,10 +1049,10 @@ mod tests {
     #[test]
     fn image_input_for_text_kind_is_rejected() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         assert!(matches!(
             machine.commit_probe(
-                1,
+                probe_id(1),
                 TaskInput::Image {
                     png: Arc::from(&b"png"[..])
                 }
@@ -1026,14 +1064,14 @@ mod tests {
     #[test]
     fn classified_kind_updates_the_streaming_chip_only_once_current() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
 
         assert!(
-            !machine.accept_classified(0, TaskKind::TranslateWord),
+            !machine.accept_classified(generation(0), TaskKind::TranslateWord),
             "a stale classification must be dropped"
         );
-        assert!(machine.accept_classified(1, TaskKind::TranslateWord));
+        assert!(machine.accept_classified(generation(1), TaskKind::TranslateWord));
         assert!(matches!(
             machine.overlay_view(),
             Some(OverlayView::Streaming {
@@ -1042,9 +1080,9 @@ mod tests {
             })
         ));
 
-        machine.accept_done(1, plain_outcome("产物"));
+        machine.accept_done(generation(1), plain_outcome("产物"));
         assert!(
-            !machine.accept_classified(1, TaskKind::ExplainCode),
+            !machine.accept_classified(generation(1), TaskKind::ExplainCode),
             "a late classification must not touch a settled outcome card"
         );
     }
@@ -1075,12 +1113,12 @@ mod tests {
     #[test]
     fn the_repair_marker_clears_the_stream_and_refuses_stale_rounds() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
-        machine.accept_chunk(1, "上一轮的违约正文".into());
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
+        machine.accept_chunk(generation(1), "上一轮的违约正文".into());
 
         assert!(
-            !machine.accept_repairing(0),
+            !machine.accept_repairing(generation(0)),
             "a stale repair marker must be dropped"
         );
         assert!(matches!(
@@ -1088,7 +1126,7 @@ mod tests {
             Some(OverlayView::Streaming { raw, repairing: false, .. }) if raw == "上一轮的违约正文"
         ));
 
-        assert!(machine.accept_repairing(1));
+        assert!(machine.accept_repairing(generation(1)));
         assert!(
             matches!(
                 machine.overlay_view(),
@@ -1097,7 +1135,7 @@ mod tests {
             "the violated accumulation is cleared when the repair round starts"
         );
 
-        machine.accept_chunk(1, "新一轮的正文".into());
+        machine.accept_chunk(generation(1), "新一轮的正文".into());
         assert!(
             matches!(
                 machine.overlay_view(),
@@ -1109,16 +1147,16 @@ mod tests {
             "chunks of the repair round keep the repairing footer on"
         );
 
-        machine.accept_done(1, plain_outcome("产物"));
+        machine.accept_done(generation(1), plain_outcome("产物"));
         assert!(
-            !machine.accept_repairing(1),
+            !machine.accept_repairing(generation(1)),
             "a settled outcome card must not be cleared by a late repair marker"
         );
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
-        commit_confirmed(&mut machine, 2, text_input("新任务"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        commit_confirmed(&mut machine, probe_id(2), text_input("新任务"));
         assert!(
-            machine.accept_repairing(2),
+            machine.accept_repairing(generation(2)),
             "a fresh session accepts its own repair markers"
         );
     }
@@ -1126,10 +1164,10 @@ mod tests {
     #[test]
     fn a_degraded_done_keeps_the_request_and_retry_redispatches_it() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let original = commit_confirmed(&mut machine, 1, text_input("hello"));
-        machine.accept_chunk(1, "{\"note\":".into());
-        assert!(machine.accept_done(1, degraded_outcome()));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let original = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
+        machine.accept_chunk(generation(1), "{\"note\":".into());
+        assert!(machine.accept_done(generation(1), degraded_outcome()));
         assert_eq!(machine.state(), AppState::Show);
         assert!(
             machine.current_cancel().is_none(),
@@ -1165,9 +1203,9 @@ mod tests {
             "the retry returns to the streaming view"
         );
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
-        commit_confirmed(&mut machine, 2, text_input("world"));
-        assert!(machine.accept_done(2, plain_outcome("正常产物")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        commit_confirmed(&mut machine, probe_id(2), text_input("world"));
+        assert!(machine.accept_done(generation(2), plain_outcome("正常产物")));
         assert_eq!(machine.state(), AppState::Show);
         assert!(
             machine.retry().is_none(),
@@ -1178,8 +1216,8 @@ mod tests {
     #[test]
     fn hide_abandons_inflight_and_drops_late_events() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let request = commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         let token = request.cancel;
 
         machine.hide_overlay();
@@ -1189,11 +1227,11 @@ mod tests {
         assert!(machine.current_cancel().is_none());
 
         assert!(
-            !machine.accept_done(1, plain_outcome("迟到产物")),
+            !machine.accept_done(generation(1), plain_outcome("迟到产物")),
             "hidden task's late outcome must be dropped"
         );
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Ignored,
             "hidden task's late failure must be dropped"
         );
@@ -1203,25 +1241,25 @@ mod tests {
     #[test]
     fn hide_overlay_drops_the_outstanding_probe() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         machine.hide_overlay();
         assert!(
             matches!(
-                machine.commit_probe(1, text_input("迟到的产物")),
+                machine.commit_probe(probe_id(1), text_input("迟到的产物")),
                 InputOutcome::Ignored
             ),
             "a probe dropped by hide must not resurrect the overlay"
         );
         assert_eq!(
-            machine.commit_probe_failed(1, &GlossError::SelectionEmpty),
+            machine.commit_probe_failed(probe_id(1), &GlossError::SelectionEmpty),
             FailureOutcome::Ignored
         );
 
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 2);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 2);
         machine.hide_overlay();
         assert!(
             matches!(
-                machine.commit_probe(2, image_input(b"late product")),
+                machine.commit_probe(probe_id(2), image_input(b"late product")),
                 InputOutcome::Ignored
             ),
             "a pasteboard probe dropped by hide must not resurrect the overlay either"
@@ -1231,15 +1269,15 @@ mod tests {
     #[test]
     fn pasteboard_probe_takes_an_id_without_touching_the_session() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         assert_eq!(
             machine.probe_id(),
-            Some(1),
+            Some(probe_id(1)),
             "the observation parks an outstanding probe"
         );
         assert_eq!(
             machine.generation(),
-            0,
+            generation(0),
             "a probe takes a probe id, not a generation"
         );
         assert_eq!(machine.state(), AppState::Idle);
@@ -1247,14 +1285,14 @@ mod tests {
         assert!(machine.attached_image().is_none());
         machine.drop_probe();
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
-        let request = commit_confirmed(&mut machine, 2, text_input("hello"));
-        machine.accept_chunk(2, "已到达的正文".into());
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 3);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        let request = commit_confirmed(&mut machine, probe_id(2), text_input("hello"));
+        machine.accept_chunk(generation(2), "已到达的正文".into());
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 3);
         assert_eq!(machine.state(), AppState::Translating);
         assert_eq!(
             machine.generation(),
-            2,
+            generation(2),
             "the probe leaves the visible session alone"
         );
         assert!(
@@ -1300,13 +1338,13 @@ mod tests {
         assert_eq!(machine.state(), AppState::Idle);
 
         assert_eq!(
-            pasteboard_probe(&mut machine, &Config::default()),
+            pasteboard_probe(&mut machine, &Config::default()).wire(),
             1,
             "the observation probes once the scene clears"
         );
         assert_eq!(
             machine.generation(),
-            0,
+            generation(0),
             "the probe itself still leaves the generation alone"
         );
     }
@@ -1314,15 +1352,19 @@ mod tests {
     #[test]
     fn pasteboard_commit_retains_the_image_and_parks_the_pending_card() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         let png: Arc<[u8]> = Arc::from(&b"png-bytes"[..]);
         committed(machine.commit_probe(
-            1,
+            probe_id(1),
             TaskInput::Image {
                 png: Arc::clone(&png),
             },
         ));
-        assert_eq!(machine.generation(), 1, "the probe id is promoted");
+        assert_eq!(
+            machine.generation(),
+            generation(1),
+            "the probe id is promoted"
+        );
         assert_eq!(machine.state(), AppState::PendingConfirm);
         assert!(machine.probe_id().is_none(), "the probe is consumed");
         assert!(
@@ -1334,7 +1376,7 @@ mod tests {
         assert!(machine.current_cancel().is_none());
 
         let request = confirmed(&mut machine);
-        assert_eq!(request.generation, 1);
+        assert_eq!(request.generation, generation(1));
         assert_eq!(
             request.input,
             TaskInput::Image {
@@ -1355,55 +1397,55 @@ mod tests {
     #[test]
     fn probes_are_mutually_exclusive_across_triggers() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         assert_eq!(
-            pasteboard_probe(&mut machine, &Config::default()),
+            pasteboard_probe(&mut machine, &Config::default()).wire(),
             2,
             "a pasteboard probe replaces the outstanding selection probe"
         );
         assert!(matches!(
-            machine.commit_probe(1, text_input("旧探测的产物")),
+            machine.commit_probe(probe_id(1), text_input("旧探测的产物")),
             InputOutcome::Ignored
         ));
         assert_eq!(
-            machine.commit_probe_failed(1, &GlossError::ImageTooLarge),
+            machine.commit_probe_failed(probe_id(1), &GlossError::ImageTooLarge),
             FailureOutcome::Ignored,
             "the superseded probe's late failure is stale too"
         );
         assert_eq!(
-            commit_confirmed(&mut machine, 2, image_input(b"png")).generation,
-            2
+            commit_confirmed(&mut machine, probe_id(2), image_input(b"png")).generation,
+            generation(2)
         );
 
         assert_eq!(
-            probe(&mut machine, &Config::default()),
+            probe(&mut machine, &Config::default()).wire(),
             3,
             "a selection probe replaces the outstanding pasteboard probe"
         );
         assert!(matches!(
-            machine.commit_probe(2, image_input(b"png")),
+            machine.commit_probe(probe_id(2), image_input(b"png")),
             InputOutcome::Ignored
         ));
         assert_eq!(
-            commit_confirmed(&mut machine, 3, text_input("新选区")).generation,
-            3
+            commit_confirmed(&mut machine, probe_id(3), text_input("新选区")).generation,
+            generation(3)
         );
     }
 
     #[test]
     fn text_on_a_pasteboard_probe_is_ignored_without_consuming() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         assert!(
             matches!(
-                machine.commit_probe(1, text_input("剪贴板探测不收文本")),
+                machine.commit_probe(probe_id(1), text_input("剪贴板探测不收文本")),
                 InputOutcome::Ignored
             ),
             "a pasteboard probe only accepts image products"
         );
         assert_eq!(
-            commit_confirmed(&mut machine, 1, image_input(b"png")).generation,
-            1,
+            commit_confirmed(&mut machine, probe_id(1), image_input(b"png")).generation,
+            generation(1),
             "the probe survives the mismatch and still commits"
         );
     }
@@ -1411,12 +1453,12 @@ mod tests {
     #[test]
     fn pasteboard_commit_supersedes_and_a_new_task_clears_the_image() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let old = commit_confirmed(&mut machine, 1, text_input("旧任务"));
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 2);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let old = commit_confirmed(&mut machine, probe_id(1), text_input("旧任务"));
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 2);
         let png: Arc<[u8]> = Arc::from(&b"png-bytes"[..]);
         committed(machine.commit_probe(
-            2,
+            probe_id(2),
             TaskInput::Image {
                 png: Arc::clone(&png),
             },
@@ -1427,8 +1469,8 @@ mod tests {
         );
         assert!(machine.attached_image().is_some());
 
-        assert_eq!(probe(&mut machine, &Config::default()), 3);
-        committed(machine.commit_probe(3, text_input("回到文本")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 3);
+        committed(machine.commit_probe(probe_id(3), text_input("回到文本")));
         assert!(
             machine.attached_image().is_none(),
             "a text task clears the attached image"
@@ -1438,8 +1480,8 @@ mod tests {
     #[test]
     fn hide_overlay_clears_the_attached_image() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
-        committed(machine.commit_probe(1, image_input(b"png")));
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
+        committed(machine.commit_probe(probe_id(1), image_input(b"png")));
         assert!(machine.attached_image().is_some());
         machine.hide_overlay();
         assert!(
@@ -1451,9 +1493,9 @@ mod tests {
     #[test]
     fn image_too_large_failure_lands_in_the_failure_card() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         assert_eq!(
-            machine.commit_probe_failed(1, &GlossError::ImageTooLarge),
+            machine.commit_probe_failed(probe_id(1), &GlossError::ImageTooLarge),
             FailureOutcome::Shown,
             "an oversized image is a real failure, not a mis-slide"
         );
@@ -1476,18 +1518,18 @@ mod tests {
     #[test]
     fn retrying_a_failed_image_task_keeps_the_attached_image() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(pasteboard_probe(&mut machine, &Config::default()), 1);
+        assert_eq!(pasteboard_probe(&mut machine, &Config::default()).wire(), 1);
         let png: Arc<[u8]> = Arc::from(&b"png-bytes"[..]);
         commit_confirmed(
             &mut machine,
-            1,
+            probe_id(1),
             TaskInput::Image {
                 png: Arc::clone(&png),
             },
         );
-        machine.accept_chunk(1, "{\"note\":\"描述".into());
+        machine.accept_chunk(generation(1), "{\"note\":\"描述".into());
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Shown
         );
 
@@ -1514,10 +1556,10 @@ mod tests {
     #[test]
     fn failed_guard_matches_translating_only() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Shown,
             "an engine failure is not the no-selection family, the card still shows"
         );
@@ -1525,7 +1567,7 @@ mod tests {
 
         machine.hide_overlay();
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Ignored,
             "hidden error card must not be resurrected"
         );
@@ -1535,9 +1577,9 @@ mod tests {
     fn probe_no_selection_failures_are_silently_dropped() {
         for error in [GlossError::SelectionUnavailable, GlossError::SelectionEmpty] {
             let mut machine = TaskStateMachine::new();
-            assert_eq!(probe(&mut machine, &Config::default()), 1);
+            assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
             assert_eq!(
-                machine.commit_probe_failed(1, &error),
+                machine.commit_probe_failed(probe_id(1), &error),
                 FailureOutcome::SilentlyDropped,
                 "{error:?} on a probe is a pure mis-drag: no card, no state change"
             );
@@ -1550,9 +1592,9 @@ mod tests {
     #[test]
     fn probe_permission_failures_still_raise_the_card() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         assert_eq!(
-            machine.commit_probe_failed(1, &GlossError::AccessibilityDenied),
+            machine.commit_probe_failed(probe_id(1), &GlossError::AccessibilityDenied),
             FailureOutcome::Shown,
             "a permission failure is actionable feedback, not a mis-drag"
         );
@@ -1566,10 +1608,10 @@ mod tests {
     #[test]
     fn selection_failures_outside_the_probe_still_raise_the_card() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert_eq!(
-            machine.accept_failed(1, &GlossError::SelectionUnavailable),
+            machine.accept_failed(generation(1), &GlossError::SelectionUnavailable),
             FailureOutcome::Shown,
             "the silent drop covers the probe leg only; an inference failure is a card"
         );
@@ -1579,21 +1621,21 @@ mod tests {
     #[test]
     fn stale_probe_results_are_dropped() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         assert_eq!(
-            probe(&mut machine, &Config::default()),
+            probe(&mut machine, &Config::default()).wire(),
             2,
             "a newer probe replaces the older one"
         );
         assert!(
             matches!(
-                machine.commit_probe(1, text_input("旧探测的产物")),
+                machine.commit_probe(probe_id(1), text_input("旧探测的产物")),
                 InputOutcome::Ignored
             ),
             "a superseded probe must not commit"
         );
         assert_eq!(
-            machine.commit_probe_failed(1, &GlossError::SelectionUnavailable),
+            machine.commit_probe_failed(probe_id(1), &GlossError::SelectionUnavailable),
             FailureOutcome::Ignored
         );
     }
@@ -1601,10 +1643,10 @@ mod tests {
     #[test]
     fn modality_mismatch_preserves_pending_options() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
         assert!(matches!(
             machine.commit_probe(
-                1,
+                probe_id(1),
                 TaskInput::Image {
                     png: Arc::from(&b"png"[..])
                 }
@@ -1613,7 +1655,7 @@ mod tests {
         ));
         assert!(
             matches!(
-                machine.commit_probe(1, text_input("第二次")),
+                machine.commit_probe(probe_id(1), text_input("第二次")),
                 InputOutcome::Pending
             ),
             "pending options must survive a modality mismatch"
@@ -1623,8 +1665,8 @@ mod tests {
     #[test]
     fn transport_failure_lands_in_error() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let request = commit_confirmed(&mut machine, 1, text_input("x"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let request = commit_confirmed(&mut machine, probe_id(1), text_input("x"));
         machine.fail_transport(request.generation);
         assert_eq!(machine.state(), AppState::Error);
         assert!(machine.current_cancel().is_none());
@@ -1638,10 +1680,10 @@ mod tests {
     #[test]
     fn retryable_failure_keeps_request_and_retry_redispatches_it() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let original = commit_confirmed(&mut machine, 1, text_input("hello"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let original = commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Shown
         );
 
@@ -1679,11 +1721,11 @@ mod tests {
             .is_none()
     }
 
-    fn fail_with(machine: &mut TaskStateMachine, generation: u64, error: &GlossError) {
-        assert_eq!(probe(machine, &Config::default()), generation);
-        commit_confirmed(machine, generation, text_input("x"));
+    fn fail_with(machine: &mut TaskStateMachine, wire: u64, error: &GlossError) {
+        assert_eq!(probe(machine, &Config::default()).wire(), wire);
+        commit_confirmed(machine, probe_id(wire), text_input("x"));
         assert_eq!(
-            machine.accept_failed(generation, error),
+            machine.accept_failed(generation(wire), error),
             FailureOutcome::Shown
         );
     }
@@ -1764,10 +1806,10 @@ mod tests {
         ];
         for (error, registered) in cases {
             let mut machine = TaskStateMachine::new();
-            assert_eq!(probe(&mut machine, &Config::default()), 1);
-            commit_confirmed(&mut machine, 1, text_input("x"));
+            assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+            commit_confirmed(&mut machine, probe_id(1), text_input("x"));
             assert_eq!(
-                machine.accept_failed(1, error),
+                machine.accept_failed(generation(1), error),
                 FailureOutcome::Shown,
                 "{error:?} must land its failure card on the inference path"
             );
@@ -1800,15 +1842,15 @@ mod tests {
     #[test]
     fn new_commit_and_hide_supersede_the_retry_request() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        commit_confirmed(&mut machine, 1, text_input("x"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("x"));
         assert_eq!(
-            machine.accept_failed(1, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(1), &GlossError::EngineNetwork),
             FailureOutcome::Shown
         );
 
         assert_eq!(
-            probe(&mut machine, &Config::default()),
+            probe(&mut machine, &Config::default()).wire(),
             2,
             "probing alone leaves the retry offer alone"
         );
@@ -1816,14 +1858,14 @@ mod tests {
             machine.retry().is_some(),
             "a mis-slide must not kill the retry"
         );
-        commit_confirmed(&mut machine, 2, text_input("y"));
+        commit_confirmed(&mut machine, probe_id(2), text_input("y"));
         assert!(
             machine.retry().is_none(),
             "the committed selection supersedes the retry offer"
         );
 
         assert_eq!(
-            machine.accept_failed(2, &GlossError::EngineNetwork),
+            machine.accept_failed(generation(2), &GlossError::EngineNetwork),
             FailureOutcome::Shown
         );
         machine.hide_overlay();
@@ -1834,13 +1876,13 @@ mod tests {
     #[test]
     fn suspicious_input_is_dropped_while_the_visible_session_survives() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        let settled = commit_confirmed(&mut machine, 1, text_input("上一次的普通文本"));
-        assert!(machine.accept_done(1, plain_outcome("上一次的产物")));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        let settled = commit_confirmed(&mut machine, probe_id(1), text_input("上一次的普通文本"));
+        assert!(machine.accept_done(generation(1), plain_outcome("上一次的产物")));
         let view_before = machine.overlay_view().cloned();
 
-        assert_eq!(probe(&mut machine, &Config::default()), 2);
-        let outcome = machine.commit_probe(2, text_input(&suspicious_text()));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        let outcome = machine.commit_probe(probe_id(2), text_input(&suspicious_text()));
         assert!(
             matches!(outcome, InputOutcome::Blocked(SensitiveKind::Token)),
             "a selection that looks like a token must be refused, got {outcome:?}"
@@ -1869,37 +1911,38 @@ mod tests {
     #[test]
     fn blocked_input_is_not_redispatched_by_any_later_path() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
-        machine.commit_probe(1, text_input("card 4111 1111 1111 1111"));
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        machine.commit_probe(probe_id(1), text_input("card 4111 1111 1111 1111"));
 
         assert!(
             machine.retry().is_none(),
             "a refused probe is not a retryable failure"
         );
         assert!(matches!(
-            machine.commit_probe(1, text_input("second arrival")),
+            machine.commit_probe(probe_id(1), text_input("second arrival")),
             InputOutcome::Ignored
         ));
         assert!(
-            !machine.accept_chunk(1, "迟到的正文".into())
-                && !machine.accept_done(1, plain_outcome("迟到的产物"))
-                && machine.accept_failed(1, &GlossError::EngineNetwork) == FailureOutcome::Ignored,
+            !machine.accept_chunk(generation(1), "迟到的正文".into())
+                && !machine.accept_done(generation(1), plain_outcome("迟到的产物"))
+                && machine.accept_failed(generation(1), &GlossError::EngineNetwork)
+                    == FailureOutcome::Ignored,
             "no product of a refused probe may be adopted either"
         );
-        machine.fail_transport(1);
+        machine.fail_transport(generation(1));
         assert_eq!(
             machine.generation(),
-            0,
+            generation(0),
             "the refusal never touches the machine: no session to disturb"
         );
 
         assert_eq!(
-            probe(&mut machine, &Config::default()),
+            probe(&mut machine, &Config::default()).wire(),
             2,
             "the next probe starts over"
         );
         assert!(matches!(
-            machine.commit_probe(2, text_input(&suspicious_text())),
+            machine.commit_probe(probe_id(2), text_input(&suspicious_text())),
             InputOutcome::Blocked(_)
         ));
         assert!(machine.probe_id().is_none());
@@ -1908,11 +1951,11 @@ mod tests {
     #[test]
     fn ordinary_input_still_passes_the_content_gate() {
         let mut machine = TaskStateMachine::new();
-        assert_eq!(probe(&mut machine, &Config::default()), 1);
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
 
         assert!(
             matches!(
-                machine.commit_probe(1, text_input("今天下午三点开会")),
+                machine.commit_probe(probe_id(1), text_input("今天下午三点开会")),
                 InputOutcome::Pending
             ),
             "the gate only fires on the high-confidence patterns"

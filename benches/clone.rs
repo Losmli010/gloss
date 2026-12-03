@@ -16,7 +16,7 @@ use criterion::measurement::{Measurement, ValueFormatter};
 use criterion::{BenchmarkGroup, Criterion, criterion_group, criterion_main};
 use egui::{Context, RawInput};
 use gloss_app::channel::AcquireCommand;
-use gloss_app::machine::{OverlayView, ProbeSource, TaskStateMachine};
+use gloss_app::machine::{Generation, OverlayView, ProbeId, ProbeSource, TaskStateMachine};
 use gloss_app::ui::context;
 use gloss_app::ui::i18n::Text;
 use gloss_app::ui::popup::{self, RenderState};
@@ -201,10 +201,13 @@ fn bench_machine_lifecycle<M: Measurement>(group: &mut BenchmarkGroup<'_, M>) {
             ) else {
                 return;
             };
-            black_box(machine.commit_probe(generation, input));
-            black_box(machine.accept_classified(generation, TaskKind::TranslateWord));
-            black_box(machine.accept_chunk(generation, delta));
-            black_box(machine.accept_done(generation, outcome));
+            black_box(machine.commit_probe(ProbeId::from_wire(generation), input));
+            black_box(
+                machine
+                    .accept_classified(Generation::from_wire(generation), TaskKind::TranslateWord),
+            );
+            black_box(machine.accept_chunk(Generation::from_wire(generation), delta));
+            black_box(machine.accept_done(Generation::from_wire(generation), outcome));
             machine.hide_overlay();
         })
     });

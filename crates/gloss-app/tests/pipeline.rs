@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use gloss_app::channel::{AcquireCommand, Channels, Command, Event, PlatformEvent, Traced};
 use gloss_app::machine::{
-    AppState, ErrorAction, FailureOutcome, InputOutcome, OverlayView, ProbeSource, TaskStateMachine,
+    AppState, ErrorAction, FailureOutcome, Generation, InputOutcome, OverlayView, ProbeId,
+    ProbeSource, RunRequest, TaskStateMachine,
 };
 use gloss_app::runtime::cache::TaskCache;
 use gloss_app::runtime::pipeline::{TaskBridge, start_command_runtime};
@@ -130,28 +131,34 @@ impl Pipeline {
             }
             (command, _) => panic!("{acquire_expect}: {command:?}"),
         };
-        assert!(
-            matches!(
-                self.machine.commit_probe(generation, input),
-                InputOutcome::Pending
-            ),
+        let commit = self
+            .machine
+            .commit_probe(ProbeId::from_wire(generation), input);
+        assert_eq!(
+            commit,
+            InputOutcome::Pending,
             "the probe product parks a pending card"
         );
         let Some(request) = self.machine.confirm_pending() else {
             panic!("the pending card should confirm");
         };
+        self.send_run_wire(&request, span);
+        request.cancel
+    }
+
+    #[allow(clippy::expect_used)]
+    fn send_run_wire(&self, request: &RunRequest, span: Span) {
         self.commands_tx
             .send(Traced {
                 payload: Command::RunTask {
-                    generation: request.generation,
-                    input: request.input,
-                    options: request.options,
+                    generation: request.generation.wire(),
+                    input: request.input.clone(),
+                    options: request.options.clone(),
                     cancel: request.cancel.clone(),
                 },
                 span,
             })
             .expect("command channel open");
-        request.cancel
     }
 }
 
@@ -195,7 +202,10 @@ fn full_flow_classifies_then_streams_and_settles() {
         let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
             panic!("chunk expected");
         };
-        assert!(pipe.machine.accept_chunk(generation, delta));
+        assert!(
+            pipe.machine
+                .accept_chunk(Generation::from_wire(generation), delta)
+        );
     }
     let Event::TaskDone {
         generation,
@@ -204,7 +214,10 @@ fn full_flow_classifies_then_streams_and_settles() {
     else {
         panic!("task done expected");
     };
-    assert!(pipe.machine.accept_done(generation, outcome));
+    assert!(
+        pipe.machine
+            .accept_done(Generation::from_wire(generation), outcome)
+    );
 
     assert_eq!(pipe.machine.state(), AppState::Show);
     match pipe.machine.overlay_view() {
@@ -323,7 +336,10 @@ fn second_trigger_is_a_full_cache_hit_without_engine_calls() {
         } => {
             assert_eq!(generation, 2);
             assert_eq!(outcome.note, "产物");
-            assert!(pipe.machine.accept_done(generation, outcome));
+            assert!(
+                pipe.machine
+                    .accept_done(Generation::from_wire(generation), outcome)
+            );
         }
         other => panic!("cache hit must settle directly without chunks, got {other:?}"),
     }
@@ -380,12 +396,16 @@ fn pump_repair_rounds(pipe: &mut Pipeline, violating: &str) {
         match pipe.events_rx.recv().unwrap() {
             Event::TaskChunk { generation, delta } => {
                 assert_eq!(delta, violating, "every round replays the violating reply");
-                assert!(pipe.machine.accept_chunk(generation, delta));
+                assert!(
+                    pipe.machine
+                        .accept_chunk(Generation::from_wire(generation), delta)
+                );
             }
             Event::TaskRepairing { generation } => {
                 repairs += 1;
                 assert!(
-                    pipe.machine.accept_repairing(generation),
+                    pipe.machine
+                        .accept_repairing(Generation::from_wire(generation)),
                     "each repair marker clears the streaming view for the same generation"
                 );
                 assert!(
@@ -405,7 +425,10 @@ fn pump_repair_rounds(pipe: &mut Pipeline, violating: &str) {
                     repairs, 3,
                     "the event sequence carries one repairing marker per repair round"
                 );
-                assert!(pipe.machine.accept_done(generation, outcome));
+                assert!(
+                    pipe.machine
+                        .accept_done(Generation::from_wire(generation), outcome)
+                );
                 break;
             }
             other => panic!("unexpected event: {other:?}"),
@@ -432,6 +455,10 @@ fn assert_degraded_outcome(pipe: &Pipeline) {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "逐事件显式还原（Generation::from_wire）令泵循环多占八行，拆体会割裂违约轮与修复轮的事件次序叙述"
+)]
 fn an_image_task_repairs_through_the_same_stream() {
     let engine = MockEngine::new().with_script_queue(vec![
         vec![Ok(TaskChunk::Delta("MARKER-违约图注".into()))],
@@ -453,11 +480,17 @@ fn an_image_task_repairs_through_the_same_stream() {
     loop {
         match pipe.events_rx.recv().unwrap() {
             Event::TaskChunk { generation, delta } => {
-                assert!(pipe.machine.accept_chunk(generation, delta));
+                assert!(
+                    pipe.machine
+                        .accept_chunk(Generation::from_wire(generation), delta)
+                );
             }
             Event::TaskRepairing { generation } => {
                 repairs += 1;
-                assert!(pipe.machine.accept_repairing(generation));
+                assert!(
+                    pipe.machine
+                        .accept_repairing(Generation::from_wire(generation))
+                );
             }
             Event::TaskDone {
                 generation,
@@ -465,7 +498,10 @@ fn an_image_task_repairs_through_the_same_stream() {
             } => {
                 assert_eq!(generation, 1);
                 assert_eq!(repairs, 1);
-                assert!(pipe.machine.accept_done(generation, outcome));
+                assert!(
+                    pipe.machine
+                        .accept_done(Generation::from_wire(generation), outcome)
+                );
                 break;
             }
             other => panic!("unexpected event: {other:?}"),
@@ -508,7 +544,7 @@ fn image_flow_skips_classification_and_settles_the_plain_examples() {
         TaskKind::ImageExplain,
         "the image task's kind is a constant mapping, not a classify call"
     );
-    assert_eq!(pipe.machine.generation(), 1);
+    assert_eq!(pipe.machine.generation(), Generation::from_wire(1));
 
     for expected in [
         "{\"note\":\"图表描述\",",
@@ -518,7 +554,10 @@ fn image_flow_skips_classification_and_settles_the_plain_examples() {
             panic!("chunk expected");
         };
         assert_eq!(delta, expected);
-        assert!(pipe.machine.accept_chunk(generation, delta));
+        assert!(
+            pipe.machine
+                .accept_chunk(Generation::from_wire(generation), delta)
+        );
     }
     wait_done(&mut pipe);
 
@@ -581,7 +620,10 @@ fn repeated_image_copy_is_a_full_cache_hit() {
         } => {
             assert_eq!(generation, 2);
             assert_eq!(outcome.note, "图注");
-            assert!(pipe.machine.accept_done(generation, outcome));
+            assert!(
+                pipe.machine
+                    .accept_done(Generation::from_wire(generation), outcome)
+            );
         }
         other => panic!("cache hit must settle directly without chunks, got {other:?}"),
     }
@@ -615,7 +657,10 @@ fn hide_overlay_cancels_the_image_stream_and_drops_late_events() {
     let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
         panic!("chunk expected");
     };
-    assert!(pipe.machine.accept_chunk(generation, delta));
+    assert!(
+        pipe.machine
+            .accept_chunk(Generation::from_wire(generation), delta)
+    );
 
     pipe.machine.hide_overlay();
     assert!(
@@ -633,7 +678,9 @@ fn hide_overlay_cancels_the_image_stream_and_drops_late_events() {
         "cancelled task must not deliver any further event"
     );
     assert!(
-        !pipe.machine.accept_chunk(generation, "迟到的正文".into()),
+        !pipe
+            .machine
+            .accept_chunk(Generation::from_wire(generation), "迟到的正文".into()),
         "products of the cancelled image task must be dropped by the machine"
     );
     assert_eq!(pipe.machine.state(), AppState::Idle);
@@ -651,7 +698,10 @@ fn hide_overlay_cancels_the_stream_and_late_events_are_dropped() {
     let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
         panic!("chunk expected");
     };
-    assert!(pipe.machine.accept_chunk(generation, delta));
+    assert!(
+        pipe.machine
+            .accept_chunk(Generation::from_wire(generation), delta)
+    );
 
     pipe.machine.hide_overlay();
     assert!(token.is_cancelled(), "hide must cancel the in-flight token");
@@ -671,8 +721,12 @@ fn hide_overlay_cancels_the_stream_and_late_events_are_dropped() {
         lang_violations: Vec::new(),
     };
     assert!(
-        !pipe.machine.accept_chunk(generation, "迟到的正文".into())
-            && !pipe.machine.accept_done(generation, late_outcome),
+        !pipe
+            .machine
+            .accept_chunk(Generation::from_wire(generation), "迟到的正文".into())
+            && !pipe
+                .machine
+                .accept_done(Generation::from_wire(generation), late_outcome),
         "products of the cancelled task must be dropped by the machine"
     );
     assert_eq!(pipe.machine.state(), AppState::Idle);
@@ -692,28 +746,34 @@ fn superseded_trigger_cancels_and_filters_late_events() {
     let gen_b = pipe.machine.generation();
     assert!(token_a.is_cancelled(), "new trigger must cancel task A");
     assert!(!token_b.is_cancelled());
-    assert_eq!(gen_b, gen_a + 1);
+    assert_eq!(gen_b.wire(), gen_a.wire() + 1);
 
     assert!(
         !pipe.machine.accept_chunk(gen_a, "A 的迟到 chunk".into()),
         "stale generation must be dropped by the machine"
     );
 
-    wait_classified_of_generation(&mut pipe, gen_b);
+    wait_classified_of_generation(&mut pipe, gen_b.wire());
     for expected in ["A1", "A2"] {
         let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
             panic!("chunk expected");
         };
-        assert_eq!(generation, gen_b);
+        assert_eq!(generation, gen_b.wire());
         assert_eq!(delta, expected);
-        assert!(pipe.machine.accept_chunk(generation, delta));
+        assert!(
+            pipe.machine
+                .accept_chunk(Generation::from_wire(generation), delta)
+        );
     }
     let Event::TaskRepairing { generation } = pipe.events_rx.recv().unwrap() else {
         panic!("repair marker expected");
     };
-    assert_eq!(generation, gen_b);
-    assert!(pipe.machine.accept_repairing(generation));
-    wait_degraded_done(&mut pipe, gen_b);
+    assert_eq!(generation, gen_b.wire());
+    assert!(
+        pipe.machine
+            .accept_repairing(Generation::from_wire(generation))
+    );
+    wait_degraded_done(&mut pipe, gen_b.wire());
     assert_eq!(pipe.machine.state(), AppState::Show);
 }
 
@@ -723,7 +783,8 @@ fn wait_classified_of_generation(pipe: &mut Pipeline, current: u64) {
         match pipe.events_rx.recv().unwrap() {
             Event::TaskClassified { generation, kind } => {
                 assert_eq!(
-                    pipe.machine.accept_classified(generation, kind),
+                    pipe.machine
+                        .accept_classified(Generation::from_wire(generation), kind),
                     generation == current,
                     "only the current generation's classification is accepted"
                 );
@@ -741,10 +802,16 @@ fn wait_degraded_done(pipe: &mut Pipeline, current: u64) {
     loop {
         match pipe.events_rx.recv().unwrap() {
             Event::TaskChunk { generation, delta } => {
-                assert!(pipe.machine.accept_chunk(generation, delta));
+                assert!(
+                    pipe.machine
+                        .accept_chunk(Generation::from_wire(generation), delta)
+                );
             }
             Event::TaskRepairing { generation } => {
-                assert!(pipe.machine.accept_repairing(generation));
+                assert!(
+                    pipe.machine
+                        .accept_repairing(Generation::from_wire(generation))
+                );
             }
             Event::TaskDone {
                 generation,
@@ -752,7 +819,10 @@ fn wait_degraded_done(pipe: &mut Pipeline, current: u64) {
             } => {
                 assert_eq!(generation, current);
                 assert!(outcome.degraded, "the replayed violating reply degrades");
-                assert!(pipe.machine.accept_done(generation, outcome));
+                assert!(
+                    pipe.machine
+                        .accept_done(Generation::from_wire(generation), outcome)
+                );
                 break;
             }
             other => panic!("unexpected event: {other:?}"),
@@ -774,7 +844,8 @@ fn failure_lands_in_error_and_retry_succeeds() {
         panic!("task failed expected");
     };
     assert_eq!(
-        pipe.machine.accept_failed(generation, &error),
+        pipe.machine
+            .accept_failed(Generation::from_wire(generation), &error),
         FailureOutcome::Shown
     );
     assert_eq!(pipe.machine.state(), AppState::Error);
@@ -784,14 +855,20 @@ fn failure_lands_in_error_and_retry_succeeds() {
     loop {
         match pipe.events_rx.recv().unwrap() {
             Event::TaskChunk { generation, delta } => {
-                assert!(pipe.machine.accept_chunk(generation, delta));
+                assert!(
+                    pipe.machine
+                        .accept_chunk(Generation::from_wire(generation), delta)
+                );
             }
             Event::TaskDone {
                 generation,
                 outcome,
             } => {
                 assert_eq!(generation, 2);
-                assert!(pipe.machine.accept_done(generation, outcome));
+                assert!(
+                    pipe.machine
+                        .accept_done(Generation::from_wire(generation), outcome)
+                );
                 break;
             }
             other => panic!("unexpected event: {other:?}"),
@@ -815,7 +892,8 @@ fn error_card_retry_redispatches_the_same_request() {
         panic!("task failed expected");
     };
     assert_eq!(
-        pipe.machine.accept_failed(generation, &error),
+        pipe.machine
+            .accept_failed(Generation::from_wire(generation), &error),
         FailureOutcome::Shown
     );
     match pipe.machine.overlay_view() {
@@ -827,10 +905,14 @@ fn error_card_retry_redispatches_the_same_request() {
     }
 
     let request = pipe.machine.retry().expect("retry must be available");
-    assert_eq!(request.generation, generation, "retry keeps the generation");
+    assert_eq!(
+        request.generation.wire(),
+        generation,
+        "retry keeps the generation"
+    );
     pipe.commands_tx
         .send(Traced::untraced(Command::RunTask {
-            generation: request.generation,
+            generation: request.generation.wire(),
             input: request.input,
             options: request.options,
             cancel: request.cancel,
@@ -911,7 +993,10 @@ fn frozen_options_carry_the_factory_model_by_default() {
 fn expect_classified(pipe: &mut Pipeline) -> TaskKind {
     match pipe.events_rx.recv().expect("event channel open") {
         Event::TaskClassified { generation, kind } => {
-            assert!(pipe.machine.accept_classified(generation, kind));
+            assert!(
+                pipe.machine
+                    .accept_classified(Generation::from_wire(generation), kind)
+            );
             kind
         }
         other => panic!("task classified expected, got {other:?}"),
@@ -935,19 +1020,31 @@ fn wait_done(pipe: &mut Pipeline) {
             .expect("task must finish within 5s (waiting for chunk or done)");
         match event {
             Event::TaskClassified { generation, kind } => {
-                assert!(pipe.machine.accept_classified(generation, kind));
+                assert!(
+                    pipe.machine
+                        .accept_classified(Generation::from_wire(generation), kind)
+                );
             }
             Event::TaskChunk { generation, delta } => {
-                assert!(pipe.machine.accept_chunk(generation, delta));
+                assert!(
+                    pipe.machine
+                        .accept_chunk(Generation::from_wire(generation), delta)
+                );
             }
             Event::TaskRepairing { generation } => {
-                assert!(pipe.machine.accept_repairing(generation));
+                assert!(
+                    pipe.machine
+                        .accept_repairing(Generation::from_wire(generation))
+                );
             }
             Event::TaskDone {
                 generation,
                 outcome,
             } => {
-                assert!(pipe.machine.accept_done(generation, outcome));
+                assert!(
+                    pipe.machine
+                        .accept_done(Generation::from_wire(generation), outcome)
+                );
                 return;
             }
             other => panic!("unexpected event: {other:?}"),

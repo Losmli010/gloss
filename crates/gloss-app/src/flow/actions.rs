@@ -14,7 +14,7 @@ impl GlossApp {
                 Some(request) => {
                     info!(
                         thread = thread::UI,
-                        generation = request.generation,
+                        generation = request.generation.wire(),
                         "confirmation accepted, task dispatched to tokio"
                     );
                     self.send_run(request);
@@ -22,7 +22,7 @@ impl GlossApp {
                 None => {
                     debug!(
                         thread = thread::UI,
-                        generation = self.machine.generation(),
+                        generation = self.machine.generation().wire(),
                         state = ?self.machine.state(),
                         "stale confirm click dropped"
                     );
@@ -33,7 +33,7 @@ impl GlossApp {
                 Some(request) => {
                     info!(
                         thread = thread::UI,
-                        generation = request.generation,
+                        generation = request.generation.wire(),
                         "retry accepted, task re-dispatched to tokio"
                     );
                     self.send_run(request);
@@ -41,7 +41,7 @@ impl GlossApp {
                 None => {
                     debug!(
                         thread = thread::UI,
-                        generation = self.machine.generation(),
+                        generation = self.machine.generation().wire(),
                         state = ?self.machine.state(),
                         "stale retry click dropped"
                     );
@@ -81,7 +81,7 @@ mod tests {
     use gloss_core::task::TaskInput;
 
     use crate::app::test_support::{
-        DrivenApp, driven_app, plain_outcome, text_input, trigger_selection,
+        DrivenApp, driven_app, generation, plain_outcome, probe_id, text_input, trigger_selection,
     };
     use crate::channel::Command;
     use crate::machine::{AppState, ErrorAction, OverlayView};
@@ -97,7 +97,7 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         assert_eq!(app.machine.state(), AppState::PendingConfirm);
         assert!(
             cmd_rx.try_recv().is_err(),
@@ -126,7 +126,7 @@ mod tests {
         assert!(cmd_rx.try_recv().is_err(), "no card, no dispatch");
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         app.handle_overlay_action(OverlayAction::Confirm);
         app.handle_overlay_action(OverlayAction::Confirm);
         let Command::RunTask { generation, .. } = cmd_rx.try_recv().unwrap().payload else {
@@ -149,12 +149,12 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         app.handle_overlay_action(OverlayAction::Confirm);
         let Command::RunTask { cancel, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
         };
-        assert!(app.accept_failed(1, &GlossError::EngineNetwork));
+        assert!(app.accept_failed(probe_id(1), generation(1), &GlossError::EngineNetwork));
         assert!(matches!(
             app.machine.overlay_view(),
             Some(OverlayView::Failed {
@@ -166,7 +166,7 @@ mod tests {
         app.handle_overlay_action(OverlayAction::Retry);
         assert_eq!(app.machine.state(), AppState::Translating);
         let Command::RunTask {
-            generation,
+            generation: dispatched_generation,
             input,
             options: _,
             cancel: retried,
@@ -174,7 +174,10 @@ mod tests {
         else {
             panic!("expected a RunTask command, got another variant")
         };
-        assert_eq!(generation, 1, "retry keeps the failed task's generation");
+        assert_eq!(
+            dispatched_generation, 1,
+            "retry keeps the failed task's generation"
+        );
         assert!(matches!(
             input,
             TaskInput::Text { ref text, .. } if text == "A"
@@ -185,7 +188,7 @@ mod tests {
             "a failed task's token is dropped, not cancelled"
         );
 
-        assert!(app.accept_done(1, plain_outcome("重试成功")));
+        assert!(app.accept_done(generation(1), plain_outcome("重试成功")));
         assert_eq!(app.machine.state(), AppState::Show);
     }
 
@@ -199,12 +202,12 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         app.handle_overlay_action(OverlayAction::Confirm);
         let Command::RunTask { .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
         };
-        assert!(app.accept_failed(1, &GlossError::EngineAuth));
+        assert!(app.accept_failed(probe_id(1), generation(1), &GlossError::EngineAuth));
         assert!(matches!(
             app.machine.overlay_view(),
             Some(OverlayView::Failed {

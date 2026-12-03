@@ -10,8 +10,8 @@ use winit::dpi::LogicalPosition;
 
 use crate::channel::{Command, Event, Traced};
 use crate::machine::{
-    FailureOutcome, InputOutcome, OverlayView, RunRequest, TaskStateMachine, event_kind,
-    should_reveal,
+    FailureOutcome, Generation, InputOutcome, OverlayView, ProbeId, RunRequest, TaskStateMachine,
+    event_kind, should_reveal,
 };
 use crate::present::windows::WindowManager;
 use crate::runtime::cache::cache_key;
@@ -31,22 +31,8 @@ impl GlossApp {
         let mut batch = Vec::with_capacity(events.len());
         for event in events {
             let kind = event_kind(&event);
-            let accepted = match event {
-                Event::SecretPrewarmed { result } => {
-                    self.on_secret_prewarmed(&result);
-                    continue;
-                }
-                Event::InputReady { generation, input } => self.accept_input(generation, input),
-                Event::TaskClassified { generation, kind } => {
-                    self.accept_classified(generation, kind)
-                }
-                Event::TaskChunk { generation, delta } => self.accept_chunk(generation, delta),
-                Event::TaskRepairing { generation } => self.accept_repairing(generation),
-                Event::TaskDone {
-                    generation,
-                    outcome,
-                } => self.accept_done(generation, outcome),
-                Event::TaskFailed { generation, error } => self.accept_failed(generation, &error),
+            let Some(accepted) = self.accept_event(event) else {
+                continue;
             };
             batch.push((kind, accepted));
         }
@@ -67,38 +53,71 @@ impl GlossApp {
         self.request_redraw();
     }
 
-    pub(crate) fn accept_input(&mut self, generation: u64, input: TaskInput) -> bool {
-        if self.machine.probe_id() == Some(generation) {
-            return self.commit_probe(generation, input);
+    fn accept_event(&mut self, event: Event) -> Option<bool> {
+        match event {
+            Event::SecretPrewarmed { result } => {
+                self.on_secret_prewarmed(&result);
+                None
+            }
+            Event::InputReady { generation, input } => {
+                Some(self.accept_input(ProbeId::from_wire(generation), input))
+            }
+            Event::TaskClassified { generation, kind } => {
+                Some(self.accept_classified(Generation::from_wire(generation), kind))
+            }
+            Event::TaskChunk { generation, delta } => {
+                Some(self.accept_chunk(Generation::from_wire(generation), delta))
+            }
+            Event::TaskRepairing { generation } => {
+                Some(self.accept_repairing(Generation::from_wire(generation)))
+            }
+            Event::TaskDone {
+                generation,
+                outcome,
+            } => Some(self.accept_done(Generation::from_wire(generation), outcome)),
+            Event::TaskFailed { generation, error } => Some(self.accept_failed(
+                ProbeId::from_wire(generation),
+                Generation::from_wire(generation),
+                &error,
+            )),
+        }
+    }
+
+    pub(crate) fn accept_input(&mut self, probe: ProbeId, input: TaskInput) -> bool {
+        if self.machine.probe_id() == Some(probe) {
+            return self.commit_probe(probe, input);
         }
         debug!(
             thread = thread::UI,
-            generation = generation,
-            current = self.machine.generation(),
+            generation = probe.wire(),
+            current = self.machine.generation().wire(),
             "stale or unexpected input ready dropped"
         );
         false
     }
 
-    fn commit_probe(&mut self, generation: u64, input: TaskInput) -> bool {
+    fn commit_probe(&mut self, probe: ProbeId, input: TaskInput) -> bool {
         let image_bytes = match &input {
             TaskInput::Image { png, .. } => Some(png.len()),
             _ => None,
         };
-        match self.machine.commit_probe(generation, input) {
+        match self.machine.commit_probe(probe, input) {
             InputOutcome::Pending => {
                 self.session.probe_front_app = None;
-                if self.settle_cached_hit(generation) {
+                if self.settle_cached_hit(probe) {
                     return true;
                 }
                 match image_bytes {
                     Some(bytes) => info!(
                         thread = thread::UI,
-                        generation, bytes, "pasteboard image committed, pending user confirmation"
+                        generation = probe.wire(),
+                        bytes,
+                        "pasteboard image committed, pending user confirmation"
                     ),
                     None => info!(
                         thread = thread::UI,
-                        generation, "selection committed, pending user confirmation"
+                        generation = probe.wire(),
+                        "selection committed, pending user confirmation"
                     ),
                 }
                 self.session.pending_reveal = true;
@@ -107,7 +126,7 @@ impl GlossApp {
             InputOutcome::Blocked(reason) => {
                 warn!(
                     thread = thread::UI,
-                    generation = generation,
+                    generation = probe.wire(),
                     reason = ?reason,
                     "probed selection suppressed by the sensitive content guard, task not dispatched"
                 );
@@ -117,8 +136,8 @@ impl GlossApp {
             InputOutcome::Ignored => {
                 debug!(
                     thread = thread::UI,
-                    generation = generation,
-                    current = self.machine.generation(),
+                    generation = probe.wire(),
+                    current = self.machine.generation().wire(),
                     "stale probe result dropped"
                 );
                 false
@@ -126,7 +145,7 @@ impl GlossApp {
         }
     }
 
-    fn settle_cached_hit(&mut self, generation: u64) -> bool {
+    fn settle_cached_hit(&mut self, probe: ProbeId) -> bool {
         let cached = match self.machine.overlay_view() {
             Some(OverlayView::Pending { input, options }) => {
                 self.env.task_cache.get(cache_key(input, options))
@@ -144,7 +163,8 @@ impl GlossApp {
         );
         info!(
             thread = thread::UI,
-            generation, "cache hit, outcome settled without the confirmation gate"
+            generation = probe.wire(),
+            "cache hit, outcome settled without the confirmation gate"
         );
         self.session.pending_reveal = true;
         true
@@ -154,7 +174,7 @@ impl GlossApp {
         let Some(endpoints) = &self.endpoints else {
             warn!(
                 thread = thread::UI,
-                generation = request.generation,
+                generation = request.generation.wire(),
                 "endpoints missing, task dropped"
             );
             self.machine.fail_transport(request.generation);
@@ -162,7 +182,7 @@ impl GlossApp {
         };
         let traced = Traced {
             payload: Command::RunTask {
-                generation: request.generation,
+                generation: request.generation.wire(),
                 input: request.input,
                 options: request.options,
                 cancel: request.cancel,
@@ -172,7 +192,7 @@ impl GlossApp {
         if endpoints.commands.send(traced).is_err() {
             warn!(
                 thread = thread::UI,
-                generation = request.generation,
+                generation = request.generation.wire(),
                 "command channel closed, task dropped"
             );
             self.machine.fail_transport(request.generation);
@@ -181,16 +201,16 @@ impl GlossApp {
 
     fn forward_stream_event(
         &mut self,
-        generation: u64,
-        forward: impl FnOnce(&mut TaskStateMachine, u64) -> bool,
+        generation: Generation,
+        forward: impl FnOnce(&mut TaskStateMachine, Generation) -> bool,
         dropped_message: &str,
     ) -> bool {
         let accepted = forward(&mut self.machine, generation);
         if !accepted {
             debug!(
                 thread = thread::UI,
-                generation = generation,
-                current = self.machine.generation(),
+                generation = generation.wire(),
+                current = self.machine.generation().wire(),
                 state = ?self.machine.state(),
                 "{}", dropped_message
             );
@@ -198,7 +218,7 @@ impl GlossApp {
         accepted
     }
 
-    fn accept_chunk(&mut self, generation: u64, delta: String) -> bool {
+    fn accept_chunk(&mut self, generation: Generation, delta: String) -> bool {
         self.forward_stream_event(
             generation,
             |machine, generation| machine.accept_chunk(generation, delta),
@@ -206,7 +226,7 @@ impl GlossApp {
         )
     }
 
-    fn accept_repairing(&mut self, generation: u64) -> bool {
+    fn accept_repairing(&mut self, generation: Generation) -> bool {
         self.forward_stream_event(
             generation,
             |machine, generation| machine.accept_repairing(generation),
@@ -214,7 +234,11 @@ impl GlossApp {
         )
     }
 
-    fn accept_classified(&mut self, generation: u64, kind: gloss_core::task::TaskKind) -> bool {
+    fn accept_classified(
+        &mut self,
+        generation: Generation,
+        kind: gloss_core::task::TaskKind,
+    ) -> bool {
         self.forward_stream_event(
             generation,
             |machine, generation| machine.accept_classified(generation, kind),
@@ -224,21 +248,21 @@ impl GlossApp {
 
     pub(crate) fn accept_done(
         &mut self,
-        generation: u64,
+        generation: Generation,
         outcome: gloss_core::task::TaskOutcome,
     ) -> bool {
         let accepted = self.machine.accept_done(generation, outcome);
         if accepted {
             info!(
                 thread = thread::UI,
-                generation = generation,
+                generation = generation.wire(),
                 "task done, showing outcome"
             );
         } else {
             debug!(
                 thread = thread::UI,
-                generation = generation,
-                current = self.machine.generation(),
+                generation = generation.wire(),
+                current = self.machine.generation().wire(),
                 state = ?self.machine.state(),
                 "superseded or hidden task done dropped"
             );
@@ -248,17 +272,18 @@ impl GlossApp {
 
     pub(crate) fn accept_failed(
         &mut self,
-        generation: u64,
+        probe: ProbeId,
+        generation: Generation,
         error: &gloss_core::model::GlossError,
     ) -> bool {
-        if self.machine.probe_id() == Some(generation) {
-            return self.fail_probe(generation, error);
+        if self.machine.probe_id() == Some(probe) {
+            return self.fail_probe(probe, error);
         }
         match self.machine.accept_failed(generation, error) {
             FailureOutcome::Shown => {
                 warn!(
                     thread = thread::UI,
-                    generation = generation,
+                    generation = generation.wire(),
                     error = %error,
                     "task failed"
                 );
@@ -267,7 +292,7 @@ impl GlossApp {
             FailureOutcome::SilentlyDropped => {
                 debug!(
                     thread = thread::UI,
-                    generation = generation,
+                    generation = generation.wire(),
                     error = %error,
                     "silent failure dropped outside the probe path"
                 );
@@ -276,8 +301,8 @@ impl GlossApp {
             FailureOutcome::Ignored => {
                 info!(
                     thread = thread::UI,
-                    generation = generation,
-                    current = self.machine.generation(),
+                    generation = generation.wire(),
+                    current = self.machine.generation().wire(),
                     "stale task failed dropped, superseded by a newer gesture"
                 );
                 false
@@ -285,8 +310,8 @@ impl GlossApp {
         }
     }
 
-    fn fail_probe(&mut self, generation: u64, error: &gloss_core::model::GlossError) -> bool {
-        match self.machine.commit_probe_failed(generation, error) {
+    fn fail_probe(&mut self, probe: ProbeId, error: &gloss_core::model::GlossError) -> bool {
+        match self.machine.commit_probe_failed(probe, error) {
             FailureOutcome::SilentlyDropped => {
                 let front_app = self
                     .session
@@ -301,7 +326,7 @@ impl GlossApp {
                     .unwrap_or("unknown");
                 info!(
                     thread = thread::UI,
-                    generation = generation,
+                    generation = probe.wire(),
                     error = %error,
                     front_app,
                     "selection probe found nothing, treated as a mis-slide"
@@ -312,7 +337,7 @@ impl GlossApp {
             FailureOutcome::Shown => {
                 warn!(
                     thread = thread::UI,
-                    generation = generation,
+                    generation = probe.wire(),
                     error = %error,
                     "probe failed"
                 );
@@ -322,8 +347,8 @@ impl GlossApp {
             FailureOutcome::Ignored => {
                 debug!(
                     thread = thread::UI,
-                    generation = generation,
-                    current = self.machine.generation(),
+                    generation = probe.wire(),
+                    current = self.machine.generation().wire(),
                     "stale probe failure dropped"
                 );
                 false
@@ -393,8 +418,8 @@ mod tests {
     use gloss_core::task::TaskInput;
 
     use crate::app::test_support::{
-        DrivenApp, driven_app, driven_app_without_startup_permissions, outcome_note, plain_outcome,
-        streaming_raw, text_input, trigger_selection,
+        DrivenApp, driven_app, driven_app_without_startup_permissions, generation, outcome_note,
+        plain_outcome, probe_id, streaming_raw, text_input, trigger_selection,
     };
     use crate::channel::{AcquireCommand, Command, PlatformEvent, Traced};
     use crate::machine::{AppState, OverlayView, task_options};
@@ -437,7 +462,7 @@ mod tests {
             AppState::Idle,
             "the probe leaves the state machine alone until content arrives"
         );
-        assert_eq!(app.machine.generation(), 0);
+        assert_eq!(app.machine.generation(), generation(0));
         assert!(matches!(
             ac_rx.try_recv().unwrap().payload,
             AcquireCommand::AcquireText { generation: 1, .. }
@@ -574,12 +599,12 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("hello")));
+        assert!(app.accept_input(probe_id(1), text_input("hello")));
         confirm(&mut app);
-        app.accept_chunk(1, "上一轮的违约正文".into());
+        app.accept_chunk(generation(1), "上一轮的违约正文".into());
 
         assert!(
-            app.accept_repairing(1),
+            app.accept_repairing(generation(1)),
             "the shell adopts the current generation's repair marker"
         );
         assert!(
@@ -591,7 +616,7 @@ mod tests {
         );
 
         assert!(
-            !app.accept_repairing(9),
+            !app.accept_repairing(generation(9)),
             "a stale repair marker is dropped without disturbing the live session"
         );
         assert!(matches!(
@@ -619,14 +644,18 @@ mod tests {
 
         expect_idle_probe(&mut app, &pe_tx, &ac_rx);
 
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         assert!(
             matches!(app.machine.state(), AppState::PendingConfirm),
             "the commit parks the pending card; channel 3 stays silent until the confirm"
         );
         assert!(cmd_rx.try_recv().is_err());
         confirm(&mut app);
-        assert_eq!(app.machine.generation(), 1, "commit promotes the probe id");
+        assert_eq!(
+            app.machine.generation(),
+            generation(1),
+            "commit promotes the probe id"
+        );
         assert_eq!(app.machine.state(), AppState::Translating);
         let Command::RunTask {
             generation: 1,
@@ -638,13 +667,13 @@ mod tests {
         };
         assert!(!token_a.is_cancelled());
 
-        assert!(app.accept_chunk(1, "部分A".into()));
+        assert!(app.accept_chunk(generation(1), "部分A".into()));
         assert!(streaming_raw(&app).contains("部分A"));
 
         trigger_selection(&mut app, &pe_tx);
         assert_eq!(
             app.machine.generation(),
-            1,
+            generation(1),
             "the second gesture probes without superseding anything"
         );
         assert_eq!(
@@ -654,20 +683,20 @@ mod tests {
         );
         assert!(!token_a.is_cancelled(), "a probe must not cancel task A");
         assert!(
-            app.accept_chunk(1, "续A".into()),
+            app.accept_chunk(generation(1), "续A".into()),
             "A's stream keeps flowing during the probe"
         );
 
-        assert!(app.accept_input(2, text_input("B")));
+        assert!(app.accept_input(probe_id(2), text_input("B")));
         assert!(token_a.is_cancelled(), "the commit supersedes task A");
         confirm(&mut app);
         assert!(matches!(
             cmd_rx.try_recv().unwrap().payload,
             Command::RunTask { generation: 2, .. }
         ));
-        assert!(!app.accept_chunk(1, "迟到A".into()));
-        assert!(!app.accept_done(1, plain_outcome("迟到结果A")));
-        assert!(app.accept_done(2, plain_outcome("结果B")));
+        assert!(!app.accept_chunk(generation(1), "迟到A".into()));
+        assert!(!app.accept_done(generation(1), plain_outcome("迟到结果A")));
+        assert!(app.accept_done(generation(2), plain_outcome("结果B")));
         assert_eq!(app.machine.state(), AppState::Show);
         assert_eq!(outcome_note(&app), "结果B");
     }
@@ -682,13 +711,13 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         confirm(&mut app);
 
-        assert!(!app.accept_failed(0, &GlossError::EngineNetwork));
+        assert!(!app.accept_failed(probe_id(0), generation(0), &GlossError::EngineNetwork));
         assert_eq!(app.machine.state(), AppState::Translating);
 
-        assert!(app.accept_failed(1, &GlossError::EngineNetwork));
+        assert!(app.accept_failed(probe_id(1), generation(1), &GlossError::EngineNetwork));
         assert_eq!(app.machine.state(), AppState::Error);
         assert!(app.machine.current_cancel().is_none());
 
@@ -698,7 +727,7 @@ mod tests {
             AppState::Error,
             "a probe never disturbs the visible failure card"
         );
-        assert_eq!(app.machine.probe_id(), Some(2));
+        assert_eq!(app.machine.probe_id(), Some(probe_id(2)));
     }
 
     #[test]
@@ -711,7 +740,7 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(!app.accept_input(42, text_input("来自未来")));
+        assert!(!app.accept_input(probe_id(42), text_input("来自未来")));
         assert_eq!(
             app.machine.state(),
             AppState::Idle,
@@ -735,7 +764,7 @@ mod tests {
         } = driven_app();
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         confirm(&mut app);
         let Command::RunTask { options, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
@@ -756,7 +785,7 @@ mod tests {
             .expect("save should succeed");
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(2, text_input("B")));
+        assert!(app.accept_input(probe_id(2), text_input("B")));
         confirm(&mut app);
         let Command::RunTask { options, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
@@ -787,7 +816,7 @@ mod tests {
                 ..Default::default()
             })
             .expect("save should succeed");
-        assert!(app.accept_input(1, text_input("A")));
+        assert!(app.accept_input(probe_id(1), text_input("A")));
         confirm(&mut app);
 
         let Command::RunTask { options, .. } = cmd_rx.try_recv().unwrap().payload else {
@@ -800,7 +829,7 @@ mod tests {
         );
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(2, text_input("B")));
+        assert!(app.accept_input(probe_id(2), text_input("B")));
         confirm(&mut app);
         let Command::RunTask { options, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
@@ -825,7 +854,11 @@ mod tests {
         );
 
         assert!(
-            !app.accept_failed(1, &GlossError::SelectionUnavailable),
+            !app.accept_failed(
+                probe_id(1),
+                generation(1),
+                &GlossError::SelectionUnavailable
+            ),
             "a pure mis-drag must not pop the overlay for a failure card"
         );
         assert_eq!(app.machine.state(), AppState::Idle);
@@ -846,7 +879,7 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("正常选区")));
+        assert!(app.accept_input(probe_id(1), text_input("正常选区")));
         confirm(&mut app);
         let Command::RunTask { cancel: token, .. } = cmd_rx.try_recv().unwrap().payload else {
             panic!("expected a RunTask command, got another variant")
@@ -856,7 +889,7 @@ mod tests {
             "the commit flagged the reveal for drain_events"
         );
         app.session.pending_reveal = false;
-        assert!(app.accept_chunk(1, "流式正文".into()));
+        assert!(app.accept_chunk(generation(1), "流式正文".into()));
         let view_before = app.machine.overlay_view().cloned();
         let state_before = app.machine.state();
 
@@ -866,7 +899,11 @@ mod tests {
             "the probe must not cancel the stream"
         );
         assert!(
-            !app.accept_failed(2, &GlossError::SelectionUnavailable),
+            !app.accept_failed(
+                probe_id(2),
+                generation(2),
+                &GlossError::SelectionUnavailable
+            ),
             "a mis-slide over a visible session shows nothing new"
         );
         assert_eq!(app.machine.state(), state_before);
@@ -874,7 +911,7 @@ mod tests {
         assert!(!app.session.pending_reveal, "nothing new to reveal");
         assert!(app.machine.probe_id().is_none());
 
-        assert!(app.accept_chunk(1, "、继续".into()));
+        assert!(app.accept_chunk(generation(1), "、继续".into()));
         assert!(streaming_raw(&app).contains("继续"));
     }
 
@@ -890,7 +927,7 @@ mod tests {
         trigger_selection(&mut app, &pe_tx);
         assert!(!app.session.pending_reveal, "probing never reveals");
 
-        assert!(app.accept_input(1, text_input("内容到了")));
+        assert!(app.accept_input(probe_id(1), text_input("内容到了")));
         assert!(
             app.session.pending_reveal,
             "the commit flags the reveal; drain_events consumes it the same frame"
@@ -910,7 +947,7 @@ mod tests {
         warm_cache(&mut app, &text_input("缓存命中词"), "缓存产物");
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("缓存命中词")));
+        assert!(app.accept_input(probe_id(1), text_input("缓存命中词")));
         assert_eq!(
             app.machine.state(),
             AppState::Show,
@@ -927,7 +964,7 @@ mod tests {
         );
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(2, text_input("未缓存过的词")));
+        assert!(app.accept_input(probe_id(2), text_input("未缓存过的词")));
         assert_eq!(
             app.machine.state(),
             AppState::PendingConfirm,
@@ -959,7 +996,7 @@ mod tests {
         );
 
         pasteboard_probe(&mut app, &pe_tx);
-        assert!(app.accept_input(1, TaskInput::Image { png }));
+        assert!(app.accept_input(probe_id(1), TaskInput::Image { png }));
         assert_eq!(app.machine.state(), AppState::Show);
         assert_eq!(outcome_note(&app), "缓存解读");
         assert!(
@@ -978,7 +1015,7 @@ mod tests {
             ..
         } = driven_app();
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(1, text_input("待确认的选区")));
+        assert!(app.accept_input(probe_id(1), text_input("待确认的选区")));
         assert!(app.session.pending_reveal);
         app.session.pending_reveal = false;
 
@@ -989,7 +1026,7 @@ mod tests {
             "Esc/×/取消 all collapse the pending card: tokio never hears about it"
         );
         assert!(
-            !app.accept_done(1, plain_outcome("迟到的产物")),
+            !app.accept_done(generation(1), plain_outcome("迟到的产物")),
             "a pending card holds no generation session to adopt late events"
         );
         confirm(&mut app);
@@ -1012,7 +1049,7 @@ mod tests {
         trigger_selection(&mut app, &pe_tx);
 
         assert!(
-            !app.accept_input(1, text_input(&suspicious_text)),
+            !app.accept_input(probe_id(1), text_input(&suspicious_text)),
             "a refused fetch must not ask for the overlay"
         );
         assert!(
@@ -1026,7 +1063,7 @@ mod tests {
         );
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(2, text_input("普通的文本")));
+        assert!(app.accept_input(probe_id(2), text_input("普通的文本")));
         confirm(&mut app);
         assert!(matches!(
             cmd_rx.try_recv().unwrap().payload,
@@ -1046,7 +1083,7 @@ mod tests {
         pasteboard_probe(&mut app, &pe_tx);
 
         assert!(
-            app.accept_input(1, image_input()),
+            app.accept_input(probe_id(1), image_input()),
             "the pasteboard product enters a task that needs the overlay"
         );
         assert_eq!(app.machine.state(), AppState::PendingConfirm);
@@ -1058,7 +1095,7 @@ mod tests {
         assert!(
             app.session
                 .selection_anchor
-                .is_none_or(|(generation, _)| generation != app.machine.generation()),
+                .is_none_or(|(generation, _)| generation != app.machine.generation().wire()),
             "no anchor matches a pasteboard generation: the reveal centers"
         );
         assert!(
@@ -1099,7 +1136,7 @@ mod tests {
         );
 
         pasteboard_probe(&mut app, &pe_tx);
-        assert!(app.accept_input(1, TaskInput::Image { png }));
+        assert!(app.accept_input(probe_id(1), TaskInput::Image { png }));
         assert_eq!(
             app.machine.state(),
             AppState::Show,
@@ -1108,7 +1145,7 @@ mod tests {
         app.session.pending_reveal = false;
 
         trigger_selection(&mut app, &pe_tx);
-        assert!(app.accept_input(2, text_input("划词")));
+        assert!(app.accept_input(probe_id(2), text_input("划词")));
         assert_eq!(app.machine.state(), AppState::PendingConfirm);
         assert!(
             app.session.pending_reveal,
@@ -1135,7 +1172,7 @@ mod tests {
         } = driven_app();
 
         assert!(
-            !app.accept_input(7, image_input()),
+            !app.accept_input(probe_id(7), image_input()),
             "no outstanding probe: the product is stale"
         );
         assert_eq!(app.machine.state(), AppState::Idle);
@@ -1158,7 +1195,7 @@ mod tests {
         pasteboard_probe(&mut app, &pe_tx);
 
         assert!(
-            app.accept_failed(1, &GlossError::ImageTooLarge),
+            app.accept_failed(probe_id(1), generation(1), &GlossError::ImageTooLarge),
             "an oversized image must be observable: the failure card pops"
         );
         assert_eq!(app.machine.state(), AppState::Error);
