@@ -630,14 +630,12 @@ mod prop {
         })
     }
 
-    fn decode_whole(payload: &[u8]) -> (Vec<SseItem>, SseDecoder) {
+    fn push_whole(payload: &[u8]) -> (Vec<SseItem>, SseDecoder) {
         let mut decoder = SseDecoder::new();
-        let mut items = decoder.push(payload);
-        items.extend(decoder.finish());
-        (items, decoder)
+        (decoder.push(payload), decoder)
     }
 
-    fn decode_in_chunks(payload: &[u8], points: &[u32]) -> (Vec<SseItem>, SseDecoder) {
+    fn push_in_chunks(payload: &[u8], points: &[u32]) -> (Vec<SseItem>, SseDecoder) {
         let mut decoder = SseDecoder::new();
         let mut items = Vec::new();
         let mut start = 0;
@@ -647,6 +645,12 @@ mod prop {
             start = end;
         }
         items.extend(decoder.push(&payload[start..]));
+        (items, decoder)
+    }
+
+    fn with_finish(
+        (mut items, mut decoder): (Vec<SseItem>, SseDecoder),
+    ) -> (Vec<SseItem>, SseDecoder) {
         items.extend(decoder.finish());
         (items, decoder)
     }
@@ -681,12 +685,12 @@ mod prop {
             payload in payloads(),
             points in split_points(),
         ) {
-            let (whole, _decoder) = decode_whole(&payload);
+            let (whole, _decoder) = with_finish(push_whole(&payload));
             prop_assert!(
                 terminal_is_last(&whole),
                 "a terminal item must be the last one"
             );
-            let (chunked, _chunk_decoder) = decode_in_chunks(&payload, &points);
+            let (chunked, _chunk_decoder) = with_finish(push_in_chunks(&payload, &points));
             prop_assert_eq!(whole, chunked);
         }
 
@@ -697,7 +701,7 @@ mod prop {
             points in flood_points(),
         ) {
             let payload = flood_payload(&prefix, extra);
-            let (whole, mut whole_decoder) = decode_whole(&payload);
+            let (whole, mut whole_decoder) = push_whole(&payload);
             match limit_failure_diagnostic(&whole) {
                 Some(text) => prop_assert_eq!(text, "sse line exceeds limit"),
                 None => {
@@ -706,7 +710,7 @@ mod prop {
                     ));
                 }
             }
-            let (chunked, mut chunked_decoder) = decode_in_chunks(&payload, &points);
+            let (chunked, mut chunked_decoder) = push_in_chunks(&payload, &points);
             prop_assert_eq!(whole, chunked);
             prop_assert!(
                 stays_silent_after_failure(&mut whole_decoder),
