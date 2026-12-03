@@ -3,8 +3,10 @@
 数体内，别处经线值现造代数等于绕开“壳的单一收发点”这条编译期事实的运行
 时半边。豁免口径：集成测试与基准目录（tests/、benches/）整文件放行，源文
 件里测试门控属性（cfg test）标注的块内构造放行——每条用例都从线值起步，
-逐条绕道不现实；属性贴的是分号终结条目（属性链后先见分号）时视为无块可
-豁免，不吞并后续生产代码。放行表按（文件，函数名）登记，登记的解码函数缺
+逐条绕道不现实；属性贴的是分号或闭花括号终结的条目（分号终结的条目、逗
+号终结的字段与字面量字段——终止符在括号深度零处先于花括号出现）时视为
+无块可豁免，不吞并外层与后续生产代码；豁免区间自属性起点起，直接贴属性
+的函数名同样落在测试面。放行表按（文件，函数名）登记，登记的解码函数缺
 席（含只在测试块内同名、无函数体声明）即判罚（表与代码单边漂移不得静
 默）；移动解码点必须连动改表。字符串字面量与注释先置空再判（等长遮罩保
 住行号）：普通字符串按转义扫描，原始字符串字面量（raw string）整段置空、
@@ -152,27 +154,43 @@ def attr_chain_end(masked: str, pos: int) -> int:
 
 
 def block_after(masked: str, search_from: int) -> tuple[int, int] | None:
-    """自给定下标（search_from）起找首个开括号并返回整个块的下标区间；分号
-    先于开括号（贴的是分号终结条目）返回空（None），不吞并后续代码块。"""
-    open_idx = masked.find("{", search_from)
-    semi_idx = masked.find(";", search_from)
-    if open_idx < 0 or (semi_idx >= 0 and semi_idx < open_idx):
-        return None
-    close_idx = match_block(masked, open_idx)
-    if close_idx is None:
-        return None
-    return open_idx, close_idx
+    """自给定下标（search_from）起在圆括号与方括号深度为零处向前扫描：花括
+    号先到即返回该块的下标区间（进入深度配对）；分号或闭花括号先到（贴的
+    是分号终结条目或逗号终结的字段与字面量字段）返回空（None），不吞并外层
+    与后续的代码块。顶层逗号不截断，泛型与约束子句（where）不受影响。"""
+    paren = 0
+    bracket = 0
+    for idx in range(search_from, len(masked)):
+        ch = masked[idx]
+        if ch == "(":
+            paren += 1
+        elif ch == ")":
+            paren -= 1
+        elif ch == "[":
+            bracket += 1
+        elif ch == "]":
+            bracket -= 1
+        elif paren == 0 and bracket == 0:
+            if ch == "{":
+                close_idx = match_block(masked, idx)
+                if close_idx is None:
+                    return None
+                return idx, close_idx
+            if ch in ";}":
+                return None
+    return None
 
 
 def cfg_test_spans(masked: str) -> list[tuple[int, int]]:
-    """测试门控属性（cfg test）标注块的下标区间清单：先跳过紧跟的属性链再
-    找首个块，分号先到即视为无块可豁免；属性直接贴函数时块即函数体，函数体
-    本身也属测试面，过覆盖无害。"""
+    """测试门控属性（cfg test）标注块的下标区间清单：区间自属性起点起（含
+    属性链与函数头），终于配对闭花括号——直接贴属性的函数名同样落在测试
+    面内；分号或闭花括号先到即视为无块可豁免；属性直接贴函数时块即函数
+    体，函数体本身也属测试面，过覆盖无害。"""
     spans = []
     for m in CFG_TEST_ATTR.finditer(masked):
         span = block_after(masked, attr_chain_end(masked, m.end()))
         if span is not None:
-            spans.append(span)
+            spans.append((m.start(), span[1]))
     return spans
 
 

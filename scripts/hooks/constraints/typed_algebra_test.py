@@ -140,6 +140,74 @@ def test_attribute_chain_into_a_fn_body_still_exempts(tmp_path: Path) -> None:
     fixtures.assert_pass(typed_algebra, tmp_path, mutate)
 
 
+def test_cfg_test_struct_field_exempts_nothing(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        write_decode(
+            root,
+            extra=(
+                "struct Holder {\n"
+                "    live: u64,\n"
+                "    #[cfg(test)] counter: usize,\n"
+                "}\n"
+                "impl Holder {\n"
+                "    pub fn prod_bypass() {\n"
+                "        let _ = Generation::from_wire(42);\n"
+                "    }\n"
+                "}\n"
+            ),
+        )
+
+    fixtures.assert_fail(typed_algebra, tmp_path, mutate, "outside the registered decode function")
+
+
+def test_cfg_test_literal_field_exempts_nothing(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        write_decode(
+            root,
+            extra=(
+                "fn make() -> Holder {\n"
+                "    Holder {\n"
+                "        live: 0,\n"
+                "        #[cfg(test)] counter: 0,\n"
+                "    }\n"
+                "}\n"
+                "pub fn prod_bypass() {\n"
+                "    let _ = Generation::from_wire(42);\n"
+                "}\n"
+            ),
+        )
+
+    fixtures.assert_fail(typed_algebra, tmp_path, mutate, "outside the registered decode function")
+
+
+def test_cfg_test_fn_with_array_param_is_exempt(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        write_decode(
+            root,
+            extra=(
+                "#[cfg(test)]\n"
+                "fn helper(arr: [u8; 4]) {\n"
+                "    let _ = Generation::from_wire(1);\n"
+                "}\n"
+            ),
+        )
+
+    fixtures.assert_pass(typed_algebra, tmp_path, mutate)
+
+
+def test_registered_decode_function_directly_attr_cfg_test_is_rejected(
+    tmp_path: Path,
+) -> None:
+    def mutate(root: Path) -> None:
+        write_decode(
+            root,
+            accept_body="",
+            extra=("#[cfg(test)]\nfn accept_event() {}\n"),
+        )
+
+    fixtures.assert_fail(typed_algebra, tmp_path, mutate, "registered decode function")
+
+
 def test_raw_string_is_masked_without_false_report(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
         write_decode(
