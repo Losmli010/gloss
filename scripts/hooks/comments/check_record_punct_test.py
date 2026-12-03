@@ -119,9 +119,12 @@ def test_indented_code_block_exempt() -> None:
 
 def test_handles_scope_matches_record_directory_only() -> None:
     assert check_record_punct.handles(os.path.join("docs", "comments", "demo_comment.md"))
+    assert check_record_punct.handles(os.path.join("docs", "manual", "guide.md"))
     assert not check_record_punct.handles("README.md")
     assert not check_record_punct.handles(os.path.join("docs", "comments", "demo_comment.py"))
+    assert not check_record_punct.handles(os.path.join("docs", "manual", "guide.py"))
     assert not check_docs.handles(os.path.join("docs", "comments", "demo_comment.md"))
+    assert not check_docs.handles(os.path.join("docs", "manual", "guide.md"))
 
 
 def test_clean_sample_collects_nothing(tmp_path: Path) -> None:
@@ -142,6 +145,14 @@ def test_violation_sample_reports_rule_and_remedy(tmp_path: Path) -> None:
 
 def test_router_dispatches_record_directory_to_punct_gate(tmp_path: Path) -> None:
     rel = os.path.join("docs", "comments", "demo_comment.md")
+    (tmp_path / rel).parent.mkdir(parents=True)
+    (tmp_path / rel).write_text("路由「角引」样本", encoding="utf-8")
+    _oks, found, _advisories = check_comments.collect(str(tmp_path), [rel])
+    assert [finding.rule for finding in found] == ["PUNCT-CORNER"]
+
+
+def test_router_dispatches_manual_directory_to_punct_gate(tmp_path: Path) -> None:
+    rel = os.path.join("docs", "manual", "guide.md")
     (tmp_path / rel).parent.mkdir(parents=True)
     (tmp_path / rel).write_text("路由「角引」样本", encoding="utf-8")
     _oks, found, _advisories = check_comments.collect(str(tmp_path), [rel])

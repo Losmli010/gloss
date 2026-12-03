@@ -488,6 +488,11 @@ def test_md_comments_record_dir_exempt(tmp_path: Path) -> None:
     assert run_md(tmp_path, content, rel="docs/comments/demo_comment.md") == []
 
 
+def test_md_manual_dir_exempt(tmp_path: Path) -> None:
+    content = "# 任意手册\n\nEnglish prose with `code` and generic words.\n"
+    assert run_md(tmp_path, content, rel="docs/manual/guide.md") == []
+
+
 def test_md_prompts_en_zone_routed_to_english_zone(tmp_path: Path) -> None:
     rel = "crates/gloss-core/prompts/en/word_card.md"
     assert run_md(tmp_path, "You are a translation assistant. Reply in English.\n", rel=rel) == []
