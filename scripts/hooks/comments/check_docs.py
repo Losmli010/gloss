@@ -3,9 +3,9 @@
 全政策、测试清单与提示词模板；豁免面与行级判罚由语言规范库的代码引用规则
 承载；文档的结构判罚（标题层级、重名标题、围栏闭合）移交排版门禁工具
 （rumdl），本门禁只管书写纪律。违规以带规则标识的条目返回。受检面策略：
-注释记录目录是注释的住处，不在受检面；提示词模板入受检面，英文模板目录
-的行文按路径段分派英文区判据。由注释门禁路由调用，与语言规范库同源共用；
-本模块自身注释同规。
+注释记录目录与使用手册目录不在书写受检面，由标点门禁单独受检；提示词模板
+入受检面，英文模板目录的行文按路径分派英文区判据。由注释门禁路由调用，与
+语言规范库同源共用；本模块自身注释同规。
 """
 
 from __future__ import annotations
@@ -20,12 +20,17 @@ if _HOOKS not in sys.path:
 import gate_report  # noqa: E402
 from language_spec.coderef import ZONE_CHINESE, ZONE_ENGLISH, markdown_problems  # noqa: E402
 
+EXEMPT_DIRS = (
+    "docs" + os.sep + "comments" + os.sep,
+    "docs" + os.sep + "manual" + os.sep,
+)
+
 
 def handles(rel: str) -> bool:
-    """文件类型是否归本门禁：标记语言文档，记录目录除外。"""
+    """文件类型是否归本门禁：标记语言文档，记录目录与使用手册目录除外。"""
     if os.path.splitext(os.path.basename(rel))[1] != ".md":
         return False
-    return not rel.startswith("docs" + os.sep + "comments" + os.sep)
+    return not rel.startswith(EXEMPT_DIRS)
 
 
 def prose_zone(rel: str) -> str:
