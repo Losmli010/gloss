@@ -223,11 +223,17 @@ model:
 fuzz target="sse_decode" seconds="600":
     cargo +nightly fuzz run {{target}} --fuzz-dir fuzz -- --max_total_time={{seconds}}
 
-# 选择性证明（Kani）：三个证明骨架（harness）的全输入证明，不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；三个骨架运行配置不同故逐个运行：行切分骨架以替身截除载荷解析路径，走不稳定特性开关（stubbing），另以逐循环解界（unwindset）压内存模型代价，解界里的循环标识随证明分包的编译元数据变化，包名与版本变更后以证明日志里的循环名为准更新；单次超预算按方案降级为手动配方
-kani:
-    cargo kani -Z stubbing -p gloss-verify --harness capped_push_never_slices_off_a_char_boundary_and_respects_the_budget
-    cargo kani -p gloss-verify --harness cache_key_is_total_and_agrees_for_identical_inputs
-    cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsapETgZUHFnq_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.2:4'
+# 三个证明骨架（harness）的运行命令：证明配方与夜间证明作业引用同一份命令，
+# 三个骨架运行配置不同故逐个运行——行切分骨架走不稳定特性开关（stubbing），
+# 另以逐循环解界（unwindset）压内存模型代价，解界里的循环标识随证明分包的
+# 编译元数据变化，包名与版本变更后以证明日志里的循环名为准更新
+cap_slice_proof := "cargo kani -Z stubbing -p gloss-verify --harness capped_push_never_slices_off_a_char_boundary_and_respects_the_budget"
+cache_key_proof := "cargo kani -p gloss-verify --harness cache_key_is_total_and_agrees_for_identical_inputs"
+sse_proof := "cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsapETgZUHFnq_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.2:4'"
+
+# 选择性证明（Kani）：缺省逐个运行全部三个证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、行切分（sse），夜间证明作业按骨架分作业复跑；单次超预算按方案降级为手动配方
+kani harness='all':
+    {{ if harness == 'cap-slice' { cap_slice_proof } else if harness == 'cache-key' { cache_key_proof } else if harness == 'sse' { sse_proof } else if harness == 'all' { cap_slice_proof + " && " + cache_key_proof + " && " + sse_proof } else { error("未知证明骨架名：" + harness + "，可用：cap-slice / cache-key / sse") } }}
 
 # 检查器单测：脚本目录与客户端钩子目录的测试，全树发现
 hooks-test:

@@ -1,9 +1,9 @@
 //! 缓存键派生（cache_key）的选择性证明：被证对象就是生产函数本体。缓存命中
 //! 正确性的根基是键的确定性——同一输入与选项在同一进程内必得同键，键派生对
-//! 任意有界输入全函数（不 panic）；键派生对选项的序列化（serde）面全总量，
-//! 调试格式兜底分支不可达，摘要路径不漂移到非序列化形态。模型标识取常量：
-//! 摘要与调试格式对串内容按字节处理，确定性不依赖具体串值，域界与理由见
-//! 本文件对应的记录与书面结论（kani_selective_proofs）。
+//! 任意有界输入全函数（不 panic）；恒定缺省选项下序列化（serde）成功，调试
+//! 格式兜底分支在该具体选项值下不可达，摘要路径不漂移到非序列化形态。选项
+//! 与模型标识取常量：摘要与调试格式对串内容按字节处理，确定性不依赖具体串
+//! 值，域界与理由见本文件对应的记录与书面结论（kani_selective_proofs）。
 
 use std::sync::Arc;
 
@@ -40,7 +40,7 @@ fn cache_key_is_total_and_agrees_for_identical_inputs() {
 
     kani::assert(
         serde_json::to_vec(&options).is_ok(),
-        "options serialization is total, so the debug fallback in cache_key is unreachable",
+        "options serialization succeeds for the constant defaults, so the debug fallback is unreachable in this domain",
     );
 
     let first = cache_key(&input, &options);
