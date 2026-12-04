@@ -41,9 +41,9 @@ pub const CLASSIFY_FALLBACK: TaskKind = TaskKind::General;
 
 pub const CLASSIFY_REPAIRS: u32 = 1;
 
-const CLASSIFY_REPLY_CAP_BYTES: usize = 4096;
+pub const CLASSIFY_REPLY_CAP_BYTES: usize = 4096;
 
-fn push_capped(reply: &mut String, delta: &str) {
+pub fn push_capped(reply: &mut String, delta: &str) {
     let budget = CLASSIFY_REPLY_CAP_BYTES.saturating_sub(reply.len());
     if budget == 0 {
         return;

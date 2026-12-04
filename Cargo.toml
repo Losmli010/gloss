@@ -24,6 +24,7 @@ members = [
   "crates/gloss-eval",
   "crates/gloss-llm",
   "crates/gloss-platform",
+  "crates/gloss-verify",
 ]
 
 # 版本与语言版本单点维护，各包继承
@@ -56,6 +57,11 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+# 证明配置门控（cfg(kani)）由证明工具链（Kani）注入，构建工具不认识这个条件名：
+# 登记为已知条件后误写告警不判证明专用壳，其余未知条件照常告警。
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 # 唯一入口：组装依赖、分发通道发送端、启动线程与事件循环
 [[bin]]

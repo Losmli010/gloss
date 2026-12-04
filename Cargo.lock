@@ -1488,6 +1488,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gloss-verify"
+version = "0.2.12"
+dependencies = [
+ "gloss-app",
+ "gloss-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "glow"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

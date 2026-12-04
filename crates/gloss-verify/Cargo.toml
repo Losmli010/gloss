@@ -1,0 +1,23 @@
+[package]
+name = "gloss-verify"
+version.workspace = true
+edition.workspace = true
+description = "Gloss 选择性证明（Kani）：无输入输出、无外部函数接口、无锁、无浮点、无异步的生产函数全输入证明骨架（harness），正常构建为空壳"
+license.workspace = true
+# 证明包只随证明工具链（Kani）编译运行，不发布。
+publish = false
+
+[dependencies]
+# 缓存键派生证明骨架（harness）的被证函数：键派生住应用桥的运行时缓存站点。
+gloss-app = { path = "../gloss-app" }
+# 措辞截断证明骨架（harness）的被证函数（push_capped）、证明输入的任务模型与
+# 流式解码证明骨架（harness）的领域错误形态：被证函数与输入构造面都在核心库。
+gloss-core = { path = "../gloss-core" }
+# 流式事件解码证明骨架（harness）：解码器按路径属性单源并入传输分包的生产源
+# 文件，其序列化（serde）派生与数据格式（JSON）解析在本包编译单元内解析，
+# 故本包必须直接声明这两个依赖；版本与特性面随传输分包。
+serde = { version = "1", default-features = false, features = ["derive", "std"] }  # deps:allow 消费面在按路径属性并入的传输分包源文件（扫描面看不到）
+serde_json = { version = "1", default-features = false, features = ["std"] }  # deps:allow 消费面在按路径属性并入的传输分包源文件（扫描面看不到）
+
+[lints]
+workspace = true
