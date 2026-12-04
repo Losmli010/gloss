@@ -96,6 +96,12 @@ jobs:
         # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
         run: rustup toolchain install
 
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          # 证明构建走证明工具（Kani）捆绑的工具链，产物与常规作业分开记账
+          key: kani-proofs
+
       - name: Cache Kani toolchain
         uses: actions/cache@v4
         with:
