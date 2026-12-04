@@ -70,3 +70,41 @@ jobs:
 
       - name: Run fuzz target
         run: just fuzz sse_decode 600
+
+  # 选择性证明（Kani）：三个证明骨架（harness）只证无输入输出、无外部函数接口、
+  # 无锁、无浮点、无异步的生产函数本身；工具链钉版安装约 1 吉字节（GB），钉版
+  # 纪律：连续两版失败即冻结升级。降级预案：本作业预算 15 分钟，连续两次超预算
+  # 即降级为手动配方（just kani），不再挂夜间。本地安装与钉版同源，命令即下方
+  # 安装步。
+  proofs:
+    name: Proofs (Kani)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
+        run: rustup toolchain install
+
+      - name: Cache Kani toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.kani
+          key: kani-0.68.0-${{ runner.os }}
+
+      - name: Install Kani
+        # 版本钉死在安装行：升级即改这一行并复跑三个证明骨架（harness），连续两版失败即冻结
+        run: |
+          cargo install --locked kani-verifier@0.68.0
+          cargo kani setup
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Run proofs
+        # 证明配方内部含替身机制的特性开关（stubbing），见配方注释与被证面记录
+        run: just kani

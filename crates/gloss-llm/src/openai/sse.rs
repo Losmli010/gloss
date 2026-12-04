@@ -104,7 +104,7 @@ impl SseDecoder {
         self.decode_data(payload)
     }
 
-    fn decode_data(&mut self, payload: &str) -> Option<SseItem> {
+    pub fn decode_data(&mut self, payload: &str) -> Option<SseItem> {
         let Ok(chunk) = serde_json::from_str::<StreamChunk>(payload) else {
             self.done = true;
             return Some(SseItem::Failed(GlossError::EngineResponse(format!(

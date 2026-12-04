@@ -43,6 +43,7 @@ ALLOWED_OWN_DEPS = {
     "gloss-core": "",
     "gloss-llm": "gloss-core",
     "gloss-eval": "gloss-core gloss-llm",
+    "gloss-verify": "gloss-core gloss-app",
 }
 
 CORE_FORBIDDEN_EXACT = {

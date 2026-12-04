@@ -100,3 +100,9 @@
 ## [target.'cfg(target_os = "windows")'.build-dependencies]（winresource，2026-11-10，Windows 移植 P3b 后续）
 
 - 可执行文件资源段（应用图标）的编译封装按目标门控到系统（Windows），构建脚本在该目标下取用；跨宿主为该目标构建时资源编译器须在宿主可用——发布流水线仅在系统（Windows）运行器上构建该目标，此约束成立。
+
+## workspace.lints.rust（unexpected_cfgs 声明 cfg(kani)，2026-12-04，轻量形式化方法 P4）
+
+- 证明分包（gloss-verify）整包受证明工具链注入的 `cfg(kani)` 门控，构建工具不认识这个条件名，正常构建在包级报 `unexpected_cfgs`；而静态检查以 `-D warnings` 判罚警告，不声明即门禁红。在 `[workspace.lints.rust]` 把 `cfg(kani)` 登记为已知条件：只有这个名字被豁免，其余未知条件照常告警，判罚强度不降。
+- 工作区级而非包级的原因：包级 `[lints.rust]` 与 `[lints] workspace = true` 互斥（继承与本地声明不能并存），落到工作区段是唯一不另开特例的落点；其余包无 `cfg(kani)` 使用面，声明对它们无观察差异。
+- 同批加入工作区成员：gloss-verify（证明 harness 包，正常构建为空壳，依赖方向经架构门禁登记表放行，见 architecture 记录与 kani_selective_proofs 书面结论）。

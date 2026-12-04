@@ -24,6 +24,7 @@ members = [
   "crates/gloss-eval",
   "crates/gloss-llm",
   "crates/gloss-platform",
+  "crates/gloss-verify",
 ]
 
 # 版本与语言版本单点维护，各包继承
@@ -32,9 +33,6 @@ version = "0.2.12"
 edition = "2024"
 license = "MIT"
 
-# 生产路径必须传播错误：断言式取值与下标越界仅在放行属性旁注明不变量、且
-# 崩溃不可能发生时允许；立即中止、不可达与未实现分支一律禁止。测试代码不
-# 受限，放行面在静态检查（Clippy）配置。各包继承工作区检查面。
 [workspace.lints.clippy]
 expect_used = "deny"
 # 崩溃家族补全：下标越界与切片越界按断言式取值同口径判罚（方案 C2 P4）。
@@ -56,6 +54,14 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+# 生产路径必须传播错误：断言式取值与下标越界仅在放行属性旁注明不变量、且
+# 崩溃不可能发生时允许；立即中止、不可达与未实现分支一律禁止。测试代码不
+# 受限，放行面在静态检查（Clippy）配置。各包继承工作区检查面。
+# 证明配置门控（cfg(kani)）由证明工具链（Kani）注入，构建工具不认识它：声明为
+# 已知条件，条件名误写告警不对证明专用壳误报，其余未知条件照常告警。
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 # 唯一入口：组装依赖、分发通道发送端、启动线程与事件循环
 [[bin]]
