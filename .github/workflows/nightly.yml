@@ -43,7 +43,10 @@ jobs:
   # 日志与工件目录；最小化后的崩溃沉淀为常规单元测试随仓提交。
   fuzz:
     name: Fuzz (SSE)
-    runs-on: ubuntu-latest
+    # 宿主选系统（macOS）：模糊工具（cargo-fuzz）新版在系统（Linux）上缺省
+    # 改用静态链接的目标三元组（musl），地址清理器（ASAN）与静态链接不兼容，
+    # 且对应目标的标准库（std）未装；改走宿主目标即不受影响
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -79,9 +82,12 @@ jobs:
   # 超时或技术性失败（非零退出、非超时）即降级为手动配方（just kani），不再
   # 挂夜间——技术性失败与超时同计降级判定。本地安装与钉版同源，命令即下方
   # 安装步；运行命令与证明配方同源，经配方参数传骨架名（just kani）。
+  #
+  # 宿主选系统（macOS）：证明依赖图里的窗口库（winit）在系统（Linux）上
+  # 未开平台特性编不过；证明工具（Kani）官方提供苹果系统（darwin）安装包。
   proofs:
     name: Proofs (Kani, ${{ matrix.harness }})
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 15
     strategy:
       # 单个骨架失败不取消其余骨架的作业
