@@ -219,9 +219,9 @@ prop cases=prop_cases:
 model:
     cargo test -p gloss-app --test model_conformance
 
-# 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）；目标三元组显式钉定为工具链宿主——新版工具缺省目标在系统（Linux）与转译（Rosetta）环境漂移
+# 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）；目标三元组显式钉定为工具链宿主——新版工具缺省目标在系统（Linux）与转译（Rosetta）环境漂移；预算旗标沿模糊器单横线语法，双横线被工具忽略并告警
 fuzz target="sse_decode" seconds="600":
-    cargo +nightly fuzz run {{target}} --fuzz-dir fuzz --target "$(rustc +nightly -vV | sed -n 's/^host: //p')" -- --max_total_time={{seconds}}
+    cargo +nightly fuzz run {{target}} --fuzz-dir fuzz --target "$(rustc +nightly -vV | sed -n 's/^host: //p')" -- -max_total_time={{seconds}}
 
 # 三个证明骨架（harness）的运行命令：证明配方与夜间证明作业引用同一份命令，
 # 三个骨架运行配置不同故逐个运行——行切分骨架走不稳定特性开关（stubbing），
