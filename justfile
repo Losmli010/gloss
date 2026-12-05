@@ -219,17 +219,17 @@ prop cases=prop_cases:
 model:
     cargo test -p gloss-app --test model_conformance
 
-# 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）
+# 模糊测试（cargo-fuzz）：流式事件解码目标的覆盖率制导入口，固定时长预算，不进完整质量门禁，崩溃最小化后沉淀为常规单元测试（工具自装，另需夜间工具链）；目标三元组显式钉定为工具链宿主——新版工具缺省目标在系统（Linux）与转译（Rosetta）环境漂移
 fuzz target="sse_decode" seconds="600":
-    cargo +nightly fuzz run {{target}} --fuzz-dir fuzz -- --max_total_time={{seconds}}
+    cargo +nightly fuzz run {{target}} --fuzz-dir fuzz --target "$(rustc +nightly -vV | sed -n 's/^host: //p')" -- --max_total_time={{seconds}}
 
 # 三个证明骨架（harness）的运行命令：证明配方与夜间证明作业引用同一份命令，
 # 三个骨架运行配置不同故逐个运行——行切分骨架走不稳定特性开关（stubbing），
 # 另以逐循环解界（unwindset）压内存模型代价，解界里的循环标识随证明分包的
-# 编译元数据变化，包名与版本变更后以证明日志里的循环名为准更新
+# 编译元数据与证明工具链、宿主变化，包名、版本或宿主变更后以证明日志里的循环名为准更新
 cap_slice_proof := "cargo kani -Z stubbing -p gloss-verify --harness capped_push_never_slices_off_a_char_boundary_and_respects_the_budget"
 cache_key_proof := "cargo kani -p gloss-verify --harness cache_key_is_total_and_agrees_for_identical_inputs"
-sse_proof := "cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsapETgZUHFnq_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCskmp007KuxmR_4core3str11validations19run_utf8_validation.2:4'"
+sse_proof := "cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsleHfHLmn2PK_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.2:4'"
 
 # 选择性证明（Kani）：缺省逐个运行全部三个证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、行切分（sse），夜间证明作业按骨架分作业复跑；单次超预算按方案降级为手动配方
 kani harness='all':
