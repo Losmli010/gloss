@@ -74,7 +74,7 @@ jobs:
       - name: Run fuzz target
         run: just fuzz sse_decode 600
 
-  # 选择性证明（Kani）：三个证明骨架（harness）按骨架分作业（矩阵），互不连带——
+  # 选择性证明（Kani）：已证骨架（harness）按骨架分作业（矩阵），互不连带——
   # 任一骨架超时或技术性失败只判红自己的作业，已证骨架（措辞截断、缓存键）的
   # 绿灯信号始终可见。只证无输入输出、无外部函数接口、无锁、无浮点、无异步的
   # 生产函数本身；工具链钉版安装约 1 吉字节（GB），钉版纪律：连续两版失败即
@@ -92,8 +92,10 @@ jobs:
     strategy:
       # 单个骨架失败不取消其余骨架的作业
       fail-fast: false
+      # 行切分（sse）骨架按降级判定移出夜间：换宿主后连续两次撞预算上限被取消，
+      # 超时与技术性失败同计降级；手动入口与恢复口径见任务配方（just kani）
       matrix:
-        harness: [cap-slice, cache-key, sse]
+        harness: [cap-slice, cache-key]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
