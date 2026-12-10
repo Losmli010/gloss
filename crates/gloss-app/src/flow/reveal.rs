@@ -36,6 +36,7 @@ impl GlossApp {
             windows.hide();
         }
         self.machine.hide_overlay();
+        self.env.memory_relief.relieve();
     }
 }
 
@@ -61,6 +62,8 @@ const SELECTION_OFFSET_Y: f64 = 20.0;
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
+
     use gloss_core::model::ScreenPoint;
     use winit::dpi::LogicalPosition;
 
@@ -160,6 +163,22 @@ mod tests {
         assert!(
             !app.accept_done(generation(1), plain_outcome("迟到结果")),
             "a late outcome after dismissal must be dropped"
+        );
+    }
+
+    #[test]
+    fn dismiss_requests_allocator_pressure_relief() {
+        let DrivenApp {
+            mut app,
+            relief_calls,
+            ..
+        } = driven_app();
+        assert_eq!(relief_calls.load(Ordering::Relaxed), 0);
+        app.dismiss_overlay("test");
+        assert_eq!(
+            relief_calls.load(Ordering::Relaxed),
+            1,
+            "收起浮层即向分配器请求一次压力释放"
         );
     }
 }

@@ -1,12 +1,15 @@
 //! 端口桩：本包测试用到的配置存储、场景探针与端口替身。
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use gloss_core::config::Config;
 use gloss_core::guard::SceneFacts;
 use gloss_core::model::{GlossError, Locale};
-use gloss_core::ports::{ClipboardWriter, ConfigStore, MenuController, SceneProbe, SecretStore};
+use gloss_core::ports::{
+    ClipboardWriter, ConfigStore, MemoryRelief, MenuController, SceneProbe, SecretStore,
+};
 
 use super::lock_or_recover;
 
@@ -113,5 +116,22 @@ pub struct StubClipboardWriter;
 impl ClipboardWriter for StubClipboardWriter {
     fn copy_text(&self, _text: &str) -> Result<(), String> {
         Ok(())
+    }
+}
+
+#[derive(Default)]
+pub struct StubMemoryRelief {
+    calls: Arc<AtomicUsize>,
+}
+
+impl StubMemoryRelief {
+    pub fn shared(&self) -> Arc<AtomicUsize> {
+        Arc::clone(&self.calls)
+    }
+}
+
+impl MemoryRelief for StubMemoryRelief {
+    fn relieve(&self) {
+        self.calls.fetch_add(1, Ordering::Relaxed);
     }
 }

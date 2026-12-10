@@ -22,3 +22,7 @@
 ## StubMenuController 签名随动（2026-11-07，Windows 移植 P2④）
 
 - 端口 `install` 增 `on_quit` 参，替身收下不消费（照旧返回未装配）。
+
+## StubMemoryRelief（2026-12-10，macOS 内存驻留治理）
+
+- 内存减压端口替身：内部计数器（`Arc<AtomicUsize>`）记录请求次数，`shared()` 把计数句柄交给测试断言；替身本体进 `AppEnv`，计数经 `DrivenApp::relief_calls` 露面——reveal_tests 用它锁“收起恰好触发一次”的行为契约。
