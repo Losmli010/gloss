@@ -30,4 +30,4 @@
 ## dismiss_overlay 增内存减压（2026-12-10，macOS 内存驻留治理）
 
 - 收起出口末尾追加 `env.memory_relief.relieve()`：窗口已隐藏、状态机已回 `Idle` 之后触发——弹层不可见、用户不在等待，是进程的低频空闲点，此刻向分配器请求压力释放不伤交互延迟。动机与端口形态见 ports 记录的 `MemoryRelief` 小节。
-- 测试钉子 `dismiss_requests_allocator_pressure_relief`：初始计数为零，收起一次恰好请求一次——锁定“收起即减压”的触发契约（显示与轮询不触发），替身计数经 `DrivenApp::relief_calls` 露面。
+- 测试钉子 `dismiss_requests_allocator_pressure_relief`：初始计数为零，显示浮层计数不动（反断言）、收起一次恰好请求一次——锁定“只在收起触发”的触发契约，替身计数经 `DrivenApp::relief_calls` 露面。

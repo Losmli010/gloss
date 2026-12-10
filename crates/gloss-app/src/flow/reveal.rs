@@ -174,11 +174,17 @@ mod tests {
             ..
         } = driven_app();
         assert_eq!(relief_calls.load(Ordering::Relaxed), 0);
+        app.show_overlay(LogicalPosition::new(10.0, 10.0));
+        assert_eq!(
+            relief_calls.load(Ordering::Relaxed),
+            0,
+            "显示浮层不请求压力释放"
+        );
         app.dismiss_overlay("test");
         assert_eq!(
             relief_calls.load(Ordering::Relaxed),
             1,
-            "收起浮层即向分配器请求一次压力释放"
+            "收起浮层恰向分配器请求一次压力释放"
         );
     }
 }

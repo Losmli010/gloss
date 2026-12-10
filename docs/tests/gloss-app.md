@@ -165,7 +165,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | dismiss_abandons_the_inflight_task_and_returns_to_idle | 收起浮层放弃在途任务 | 给定推理中的浮层，当执行收起出口，则回 `Idle`、在途令牌取消、视图清空、迟到产物被丢弃 | 2026-09-21 |
-| dismiss_requests_allocator_pressure_relief | 收起浮层即请求分配器压力释放 | 给定测试替身端口（计数为零），当执行收起出口，则减压端口恰被请求一次（显示与轮询不触发） | 2026-12-10 |
+| dismiss_requests_allocator_pressure_relief | 收起浮层即请求分配器压力释放 | 给定测试替身端口（计数为零），当显示浮层则计数不动，当执行收起出口则减压端口恰被请求一次 | 2026-12-10 |
 | show_position_follows_selection_only_for_the_current_generation | 显示位置跟随当代划词 | 给定划词锚点与代数，当决策显示位置，则当代跟随选区（右下偏移）、代数不符或无锚点回落居中 | 2026-09-20 |
 | selection_trigger_records_its_anchor_per_generation | 划词触发按代数记锚点 | 给定两次划词触发，当消费，则锚点随代数刷新为各自释放坐标 | 2026-09-20 |
 
