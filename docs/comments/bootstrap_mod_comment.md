@@ -32,6 +32,11 @@
   落地走了工厂路径后它再无写读面（零行为变化，纯死字段删除）。取材包的
   互连口径见上文 `EventKit` 小节，不变。
 
+## memory_relief 字段（2026-12-10，macOS 内存驻留治理）
+
+- 新端口 `MemoryRelief` 进端口袋（`Box<dyn MemoryRelief>`，紧随 `clipboard`）：分配器压力释放与剪贴板写入同属应用层按需消费的端口——应用层在浮层收起出口触发，构造仍只做廉价装配（`connect` 只 new 适配器，释放发生在显式 `relieve` 时）。
+- 各平台同名镜像（`crate::memory::SystemMemoryRelief`）：系统（macOS）调库系统分配器（libmalloc）压力释放并留调试痕，系统（Windows）无操作（NT 堆大块释放即归还系统，差异收在实现模块头）。
+
 ## Platform 拆为 PlatformPorts 与 EventHost（2026-11-17，架构重构 B1/B2）
 
 - 拆分动机（方案 B1）：应用层（gloss-app）对平台的依赖只为整只装配句柄

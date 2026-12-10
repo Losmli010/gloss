@@ -144,6 +144,9 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/windows/storage/cred.rs": "windows_storage_cred",
     "crates/gloss-platform/src/windows/shortcut.rs": "windows_shortcut",
     "crates/gloss-platform/src/macos/shortcut.rs": "macos_shortcut",
+    # 内存减压端口的两侧实现同名：平台侧按家族前缀登记（与快捷方式装配同形）
+    "crates/gloss-platform/src/macos/memory.rs": "macos_memory",
+    "crates/gloss-platform/src/windows/memory.rs": "windows_memory",
     "crates/gloss-platform/src/windows/appearance/mod.rs": "windows_appearance_mod",
     "crates/gloss-platform/src/windows/appearance/icon.rs": "windows_icon",
     # 根包基准目标与被测的源模块同名撞名：基准侧带基准前缀，源模块持语义裸名

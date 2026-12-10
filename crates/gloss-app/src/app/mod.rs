@@ -26,7 +26,7 @@ use gloss_core::config::Theme;
 use gloss_core::config_handle::ConfigHandle;
 use gloss_core::log::{Span, debug, error, info, thread, warn};
 use gloss_core::model::Locale;
-use gloss_core::ports::{ClipboardWriter, MenuController, SceneProbe, SecretStore};
+use gloss_core::ports::{ClipboardWriter, MemoryRelief, MenuController, SceneProbe, SecretStore};
 use winit::dpi::LogicalSize;
 use winit::event_loop::EventLoopProxy;
 
@@ -52,6 +52,7 @@ pub struct AppEnv {
     pub task_cache: Arc<TaskCache>,
     pub menu: Box<dyn MenuController>,
     pub clipboard: Box<dyn ClipboardWriter>,
+    pub memory_relief: Box<dyn MemoryRelief>,
 }
 
 impl AppEnv {
@@ -245,7 +246,8 @@ pub(crate) mod test_support {
     use crate::machine::OverlayView;
     use crate::runtime::cache::TaskCache;
     use crate::stubs::ports::{
-        MemoryConfigStore, StubClipboardWriter, StubMenuController, StubSceneProbe,
+        MemoryConfigStore, StubClipboardWriter, StubMemoryRelief, StubMenuController,
+        StubSceneProbe,
     };
 
     use super::{AppEnv, GlossApp};
@@ -271,6 +273,7 @@ pub(crate) mod test_support {
             reason = "通道④的驱动发送端：保留向应用回传事件的注入面，当前无测试使用"
         )]
         pub(crate) ev_tx: crossbeam_channel::Sender<Event>,
+        pub(crate) relief_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     }
 
     pub(crate) fn driven_app() -> DrivenApp {
@@ -316,6 +319,8 @@ pub(crate) mod test_support {
         ));
         let clipboard_watch_enabled =
             Arc::new(AtomicBool::new(config.snapshot().watch_clipboard_images));
+        let relief = StubMemoryRelief::default();
+        let relief_calls = relief.shared();
         let env = AppEnv {
             config: Arc::clone(&config),
             store: Arc::clone(&store) as Arc<dyn SecretStore>,
@@ -326,6 +331,7 @@ pub(crate) mod test_support {
             task_cache: Arc::new(TaskCache::new()),
             menu: Box::new(StubMenuController),
             clipboard: Box::new(StubClipboardWriter),
+            memory_relief: Box::new(relief),
         };
         let app = GlossApp::new(
             AppEndpoints {
@@ -346,6 +352,7 @@ pub(crate) mod test_support {
             ac_rx,
             cmd_rx,
             ev_tx,
+            relief_calls,
         }
     }
 

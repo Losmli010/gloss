@@ -164,6 +164,7 @@ pub(super) fn run_event_loop(
         desktop_shortcut,
         menu,
         clipboard,
+        memory_relief,
         mut permission,
         ..
     } = ports;
@@ -197,6 +198,7 @@ pub(super) fn run_event_loop(
         task_cache,
         menu,
         clipboard,
+        memory_relief,
     };
     let result = gloss_app::app::run(endpoints, env, accessibility_ready, |waker| {
         assembly.on_waker(waker, halves, &mut host)

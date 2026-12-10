@@ -13,3 +13,10 @@
 ## 位置归入门禁子包（2026-11-30）
 
 - 本模块是注释纪律门禁生态的映射单点，被记录名门禁当库导入——住在开发桶（scripts/dev/）造成门禁与工具双向缠绕，桶边界名存实亡；随脚本目录重构迁入注释子包，与记录名门禁（check_record_names）同包，跨桶边清零，依赖方向收敛为单向。脚本依赖规则（SCRIPT-DEP）与路径引导规则（SCRIPT-BOOTSTRAP）的定案形态自此对本模块生效。
+
+## 内存减压端口两侧实现的家族前缀（2026-12-10）
+
+- 登记表新增两行：`crates/gloss-platform/src/macos/memory.rs` → `macos_memory`、
+  `crates/gloss-platform/src/windows/memory.rs` → `windows_memory`——两侧平台
+  目录的镜像实现同名撞名，与快捷方式装配（macos_shortcut）同策按家族前缀
+  消歧，平台实现族各自持一套决策口径。
