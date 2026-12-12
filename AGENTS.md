@@ -74,6 +74,7 @@ just comments          # 注释纪律门禁
 just comments-rules    # 注释纪律规则速查
 just comment-name      # 记录命名助手（--ensure 建档，--reverse 反查）
 just comments-doctor   # 注释记录体检（默认 dry-run，--fix 删陈旧）
+just basis             # 引文全量核验（需要标准原件与规范工作区，原件取回见取回脚本）
 just precommit         # 提交前门禁（版本库钩子自动跑）
 just pr-lint           # 拉取请求（PR）标题与正文本地预检
 just check             # 完整质量门禁（提交前门禁加检查器单测与全量测试）

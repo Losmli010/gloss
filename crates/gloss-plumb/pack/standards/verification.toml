@@ -1,0 +1,3564 @@
+# 依据核验记录：一条依据一节，只记摘要值与核验方式，不含任何文本——从记录还原不出原文。
+# 引文摘要值按规则文件里引文字符串的原样编码字节计算，引文改动一字即失配，须重跑全量核验；
+# 原件摘要值须与标准登记表里当前版本逐位一致，标准换版即失效；
+# 核验方式四档：机器逐字命中、机器字形命中、人工看图核对（以登记表条目上的渲染核对台账为准）、不核验；
+# 自标照录的依据必须落在前三档之一，不核验只允许无标准条款、非标准来源、表格转写与转述。
+# 再生成：规范工作区在册时跑全量核验配方，缺件按取回脚本与人工取回步骤补齐后重跑。
+
+[[basis]]
+rule = "C1-001.character.zero-width-space"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "fff8b0c4a5844ef5cb1d59d79e2a73f52a6105b95a56d5176dda8e325dd02f6e"
+
+[[basis]]
+rule = "C1-001.character.zero-width-space"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "1382a729b30ea1f83940f86e0b07e2565c95150db56c8e39ad65816e80e98298"
+
+[[basis]]
+rule = "C1-002.character.zero-width-non-joiner"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "730816ed69c7ec5bd0ff15fbf556bfb81592c5346c311ad67c23bd86dfc934a1"
+
+[[basis]]
+rule = "C1-002.character.zero-width-non-joiner"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "1382a729b30ea1f83940f86e0b07e2565c95150db56c8e39ad65816e80e98298"
+
+[[basis]]
+rule = "C1-003.character.zero-width-joiner"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "819fb62e1c6f764e44df34afcc20558c3a0763ea334463da6c8af10463a59198"
+
+[[basis]]
+rule = "C1-003.character.zero-width-joiner"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "875c491fa1e726ce0c20b37946ac6f13a9e1794d8e1b2a9cad315c40408aca22"
+
+[[basis]]
+rule = "C1-003.character.zero-width-joiner"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "8b97f7bac0fe960d70c3e9c255f3d1fce3572401c5269b456454ce1b0d55e1e5"
+
+[[basis]]
+rule = "C1-004.character.bom-residual"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "85e62e376caab3c0d3f5b0be46c8bde31d21108727917c786de4e886a055bf97"
+
+[[basis]]
+rule = "C1-004.character.bom-residual"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "bed300258d50083bcf9718ed6caf5492470e031096f2ad737bf6641f031a5d23"
+
+[[basis]]
+rule = "C1-004.character.bom-residual"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "f26106d6ff292a402ee95964a65c96d40f2333fa1121927dcfe5ef91cdd42b42"
+
+[[basis]]
+rule = "C1-005.character.soft-hyphen"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "97538ffb9848ec672e109aef1fe9ace33f6bf6b2ee9b1e10fe1f81d1d1b5a915"
+
+[[basis]]
+rule = "C1-005.character.soft-hyphen"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "d920c4bad21287494fc785a7bb1ba5c86ac7611afa9565547d7869a63028a873"
+
+[[basis]]
+rule = "C1-006.character.bidi-controls"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "032de53bb4987c26e35c743e39f75fa65b697e831d26a8c821ed5c3d251c58ad"
+
+[[basis]]
+rule = "C1-006.character.bidi-controls"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "b746731188234573a90d8138e5a6751f831a7b31542d1224673539b1e9cf79e5"
+
+[[basis]]
+rule = "C1-006.character.bidi-controls"
+basis = 2
+method = "skip"
+date = "2026-12-12"
+quote = "bd1625f8f50f4c5178942a0a062228d31cc9c66345590cc38febcd9f31d6b588"
+
+[[basis]]
+rule = "C1-007.character.comma-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "8ad9af8db78d9ccdfe5a08a93b631abdd0b6435ac4ed885380754ad0664c7431"
+
+[[basis]]
+rule = "C1-007.character.comma-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C1-007.character.comma-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-008.character.period-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "dd2a7fa2ea0d1ba545c084ef5872fb4a45a0bd205eb0fadd3dbbfe8fba58326c"
+
+[[basis]]
+rule = "C1-008.character.period-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C1-008.character.period-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-009.character.semicolon-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "742e8bfda390f88c5ba16f6ff032fd155bc38db2269f6aa4070b19a074331bc7"
+
+[[basis]]
+rule = "C1-009.character.semicolon-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C1-009.character.semicolon-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-010.character.colon-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "70ad1d9e6e2ea3a908de22f9cca6532056def84a8ee7101c06352cec5b92cf09"
+
+[[basis]]
+rule = "C1-010.character.colon-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C1-010.character.colon-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-011.character.question-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "047a1162a2102cc7b9f8e276f03169fb715664f90fa87ae9ec8fb2713eba0639"
+
+[[basis]]
+rule = "C1-011.character.question-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "958bf4fb88a4555cc8dbe4154c5db2b8204f3700fe3620497513fec7fedf812e"
+
+[[basis]]
+rule = "C1-011.character.question-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-012.character.exclamation-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "c8663b9cdd860ec43393878f7d177ff56eeb7fbc5a33faec5649eaca6515c988"
+
+[[basis]]
+rule = "C1-012.character.exclamation-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "958bf4fb88a4555cc8dbe4154c5db2b8204f3700fe3620497513fec7fedf812e"
+
+[[basis]]
+rule = "C1-012.character.exclamation-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-013.character.parenthesis-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7cd6f6d878e08da436a9ad82c0204ac25bcc3f09ccad53644f8b418be8687874"
+
+[[basis]]
+rule = "C1-013.character.parenthesis-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C1-013.character.parenthesis-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-014.character.fullwidth-letter"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-015.character.fullwidth-digit"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "37db442c1b56d4aec46340171dcf3381724024dcc7a52fd20606c2153371d026"
+
+[[basis]]
+rule = "C1-016.character.fullwidth-percent"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "e63e2ab978d584f2460e9c12c75802b6d4d61caa7e05ae2a871421126fdf80aa"
+
+[[basis]]
+rule = "C1-016.character.fullwidth-percent"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "d29327759e1a6cd475a3fb09fc4c4d102b8745d7f83f043d6840f70c17a43a18"
+
+[[basis]]
+rule = "C1-017.character.tilde-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "260d953ad4a4aad6100d15de0da5311c02aae97f585df70f83ca95dcd7ca6018"
+
+[[basis]]
+rule = "C1-017.character.tilde-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f7eccf9e44e9730afa017cdb46626f56a1f712f9061628d6edc1948b18148efa"
+
+[[basis]]
+rule = "C1-017.character.tilde-halfwidth"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C1-018.character.ellipsis-halfwidth"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "25aab130f40b43e904a07f38ed1f76205f59cb1ea5f296eca56865d8c0221d1f"
+
+[[basis]]
+rule = "C1-018.character.ellipsis-halfwidth"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "3c4586f636703b604eb4d85c5068d0609b8a3342dee066e14e3d1d5ade03d376"
+
+[[basis]]
+rule = "C1-018.character.ellipsis-halfwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "443056fac96f5be7b448bacc37fad4b336a8feaf1de201aafe473cb181c792ee"
+
+[[basis]]
+rule = "C1-019.character.double-hyphen"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9806f4cf49631618e797895cc3c72449989efb2dc591bb8d4f5a878532a1d4d8"
+
+[[basis]]
+rule = "C1-019.character.double-hyphen"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a7888cd26c9d7386ceee6107ed80fef75af72804e4c3a4c4283470e1c43d1ba"
+
+[[basis]]
+rule = "C1-019.character.double-hyphen"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C1-020.character.nbsp"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "ucd-nameslist"
+original = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+quote = "4bc20c773e8618a5c5cf969822a5529f9415a51e2b30b02915431ab8eba9ca62"
+
+[[basis]]
+rule = "C1-020.character.nbsp"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "52be81939550221fbcbb4fa9072a82a50e2e44cccf3e53aeede7a386fe898614"
+
+[[basis]]
+rule = "C1-020.character.nbsp"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "ucd-dcp"
+original = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+quote = "a3cde1d4a20f3649a72917500b8cdc985abb4f412991038d791000e4ceb92486"
+
+[[basis]]
+rule = "C1-021.character.fullwidth-space"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "392c98146226d3d4f17f4c0f9cb6abbf813115c287a35d9068d4b46b2151d093"
+
+[[basis]]
+rule = "C1-022.character.space-cjk"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "186e71f83ddfe78a7122671db9972eb10d2d2744797940a25a2181fb9e04f909"
+
+[[basis]]
+rule = "C1-023.character.compat-chars"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6a1e361963ca1d0d92b62fd14aef11d231b26a9a8e18418a5e88d07cd0376e78"
+
+[[basis]]
+rule = "C1-023.character.compat-chars"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "tgfont"
+original = "af85c706a53d3b3bbad818bcce7415ac9a2284ea14f79fe7f54ce1248a7bdac9"
+quote = "bfc3c522e951c97a413638439134a23a57ed62d19f2fcba1fe405c9c7a0a1f44"
+
+[[basis]]
+rule = "C1-024.character.kokuji-gukja"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6a1e361963ca1d0d92b62fd14aef11d231b26a9a8e18418a5e88d07cd0376e78"
+
+[[basis]]
+rule = "C1-024.character.kokuji-gukja"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "tgfont"
+original = "af85c706a53d3b3bbad818bcce7415ac9a2284ea14f79fe7f54ce1248a7bdac9"
+quote = "bfc3c522e951c97a413638439134a23a57ed62d19f2fcba1fe405c9c7a0a1f44"
+
+[[basis]]
+rule = "C1-025.character.variant-chars"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "8d578b3804fb19a366b1fdc4c53537574896c28d934a1412d2dd44a7d5d7537d"
+
+[[basis]]
+rule = "C1-025.character.variant-chars"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "tgfont"
+original = "af85c706a53d3b3bbad818bcce7415ac9a2284ea14f79fe7f54ce1248a7bdac9"
+quote = "94ff04a3b05a549fbd2f0c1f6ec32b73fbe390aec6fc52672cb66d02cad150f5"
+
+[[basis]]
+rule = "C1-026.character.traditional-chars"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6a1e361963ca1d0d92b62fd14aef11d231b26a9a8e18418a5e88d07cd0376e78"
+
+[[basis]]
+rule = "C1-026.character.traditional-chars"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "c5b2234f5b2a268178216222cddccae8789013e10f3d029c2382680b49900369"
+
+[[basis]]
+rule = "C1-027.character.heteronym-qita"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "407deaef475f7fb298badad1145d1a11bb412e59acb3c0dd3fc321779f0c3a27"
+
+[[basis]]
+rule = "C1-027.character.heteronym-qita"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "2dbbf1184b7d2c1b71b798cc18552e1311ddf19d025bcafc32f898de30055c68"
+
+[[basis]]
+rule = "C1-028.character.heteronym-gf1001"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gf1001text"
+original = "7adde732b28e20651574d4114921992269e205c7e66bdf27851d5c5f51914ea1"
+quote = "341a1d76e32f592a22f5511eab928c65eb999d09d8c488da1030a069ebdcb3e9"
+
+[[basis]]
+rule = "C1-028.character.heteronym-gf1001"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gf1001text"
+original = "7adde732b28e20651574d4114921992269e205c7e66bdf27851d5c5f51914ea1"
+quote = "ce14cdab3c36408eccaa123ffdb5f5c55a0058b18d2d234d71f14a7bd487d261"
+
+[[basis]]
+rule = "C1-028.character.heteronym-gf1001"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gf1001text"
+original = "7adde732b28e20651574d4114921992269e205c7e66bdf27851d5c5f51914ea1"
+quote = "3ad601eb3cbc926aa1f2d248c11ee702e96ef505d52cb8ee5a94677d5c41b860"
+
+[[basis]]
+rule = "C2-001.punctuation.figure-caption-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "57737990b0a625e5538e6aeb8d0ed8f44d23793d161a7afa48366cd30ddd941b"
+
+[[basis]]
+rule = "C2-002.punctuation.period-run"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f6f999910165705c1c177cdd5618a99d1be61e135db33fab34e6d4adc2cf199d"
+
+[[basis]]
+rule = "C2-002.punctuation.period-run"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "1441f543e5a47222e442f86ccbbca21aa9afb68b0cfc1f15439365491972b2cf"
+
+[[basis]]
+rule = "C2-002.punctuation.period-run"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d1d5a34ef77740041300424610d3607c06826bc4727183d0e6935e6608a3a3f3"
+
+[[basis]]
+rule = "C2-003.punctuation.quote-sentence-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "81ecf6c82f823918c0dae64717c599bcff3066c561f83265f223a00b50fc5114"
+
+[[basis]]
+rule = "C2-004.punctuation.comma-run"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "b4a23fc7b8a19998e89567a5a5dc3a5a843b568f0665347480d1f1b7f3f27e1b"
+
+[[basis]]
+rule = "C2-004.punctuation.comma-run"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d1d5a34ef77740041300424610d3607c06826bc4727183d0e6935e6608a3a3f3"
+
+[[basis]]
+rule = "C2-005.punctuation.comma-space"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "d092a1862ef3d3773d162988365ab49d5feb8f85485c306e24e9cb8eade69c59"
+
+[[basis]]
+rule = "C2-005.punctuation.comma-space"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "b5a5acdc572073bfa0f82fb11bbd78d3f4f171c17167e7d5ba4b46824a07b9bf"
+
+[[basis]]
+rule = "C2-006.punctuation.dunhao-between-quotes"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7e64c41629f78894193760e63e107f12c58281c99b30772992d3800b8498d2e4"
+
+[[basis]]
+rule = "C2-007.punctuation.dunhao-between-book-titles"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7e64c41629f78894193760e63e107f12c58281c99b30772992d3800b8498d2e4"
+
+[[basis]]
+rule = "C2-008.punctuation.dunhao-conjunction"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "bd82035439c6db11fdb8ba261edbb5562264873986328aa7fb43c0d160d6d5f6"
+
+[[basis]]
+rule = "C2-009.punctuation.dunhao-approx-number"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a9f1a219b01f5ad7a9e39e15cda2b3c7165b74bbbf0a56be4281bd4848edb779"
+
+[[basis]]
+rule = "C2-010.punctuation.guard-ordinal-abbrev"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a9f1a219b01f5ad7a9e39e15cda2b3c7165b74bbbf0a56be4281bd4848edb779"
+
+[[basis]]
+rule = "C2-011.punctuation.dunhao-doubled"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d7d02d310cfcb3b6f98b58b31440e5e56bbc54cecfd24e0032f58b51bb17875c"
+
+[[basis]]
+rule = "C2-011.punctuation.dunhao-doubled"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "66fc3ab2626f0370f433b87a6a88b075c1aff04d853363bff2b4772dda34aa4f"
+
+[[basis]]
+rule = "C2-012.punctuation.dunhao-after-ordinal-di"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a70782e4fab763b165e12dabf307b9fef5d7bf03a4056443d8e709d29b7cbf18"
+
+[[basis]]
+rule = "C2-013.punctuation.dunhao-after-bracketed-ordinal"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7f07c0fb7f95692f66801bc01d4e636915bce99e45af93a6898f831e35b1b0ff"
+
+[[basis]]
+rule = "C2-014.punctuation.semicolon-consecutive"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "742e8bfda390f88c5ba16f6ff032fd155bc38db2269f6aa4070b19a074331bc7"
+
+[[basis]]
+rule = "C2-014.punctuation.semicolon-consecutive"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C2-015.punctuation.colon-dangling"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "88e44f198333ac012d713f8deabed0ef54eb60a099dd455c3295594168620c84"
+
+[[basis]]
+rule = "C2-015.punctuation.colon-dangling"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "70ad1d9e6e2ea3a908de22f9cca6532056def84a8ee7101c06352cec5b92cf09"
+
+[[basis]]
+rule = "C2-016.punctuation.colon-space"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "914735775a5739c8bde36cc39fb8862568334659c049330574530c776f2a1bb7"
+
+[[basis]]
+rule = "C2-016.punctuation.colon-space"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C2-017.punctuation.statement-question-mark"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2323587fb7c6debbd2c002d1df695e3d1bfee6d8c90ea90034a4b79d9893cc83"
+
+[[basis]]
+rule = "C2-018.punctuation.alternative-question"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "14007605a39f64fb55b43cc9bb924d12a71c77463cca6dbfccc98b3bf14f2d63"
+
+[[basis]]
+rule = "C2-019.punctuation.question-run"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5f6452898b805130607ab8b5cac9c76c0354e92fd0493cb0a97fd5c3c2e4d1a3"
+
+[[basis]]
+rule = "C2-019.punctuation.question-run"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "777d5ca86b48002f60f75e6b9e7c481c62163c677818400b86d7f9922cf1d7b4"
+
+[[basis]]
+rule = "C2-020.punctuation.question-exclamation"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f95164130cd5656215d2b19a21833f6e681e305c0bca742564b8d20b9f9ed2a6"
+
+[[basis]]
+rule = "C2-020.punctuation.question-exclamation"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "777d5ca86b48002f60f75e6b9e7c481c62163c677818400b86d7f9922cf1d7b4"
+
+[[basis]]
+rule = "C2-021.punctuation.exclamation-run"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a0c5c4e7dc142b4df7180d091533aa69a7f596077d0b90c60cc77f5e4c5bcae"
+
+[[basis]]
+rule = "C2-021.punctuation.exclamation-run"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7133ff98985d871e127c4eb338ac734b78b2a6ba3d7a645be3785f249c47031d"
+
+[[basis]]
+rule = "C2-022.punctuation.quote-straight"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2e39583cf8c9ec4934ba95372ea54eab5d3e862af0c4363007ac55083e8e8b3b"
+
+[[basis]]
+rule = "C2-022.punctuation.quote-straight"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-023.punctuation.quote-straight-single"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2e39583cf8c9ec4934ba95372ea54eab5d3e862af0c4363007ac55083e8e8b3b"
+
+[[basis]]
+rule = "C2-023.punctuation.quote-straight-single"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-024.punctuation.quote-unclosed"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2e39583cf8c9ec4934ba95372ea54eab5d3e862af0c4363007ac55083e8e8b3b"
+
+[[basis]]
+rule = "C2-024.punctuation.quote-unclosed"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-025.punctuation.quote-nesting"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "03fa0abfb8c6ad368edc15d4eb0d22521dc64b942623d35e05d1b851b8e2b91d"
+
+[[basis]]
+rule = "C2-026.punctuation.quote-period-outside"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "97bb57485b038544eee72522735b2f4407c763e03cce0383eb6b7011abaf3663"
+
+[[basis]]
+rule = "C2-027.punctuation.quote-inner-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-028.punctuation.bracket-nesting"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a415a5d552613d8724c31540bcce47ee6f735952e5335c01d7c58fe0bde484fc"
+
+[[basis]]
+rule = "C2-028.punctuation.bracket-nesting"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5de3dae5075bb3aeb5877b96599b8cf307181c90ed39003160f4a215f7088327"
+
+[[basis]]
+rule = "C2-029.punctuation.bracket-unclosed"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f0394186f226a02ea276ca8859e7958a118d5d23da8552aa9251c1f74ef520ef"
+
+[[basis]]
+rule = "C2-029.punctuation.bracket-unclosed"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-030.punctuation.bracket-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4ee6191d0cec46c79aa97a94b62548c0371f3fc618471ef5da77f117ab248fac"
+
+[[basis]]
+rule = "C2-031.punctuation.bracket-sentence-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ed123cdc5fce8d9b665d57ff9c339ad4503e7a651aa90dbbfeb7c2677f74129e"
+
+[[basis]]
+rule = "C2-031.punctuation.bracket-sentence-period"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "97e9bf061ee84ca31c28119d279f3d084f54a1760dcf5dafb0b0c9a6eebe92ee"
+
+[[basis]]
+rule = "C2-032.punctuation.dash-length"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9806f4cf49631618e797895cc3c72449989efb2dc591bb8d4f5a878532a1d4d8"
+
+[[basis]]
+rule = "C2-032.punctuation.dash-length"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a7888cd26c9d7386ceee6107ed80fef75af72804e4c3a4c4283470e1c43d1ba"
+
+[[basis]]
+rule = "C2-032.punctuation.dash-length"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "e4857a52597774af43378c96b017b26959d79159a61d475ad2e51ee77f5e3e66"
+
+[[basis]]
+rule = "C2-033.punctuation.dash-variant"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9806f4cf49631618e797895cc3c72449989efb2dc591bb8d4f5a878532a1d4d8"
+
+[[basis]]
+rule = "C2-033.punctuation.dash-variant"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a7888cd26c9d7386ceee6107ed80fef75af72804e4c3a4c4283470e1c43d1ba"
+
+[[basis]]
+rule = "C2-034.punctuation.dash-as-connector"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-034.punctuation.dash-as-connector"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C2-035.punctuation.dash-comma"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9806f4cf49631618e797895cc3c72449989efb2dc591bb8d4f5a878532a1d4d8"
+
+[[basis]]
+rule = "C2-035.punctuation.dash-comma"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a7888cd26c9d7386ceee6107ed80fef75af72804e4c3a4c4283470e1c43d1ba"
+
+[[basis]]
+rule = "C2-036.punctuation.ellipsis-form"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "25aab130f40b43e904a07f38ed1f76205f59cb1ea5f296eca56865d8c0221d1f"
+
+[[basis]]
+rule = "C2-036.punctuation.ellipsis-form"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "3c4586f636703b604eb4d85c5068d0609b8a3342dee066e14e3d1d5ade03d376"
+
+[[basis]]
+rule = "C2-037.punctuation.ellipsis-dengdeng"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "83e997005b21012bded718b6db6665397292f3683ba9b4a6cc4704efab0f87cc"
+
+[[basis]]
+rule = "C2-037.punctuation.ellipsis-dengdeng"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "25aab130f40b43e904a07f38ed1f76205f59cb1ea5f296eca56865d8c0221d1f"
+
+[[basis]]
+rule = "C2-037.punctuation.ellipsis-dengdeng"
+basis = 2
+method = "skip"
+date = "2026-12-12"
+quote = "b65e56b23920a304b3dad55a6090aefbbb14674c77d1579e89205f0e9465ce06"
+
+[[basis]]
+rule = "C2-038.punctuation.ellipsis-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "25aab130f40b43e904a07f38ed1f76205f59cb1ea5f296eca56865d8c0221d1f"
+
+[[basis]]
+rule = "C2-038.punctuation.ellipsis-period"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "3c4586f636703b604eb4d85c5068d0609b8a3342dee066e14e3d1d5ade03d376"
+
+[[basis]]
+rule = "C2-038.punctuation.ellipsis-period"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5d2850062e42026b74f23c7594781b37a649c36b00bf56bb5ff3337fd02221c3"
+
+[[basis]]
+rule = "C2-039.punctuation.connector-numeric-range"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C2-039.punctuation.connector-numeric-range"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-040.punctuation.connector-percent-range"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C2-041.punctuation.connector-unit-omission"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C2-042.punctuation.connector-time-range"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-043.punctuation.connector-geo-range"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-043.punctuation.connector-geo-range"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "0f98bd1444fa71a4f1cc899d91ca5e86e1ae265dac7fce83f18604bc58142c58"
+
+[[basis]]
+rule = "C2-044.punctuation.connector-year-range"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-045.punctuation.standard-no-year-connector"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "260d953ad4a4aad6100d15de0da5311c02aae97f585df70f83ca95dcd7ca6018"
+
+[[basis]]
+rule = "C2-046.punctuation.connector-id-hyphen"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "0f98bd1444fa71a4f1cc899d91ca5e86e1ae265dac7fce83f18604bc58142c58"
+
+[[basis]]
+rule = "C2-047.punctuation.connector-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f7eccf9e44e9730afa017cdb46626f56a1f712f9061628d6edc1948b18148efa"
+
+[[basis]]
+rule = "C2-048.punctuation.connector-mixed-zhi"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C2-049.punctuation.month-day-interpunct"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "15cc3bb836516df8bb536a80a2435cbcff51c8dbbfe22074475daca2305546bb"
+
+[[basis]]
+rule = "C2-049.punctuation.month-day-interpunct"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "eeedd02624840d982d652f5323249033a967ced6562afaff942b7ed55ed7b379"
+
+[[basis]]
+rule = "C2-050.punctuation.foreign-name-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ecbf71946ad7b307c85838fe76b4354c06f097368178f50ce60295b59c90e269"
+
+[[basis]]
+rule = "C2-050.punctuation.foreign-name-period"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "c5b5c0db8d71c7e6464f2f0bff1b3083e838f61cb297bef5807093aad7fab2f4"
+
+[[basis]]
+rule = "C2-051.punctuation.title-chapter-interpunct"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "61ac6c44cea013c1f1d1ebdb1b96ba0e94718c42aaf88b7b0f51c275918ff4ec"
+
+[[basis]]
+rule = "C2-051.punctuation.title-chapter-interpunct"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d542c616c84128a56c705069cd422f90c0b96b399d46d7ef7c47786585f491c3"
+
+[[basis]]
+rule = "C2-052.punctuation.dunhao-inside-book-title"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "65abaf76881f54947d16ee18f90892b8054c918658150321a36d3e98de3983f9"
+
+[[basis]]
+rule = "C2-052.punctuation.dunhao-inside-book-title"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "c81a000a51642b43db207d05844ba137e1a3725f21430c696e67b8c48416a40a"
+
+[[basis]]
+rule = "C2-053.punctuation.angle-bracket-book-title"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ac0b6824556d388f16b3d8cc9a6493a7e34a62a873c73abf572fbd8e29eb5df4"
+
+[[basis]]
+rule = "C2-053.punctuation.angle-bracket-book-title"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "59edb88e3cc55058a969f57e75bb250623cd6edfd34a51355e559ded3c6408e5"
+
+[[basis]]
+rule = "C2-054.punctuation.book-title-nesting"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7bc1167746d86f4f288940c9e12732572e193b37149b1f52ff81fe8b9665e262"
+
+[[basis]]
+rule = "C2-055.punctuation.slash-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "41098bfdf04cef7256123cca8ed68013ad4b9217c34a2757ca66a66c09f35b82"
+
+[[basis]]
+rule = "C2-055.punctuation.slash-space"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "966fbb6a7bc951546419873aaebad876ffecdabdac0de218f9b66b6ad97273e7"
+
+[[basis]]
+rule = "C2-056.punctuation.mixed-run"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "1441f543e5a47222e442f86ccbbca21aa9afb68b0cfc1f15439365491972b2cf"
+
+[[basis]]
+rule = "C2-056.punctuation.mixed-run"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "b4a23fc7b8a19998e89567a5a5dc3a5a843b568f0665347480d1f1b7f3f27e1b"
+
+[[basis]]
+rule = "C2-056.punctuation.mixed-run"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "f95164130cd5656215d2b19a21833f6e681e305c0bca742564b8d20b9f9ed2a6"
+
+[[basis]]
+rule = "C2-056.punctuation.mixed-run"
+basis = 3
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "777d5ca86b48002f60f75e6b9e7c481c62163c677818400b86d7f9922cf1d7b4"
+
+[[basis]]
+rule = "C2-057.punctuation.space-before-punct"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "b5a5acdc572073bfa0f82fb11bbd78d3f4f171c17167e7d5ba4b46824a07b9bf"
+
+[[basis]]
+rule = "C2-057.punctuation.space-before-punct"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "d092a1862ef3d3773d162988365ab49d5feb8f85485c306e24e9cb8eade69c59"
+
+[[basis]]
+rule = "C2-057.punctuation.space-before-punct"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "04877083e5acb7d75727e5287d406d796554cd391e3cb692549e1a2a584eb682"
+
+[[basis]]
+rule = "C2-058.punctuation.space-after-punct"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "b5a5acdc572073bfa0f82fb11bbd78d3f4f171c17167e7d5ba4b46824a07b9bf"
+
+[[basis]]
+rule = "C2-058.punctuation.space-after-punct"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "d092a1862ef3d3773d162988365ab49d5feb8f85485c306e24e9cb8eade69c59"
+
+[[basis]]
+rule = "C2-059.punctuation.backtick-stray"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d391c177c040eb25b50e2c058685e51a5b508153d8d69d67fee2ee7b044278e1"
+
+[[basis]]
+rule = "C2-059.punctuation.backtick-stray"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2e39583cf8c9ec4934ba95372ea54eab5d3e862af0c4363007ac55083e8e8b3b"
+
+[[basis]]
+rule = "C2-060.punctuation.corner-quote"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "df7ed7bd78ea8ffebe418cb48863a89fc789bb8967b9525e35333b1b1585ec46"
+
+[[basis]]
+rule = "C2-060.punctuation.corner-quote"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9a7bbbadfeceebe472a177561b11f8c6b01e4b0680b5d1613f806e217101f21b"
+
+[[basis]]
+rule = "C2-061.punctuation.corner-quote-redundant"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "624586788d9cc0baddc4170060bbd55e50e0d4c2ec954969a367a7842c850495"
+
+[[basis]]
+rule = "C2-061.punctuation.corner-quote-redundant"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "df7ed7bd78ea8ffebe418cb48863a89fc789bb8967b9525e35333b1b1585ec46"
+
+[[basis]]
+rule = "C2-062.punctuation.backtick-cn"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d391c177c040eb25b50e2c058685e51a5b508153d8d69d67fee2ee7b044278e1"
+
+[[basis]]
+rule = "C2-062.punctuation.backtick-cn"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "2e39583cf8c9ec4934ba95372ea54eab5d3e862af0c4363007ac55083e8e8b3b"
+
+[[basis]]
+rule = "C3-001.numeral.measure-arabic"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "a9aff47731f855034fa691c56aedf5328f9105926b89d20c957387aa84a96efd"
+
+[[basis]]
+rule = "C3-002.numeral.approx-hanzi"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "63fdbdb5478149119b5df9484c64fd0bb392bcbf8721d3a616a11992efa70804"
+
+[[basis]]
+rule = "C3-002.numeral.approx-hanzi"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a9f1a219b01f5ad7a9e39e15cda2b3c7165b74bbbf0a56be4281bd4848edb779"
+
+[[basis]]
+rule = "C3-003.numeral.idiom-hanzi"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "0836842ecbe69c4d654ef652c759c4fe9022a303ce1b5b7cc3028c113e303254"
+
+[[basis]]
+rule = "C3-004.numeral.weekday-hanzi"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "7f97da5c765ae5f2e8ab62c47518198dd9fedb9a75345e84646f4340db3b9bc7"
+
+[[basis]]
+rule = "C3-005.numeral.lunar-hanzi"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "11e97ac1e1009c93c8f488231b2776a8beff2d56caf5218dfb4320b4e0376998"
+
+[[basis]]
+rule = "C3-006.numeral.er-to-liang"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "45c6ff6eaf5feb46be3a9f3c61ecc1615a296921cc51801e82e5c74fe3dd30e4"
+
+[[basis]]
+rule = "C3-007.numeral.lia-redundant-ge"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "b5ef57530de0ce9dc1bdb19dd1741f2f466f6067765f770bacd3e0536282a0ce"
+
+[[basis]]
+rule = "C3-008.numeral.range-missing-connector"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C3-009.numeral.range-connector-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C3-010.numeral.range-unit-mismatch"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C3-011.numeral.temperature-minus"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C3-012.numeral.range-connector-mixed"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C3-012.numeral.range-connector-mixed"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "171a98a9c45c4349fb58d752d7b6351fee95adb9944d8b98515f4a591f3b7082"
+
+[[basis]]
+rule = "C3-013.numeral.year-abbreviated"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "95bb23782020d9f5b1bae3f46d8ead28bb4ca62ee375b3993b88b99b462c1896"
+
+[[basis]]
+rule = "C3-014.numeral.date-incomplete"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "95bb23782020d9f5b1bae3f46d8ead28bb4ca62ee375b3993b88b99b462c1896"
+
+[[basis]]
+rule = "C3-015.numeral.month-day-extended"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "95bb23782020d9f5b1bae3f46d8ead28bb4ca62ee375b3993b88b99b462c1896"
+
+[[basis]]
+rule = "C3-016.numeral.date-separator-mixed"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "95bb23782020d9f5b1bae3f46d8ead28bb4ca62ee375b3993b88b99b462c1896"
+
+[[basis]]
+rule = "C3-017.numeral.chinese-year-zero"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "e64765b1a92392b132c2e1c8f836cdd04ef5480f96ada74563e6996ddfdf7c8a"
+
+[[basis]]
+rule = "C3-018.numeral.date-order-inverted"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "95bb23782020d9f5b1bae3f46d8ead28bb4ca62ee375b3993b88b99b462c1896"
+
+[[basis]]
+rule = "C3-019.numeral.time-dot-separator"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "aa006561d3f65566c913ab169216e29a278ccd986ec08689a511e45e265f89eb"
+
+[[basis]]
+rule = "C3-020.numeral.hour-system-mixed"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "58bd825ae4d5390991a4cd2faa277d9a148b4cc41c21e3a54b94aa3a6cd06f55"
+
+[[basis]]
+rule = "C3-021.numeral.time-range-dash"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "592919f3d9bce77058db9902de44c77798ab8c4fcde44242d87bfcde67dfd03c"
+
+[[basis]]
+rule = "C3-022.numeral.unit-spacing"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "be7561fb924801308ee9309ae82367dcd59884e132f49c4504fab98364cb157e"
+
+[[basis]]
+rule = "C3-022.numeral.unit-spacing"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "a968e0075f00b16dd96e2d9049f5d82743e289974d0ffe26576221b21c689605"
+
+[[basis]]
+rule = "C3-023.numeral.unit-space-excess"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "be7561fb924801308ee9309ae82367dcd59884e132f49c4504fab98364cb157e"
+
+[[basis]]
+rule = "C3-023.numeral.unit-space-excess"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "a968e0075f00b16dd96e2d9049f5d82743e289974d0ffe26576221b21c689605"
+
+[[basis]]
+rule = "C3-024.numeral.degree-no-space"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "22bbcca5d2478c065602edf7ebdb77d6d3b0a047c5bcc5e8d109830871905103"
+
+[[basis]]
+rule = "C3-024.numeral.degree-no-space"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "b46e6857a1bb1a7cb7e0888cd5c64e3263c01a6c5015ad4366c0bffe988deb65"
+
+[[basis]]
+rule = "C3-024.numeral.degree-no-space"
+basis = 2
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "8602329694a561570c08d03097280e14911a82ac551eb28cc3c4f7eab9129eba"
+
+[[basis]]
+rule = "C3-025.numeral.unit-italic-marker"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "a968e0075f00b16dd96e2d9049f5d82743e289974d0ffe26576221b21c689605"
+
+[[basis]]
+rule = "C3-025.numeral.unit-italic-marker"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "90bdba6c35bb256d426b3402b0a54d95b93baabf14fd8fb89b2068f11b03209f"
+
+[[basis]]
+rule = "C3-026.numeral.quantity-symbol-italic"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "b51b96317e1fa08f6d940515786969d9a70c2985c04a26afa4bf77c727ebc165"
+
+[[basis]]
+rule = "C3-027.numeral.unit-no-period"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "a968e0075f00b16dd96e2d9049f5d82743e289974d0ffe26576221b21c689605"
+
+[[basis]]
+rule = "C3-027.numeral.unit-no-period"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "90bdba6c35bb256d426b3402b0a54d95b93baabf14fd8fb89b2068f11b03209f"
+
+[[basis]]
+rule = "C3-028.numeral.prefix-case"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "512146047a3f971d0d7b083546c28aacaa4ef83f156bc263b7761891b5d7614e"
+
+[[basis]]
+rule = "C3-028.numeral.prefix-case"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "07850a1780d558c24c73ea03de2489c9f4e54042358953c81a6863a4e4c58d60"
+
+[[basis]]
+rule = "C3-029.numeral.cn-unit-symbol-mixed"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "904e1dd268b84ad5aaf3a74fd38d44b4205437be9deb7bd2c5d8f9cef3c4c184"
+
+[[basis]]
+rule = "C3-029.numeral.cn-unit-symbol-mixed"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "b037fd13d308945a04ce96487010267f1216f4f7b9493a32d93296fa1ee4005b"
+
+[[basis]]
+rule = "C3-030.numeral.unit-plural"
+basis = 0
+method = "render"
+date = "2026-11-28"
+source = "gb3100"
+original = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+quote = "f8812a431a345a9e1a7fd5e1ef91152dc74a1012b74e116493dc103518bacbbf"
+
+[[basis]]
+rule = "C3-030.numeral.unit-plural"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "90bdba6c35bb256d426b3402b0a54d95b93baabf14fd8fb89b2068f11b03209f"
+
+[[basis]]
+rule = "C3-031.numeral.percent-no-space"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "e63e2ab978d584f2460e9c12c75802b6d4d61caa7e05ae2a871421126fdf80aa"
+
+[[basis]]
+rule = "C3-031.numeral.percent-no-space"
+basis = 1
+method = "render"
+date = "2026-11-28"
+source = "gb3101"
+original = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+quote = "22bbcca5d2478c065602edf7ebdb77d6d3b0a047c5bcc5e8d109830871905103"
+
+[[basis]]
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "8c281db4ddced8b6b3a5060c5f9dfba42c58645389111841631a13a2c15db655"
+
+[[basis]]
+rule = "C3-033.numeral.bracketed-ordinal-punct"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "7f07c0fb7f95692f66801bc01d4e636915bce99e45af93a6898f831e35b1b0ff"
+
+[[basis]]
+rule = "C3-034.numeral.han-ordinal-comma"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d49b4869489330bea71e541f4afe5cc99e0a8ae675e141d3e99a8af36622b034"
+
+[[basis]]
+rule = "C3-035.numeral.attachment-name-punct"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "ce32bb7dfe7e28c8ea3337476e26a275549d03c3f1d2ece622f6c893020d232a"
+
+[[basis]]
+rule = "C3-036.numeral.decimal-point-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "e63e2ab978d584f2460e9c12c75802b6d4d61caa7e05ae2a871421126fdf80aa"
+
+[[basis]]
+rule = "C3-037.numeral.thousands-dunhao"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "2475ea87f446493bd43975d792f3eb7e777e48f2044e795dc1f681655c465ee2"
+
+[[basis]]
+rule = "C3-037.numeral.thousands-dunhao"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "d29327759e1a6cd475a3fb09fc4c4d102b8745d7f83f043d6840f70c17a43a18"
+
+[[basis]]
+rule = "C3-038.numeral.amount-unit-scale"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "bc22ad3b4462213317e4152b6a33869f237e0de3b21109fce51e0dcaa919fcd6"
+
+[[basis]]
+rule = "C3-038.numeral.amount-unit-scale"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "e334f416086834d7a1975fde09de9c1da5ae954ea70ad109da72e9755c7ad99f"
+
+[[basis]]
+rule = "C3-038.numeral.amount-unit-scale"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "dfdb9fad5cada83bb9478b9a305e98ec5bfa84515d7be3f66050b772c32a6558"
+
+[[basis]]
+rule = "C3-039.numeral.approx-suffix-stack"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "1201ad0c1c3a3a5e00b663d9721ea01f38a01e17eff61170cfb1bfcc9c535f6f"
+
+[[basis]]
+rule = "C3-040.numeral.ratio-colon-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "83fa85ffbb5836960ead0c98660f3dd42bcb499e71ee4b3aa4e99ad57eb5acb4"
+
+[[basis]]
+rule = "C3-040.numeral.ratio-colon-mix"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d391c177c040eb25b50e2c058685e51a5b508153d8d69d67fee2ee7b044278e1"
+
+[[basis]]
+rule = "C3-040.numeral.ratio-colon-mix"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "98337f2d27b1c08fc56b5936f24e1d49138bc1fef9b2ede43f93a6cf7e4cf91a"
+
+[[basis]]
+rule = "C4-001.style.depth-skip"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "de60a6245c8399c7ac834eb65b5c7cf34afea7b07d6e4ce6f290e5ee59871aa7"
+
+[[basis]]
+rule = "C4-002.style.number-gap"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6bfdc7dc7fa10d87161e5aa2bfcc3020fedb1efdfd14c76b3d94df8d237067e1"
+
+[[basis]]
+rule = "C4-003.style.number-repeat"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6bfdc7dc7fa10d87161e5aa2bfcc3020fedb1efdfd14c76b3d94df8d237067e1"
+
+[[basis]]
+rule = "C4-004.style.number-regress"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "88317750e0becd133a7d2946339c261fe743445f8bcf775ce41dc548cda401e1"
+
+[[basis]]
+rule = "C4-005.style.hierarchy-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ec92b448544314f4a05991d420f7f48f2bd9c3b31987779d6db6c0d50d89e1e2"
+
+[[basis]]
+rule = "C4-005.style.hierarchy-mix"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "c3558b2a7fc1dbbdc9499dae21c65b63ed34aa158936ba3d429e61c3eccd9103"
+
+[[basis]]
+rule = "C4-006.style.level-form-mismatch"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ec92b448544314f4a05991d420f7f48f2bd9c3b31987779d6db6c0d50d89e1e2"
+
+[[basis]]
+rule = "C4-006.style.level-form-mismatch"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "02f0dbdebb3fc1a5d5930825ba71fdc0224499d81e78e9c146b8d98fb0336fa0"
+
+[[basis]]
+rule = "C4-007.style.chapter-form-mix"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "408afc81ebf51d565544daa1a2e8925426b79c3b91ccc60299659ad8e87a94b3"
+
+[[basis]]
+rule = "C4-008.style.numbered-unnumbered-mix"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "d2aa72df4192408d61e38ff2c31e071ff01f684bd6cfc1cb9b054607b851eb33"
+
+[[basis]]
+rule = "C4-009.style.orphan-heading"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "008f3e5bf00e911cf56b290f039f86bfa6d964e8fd247b599b59c140d96478e0"
+
+[[basis]]
+rule = "C4-010.style.too-deep"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "f5fc9f89a1c42fbac223a5482053a6a8a3b3a3017fed43721f3c74374606bee7"
+
+[[basis]]
+rule = "C4-011.style.too-long"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "d52f8335639200161f71c8ee7255e0f0bb9b5f12ab9d6281ce3f8304c8566a9d"
+
+[[basis]]
+rule = "C4-012.style.trailing-dot-consistency"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "1b26ed42f6547b9c3405756757714e8a8908999203b6197b577eff8915dac9f8"
+
+[[basis]]
+rule = "C4-012.style.trailing-dot-consistency"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "07d8ce3f89faa7d814ca5a856e1b35c51566329ff68478600ba17658b21afb4c"
+
+[[basis]]
+rule = "C4-013.style.space-after-number"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "57e0898780c4f772ba316f9c09b89a09863ee2f659c45b700741c6dfb33474dc"
+
+[[basis]]
+rule = "C4-013.style.space-after-number"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "5cad7c70b7cff31ecbe95b0a42b4039d9bd7dfd4dc7fa942bba68c40785592f5"
+
+[[basis]]
+rule = "C4-014.style.toc-mismatch"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "fa83d9280d2f7162c781ee82617e5da42af5afdf68d5e02403f3f38bb651b7e0"
+
+[[basis]]
+rule = "C4-015.style.xref-mismatch"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "5037759e71f035307c1c08149db05ffbace63dd0fe6bf52b34671e8d25a0f701"
+
+[[basis]]
+rule = "C4-016.style.appendix-hierarchy"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "f268d24cf4f1a13213a0e321fb1775545f305857f300a18b803d8b3b7feea7dc"
+
+[[basis]]
+rule = "C4-016.style.appendix-hierarchy"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "8d2815ca795de67553486f2b662e5c0fb7c5c543020285dccbc1335397d3d955"
+
+[[basis]]
+rule = "C4-017.style.heading-para-mixed"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "cf39130d786d9c29e7df17d34ea23934e58a1700ed526cb6f572d9f235cea5f0"
+
+[[basis]]
+rule = "C4-018.style.part-title-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "1e817bb35cc70f8cdbbca05d70daa2b3580625a73470a6aa4bf5c77018a75c63"
+
+[[basis]]
+rule = "C4-019.style.heading-serial-conflict"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "4701ea832d3b90a4011258e013ebbb906d0f46f9c0c8e9d30b32491d7c6e4b2d"
+
+[[basis]]
+rule = "C4-020.style.han-ordinal-dot"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "d49b4869489330bea71e541f4afe5cc99e0a8ae675e141d3e99a8af36622b034"
+
+[[basis]]
+rule = "C4-021.style.arabic-ordinal-fullwidth-dot"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "8c281db4ddced8b6b3a5060c5f9dfba42c58645389111841631a13a2c15db655"
+
+[[basis]]
+rule = "C4-022.style.serial-series-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ad05276b0b9d89162252b5c7e6d70a472256b0d31775b9452932dd42eaacff68"
+
+[[basis]]
+rule = "C4-023.style.serial-gap"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "ce6805e0a0d2a60c737997b403a8cdf42b3838f01e3d26d0edd4b46b31282a9e"
+
+[[basis]]
+rule = "C4-024.style.serial-repeat"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "b43bf1461f94bf34cf1e93a91e47c7d98c930cb51eb9138c41ffb6865665932b"
+
+[[basis]]
+rule = "C4-025.style.serial-regress"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "2b3e43ed23517589daa3ff034156b46b08bcdf790d82cf6394e0ecec0ab333d0"
+
+[[basis]]
+rule = "C4-026.style.serial-dangling"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ad05276b0b9d89162252b5c7e6d70a472256b0d31775b9452932dd42eaacff68"
+
+[[basis]]
+rule = "C4-027.style.serial-dangling-colon"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "22258f07be67ddd3c953e94222f4b0481d801b86cf152139ba2a988c4a7db397"
+
+[[basis]]
+rule = "C4-028.style.count-mismatch"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "489d20b8147b8b5a51f7e92afa039a497d06f19b028e3bbe12a8a5b1be1f02b6"
+
+[[basis]]
+rule = "C4-029.style.diyi-qiyi-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a70782e4fab763b165e12dabf307b9fef5d7bf03a4056443d8e709d29b7cbf18"
+
+[[basis]]
+rule = "C4-030.style.shouci-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "a70782e4fab763b165e12dabf307b9fef5d7bf03a4056443d8e709d29b7cbf18"
+
+[[basis]]
+rule = "C4-031.style.enum-final-punct"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "92d094e18a3ab140f1a7d42659cac7c0853f98c1eee816da9c42a334dfc99405"
+
+[[basis]]
+rule = "C4-032.style.led-in-missing"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "7a70964de60a3195539b27e713370703ecc200ecb641fec3a1a295d581270ce1"
+
+[[basis]]
+rule = "C4-033.style.led-in-punct"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "22258f07be67ddd3c953e94222f4b0481d801b86cf152139ba2a988c4a7db397"
+
+[[basis]]
+rule = "C4-034.style.over-nest"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "759a32201f0224fa7d70dfba14c256133dc066d3b78b193a030a2db238f2544b"
+
+[[basis]]
+rule = "C4-035.style.serial-restart"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "c3ca22e82e94a78d0b67df1f319aec6026f9e64be2a54baf0ac66aada9aa9a76"
+
+[[basis]]
+rule = "C4-036.style.final-marker-position"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "096968bc7c9ceba8401624248262608936a832c9967fd475502f54bcfdd78ed3"
+
+[[basis]]
+rule = "C4-037.style.list-indent-consistency"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "03f9d4bdfbef567ca600b3c6c4c80f0247ef5e066cb065fbc06cdd350d983db1"
+
+[[basis]]
+rule = "C4-038.style.academic-form-mismatch"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "a0399f703556958aadda3f31cb5df2ecf01118108e55963ac328e935e665f9e2"
+
+[[basis]]
+rule = "C4-039.style.arabic-ordinal-no-dot"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "8c281db4ddced8b6b3a5060c5f9dfba42c58645389111841631a13a2c15db655"
+
+[[basis]]
+rule = "C4-040.style.paren-title-punct"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "d45bf89577f061e466df0f9c6de647446281b90dcd3594aa6db2421ab7208506"
+
+[[basis]]
+rule = "C4-041.style.enum-line-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6d21feda9542de238822df872c244924cfb1a6acec4f86d0ea43dbcfa3a746bb"
+
+[[basis]]
+rule = "C4-042.style.figure-serial-gap"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-043.style.table-serial-gap"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "571256e4ea73c0cf4ab83a828fe5a9670a6f2c5d5d8786ad389911805b10db68"
+
+[[basis]]
+rule = "C4-044.style.figure-number-repeat"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-045.style.table-number-repeat"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "571256e4ea73c0cf4ab83a828fe5a9670a6f2c5d5d8786ad389911805b10db68"
+
+[[basis]]
+rule = "C4-046.style.figure-ref-missing"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-047.style.table-ref-missing"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "571256e4ea73c0cf4ab83a828fe5a9670a6f2c5d5d8786ad389911805b10db68"
+
+[[basis]]
+rule = "C4-048.style.figure-ref-void"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6f96c5fa3c489595c7055d4bd485c9cb492f1f769abf2dd655b77c757e20544a"
+
+[[basis]]
+rule = "C4-049.style.table-ref-void"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "791b7f8b6029e3aa2ebd204a77e070ece53ab8ff61fb6918fc76b9e88ef6f822"
+
+[[basis]]
+rule = "C4-050.style.caption-number-form"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-050.style.caption-number-form"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "9116d115725d8f1f08655b01c835bbbcbd8f5141ce4693860826eb0474f61c7d"
+
+[[basis]]
+rule = "C4-051.style.caption-chapter-prefix"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "0c4b698e06a7f8a7f6ab6608f6fec4c0832252950a62f00e1ade958082055792"
+
+[[basis]]
+rule = "C4-052.style.caption-position"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "571256e4ea73c0cf4ab83a828fe5a9670a6f2c5d5d8786ad389911805b10db68"
+
+[[basis]]
+rule = "C4-052.style.caption-position"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-053.style.caption-unnumbered"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-054.style.caption-missing-title"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a24811382aa9d892d4ba6ae71bc0ff72296664e8978d1bb97a0331d911dd797f"
+
+[[basis]]
+rule = "C4-055.style.caption-end-qm"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "57737990b0a625e5538e6aeb8d0ed8f44d23793d161a7afa48366cd30ddd941b"
+
+[[basis]]
+rule = "C4-056.style.caption-colon-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "eeeab4d91861c31e609287b28a0ea8aa55eea61ad8ed9c57214d11cad19c7c64"
+
+[[basis]]
+rule = "C4-057.style.caption-hyphen"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "125ada59ff667ae873f49dcccd0f5b72a1f14fe10ae8aad76a23f99f574b7a0d"
+
+[[basis]]
+rule = "C4-058.style.caption-prefix-variant"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "3fbc191df827e258d3a53f388f3e6797d13978ccd70732049dfeed58ed9c9ffc"
+
+[[basis]]
+rule = "C4-059.style.table-note-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "505d298e05250a44b240dcfd350bcafe8d33f22d04421f600e73745823ad4e4f"
+
+[[basis]]
+rule = "C4-060.style.source-note-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "94facf09ff7ed01738e6368cb07bb15f15f57fd3785fe4126b442053355fbf68"
+
+[[basis]]
+rule = "C4-061.style.caption-ref-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "beb7f331e9c2aef265cfd56c3092999155ce9e1cd2475b64a7c46854bf2c85ce"
+
+[[basis]]
+rule = "C4-062.style.date-style-consistency"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15835"
+original = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+quote = "f1b48bc668b2788ac9250652a489603cee29316a8e6102d33b134b110a3cfcf1"
+
+[[basis]]
+rule = "C4-063.style.attachment-order-mismatch"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "8602664fe51b75bef9642478db09822d26b32358a9a0fb40dcbc9d66bc123964"
+
+[[basis]]
+rule = "C4-064.style.abbrev-first-full"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "3ea3d4dce7a0ce1939dff6684793e311d6813029cabcdc3e23b35acac0705097"
+
+[[basis]]
+rule = "C4-065.style.abbrev-inconsistency"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "bdc72a5771e9de959a1b9cbcb62919137071a60a353a5cb3ac2f88b0d3d594e5"
+
+[[basis]]
+rule = "C4-066.style.term-inconsistency"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "494f341161de302574f78afd0b40b3d3aa9d4d58632ed0d9abd1a43264a8c62a"
+
+[[basis]]
+rule = "C4-067.style.note-marker-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "7c801bfae123afbd68f0a22f0bf77f0832eb1bab1877112b37ed4ae4152f185f"
+
+[[basis]]
+rule = "C4-068.style.note-marker-serial"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "91dafe70d5f54d8234b3fc082e38c7d8fcbde88c8a3dbfc3b91652f6944fc7c6"
+
+[[basis]]
+rule = "C4-069.style.quote-attribution-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "cdd5d284823b83793da0ea4f58c2a9bc77f058fd933f7930d637cfea3a69fabd"
+
+[[basis]]
+rule = "C4-070.style.indent-width-consistency"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "1e976893c7f2441383fa0e55460075104d81d8f6aa39d0aae9ab61734224c9b7"
+
+[[basis]]
+rule = "C4-071.style.para-blank-line"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "5ebb192ae779c599d052c16814a58bdb14cae11d18a05bb2d2234a027d638299"
+
+[[basis]]
+rule = "C4-072.style.enum-dengdeng-redundant"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "7f130edcf1ad329a4f14856784437ce61d6814c7b5d4c6a08f33c882d2e9f975"
+
+[[basis]]
+rule = "C4-073.style.toc-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "c3ab6365a2db7f8ecd07ef0c64e730230ed1909186b83314ec6417d49b59cf41"
+
+[[basis]]
+rule = "C4-074.style.component-order"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "c35589171b55653ce12a9c2b665fd889a2b0469f3dcb402f14b495cdfde75e93"
+
+[[basis]]
+rule = "C4-075.style.subitem-indent"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "4204fb0c25884d2720f7145c5b1d654d87223fec3daa9e6c2d7efbcfebe34a90"
+
+[[basis]]
+rule = "C4-076.style.heading-gap-consistency"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "68ee9c4e351f1b1bb2324ff68970fd337cca65902207054a140108f0c2dd6a71"
+
+[[basis]]
+rule = "C4-077.style.formula-serial-gap"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "fa7c7bdf68784beebfadef6f22a2ab765b26190a819960f7e99e293d609ff953"
+
+[[basis]]
+rule = "C4-078.style.formula-number-repeat"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "fa7c7bdf68784beebfadef6f22a2ab765b26190a819960f7e99e293d609ff953"
+
+[[basis]]
+rule = "C4-079.style.formula-number-bare"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "fa7c7bdf68784beebfadef6f22a2ab765b26190a819960f7e99e293d609ff953"
+
+[[basis]]
+rule = "C4-080.style.citation-style-mix"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "bcefe5e128533d6cedf9456323d5db0027371f26c2849fcd26e28ef768e37537"
+
+[[basis]]
+rule = "C4-081.style.continued-table-mark"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "a9a61b041a0f7401d5b9debd72e6187ce17a8629e7c29ced689c95eb3bc55a16"
+
+[[basis]]
+rule = "C4-082.style.figure-list-mismatch"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt7713.1"
+original = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+quote = "bd6bd4a1df7a94bef63f111c9335f733ab3145fa9df5bd64ed6435b8e892f9d6"
+
+[[basis]]
+rule = "C5-001.mixed.space-style-consistency"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "79a0c025e1833b28b8ecb54a2e5077a31c2bc1ca41b054d764953931bfa770c2"
+
+[[basis]]
+rule = "C5-001.mixed.space-style-consistency"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4171746dd9d18021876696f733ead066eb6cba3ac84add3adba34875a7a0c2ee"
+
+[[basis]]
+rule = "C5-002.mixed.multi-space-in-english"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "60a12b70e2a8bf3d974b548cc8ccce54804e8fa24fab041f55c10c6c575b102d"
+
+[[basis]]
+rule = "C5-002.mixed.multi-space-in-english"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-003.mixed.quoted-word-unwrap"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "e497b57feba7f3810a05d9e633c4b0a5f4ebc8c941d81845518af58b34ebd87e"
+
+[[basis]]
+rule = "C5-003.mixed.quoted-word-unwrap"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "2488addc8042c0251929ec286f25c6863b8eccfe22e479782e57be8ccd25b77e"
+
+[[basis]]
+rule = "C5-003.mixed.quoted-word-unwrap"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4df33e24ab7895438bbdfc357497c1509b4653bd14b7f36f7929dd41c86f18c9"
+
+[[basis]]
+rule = "C5-004.mixed.bare-sentence-quote"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "704f1bca13e14c522056f5e07628cf6e377853ab959007de74552e87e490f589"
+
+[[basis]]
+rule = "C5-004.mixed.bare-sentence-quote"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "e497b57feba7f3810a05d9e633c4b0a5f4ebc8c941d81845518af58b34ebd87e"
+
+[[basis]]
+rule = "C5-004.mixed.bare-sentence-quote"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "c49fd83feaaf90187608f3bb0f4cb86dae881594119f687ccf9ca78d34d0b98a"
+
+[[basis]]
+rule = "C5-004.mixed.bare-sentence-quote"
+basis = 3
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "4df33e24ab7895438bbdfc357497c1509b4653bd14b7f36f7929dd41c86f18c9"
+
+[[basis]]
+rule = "C5-005.mixed.fullwidth-comma-in-shell"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "b744cefb98fe745fd60a656c30e9a24896fbf572607406e9d5506bbd5584eb26"
+
+[[basis]]
+rule = "C5-005.mixed.fullwidth-comma-in-shell"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "64a8bca9b4fb0c2f38e5cda08c70dbaab9d66bc3f3efe7421e220bd04b77ed8e"
+
+[[basis]]
+rule = "C5-005.mixed.fullwidth-comma-in-shell"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-006.mixed.fullwidth-paren-in-shell"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "92ac73fbf9c4746c6a987d0079cf78b8c27467429a7e3083597eb736467bd43c"
+
+[[basis]]
+rule = "C5-006.mixed.fullwidth-paren-in-shell"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "704f1bca13e14c522056f5e07628cf6e377853ab959007de74552e87e490f589"
+
+[[basis]]
+rule = "C5-007.mixed.ellipsis-in-bridge"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "443056fac96f5be7b448bacc37fad4b336a8feaf1de201aafe473cb181c792ee"
+
+[[basis]]
+rule = "C5-007.mixed.ellipsis-in-bridge"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-008.mixed.dash-in-bridge"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "3b213e4c3d906b3aeb9baa993b5609ef62a870e21c1929cfb3f205ff0e2b7f9e"
+
+[[basis]]
+rule = "C5-008.mixed.dash-in-bridge"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-009.mixed.parallel-comma-dunhao"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "9509db99798f1b2972a66a3b1747c56c86ccbb022be4064a8e6bff4ea8e60e48"
+
+[[basis]]
+rule = "C5-009.mixed.parallel-comma-dunhao"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "66fc3ab2626f0370f433b87a6a88b075c1aff04d853363bff2b4772dda34aa4f"
+
+[[basis]]
+rule = "C5-009.mixed.parallel-comma-dunhao"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "d26182a0470958c0bee58877ce7293a3c813bcd742c372d9dbcdddb05b09512f"
+
+[[basis]]
+rule = "C5-009.mixed.parallel-comma-dunhao"
+basis = 3
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "2488addc8042c0251929ec286f25c6863b8eccfe22e479782e57be8ccd25b77e"
+
+[[basis]]
+rule = "C5-010.mixed.tech-term-comma"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "56600ae58c19c187c0dfef86fbfbc74559286035e65a1266bd001f7fe77728b7"
+
+[[basis]]
+rule = "C5-010.mixed.tech-term-comma"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-011.mixed.space-around-cn-punct"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "fa5f2eaa1da90f539475e08a1370e9464dfb784bfa377ef430efd436ebb18b83"
+
+[[basis]]
+rule = "C5-012.mixed.cn-en-dash"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "fa9923270c31eee16550c64fec4f327badd0e9690d41a71b01eb14aab4576da3"
+
+[[basis]]
+rule = "C5-012.mixed.cn-en-dash"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-012.mixed.cn-en-dash"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "578f2b1d159ff32a142a1ec9de27188990edfdc8ab69971c10d52e4fa42bfeb5"
+
+[[basis]]
+rule = "C5-012.mixed.cn-en-dash"
+basis = 3
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "5a7888cd26c9d7386ceee6107ed80fef75af72804e4c3a4c4283470e1c43d1ba"
+
+[[basis]]
+rule = "C5-013.mixed.common-word-capitalized"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "00bf86e7240861cbac44ca1385d328b09bb04ddd48be9f3fc0c5ae973f817362"
+
+[[basis]]
+rule = "C5-013.mixed.common-word-capitalized"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "629904680ca0767ad20a1c4bf35f49fb54f57e2c2099bb314710f984c48d6a77"
+
+[[basis]]
+rule = "C5-013.mixed.common-word-capitalized"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "c49fd83feaaf90187608f3bb0f4cb86dae881594119f687ccf9ca78d34d0b98a"
+
+[[basis]]
+rule = "C5-014.mixed.quoted-sentence-capitalized"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "019ee5bd8ac0bf196c81f92136a1ede44110c7a959e581e5d703d1f19dddbe0a"
+
+[[basis]]
+rule = "C5-014.mixed.quoted-sentence-capitalized"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "704f1bca13e14c522056f5e07628cf6e377853ab959007de74552e87e490f589"
+
+[[basis]]
+rule = "C5-014.mixed.quoted-sentence-capitalized"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "629904680ca0767ad20a1c4bf35f49fb54f57e2c2099bb314710f984c48d6a77"
+
+[[basis]]
+rule = "C5-015.mixed.proper-noun-degraded"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "629904680ca0767ad20a1c4bf35f49fb54f57e2c2099bb314710f984c48d6a77"
+
+[[basis]]
+rule = "C5-015.mixed.proper-noun-degraded"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "00bf86e7240861cbac44ca1385d328b09bb04ddd48be9f3fc0c5ae973f817362"
+
+[[basis]]
+rule = "C5-016.mixed.en-question-fullwidth"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "08b4b0612d8f726bb0dbf9b909a97511fa9f205bc1d3112d1586724c3f0bcf80"
+
+[[basis]]
+rule = "C5-016.mixed.en-question-fullwidth"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "412ff2b6188829cf07378bfa69c56808ceb319b6648f76c483f5b33f2edea430"
+
+[[basis]]
+rule = "C5-016.mixed.en-question-fullwidth"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "6fd05ccf1e5e6b74b51eefa608ac58fbd3c54b990645c4611302b50d53ce20cb"
+
+[[basis]]
+rule = "C5-017.mixed.double-question-outer"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "412ff2b6188829cf07378bfa69c56808ceb319b6648f76c483f5b33f2edea430"
+
+[[basis]]
+rule = "C5-017.mixed.double-question-outer"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "08b4b0612d8f726bb0dbf9b909a97511fa9f205bc1d3112d1586724c3f0bcf80"
+
+[[basis]]
+rule = "C5-017.mixed.double-question-outer"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-018.mixed.en-inner-quote"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "07df639f77f0b3cd600caa897d28889a2c98e71972609ac9aae8d0eb9d911d32"
+
+[[basis]]
+rule = "C5-018.mixed.en-inner-quote"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-018.mixed.en-inner-quote"
+basis = 2
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "03fa0abfb8c6ad368edc15d4eb0d22521dc64b942623d35e05d1b851b8e2b91d"
+
+[[basis]]
+rule = "C5-019.mixed.en-book-title-marks"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "35588e81760c845e918ce0df5a9a854a544e8abbb7e7c66603ec2f5c730b42a9"
+
+[[basis]]
+rule = "C5-020.mixed.en-article-title-marks"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "e9a06da3c815d5e3087ce6b087291687fc97d272deda36417cc390ccaeceb7c8"
+
+[[basis]]
+rule = "C5-021.mixed.book-subtitle-dash"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "8d9d8c2f68664d897c76277b2ee43b5904c7887281aec1fce291b33b8d01f2ef"
+
+[[basis]]
+rule = "C5-022.mixed.article-subtitle-colon"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "8d9d8c2f68664d897c76277b2ee43b5904c7887281aec1fce291b33b8d01f2ef"
+
+[[basis]]
+rule = "C5-023.mixed.latin-name-middot"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "70861ad4766b5accb317becaa6b2590304dfc4dcfd7855e579173423cb438510"
+
+[[basis]]
+rule = "C5-023.mixed.latin-name-middot"
+basis = 1
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ecbf71946ad7b307c85838fe76b4354c06f097368178f50ce60295b59c90e269"
+
+[[basis]]
+rule = "C5-024.mixed.hanzi-name-period"
+basis = 0
+method = "glyph"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "ecbf71946ad7b307c85838fe76b4354c06f097368178f50ce60295b59c90e269"
+
+[[basis]]
+rule = "C5-024.mixed.hanzi-name-period"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "gbt15834"
+original = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+quote = "c5b5c0db8d71c7e6464f2f0bff1b3083e838f61cb297bef5807093aad7fab2f4"
+
+[[basis]]
+rule = "C5-024.mixed.hanzi-name-period"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "1b9e8c79a7f525ae4fdc5c3377562f6f92c79742c735112848cd15bb6b603a1a"
+
+[[basis]]
+rule = "C5-025.mixed.shell-fullwidth-semicolon"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "61ecadd169206669f08d9570499d209abe76d8e2b3073d81a43ec1e3e2755090"
+
+[[basis]]
+rule = "C5-025.mixed.shell-fullwidth-semicolon"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "0249fc300f36168d10fe4a0b01c0b47f7ae1380a26913fdeed886e6e58097f7f"
+
+[[basis]]
+rule = "C5-025.mixed.shell-fullwidth-semicolon"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-026.mixed.shell-fullwidth-colon"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "77085ef462103882a23f27196764c09b2403369170a3d91ccbc3c16dc002351b"
+
+[[basis]]
+rule = "C5-026.mixed.shell-fullwidth-colon"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-027.mixed.shell-fullwidth-period"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "1c60f16f951c37f404a5650ed3f00ba8cb1ba06f898ff15ed3715dc6d46ac5ac"
+
+[[basis]]
+rule = "C5-027.mixed.shell-fullwidth-period"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "05ec451d3e69b9dc95449a8e94b45ece8791b99f8db5b5bcf6e8733f7b995b32"
+
+[[basis]]
+rule = "C5-027.mixed.shell-fullwidth-period"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-028.mixed.shell-fullwidth-exclamation"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "132576fa89fb01897bcfed2ac393b778f4ad40fa4bbfa2bb3587194b1f3bde3b"
+
+[[basis]]
+rule = "C5-028.mixed.shell-fullwidth-exclamation"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "8aa39a463eaa18089b935d5016de0c36a80e668138836743a2cf0be1c31c985b"
+
+[[basis]]
+rule = "C5-028.mixed.shell-fullwidth-exclamation"
+basis = 2
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "4a518bc6bc082ded40597f2a4aa1bc1d2115d4192fc595dd75e77640e5f0387f"
+
+[[basis]]
+rule = "C5-029.mixed.outer-exclamation-missing"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "8aa39a463eaa18089b935d5016de0c36a80e668138836743a2cf0be1c31c985b"
+
+[[basis]]
+rule = "C5-029.mixed.outer-exclamation-missing"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "1fc718840719e75e1d03350b03c97ea83c58602a740bd4f01661b37cb45b6a6c"
+
+[[basis]]
+rule = "C5-030.mixed.term-hanzi-annotate"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "0c7c19df7378ff2922f20d9a2bf2b751a1aef2081560d5ee3d92221701f8bea3"
+
+[[basis]]
+rule = "C5-030.mixed.term-hanzi-annotate"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "b511f208f0466de3dbea57d7f26da99c5e8283aece7d67aa13034c6bd415247a"
+
+[[basis]]
+rule = "C5-031.mixed.paren-annotation-dup"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "b511f208f0466de3dbea57d7f26da99c5e8283aece7d67aa13034c6bd415247a"
+
+[[basis]]
+rule = "C5-031.mixed.paren-annotation-dup"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "6e75f1c20ba83c007d310d78518e60d637e9827fd1ba06ebded34237beced15b"
+
+[[basis]]
+rule = "C5-032.mixed.paren-latin-strip"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "0c7c19df7378ff2922f20d9a2bf2b751a1aef2081560d5ee3d92221701f8bea3"
+
+[[basis]]
+rule = "C5-032.mixed.paren-latin-strip"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "b511f208f0466de3dbea57d7f26da99c5e8283aece7d67aa13034c6bd415247a"
+
+[[basis]]
+rule = "C5-033.mixed.latin-stray"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "0c7c19df7378ff2922f20d9a2bf2b751a1aef2081560d5ee3d92221701f8bea3"
+
+[[basis]]
+rule = "C5-034.mixed.bare-latin-annotate"
+basis = 0
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "0c7c19df7378ff2922f20d9a2bf2b751a1aef2081560d5ee3d92221701f8bea3"
+
+[[basis]]
+rule = "C5-034.mixed.bare-latin-annotate"
+basis = 1
+method = "exact"
+date = "2026-12-12"
+source = "cyt154"
+original = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+quote = "b511f208f0466de3dbea57d7f26da99c5e8283aece7d67aa13034c6bd415247a"
+
+[[basis]]
+rule = "REF-001.refs.missing-publication-m"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "e053d562a0432d58b243c1b401ae798625a9c1ceaf9955f25f26585e53999220"
+
+[[basis]]
+rule = "REF-002.refs.missing-year-m"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "e053d562a0432d58b243c1b401ae798625a9c1ceaf9955f25f26585e53999220"
+
+[[basis]]
+rule = "REF-003.refs.missing-publication-j"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "6b6da4612aa47439c63701ca61804607b423ae955579f0b1f6ed17f4e01996d8"
+
+[[basis]]
+rule = "REF-004.refs.missing-year-j"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "bc71f936f268c097f8a1d47953065f4fb698232c4c3e0e45d5471ac464d5871e"
+
+[[basis]]
+rule = "REF-005.refs.missing-pages-j"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "bc71f936f268c097f8a1d47953065f4fb698232c4c3e0e45d5471ac464d5871e"
+
+[[basis]]
+rule = "REF-006.refs.missing-publication-d"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "1e1486f40ed1296b5d4bbca2c3e3bac9a785d84b18f8fd5de07b5a6c6255e1d8"
+
+[[basis]]
+rule = "REF-007.refs.missing-year-d"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "1e1486f40ed1296b5d4bbca2c3e3bac9a785d84b18f8fd5de07b5a6c6255e1d8"
+
+[[basis]]
+rule = "REF-008.refs.missing-publication-c"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "8f5aa618e02c2e71eefd58f881e1c845b35656a00b0c836ebac669860f581a35"
+
+[[basis]]
+rule = "REF-009.refs.missing-year-c"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "8f5aa618e02c2e71eefd58f881e1c845b35656a00b0c836ebac669860f581a35"
+
+[[basis]]
+rule = "REF-010.refs.type-marker-missing"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "63b025e0bd0fabb09e77a688ca91f508190546ef45213e37f267e215ec875547"
+
+[[basis]]
+rule = "REF-010.refs.type-marker-missing"
+basis = 1
+method = "skip"
+date = "2026-12-12"
+quote = "710e7af2252a69fdd724fcebbd5c14d761b1e377d10332b4af5d71c5f03bcfbe"
+
+[[basis]]
+rule = "REF-011.refs.type-marker-bracket-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "a82f6d9b00b875e35b3119a160aad86856d075a1d83b7f1f01432cbb8fcbc70b"
+
+[[basis]]
+rule = "REF-012.refs.author-et-al-form"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "0385d26cef5729eab506f0ed784d3039a0f04fdd98c1c404f11694bc7525310e"
+
+[[basis]]
+rule = "REF-013.refs.missing-place-md"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "eacf6d015c98c93fd56e6018c9cdd0b4484507e543a557628bac41b322dce677"
+
+[[basis]]
+rule = "REF-014.refs.missing-volume-issue-j"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "bc71f936f268c097f8a1d47953065f4fb698232c4c3e0e45d5471ac464d5871e"
+
+[[basis]]
+rule = "REF-015.refs.missing-standard-number-s"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "9299d178fb76f80798db1f3d0187c7a740dec9ac93b4679e4050bcd41492ab37"
+
+[[basis]]
+rule = "REF-016.refs.missing-patent-number-p"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "ee4ac9b7ddc3f2a583253321e5190812a47257346e3a1ae3c04bcd61c0d40555"
+
+[[basis]]
+rule = "REF-017.refs.missing-issue-date-p"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "ee4ac9b7ddc3f2a583253321e5190812a47257346e3a1ae3c04bcd61c0d40555"
+
+[[basis]]
+rule = "REF-018.refs.missing-publication-r"
+basis = 0
+method = "skip"
+date = "2026-12-12"
+quote = "066f75cfaa0aeb31a4ec57db6168d78f8187fb10def9d6cd0d552c5a24b94cb6"

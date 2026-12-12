@@ -107,6 +107,9 @@ FAMILY_STEMS: dict[str, str] = {
     # 修复轮共享骨架与提示词修复区撞名：提示词修复区带家族前缀
     "crates/gloss-core/src/pipeline/repair.rs": "repair",
     "crates/gloss-core/src/pipeline/prompt/repair.rs": "prompt_repair",
+    # 标准登记表与文案表装入注册脚本撞名：标准登记表带家族前缀
+    "crates/gloss-plumb/pack/standards/registry.toml": "standards_registry",
+    "scripts/hooks/i18n/registry.py": "registry",
     # 任务模块：核心库任务与界面流任务撞名
     "crates/gloss-core/src/domain/task.rs": "task",
     "crates/gloss-app/src/flow/task.rs": "flow_task",
