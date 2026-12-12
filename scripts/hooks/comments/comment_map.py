@@ -111,6 +111,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 标准登记表与文案表装入注册脚本撞名：标准登记表带家族前缀
     "crates/gloss-plumb/pack/standards/registry.toml": "standards_registry",
     "scripts/hooks/i18n/registry.py": "registry",
+    # 语言门的文本模块与规范引擎纯词汇层的文本视图撞名：规范侧带分包前缀
+    "crates/gloss-plumb/src/core/text.rs": "plumb_text",
     # 任务模块：核心库任务与界面流任务撞名
     "crates/gloss-core/src/domain/task.rs": "task",
     "crates/gloss-app/src/flow/task.rs": "flow_task",
