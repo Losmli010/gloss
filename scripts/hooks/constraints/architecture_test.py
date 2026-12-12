@@ -174,3 +174,44 @@ def test_plumb_layer_direction_same_layer_reference_passes(tmp_path: Path) -> No
         )
 
     fixtures.assert_pass(architecture, tmp_path, mutate, "plumb module layer direction")
+
+
+def test_plumb_dev_dependency_outside_whitelist_passes(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        fixtures.insert_after_section(
+            root / "crates/gloss-plumb/Cargo.toml",
+            "[dependencies]",
+            '[dev-dependencies]\nproptest = { version = "1", default-features = false }\n',
+        )
+
+    fixtures.assert_pass(
+        architecture,
+        tmp_path,
+        mutate,
+        "plumb purity whitelist (0 third-party dependency declarations checked)",
+    )
+
+
+def test_plumb_build_dependency_outside_whitelist_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        fixtures.insert_after_section(
+            root / "crates/gloss-plumb/Cargo.toml",
+            "[dependencies]",
+            '[build-dependencies]\nprost_build = { version = "0.13", default-features = false }\n',
+        )
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("outside the whitelist" in f and "prost_build" in f for f in fails)
+
+
+def test_plumb_unregistered_module_file_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        (root / "crates/gloss-plumb/src/rogue.rs").write_text(
+            "use crate::solve::schedule;\n", encoding="utf-8"
+        )
+        (root / "crates/gloss-plumb/src/lib.rs").write_text(
+            "mod core;\nmod rogue;\nmod scan;\n", encoding="utf-8"
+        )
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("not registered in the layer table" in f and "rogue.rs" in f for f in fails)

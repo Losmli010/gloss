@@ -149,14 +149,26 @@ def plumb_module_of(rel: str) -> str | None:
 
 def plumb_layer_violations(root: str, loader: Any) -> list[gate_report.Finding]:
     """包内模块引用的分层方向判定：逐源文件摘取包内绝对路径引用，跨层引用
-    超出方向表即违规；引用未登记的顶层模块同判（分层表是登记处，表外模块
-    不得静默存在）。"""
+    超出方向表即违规；引用未登记的顶层模块同判，库入口之外的表外源
+    文件存在即拦（分层表是登记处，表外模块不得静默存在）。"""
     out = []
     base = os.path.join(root, PLUMB_SRC_DIR)
     for path in manifests.walk_rs(base):
         rel_parts = os.path.relpath(path, base).replace(os.sep, "/").split("/")
-        source = plumb_module_of("/".join(rel_parts))
+        rel = "/".join(rel_parts)
+        source = plumb_module_of(rel)
         if source is None:
+            if rel == "lib.rs":
+                continue
+            out.append(
+                gate_report.Finding(
+                    rule=RULE_PLUMB_LAYER,
+                    path=os.path.join(PLUMB_SRC_DIR, *rel_parts),
+                    line=0,
+                    message="module layer direction: %s is not registered in the layer table" % rel,
+                    remedy=PLUMB_LAYER_REMEDY,
+                )
+            )
             continue
         allowed = PLUMB_LAYER_EDGES[source]
         for line_no, line in enumerate(manifests.read_text(path, loader).split("\n"), 1):
@@ -265,8 +277,10 @@ def run(
 
     purity_violations = 0
     purity_checked = 0
-    for owner, mrel, _sec, key, start, text in dump:
+    for owner, mrel, sec, key, start, text in dump:
         if owner != PLUMB_PACKAGE:
+            continue
+        if sec.endswith("dev-dependencies]"):
             continue
         flat = manifests.flat_text(text)
         if manifests.is_path_dep(flat):
