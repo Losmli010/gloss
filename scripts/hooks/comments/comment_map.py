@@ -115,6 +115,9 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-plumb/src/core/text.rs": "plumb_text",
     # 领域防护与规范引擎裁决层的约束分流撞名：规范侧带分包前缀
     "crates/gloss-plumb/src/solve/guard.rs": "plumb_guard",
+    # 评测报告与规范引擎闭环层的报告撞名：规范侧带分包前缀
+    "crates/gloss-eval/src/report.rs": "report",
+    "crates/gloss-plumb/src/engine/report.rs": "plumb_report",
     # 任务模块：核心库任务与界面流任务撞名
     "crates/gloss-core/src/domain/task.rs": "task",
     "crates/gloss-app/src/flow/task.rs": "flow_task",

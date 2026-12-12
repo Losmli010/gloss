@@ -65,6 +65,45 @@
 | bias_must_keep_the_basis_point_factor_positive | 偏置的因子正性 | 给定合法偏置（含三十二位上限）与负一万、三十二位下限，当 `Bias::new`，则合法者读回、因子归零者拒 | 2026-12-13 |
 | sort_key_orders_weight_desc_then_position_then_ids | 排序键全序 | 给定权重、跨度、规则号、方案号各异的五键集合，当排序，则权重降序、起点终点升序、规则号字典序、方案号升序逐位成立，下限键沉底 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/engine/apply.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| net_change_constructor_derives_before_from_the_original | 净变更的替换前文本由原文切片给出 | 给定合法净变更构造，当读三件，则跨度、替换前文本与替换逐位读回——报告契约的构造面 | 2026-12-13 |
+| net_change_constructor_rejects_spans_beyond_the_original | 越界净变更拒收 | 给定越出原文长度的跨度，当构造，则交回携带跨度与原文长度的类型化错误且消息点名越界——不静默截断不崩溃 | 2026-12-13 |
+| net_changes_are_ascending_and_carry_the_original_slices | 净变更升序并携带原文切片 | 给定乱序提交的两条候选，当装配净变更，则按原文区间升序排列且逐条携带替换前文本 | 2026-12-13 |
+| replay_restores_the_expected_final_text | 倒序回放还原终稿 | 给定替换、删除与靠后替换三条候选的已知例，当回放净变更，则与应用落稿同字——人工可验的回放例 | 2026-12-13 |
+| replay_is_independent_of_the_given_order | 回放与提交次序无关 | 给定同一净变更集的倒序提交，当回放，则与应用落稿逐位一致——回放自排序，契约不依赖次序 | 2026-12-13 |
+| replay_rejects_spans_beyond_the_original | 回放入口核边界 | 给定跨度越出原文的净变更集，当回放，则交回与装配同款的类型化错误 | 2026-12-13 |
+| replay_rejects_overlapping_net_changes | 回放拒收重叠净变更 | 给定散拼出的两条严格重叠净变更，当回放，则交回携带两跨度的重叠类型化错误；首尾相接的两条照常回放落稿 | 2026-12-13 |
+| apply_lands_edits_and_maps_origins_together | 应用一次落稿并建映射 | 给定一条替换候选，当应用，则终稿逐位正确且替换块坍缩到跨度起点、尾部回原位 | 2026-12-13 |
+| apply_of_an_empty_edit_set_is_the_identity | 空判定集是恒等应用 | 给定空候选集，当应用，则终稿即原文、净变更空、映射恒等，拆解访问器可用 | 2026-12-13 |
+| reverse_replay_restores_the_applied_text | 性质·回放 | 给定任意文本与任意已证不相交候选集，当倒序回放净变更，则与应用落稿逐位一致——正序倒序两条装配路径全称一致 | 2026-12-13 |
+| net_changes_slice_the_original_exactly_and_stay_ordered | 性质·切片 | 给定任意文本与任意已证不相交候选集，当装配净变更，则每条替换前文本等于原文对应区间且升序不共跨度 | 2026-12-13 |
+| applications_are_identical_on_identical_runs | 性质·可复现的应用面 | 给定同一输入的两次应用，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/engine/origin.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| without_edits_every_position_maps_to_itself | 无编辑是恒等映射 | 给定无候选的应用，当逐位查寻，则每位回到自身下标，映射与终稿等长 | 2026-12-13 |
+| replacement_characters_collapse_onto_the_span_start | 替换块坍缩到跨度起点 | 给定一条替换候选，当读映射，则替换块各锚到被替换起点、尾部幸存字符回原位 | 2026-12-13 |
+| deletions_shift_the_tail_back_to_its_origin | 删除后尾部回原位 | 给定一条删除候选，当读映射，则幸存字符各回自己的原文下标 | 2026-12-13 |
+| lookup_past_the_final_length_returns_none | 越界查寻交回空 | 给定终稿长度之外的下标，当查寻，则交回空；替换锚点与保持位各得其位 | 2026-12-13 |
+| positions_read_back_in_final_order | 读回与终稿同序 | 给定一条替换候选，当整表读回，则下标序列与终稿逐位对齐 | 2026-12-13 |
+| origins_match_the_walk_spec_ascend_and_stay_in_bounds | 性质·原点映射 | 给定任意文本与任意已证不相交候选集，当逐位复核映射，则与规格行走一致（未动位回自身、替换块坍缩起点、尾部回原位）、单调不减且界内 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/engine/report.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| assemble_carries_the_six_report_parts | 装配产齐报告六件 | 给定一条候选的裁决，当装配报告，则终止态、终稿、净变更、诊断、放弃清单、轮数逐一读回 | 2026-12-13 |
+| assemble_propagates_diagnostics_and_relinquished_from_the_verdict | 裁决产物逐件平移 | 给定带降级诊断与放弃清单的空判定裁决，当装配，则两清单逐件平移、终稿保原文——报告不代行取舍 | 2026-12-13 |
+| termination_states_are_carved_three_ways | 终止态三态封闭 | 给定收敛、停滞、耗尽三态各自装配，当读终止态，则三态各自可载、轮数随手携带 | 2026-12-13 |
+| assemble_rejects_verdicts_that_escape_the_original | 越界裁决装配不出报告 | 给定跨度越出原文的裁决，当装配，则交回应用层同款的类型化错误 | 2026-12-13 |
+| reports_are_byte_identical_on_identical_runs | 性质·可复现 | 给定同一输入的两次报告装配，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
+| report_final_text_replays_from_its_net_changes | 性质·报告回放闭环 | 给定任意装配出的报告，当用其净变更倒序回放，则还原报告携带的终稿——报告自足可核 | 2026-12-13 |
+
 ### `crates/gloss-plumb/src/solve/guard.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
