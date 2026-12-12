@@ -217,7 +217,7 @@ test-shared:
 
 # 性质测试快速入口：只跑承载性质组的纯逻辑分包库目标，样例数走统一变量（缺省 256），夜间扩样以参数传 20000，失败样例自动落各包性质回归目录回放
 prop cases=prop_cases:
-    PROPTEST_CASES={{cases}} cargo test -p gloss-core -p gloss-llm --all-features --lib -- prop::
+    PROPTEST_CASES={{cases}} cargo test -p gloss-core -p gloss-llm -p gloss-plumb --all-features --lib -- prop::
 
 # 序列穷举快速入口：动作序列穷举与不变量判据（深度 8 全枚举，状态数或墙钟超停损自动降级为深度 6 加固定种子深游走）
 model:
@@ -274,10 +274,11 @@ audit:
 deny:
     cargo deny check
 
-# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库与传输分包的纯逻辑层（确需异步运行时的测试组跳过；性质组在解释执行下逐样例放大约三个量级，同口径跳过）；持续集成（CI）必跑，本地按需
+# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库、传输分包与规范分包的纯逻辑层（确需异步运行时的测试组跳过；性质组在解释执行下逐样例放大约三个量级，同口径跳过）；持续集成（CI）必跑，本地按需
 miri:
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file --skip schema::prop:: --skip guard::prop::
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-llm --lib -- openai::sse::tests
+    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-plumb --all-features --lib
 
 # 完整质量门禁：提交前门禁加检查器单测与全量测试
 check: precommit hooks-test test

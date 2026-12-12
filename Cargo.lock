@@ -1489,6 +1489,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "gloss-plumb"
+version = "0.2.12"
+
+[[package]]
 name = "gloss-verify"
 version = "0.2.12"
 dependencies = [

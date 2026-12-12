@@ -71,6 +71,13 @@ def new_fixture(root: Path, agents_body: str | None = None) -> None:
         "gloss-app",
         'gloss-core = { path = "../gloss-core" }',
     )
+    plumb_src = root / "crates/gloss-plumb/src"
+    (plumb_src / "core").mkdir(parents=True)
+    (plumb_src / "scan").mkdir(parents=True)
+    write_manifest(root / "crates/gloss-plumb/Cargo.toml", "gloss-plumb")
+    (plumb_src / "lib.rs").write_text("mod core;\nmod scan;\n", encoding="utf-8")
+    (plumb_src / "core/mod.rs").write_text("pub fn val() -> u32 { 1 }\n", encoding="utf-8")
+    (plumb_src / "scan/mod.rs").write_text("use crate::core::val;\n", encoding="utf-8")
 
     (root / "crates/gloss-core/src/log.rs").write_text('tracing::info!("ready");\n')
     # 语言规范判罚树的夹具：语言规范域按判罚树扫描，判罚面为空按失败关闭退出，
@@ -130,7 +137,8 @@ def new_fixture(root: Path, agents_body: str | None = None) -> None:
         (root / "AGENTS.md").write_text(agents_body + "\n", encoding="utf-8")
     else:
         (root / "AGENTS.md").write_text(
-            "gloss、gloss-core、gloss-platform、gloss-app 的依赖方向见下。\n", encoding="utf-8"
+            "gloss、gloss-core、gloss-platform、gloss-app、gloss-plumb 的依赖方向见下。\n",
+            encoding="utf-8",
         )
 
 
