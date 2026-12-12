@@ -64,3 +64,51 @@
 | confidence_is_a_percentage_range | 置信度百分数界 | 给定零、九十七、一百与一百零一，当 `Confidence::new`，则前三者合法读回、末者交回类型化错误且消息可读 | 2026-12-13 |
 | bias_must_keep_the_basis_point_factor_positive | 偏置的因子正性 | 给定合法偏置（含三十二位上限）与负一万、三十二位下限，当 `Bias::new`，则合法者读回、因子归零者拒 | 2026-12-13 |
 | sort_key_orders_weight_desc_then_position_then_ids | 排序键全序 | 给定权重、跨度、规则号、方案号各异的五键集合，当排序，则权重降序、起点终点升序、规则号字典序、方案号升序逐位成立，下限键沉底 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/solve/guard.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| hard_avoidance_yields_on_any_shared_position | 硬避让按相交判 | 给定外部区域与共享单字符位、相接不共享的两条候选，当分流，则前者让开、后者放行——求解层强制，不靠规则声明 | 2026-12-13 |
+| declared_avoid_drops_fully_contained_candidates | 规则避让按完全落入判 | 给定声明避让区域内与压线穿过两条候选，当分流，则区域内者弃、穿线者留——与硬避让刻意两把尺子 | 2026-12-13 |
+| jurisdiction_bounds_the_rule_to_its_declared_regions | 限定辖区的声明语义 | 给定辖区内、辖区外与辖区声明为空三种候选，当分流，则内者留、外者弃、空辖区全弃——判空看声明，防全文动手 | 2026-12-13 |
+| protected_zones_and_span_caps_demote_instead_of_dropping | 保护区与跨度上限降级 | 给定保护区命中与超限、贴上限两条候选，当分流，则命中与超限降级为只报诊断（各带缘由）、贴限以内照常落地 | 2026-12-13 |
+| whitelist_yields_and_the_check_order_sticks | 白名单让开与判据次序 | 给定白名单区内候选与同时候避让与白名单的候选，当分流，则前者让开、后者以避让缘由弃——判据次序可观察 | 2026-12-13 |
+| fallback_rules_yield_to_other_rules_claims | 兜底让开只作用于标记者 | 给定与具体规则重叠、未被声索、同位非兜底三条候选，当兜底让开，则重叠者弃（带缘由）、未声索者留、非兜底者留 | 2026-12-13 |
+| fallback_yields_to_reports_and_demoted_diagnostics | 既报出也进让开参照面 | 给定兜底候选与只报规则的同位既报出，当兜底让开，则候选弃——参照面不止修正候选 | 2026-12-13 |
+| fallback_diagnostics_yield_like_candidates | 降级诊断同样让开 | 给定兜底与非兜底规则各自的保护区降级诊断加同位既报出，当兜底让开，则兜底诊断弃、非兜底诊断留 | 2026-12-13 |
+| hard_avoidance_keeps_landed_fixes_off_external_regions | 性质·硬避让 | 给定任意候选与外部区域表，当裁决，则落地修正与外部区域零字符位共享 | 2026-12-13 |
+| declared_avoid_keeps_outputs_off_the_avoid_regions | 性质·避让成立 | 给定带避让表的任意候选集，当裁决，则该规则的产出（落地与降级）不落入自己的避让区域 | 2026-12-13 |
+| fallback_outputs_never_share_positions_with_other_rules_claims | 性质·兜底让开 | 给定任意候选与既报出，当裁决，则兜底规则的产出不与其他规则任何落地、降级、既报出共享字符位 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/solve/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| solve_routes_triage_fallback_and_schedule_end_to_end | 裁决入口三段组装 | 给定具体规则、兜底规则与压外部区域的候选各一，当裁决，则具体修正落地、兜底让开、硬避让弃，产物三路各就各位 | 2026-12-13 |
+| solve_is_reproducible_on_identical_audits | 裁决可复现 | 给定同一审计（含跨度上限降级路径）两次裁决，则产物逐位相等 | 2026-12-13 |
+| solve_error_is_typed_and_readable | 装配不变量类型化 | 给定越界的两条跨度构造裁决错误，当读消息，则携带两条越界跨度且可读——崩溃家族不进生产路径 | 2026-12-13 |
+| candidate_order_puts_weight_first_and_replacement_last | 候选全序四级判据 | 给定权重悬殊、同键孪生与同键异替换的候选，当比较，则权重降序、孪生相等、异替换按替换字节定向 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/solve/region.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| validated_constructor_accepts_sorted_disjoint_and_touching_tables | 区域表的合法构造面 | 给定有序、相接、单成员、空表与含定位空跨度的表，当 `RegionTable::try_new`，则全部通过且读回一致 | 2026-12-13 |
+| validated_constructor_rejects_unordered_and_overlapping_tables | 区域表的拒收面 | 给定乱序、重叠与重复跨度的表，当构造，则分别交回乱序与重叠的类型化错误，消息点名类别 | 2026-12-13 |
+| covers_requires_full_containment_of_one_member | 完全落入判据 | 给定成员自身、内部、定位点、越端、缝隙与出界的候选，当 `covers`，则前三类命中、后三类不命中 | 2026-12-13 |
+| intersects_any_requires_one_shared_character_position | 任一字符重叠判据 | 给定压边、贴头、成员内部与相接、出界、空跨度的候选，当 `intersects_any`，则前三类真、后三类假——硬避让专用 | 2026-12-13 |
+| reads_return_the_construction_spans_in_order | 读回即构造次序 | 给定两成员表，当读成员，则次序与构造一致——表的有序性在读侧可复核 | 2026-12-13 |
+| tables_stay_ordered_and_pairwise_disjoint | 性质·区域良构 | 给定任意构造成功的区域表，当逐成员复核，则有序且互不相交 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/solve/schedule.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| duplicates_collapse_onto_the_higher_ranked_candidate | 去重留排序键最高者 | 给定同跨度同替换的两条候选，当裁决，则高者留存、低者以重复缘由记下并者 | 2026-12-13 |
+| mutex_groups_keep_one_per_group_per_span | 互斥组桶键带跨度 | 给定同组同跨度两条与同组不同跨度一条，当裁决，则同桶留一条、不同跨度各自保留 | 2026-12-13 |
+| forbids_resolve_pairwise_in_either_declaration_direction | 禁斥任一方向生效 | 给定两个声明方向各一对重叠候选，当裁决，则胜负都由排序键定、未声明者不牵连 | 2026-12-13 |
+| scheduling_picks_the_exact_optimum_on_a_known_case | 调度取总权重最大 | 给定一条全幅与两条半幅同权重的候选，当裁决，则两条半幅胜出——人工可验的最优例 | 2026-12-13 |
+| adjudication_is_deterministic_regardless_of_input_order | 裁决与输入次序无关 | 给定同一候选集两种提交次序，当裁决，则选中集与放弃清单逐位一致 | 2026-12-13 |
+| selection_returns_original_indices_of_the_optimum | 选择函数的公开面契约 | 给定已知最优例、空输入与单条输入，当选择，则返回原输入下标升序与空 | 2026-12-13 |
+| scheduling_is_optimal_against_every_disjoint_subset | 性质·调度最优 | 给定八条以内任意区间与权重，当穷举全部子集对拍，则选中集自身互不相交且总权重恰等于最大不相交子集 | 2026-12-13 |
