@@ -1445,6 +1445,7 @@ dependencies = [
  "gloss-llm",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
 ]
 

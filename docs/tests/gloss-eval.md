@@ -76,6 +76,19 @@
 | gate_loader_rejects_bad_expect_duplicate_ids_and_category_mismatch | 门禁数据集加载期校验 | 给定合法条目、非法期望值、重复标识、违约无类别、放行带类别与坏形状行，当 `load_gate_cases`，则合法者载入、其余带行号报错 | 2026-10-28 |
 | gate_dataset_agrees_with_the_gate_offline | 门禁数据集与判定器离线全一致 | 给定内嵌门禁数据集（违约与放行各一批），当 `run_gate`，则条目级精确率与召回率均为 1、各类别期望与命中对账相等、标点类判定数钉在已知过报（1，3）——未来加码过报先红（数据集是受控工件，规则演进须同步改判例） | 2026-11-01 |
 
+### `crates/gloss-eval/src/gold.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| gold_loader_rejects_unknown_groups_empty_keys_and_duplicates | 金样加载期校验 | 给定合法金样行、空类别行、组外组名、空键、重复行与坏形状行，当 `load_golden_rows`，则合法者载入、其余带行号或重复标识报错 | 2026-12-12 |
+| gold_digest_is_deterministic_and_distinguishes_texts | 样本文本摘要确定性 | 给定空串、同文与异文样本，当 `digest_text`，则空串落标准摘要向量、同文摘要相等、异文摘要不同、输出为六十四位十六进制词面 | 2026-12-12 |
+| gold_corpus_judge_convention_flags_foreign_runs_in_chinese_replies | 语料判定口径钉住 | 给定混外文的中文回复与纯中文回复，当 `judge_reply_text`，则前者出外文段类别、后者零类别——语料样本按句译任务、中文目标、整段作回复注的口径判定，新旧对拍共用此入口 | 2026-12-12 |
+| gold_diff_reports_missing_extra_changed_and_ignores_uncompared_groups | 金样比对三类不一致 | 给定缺行、多行、类别漂移与比对组外行四类金样集合，当 `diff_rows`，则三类不一致各归其位、组外行不计入比对、同集合比对为零 | 2026-12-12 |
+| gold_mismatch_report_lists_keys_and_categories_only_and_caps_the_listing | 不一致报告只带标识并设上限 | 给定三十行缺失与一处类别漂移的金样比对结果，当 `render_mismatch`，则汇总计数正确、条目清单只含组名键名与类别名且在二十行封顶、超出部分计数报出 | 2026-12-12 |
+| gold_corpus_loader_reads_the_three_sets_and_fails_clear_on_broken_input | 语料装载与坏输入拒绝 | 给定临时目录里三集合成的最小语料、坏形行、空集文件与缺文件四种情形，当 `load_corpus_set` 与 `collect_golden_rows`，则良构集逐样装载且语料行以全文摘要为键、其余各带文件名行号硬拒绝 | 2026-12-12 |
+| gold_write_and_load_roundtrip_keeps_lf_and_sorted_deterministic_order | 金样落盘往返确定性 | 给定乱序三行金样，当 `write_golden` 后读回，则文件换行符结尾、按组与键排序落盘、读回逐行一致 | 2026-12-12 |
+| gold_committed_dataset_agrees_with_the_judge_offline | 仓内金样与判定器离线全一致 | 给定内嵌金样数据集且语料缺席，当 `check_golden`，则判例三十五行与改法例八行逐行一致、语料三集二千三百九十三行全数跳过并计数——判定器一旦漂移当场红（金样是旧判定器的基线冻结） | 2026-12-12 |
+
 ### `crates/gloss-eval/src/history.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -97,6 +110,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | default_eval_dir_has_no_target_path_segment | 默认评测产物目录不落构建目录 | 给定缺省目录常量（`GLOSS_EVAL_DIR` 覆盖缺席时的回落值），当按路径段检查，则不含 `target` 段——人工标注与回归基线不被 `cargo clean` 与流水线清理抹掉（E2 定案：受控工件默认目录移出 `target/`，覆盖通道保留） | 2026-11-11 |
+| gate_args_parse_gold_flags_and_reject_conflicting_options | 门禁子命令旗标解析 | 给定空参、金样两旗标、裸限位与五种冲突组合（双旗标、金样加评委、金样加限位）及未知旗标、缺值限位，当 `parse_gate_args`，则缺省与单旗标各得其所、限位照常解析、冲突组合一律拒绝 | 2026-12-12 |
 
 ### `crates/gloss-eval/src/quality.rs`
 
