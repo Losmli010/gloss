@@ -19,6 +19,8 @@ gloss-llm = { path = "../gloss-llm" }
 # 评测报告与历史行的序列化。
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
+# 金样样本标识的内容摘要（SHA-256）：语料正文不进金样，摘要作样本身份。
+sha2 = { version = "0.10", default-features = false, features = ["std"] }
 # 语言门评委复核的运行时（当前线程运行时足矣，引擎的异步设施归传输分包）。
 tokio = { version = "1", default-features = false, features = ["rt"] }
 

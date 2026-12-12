@@ -1,8 +1,8 @@
 //! 评测命令行（CLI）入口：迭代实跑、标注落库、基线固化、报告重渲染、
 //! 历史重绘与语言门评测六个子命令的参数解析、环境读取与分派。流程装
 //! 配（三条流的编排）住在库里，本壳只做参数解析、环境注入与打印——
-//! 评测凭据与产物目录环境变量只在这里读取（库层零环境副作用），引擎
-//! 与配置的端点装配也在此收口。
+//! 产物目录与语料工作区环境变量在这里读取，真机凭据环境变量与引擎、
+//! 配置的端点装配收口在真机装配模块（库层零环境副作用）。
 //!
 //! 报告读评测产物目录里按模式命名的 JSON 报告文件并打到标准输出；历史
 //! 重绘写回同目录的趋势文件；语言门报告写评测产物目录。本二进制属于
@@ -13,14 +13,11 @@
 //! 整文件豁免打印类告警（缘由见上）。
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+mod live;
 
-use gloss_core::config::Config;
-use gloss_core::config_handle::ConfigHandle;
-use gloss_core::model::GlossError;
-use gloss_core::ports::{AiEngine, ConfigStore, SecretStore};
-use gloss_llm::LlmClient;
+use std::path::{Path, PathBuf};
+
+use live::{LiveEnv, live_runtime};
 
 const REPORT_DIR: &str = "eval-state";
 
@@ -69,11 +66,23 @@ fn usage() -> &'static str {
                          as a Markdown table
   history [--dir PATH]   redraw history.svg from the existing history.jsonl (no
                          evaluation run)
-  gate [--judge] [--limit N]
+  gate [--judge] [--limit N] [--gold-out | --gold-check]
                          offline language-gate verdicts over the gate dataset (precision/recall)
                          plus the remedy convergence table (violation → mechanical repair →
                          re-check); --judge additionally samples cases for an LLM second opinion
-                         (needs GLOSS_LIVE_* credentials); writes eval-state/gate.md"
+                         (needs GLOSS_LIVE_* credentials); writes eval-state/gate.md;
+                         --gold-out pins the current judge's verdicts for every gate and
+                         remedy case plus every sample of the corpus clean/multi/adversarial
+                         sets into datasets/lang_gate_golden.jsonl as one row per sample
+                         (case id or text digest plus the category set, never the sample
+                         text); corpus sets load from PLUMB_WORKSPACE and are skipped with
+                         a note when the variable is absent — regeneration without the
+                         corpus is refused while corpus rows stay pinned;
+                         --gold-check re-runs the same verdicts and compares them against
+                         the committed golden (eval groups always, corpus groups only with
+                         the corpus present); missing, extra or category-changed rows fail
+                         the command; both gold modes run fully offline and reject
+                         --judge/--limit"
 }
 
 fn run_iterate_cli(args: &[String]) -> Result<(), String> {
@@ -205,19 +214,9 @@ fn run_history_cli(args: &[String]) -> Result<(), String> {
 }
 
 fn run_gate_cli(args: &[String]) -> Result<(), String> {
-    let mut judge = false;
-    let mut limit = 8usize;
-    let mut index = 0;
-    while let Some(arg) = args.get(index) {
-        match arg.as_str() {
-            "--judge" => judge = true,
-            "--limit" => {
-                limit = parse_usize(args, index, "--limit")?;
-                index += 1;
-            }
-            other => return Err(format!("unknown option {other:?}\n{}", usage())),
-        }
-        index += 1;
+    let parsed = parse_gate_args(args)?;
+    if let Some(flag) = parsed.gold {
+        return run_gate_gold(flag);
     }
     let cases = gloss_eval::gate::load_gate_cases(gloss_eval::assets::LANG_GATE_DATASET)
         .map_err(|error| format!("load gate dataset: {error}"))?;
@@ -226,7 +225,7 @@ fn run_gate_cli(args: &[String]) -> Result<(), String> {
         gloss_eval::remedy::load_remedy_cases(gloss_eval::assets::LANG_GATE_REMEDY_DATASET)
             .map_err(|error| format!("load remedy dataset: {error}"))?;
     markdown.push_str(&gloss_eval::remedy::run_remedy(&remedy_cases).render_markdown());
-    if judge {
+    if parsed.judge {
         let (config, engine) = live_runtime(LiveEnv::from_env()?)?;
         let model = config.snapshot().model.clone();
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -237,7 +236,7 @@ fn run_gate_cli(args: &[String]) -> Result<(), String> {
             engine.as_ref(),
             model.as_ref(),
             &cases,
-            limit,
+            parsed.limit,
         ));
         markdown.push_str(&report.render_markdown());
     }
@@ -247,6 +246,135 @@ fn run_gate_cli(args: &[String]) -> Result<(), String> {
         .map_err(|err| format!("write {}: {err}", path.display()))?;
     print!("{markdown}");
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GateGoldFlag {
+    Out,
+    Check,
+}
+
+#[derive(Debug, PartialEq)]
+struct GateArgs {
+    judge: bool,
+    limit: usize,
+    gold: Option<GateGoldFlag>,
+}
+
+fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
+    let mut judge = false;
+    let mut limit = 8usize;
+    let mut limit_set = false;
+    let mut gold = None;
+    let mut index = 0;
+    while let Some(arg) = args.get(index) {
+        match arg.as_str() {
+            "--judge" => judge = true,
+            "--limit" => {
+                limit = parse_usize(args, index, "--limit")?;
+                limit_set = true;
+                index += 1;
+            }
+            "--gold-out" | "--gold-check" => {
+                let flag = if arg == "--gold-out" {
+                    GateGoldFlag::Out
+                } else {
+                    GateGoldFlag::Check
+                };
+                if gold.replace(flag).is_some() {
+                    return Err("--gold-out and --gold-check are mutually exclusive".into());
+                }
+            }
+            other => return Err(format!("unknown option {other:?}\n{}", usage())),
+        }
+        index += 1;
+    }
+    if gold.is_some() && (judge || limit_set) {
+        return Err("gold modes run fully offline: --judge and --limit do not apply".into());
+    }
+    Ok(GateArgs { judge, limit, gold })
+}
+
+const CORPUS_SKIP_NOTE: &str = "corpus sets skipped: PLUMB_WORKSPACE is not set";
+
+fn run_gate_gold(flag: GateGoldFlag) -> Result<(), String> {
+    let corpus = corpus_workspace_dir()?;
+    match flag {
+        GateGoldFlag::Out => {
+            let pinned_corpus_rows =
+                gloss_eval::gold::count_corpus_rows(gloss_eval::assets::LANG_GATE_GOLDEN_DATASET)?;
+            let Some(corpus) = corpus.as_deref() else {
+                if pinned_corpus_rows > 0 {
+                    return Err(format!(
+                        "refusing to regenerate the golden without the corpus: \
+                         {pinned_corpus_rows} corpus row(s) are pinned and would be dropped; \
+                         set PLUMB_WORKSPACE, or remove the pinned corpus rows deliberately"
+                    ));
+                }
+                println!("note: {CORPUS_SKIP_NOTE}");
+                return regenerate_golden(None);
+            };
+            regenerate_golden(Some(corpus))
+        }
+        GateGoldFlag::Check => {
+            let report = gloss_eval::gold::check_golden(
+                gloss_eval::assets::LANG_GATE_GOLDEN_DATASET,
+                corpus.as_deref(),
+            )?;
+            if !report.diff.is_empty() {
+                return Err(report.render_mismatch());
+            }
+            println!(
+                "gold check ok: {} row(s) compared across {} group(s)",
+                report.compared.values().sum::<usize>(),
+                report.compared.len()
+            );
+            if corpus.is_none() {
+                println!(
+                    "note: {CORPUS_SKIP_NOTE} ({} golden row(s) not compared)",
+                    report.skipped_rows
+                );
+            }
+            Ok(())
+        }
+    }
+}
+
+fn regenerate_golden(corpus: Option<&Path>) -> Result<(), String> {
+    let collection = gloss_eval::gold::collect_golden_rows(corpus)?;
+    let path = golden_dataset_path();
+    gloss_eval::gold::write_golden(&path, &collection.rows)
+        .map_err(|error| format!("write {}: {error}", path.display()))?;
+    println!(
+        "golden written: {} ({} row(s))",
+        path.display(),
+        collection.rows.len()
+    );
+    for (group, count) in &collection.counts {
+        println!("  {group}: {count} row(s)");
+    }
+    Ok(())
+}
+
+fn corpus_workspace_dir() -> Result<Option<PathBuf>, String> {
+    let Some(workspace) = env_value("PLUMB_WORKSPACE") else {
+        return Ok(None);
+    };
+    let dir = PathBuf::from(workspace).join("corpus").join("out");
+    if !dir.is_dir() {
+        return Err(format!(
+            "PLUMB_WORKSPACE corpus dir is missing: {} — point PLUMB_WORKSPACE \
+             at the plumb workspace holding corpus/out",
+            dir.display()
+        ));
+    }
+    Ok(Some(dir))
+}
+
+fn golden_dataset_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("datasets")
+        .join(gloss_eval::gold::GOLDEN_FILE)
 }
 
 fn parse_usize(args: &[String], index: usize, flag: &str) -> Result<usize, String> {
@@ -276,112 +404,63 @@ fn env_value(name: &str) -> Option<String> {
         .filter(|value| !value.trim().is_empty())
 }
 
-struct LiveEnv {
-    base_url: String,
-    model: String,
-    api_key: String,
-}
-
-impl std::fmt::Debug for LiveEnv {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("LiveEnv")
-            .field("base_url", &self.base_url)
-            .field("model", &self.model)
-            .field(
-                "api_key",
-                &if self.api_key.is_empty() {
-                    "<none>"
-                } else {
-                    "<set>"
-                },
-            )
-            .finish()
-    }
-}
-
-impl LiveEnv {
-    fn from_env() -> Result<Self, String> {
-        let read = |name: &str| {
-            std::env::var(name)
-                .ok()
-                .filter(|value| !value.trim().is_empty())
-                .ok_or_else(|| {
-                    format!(
-                        "missing {name}; set GLOSS_LIVE_API_KEY=sk-... \
-                         GLOSS_LIVE_BASE_URL=https://api.deepseek.com/v1 \
-                         GLOSS_LIVE_MODEL=deepseek-flash before running live commands"
-                    )
-                })
-        };
-        Ok(Self {
-            base_url: read("GLOSS_LIVE_BASE_URL")?,
-            model: read("GLOSS_LIVE_MODEL")?,
-            api_key: read("GLOSS_LIVE_API_KEY")?,
-        })
-    }
-}
-
-fn live_runtime(env: LiveEnv) -> Result<(Arc<ConfigHandle>, Arc<dyn AiEngine>), String> {
-    let (config, store) = live_config(env);
-    let engine: Arc<dyn AiEngine> = Arc::new(
-        LlmClient::new(Arc::clone(&config), store).map_err(|err| format!("http client: {err}"))?,
-    );
-    Ok((config, engine))
-}
-
-fn live_config(env: LiveEnv) -> (Arc<ConfigHandle>, Arc<dyn SecretStore>) {
-    let store = Arc::new(EnvSecretStore::new(env.api_key));
-    let config = Config {
-        base_url: env.base_url,
-        model: env.model,
-        ..Config::default()
-    };
-    let handle = Arc::new(ConfigHandle::with_config(
-        Arc::clone(&store) as Arc<dyn ConfigStore>,
-        config,
-    ));
-    (handle, Arc::clone(&store) as Arc<dyn SecretStore>)
-}
-
-struct EnvSecretStore {
-    key: String,
-}
-
-impl EnvSecretStore {
-    fn new(key: String) -> Self {
-        Self { key }
-    }
-}
-
-impl ConfigStore for EnvSecretStore {
-    fn load(&self) -> Result<Config, GlossError> {
-        Ok(Config::default())
-    }
-
-    fn save(&self, _config: &Config) -> Result<(), GlossError> {
-        Ok(())
-    }
-}
-
-impl SecretStore for EnvSecretStore {
-    fn secret(&self, _key: &str) -> Result<Option<String>, GlossError> {
-        Ok(Some(self.key.clone()))
-    }
-
-    fn set_secret(&self, _key: &str, _value: &str) -> Result<(), GlossError> {
-        Ok(())
-    }
-
-    fn delete_secret(&self, _key: &str) -> Result<(), GlossError> {
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::Path;
 
-    use super::REPORT_DIR;
+    use super::GateGoldFlag::{Check, Out};
+    use super::{GateArgs, REPORT_DIR, parse_gate_args};
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
+    }
+
+    #[test]
+    fn gate_args_parse_gold_flags_and_reject_conflicting_options() {
+        assert_eq!(
+            parse_gate_args(&args(&[])).expect("bare args parse"),
+            GateArgs {
+                judge: false,
+                limit: 8,
+                gold: None
+            }
+        );
+        assert_eq!(
+            parse_gate_args(&args(&["--gold-out"]))
+                .expect("gold-out parses")
+                .gold,
+            Some(Out)
+        );
+        assert_eq!(
+            parse_gate_args(&args(&["--gold-check"]))
+                .expect("gold-check parses")
+                .gold,
+            Some(Check)
+        );
+        assert_eq!(
+            parse_gate_args(&args(&["--limit", "4"])).expect("bare limit parses"),
+            GateArgs {
+                judge: false,
+                limit: 4,
+                gold: None
+            }
+        );
+
+        for conflicting in [
+            vec!["--gold-out", "--gold-check"],
+            vec!["--gold-check", "--gold-out"],
+            vec!["--gold-out", "--judge"],
+            vec!["--gold-check", "--limit", "4"],
+            vec!["--gold-out", "--limit", "8"],
+        ] {
+            assert!(
+                parse_gate_args(&args(&conflicting)).is_err(),
+                "gold flags reject {conflicting:?}"
+            );
+        }
+        assert!(parse_gate_args(&args(&["--nope"])).is_err());
+        assert!(parse_gate_args(&args(&["--limit"])).is_err());
+    }
 
     #[test]
     fn default_eval_dir_has_no_target_path_segment() {
