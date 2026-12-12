@@ -36,6 +36,8 @@ REGISTERED_RULES = frozenset(
         "DEP-UNREGISTERED",
         "EVAL-DEP",
         "EVAL-ASSET",
+        "PLUMB-DEP",
+        "PLUMB-LAYER",
         "STUB-DRIFT",
         "LOG-EXIT",
         "LOG-ENGLISH",

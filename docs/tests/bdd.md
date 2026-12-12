@@ -2,7 +2,7 @@
 
 以测试代码为唯一事实源：本清单逐条描述仓库当前测试的行为；新增、修改、删除测试时在同一 `PR` 内登记并刷新该条目的更新时间；描述与代码冲突时以代码为准并立即修正。
 
-组织：登记文件按包落位——根 `bdd.md` 留总纲（本节）、人工测试与发版人工步骤，包清单 `gloss-core.md`、`gloss-platform.md`、`gloss-app.md`、`gloss-eval.md`、`gloss.md` 各登记本包条目；单元测试章内逐源文件小节按源路径排序，新小节按序插入。条目四字段：测试名称、测试目标、测试场景（给定、当、则）、更新时间。总览是生成产物：`just test-index` 再生成，`just test-bdd` 校验新鲜度；查单个测试按名字在 `docs/tests/` 检索。
+组织：登记文件按包落位——根 `bdd.md` 留总纲（本节）、人工测试与发版人工步骤，包清单 `gloss-core.md`、`gloss-platform.md`、`gloss-app.md`、`gloss-eval.md`、`gloss-plumb.md`、`gloss.md` 各登记本包条目；单元测试章内逐源文件小节按源路径排序，新小节按序插入。条目四字段：测试名称、测试目标、测试场景（给定、当、则）、更新时间。总览是生成产物：`just test-index` 再生成，`just test-bdd` 校验新鲜度；查单个测试按名字在 `docs/tests/` 检索。
 
 拆分前历史：2026-11 之前本清单为单文件，逐条登记的沿革见版本库历史（`git log docs/tests/bdd.md`）。
 
@@ -10,16 +10,16 @@
 
 本节由 `just test-index` 生成，请勿手改；`just test-bdd` 校验本节与登记文件一致。计数口径：表格计登记行（表头与分隔行除外），条目小节按标题计，逐源文件小节标题不是条目。
 
-| 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss.md](gloss.md) | 合计 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 人工测试 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
-| 发版人工步骤 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
-| 集成测试 | 0 | 0 | 0 | 24 | 5 | 0 | 0 | 29 |
-| 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| 快照测试 | 0 | 0 | 0 | 46 | 0 | 0 | 0 | 46 |
-| 单元测试 | 0 | 231 | 174 | 334 | 51 | 112 | 5 | 907 |
+| 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 人工测试 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
+| 发版人工步骤 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
+| 集成测试 | 0 | 0 | 0 | 24 | 5 | 0 | 0 | 0 | 29 |
+| 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| 快照测试 | 0 | 0 | 0 | 46 | 0 | 0 | 0 | 0 | 46 |
+| 单元测试 | 0 | 231 | 174 | 334 | 51 | 112 | 0 | 5 | 907 |
 
-登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss-plumb.md](gloss-plumb.md) 3 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 

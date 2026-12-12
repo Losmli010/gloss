@@ -24,6 +24,7 @@ members = [
   "crates/gloss-eval",
   "crates/gloss-llm",
   "crates/gloss-platform",
+  "crates/gloss-plumb",
   "crates/gloss-verify",
 ]
 

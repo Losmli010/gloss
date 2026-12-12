@@ -43,6 +43,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-eval/Cargo.toml": "gloss-eval_Cargo",
     "crates/gloss-llm/Cargo.toml": "gloss-llm_Cargo",
     "crates/gloss-platform/Cargo.toml": "gloss-platform_Cargo",
+    "crates/gloss-plumb/Cargo.toml": "gloss-plumb_Cargo",
     "crates/gloss-verify/Cargo.toml": "gloss-verify_Cargo",
     "fuzz/Cargo.toml": "fuzz_Cargo",
     # 根自述与图标资产自述撞名
@@ -120,6 +121,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-core/src/lib.rs": "core_lib",
     "crates/gloss-llm/src/lib.rs": "llm_lib",
     "crates/gloss-eval/src/lib.rs": "eval_lib",
+    "crates/gloss-plumb/src/lib.rs": "plumb_lib",
     "crates/gloss-verify/src/lib.rs": "verify_lib",
     # 适配器层的平台目录镜像：系统（Windows）实现与系统（macOS）实现同名
     # 撞名，平台侧按家族前缀登记（平台实现族各自持一套决策口径）

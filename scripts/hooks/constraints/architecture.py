@@ -1,13 +1,16 @@
-"""约束门禁·架构：依赖方向与评测资产隔离——各包只能依赖允许的边，核心库
-（gloss-core）不得引入平台、渲染栈与网络传输栈；评测包（gloss-eval）不被任何
-清单依赖，评测资产不被生产代码内嵌；包名必须在项目文档登记过，挡住边表与
-文档的单边改动。违规经统一诊断出口带规则标识报告，证据行完整不截断。允许
-边表与红线的取舍见记录文件。
+"""约束门禁·架构：依赖方向、评测资产隔离与规范分包治理——各包只能依赖允
+许的边，核心库（gloss-core）不得引入平台、渲染栈与网络传输栈；评测包
+（gloss-eval）不被任何清单依赖，评测资产不被生产代码内嵌；规范分包
+（gloss-plumb）的第三方依赖限定在纯度白名单内、包内模块引用按层判方向；
+包名必须在项目文档登记过，挡住边表与文档的单边改动。违规经统一诊断出口
+带规则标识报告，证据行完整不截断。允许边表、纯度白名单、分层方向表与红
+线的取舍见记录文件。
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
 from typing import Any
 
@@ -21,6 +24,8 @@ RULE_DEP_CORE_REDLINE = "DEP-CORE-REDLINE"
 RULE_DEP_UNREGISTERED = "DEP-UNREGISTERED"
 RULE_EVAL_DEP = "EVAL-DEP"
 RULE_EVAL_ASSET = "EVAL-ASSET"
+RULE_PLUMB_DEP = "PLUMB-DEP"
+RULE_PLUMB_LAYER = "PLUMB-LAYER"
 
 DEP_DIRECTION_REMEDY = (
     "move the dependency to an allowed layer edge; changing the allowed table must"
@@ -35,15 +40,24 @@ DEP_UNREGISTERED_REMEDY = (
 )
 EVAL_DEP_REMEDY = "move the dependency on the eval toolchain to dev-dependencies, or drop it"
 EVAL_ASSET_REMEDY = "keep eval assets referenced only from inside the eval crate"
+PLUMB_DEP_REMEDY = (
+    "keep third-party dependencies of gloss-plumb inside the purity whitelist"
+    " (regex, serialization, config parsing)"
+)
+PLUMB_LAYER_REMEDY = (
+    "keep module references on the allowed layer edges; changing the layer table"
+    " must update the project doc and this module together"
+)
 
 ALLOWED_OWN_DEPS = {
     "gloss": "gloss-core gloss-platform gloss-app gloss-llm",
     "gloss-app": "gloss-core",
     "gloss-platform": "gloss-core",
-    "gloss-core": "",
+    "gloss-core": "gloss-plumb",
     "gloss-llm": "gloss-core",
     "gloss-eval": "gloss-core gloss-llm",
-    "gloss-verify": "gloss-core gloss-app",
+    "gloss-plumb": "",
+    "gloss-verify": "gloss-core gloss-app gloss-plumb",
 }
 
 CORE_FORBIDDEN_EXACT = {
@@ -85,15 +99,104 @@ CORE_FORBIDDEN_PREFIX = (
 
 EVAL_ASSET_EXPRESSION = r"include_str!\(.*gloss-eval|include_bytes!\(.*gloss-eval"
 
+PLUMB_PACKAGE = "gloss-plumb"
+
+# 纯度白名单：规范分包的生产依赖段只许正则、序列化与配置解析三族，默认特
+# 性另由清单卫生门禁全局收口；键面按清单声明的键名登记。
+PLUMB_PURITY_ALLOWLIST = frozenset({"regex", "serde", "serde_json", "toml"})
+
+# 分层方向表：包内模块引用按层判方向，键是引用方模块，值是它可引用的模块
+# 集；同层互引不在判罚面。分层序：纯词汇零依赖，结构依赖纯词汇，匹配与上
+# 下文谓词依赖结构，裁决只依赖纯词汇，闭环依赖结构、匹配与裁决，修复件依
+# 赖闭环类型，装载边界依赖前四层类型，命令行只依赖闭环与装载边界。库入口
+# 是装配点，不进判罚面。
+PLUMB_LAYER_EDGES = {
+    "core": frozenset(),
+    "scan": frozenset({"core"}),
+    "context": frozenset({"core", "scan"}),
+    "match": frozenset({"core", "scan", "context"}),
+    "solve": frozenset({"core"}),
+    "engine": frozenset({"core", "scan", "context", "match", "solve"}),
+    "repair": frozenset({"core", "scan", "context", "match", "solve", "engine"}),
+    "pack": frozenset({"core", "scan", "context", "match", "solve", "engine", "repair"}),
+    "bin": frozenset({"engine", "pack"}),
+}
+
+PLUMB_SRC_DIR = os.path.join("crates", PLUMB_PACKAGE, "src")
+
+CRATE_PATH_RE = re.compile(r"\bcrate::(r#)?([a-z_][a-z0-9_]*)")
+
+PLUMB_EMPTY_MESSAGE = "the gloss-plumb package is missing: no manifest under crates/gloss-plumb"
+
+PLUMB_EMPTY_REMEDY = (
+    "the norm-engine package is a registered workspace member; restore it, then rerun the gate"
+)
+
 
 def core_forbidden(key: str) -> bool:
     return key in CORE_FORBIDDEN_EXACT or key.startswith(CORE_FORBIDDEN_PREFIX)
 
 
+def plumb_module_of(rel: str) -> str | None:
+    """包内源文件到所属模块的映射：目录模块取首段；源根单文件按文件主干归
+    属（上下文谓词登记按文件落位），不在分层表的主干（库入口）不在判罚面。"""
+    parts = rel.split("/")
+    head = parts[0]
+    if len(parts) == 1 and head.endswith(".rs"):
+        head = head[: -len(".rs")]
+    return head if head in PLUMB_LAYER_EDGES else None
+
+
+def plumb_layer_violations(root: str, loader: Any) -> list[gate_report.Finding]:
+    """包内模块引用的分层方向判定：逐源文件摘取包内绝对路径引用，跨层引用
+    超出方向表即违规；引用未登记的顶层模块同判（分层表是登记处，表外模块
+    不得静默存在）。"""
+    out = []
+    base = os.path.join(root, PLUMB_SRC_DIR)
+    for path in manifests.walk_rs(base):
+        rel_parts = os.path.relpath(path, base).replace(os.sep, "/").split("/")
+        source = plumb_module_of("/".join(rel_parts))
+        if source is None:
+            continue
+        allowed = PLUMB_LAYER_EDGES[source]
+        for line_no, line in enumerate(manifests.read_text(path, loader).split("\n"), 1):
+            if line.strip().startswith("//"):
+                continue
+            for _raw, target in CRATE_PATH_RE.findall(line):
+                if target == source:
+                    continue
+                if target not in PLUMB_LAYER_EDGES:
+                    out.append(
+                        gate_report.Finding(
+                            rule=RULE_PLUMB_LAYER,
+                            path=os.path.join(PLUMB_SRC_DIR, *rel_parts),
+                            line=line_no,
+                            message="module layer direction: %s references unregistered"
+                            " top-level module %s" % (source, target),
+                            evidence=line.strip(),
+                            remedy=PLUMB_LAYER_REMEDY,
+                        )
+                    )
+                elif target not in allowed:
+                    out.append(
+                        gate_report.Finding(
+                            rule=RULE_PLUMB_LAYER,
+                            path=os.path.join(PLUMB_SRC_DIR, *rel_parts),
+                            line=line_no,
+                            message="module layer direction: %s must not reference %s;"
+                            " allowed targets: %s"
+                            % (source, target, " ".join(sorted(allowed)) or "none"),
+                            evidence=line.strip(),
+                            remedy=PLUMB_LAYER_REMEDY,
+                        )
+                    )
+    return out
+
+
 def run(
     root: str, loader: Any = None, report: manifests.Reporter | None = None
 ) -> tuple[list[str], list[str]]:
-    """执行依赖方向与评测资产隔离约束，返回通过与失败两个清单。"""
+    """执行依赖方向、评测资产隔离与规范分包治理约束，返回通过与失败两个清单。"""
     rep = report if report is not None else manifests.Reporter()
     manifest_list = manifests.manifests(root, loader)
     dump = manifests.dep_dump(root, loader)
@@ -146,6 +249,56 @@ def run(
     oks.append(
         "dependency direction (%d in-repo dependency edges + crate names registered)" % edges
     )
+
+    plumb_manifest = os.path.join(root, "crates", PLUMB_PACKAGE, "Cargo.toml")
+    if not os.path.isfile(plumb_manifest):
+        gate_report.fail(
+            gate_report.Finding(
+                rule=gate_report.RULE_EMPTY_SURFACE,
+                path="",
+                line=0,
+                message=PLUMB_EMPTY_MESSAGE,
+                remedy=PLUMB_EMPTY_REMEDY,
+            )
+        )
+        sys.exit(gate_report.EXIT_INFRA)
+
+    purity_violations = 0
+    purity_checked = 0
+    for owner, mrel, _sec, key, start, text in dump:
+        if owner != PLUMB_PACKAGE:
+            continue
+        flat = manifests.flat_text(text)
+        if manifests.is_path_dep(flat):
+            continue
+        purity_checked += 1
+        if key not in PLUMB_PURITY_ALLOWLIST:
+            purity_violations += 1
+            rep.note(
+                gate_report.Finding(
+                    rule=RULE_PLUMB_DEP,
+                    path=mrel,
+                    line=start,
+                    message="plumb purity: %s declares %s outside the whitelist"
+                    " (regex, serialization, config parsing)" % (PLUMB_PACKAGE, key),
+                    evidence=flat,
+                    remedy=PLUMB_DEP_REMEDY,
+                )
+            )
+    if purity_violations == 0:
+        oks.append(
+            "plumb purity whitelist (%d third-party dependency declarations checked)"
+            % purity_checked
+        )
+
+    layer_violations = plumb_layer_violations(root, loader)
+    layer_files = len(list(manifests.walk_rs(os.path.join(root, PLUMB_SRC_DIR))))
+    for finding in layer_violations:
+        rep.note(finding)
+    if not layer_violations:
+        oks.append(
+            "plumb module layer direction (%d source files on the layer edges)" % layer_files
+        )
 
     eval_dep_violations = 0
     for owner, mrel, _sec, key, start, text in dump:
