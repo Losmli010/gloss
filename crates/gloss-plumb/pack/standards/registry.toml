@@ -1,0 +1,288 @@
+# 标准登记表：一份原件一条记录，是标准出处、指纹与取回地址的单点登记。
+# 原件一律不入库：取回脚本按本表补齐本地缓存（一份标准一个目录），
+# 摘要值是认件的唯一判据，对不上即拒绝使用，地址只是线索、失效不算错。
+# 文本层分三档：完整可逐字比对、退化只作渲染核对、无文本层只作渲染核对；
+# 逐字比对只认第一档。人工渲染核对的记录（页码、日期、覆盖的依据）随条目登记，
+# 结论文本不登记——那是从原件抽出的文本，禁止入库。
+# 同一标准可以两条并列：权威扫描件照常留档作渲染核对与版本凭据，
+# 逐字比对对着单独立条的文本工作件核。
+# 登记在案的非标准来源单独一节：词典、惯例与无原件的历史文件，引文对着它们不核验，
+# 依据引用它们不算悬空。
+
+[[standards]]
+key = "cyt154"
+number = "CY/T 154"
+title = "中文出版物夹用英文的编辑规范"
+year = "2017"
+pages = 16
+bytes = 827865
+sha256 = "f80e201a0eb30b7ddf35dccd53dcb302eebd98c6e354da2831b85696a7ce6c7d"
+file = "cyt154-2017.pdf"
+text_layer = "good"
+channel = "official"
+fetch = "direct"
+url = "https://www.nppa.gov.cn/xxgk/fdzdgknr/hybz/202210/P020221004608768453140.pdf"
+fetched = "2026-11-17"
+note = "每页页眉与页码单独成行，会把跨页句子劈成两半，比对前清洗；第四章未收录，条款号不作标题，按无覆盖处理。全库唯一单源标准，逐字核验只此一份底本。"
+
+[[standards]]
+key = "gbt15834"
+number = "GB/T 15834"
+title = "标点符号用法"
+year = "2011"
+pages = 25
+bytes = 630655
+sha256 = "09221ea0ec46c9880819efbefa3b3b4fff8de8bcbac3521a11ded564c4261934"
+file = "gbt15834-2011.pdf"
+text_layer = "good"
+channel = "official"
+fetch = "manual"
+url = "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=22EA6D162E4110E752259661E1A0D0A8"
+fetched = "2026-11-17"
+note = "文本层在汉字之间加入空格，比对前去除；标点一律映射为半角，按字形差异处理；单书名号被抽成尖括号、拼音中的单层字形被抽成另一码位，均经图像核对确认为抽取伪影。条文与附录完整。取回步骤见测试行为清单的人工取回条目。"
+
+[[standards]]
+key = "gbt15835"
+number = "GB/T 15835"
+title = "出版物上数字用法"
+year = "2011"
+pages = 9
+bytes = 300177
+sha256 = "9cd0b1945fdb8063c6b8714e2d3fda18e5a0be0db11d081c68ed7eb5a28ebf16"
+file = "gbt15835-2011.pdf"
+text_layer = "good"
+channel = "official"
+fetch = "manual"
+url = "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F5DAC3377DA99C8D78AE66735B6359C7"
+fetched = "2026-11-17"
+note = "字间空格与半角标点问题与标点符号用法一份相同；圆圈零被抽成另一码位，属字形伪影；示例中的全角波浪号与百分号照印。取回步骤见测试行为清单的人工取回条目。"
+
+[[standards]]
+key = "gbt7713.1"
+number = "GB/T 7713.1"
+title = "信息与文献 编写规则 第1部分：学位论文"
+year = "2025"
+pages = 28
+bytes = 1230777
+sha256 = "0a5c7a3cd53970c301ae948634e420f6bd3c996466b268be31889571f5d7a56f"
+file = "gbt7713.1-2025.pdf"
+text_layer = "good"
+channel = "mirror"
+fetch = "direct"
+url = "https://yjsy.hunau.edu.cn/xwgz/xgxz_1462/202603/P020260325595645822472.pdf"
+fetched = "2026-11-17"
+supersedes = "GB/T 7713.1—2006"
+note = "半角标点被映射，按字形差异处理。相关依据所引的是已废止的旧版：未标版本或标旧版的一律不跨版比对。"
+
+[[standards]]
+key = "gbt7714"
+number = "GB/T 7714"
+title = "信息与文献 参考文献著录规则"
+year = "2025"
+pages = 45
+bytes = 13693814
+sha256 = "5c5b78b1703825b6c0b27bec6497759c9fe966df0f898372f5e3ac42d8777b4d"
+file = "gbt7714-2025.pdf"
+text_layer = "none"
+channel = "mirror"
+fetch = "direct"
+url = "https://library.fudan.edu.cn/_upload/article/files/29/7c/99065ad94d508eaaae49a22de9ff/fefd71c0-7863-4f3b-ae70-c43183155799.pdf"
+fetched = "2026-11-17"
+supersedes = "GB/T 7714—2015"
+note = "纯扫描件，无文本层，只作渲染核对与换版凭据；引文的人工核对记录随规则依据注记走、未随注记登记日期，文献族迁入时逐条补核补登。2025 年 12 月发布，2026 年 7 月实施。"
+
+[[standards]]
+key = "gb3100"
+number = "GB 3100"
+title = "国际单位制及其应用"
+year = "1993"
+pages = 34
+bytes = 726902
+sha256 = "a6635ad1d1d7f210efd18eec88de0c8bb32ef1ccb0ff3b63541df2ed26bf7379"
+file = "gb3100-1993.pdf"
+text_layer = "poor"
+channel = "mirror"
+fetch = "attachment-page"
+url = "https://cj.upc.edu.cn/2018/0430/c9307a148177/pagem.htm"
+fetched = "2026-11-17"
+note = "文本层是铅印本的旧识别结果，字间夹杂空格、错字成片，只作渲染核对，不得参与逐字比对；末页为附加说明，内容完整。官方系统只有图片式在线预览，无下载入口。"
+render_tool = "单页拆出转图，逐张看图核对；渲染件不入库"
+render_checked_by = "标准库补源"
+render_not_checked = "只核了被规则引用的两页：引言、基本单位表、导出单位表、法定计量单位表及其余页未逐张核对；后续新规则若引用到其他页，先渲染核对再挂依据。"
+
+[[standards.render_check]]
+pages = "6"
+printed_page = "8"
+checked = "2026-11-28"
+covers = "6.1.3／6.1.4／6.2.4／6.2.6（C3-022#0、C3-023#0、C3-024#1、C3-024#2、C3-030#0）"
+
+[[standards.render_check]]
+pages = "4"
+printed_page = "6"
+checked = "2026-11-28"
+covers = "词头表节选 4 行（C3-028#1）"
+
+[[standards]]
+key = "gb3101"
+number = "GB 3101"
+title = "有关量、单位和符号的一般原则"
+year = "1993"
+pages = 20
+bytes = 771049
+sha256 = "6def4385d28ff2c2efc291286763bddd7899bb5480b4731143b2b1f613874e0a"
+file = "gb3101-1993.pdf"
+text_layer = "poor"
+channel = "mirror"
+fetch = "attachment-page"
+url = "https://jwc.xaau.edu.cn/info/1201/2852.htm"
+fetched = "2026-11-17"
+note = "文本层全篇没有全角标点，带标点的引文必然判不中，只作渲染核对。官方系统未收录该标准。本件出自合订本，页脚印总卷页码。"
+render_tool = "转图后逐张看图核对；另一套转图工具对这份二值扫描会解码成全黑，不能用；渲染件不入库"
+render_checked_by = "标准库补源"
+render_not_checked = "只核了被规则引用的三页与一页取样页（无规则引用）；后续新规则若引用到其他页，先渲染核对再挂依据。"
+
+[[standards.render_check]]
+pages = "9"
+printed_page = "46"
+checked = "2026-11-28"
+covers = "3.1.1 符号（C3-026#0）"
+
+[[standards.render_check]]
+pages = "11"
+printed_page = "48"
+checked = "2026-11-28"
+covers = "3.2.1 单位的符号（C3-022#1、C3-023#1、C3-025#0、C3-027#0）"
+
+[[standards.render_check]]
+pages = "12"
+printed_page = "49"
+checked = "2026-11-28"
+covers = "3.4 量的表示法（C3-024#0、C3-031#1）"
+
+[[standards]]
+key = "gf1001"
+number = "GF 1001"
+title = "第一批异形词整理表"
+year = "2001"
+pages = 15
+bytes = 6359585
+sha256 = "5ee1d222839d53e004bb41e1c7c419225994a5ffa15b2e00f942af738bd4ad64"
+file = "gf1001-2001.pdf"
+text_layer = "none"
+channel = "official"
+fetch = "direct"
+url = "http://www.moe.gov.cn/ewebeditor/uploadfile/2015/01/12/20150112165927212.pdf"
+fetched = "2026-11-19"
+note = "官方权威原件，为教育部官网附件的扫描版：无文本层，供渲染核对与版本对账；逐字比对与表解析使用同标准的文本工作件条目。"
+
+[[standards]]
+key = "gf1001text"
+number = "GF 1001"
+title = "第一批异形词整理表（文本工作件）"
+year = "2001"
+pages = 12
+bytes = 422969
+sha256 = "7adde732b28e20651574d4114921992269e205c7e66bdf27851d5c5f51914ea1"
+file = "gf1001-2001-xmu.pdf"
+text_layer = "good"
+channel = "mirror"
+fetch = "direct"
+url = "https://journals.xmu.edu.cn/download/bzgf/diyipiyixingcizhenglibiao.pdf"
+fetched = "2026-11-19"
+note = "文本工作件，与上一条的权威扫描件并列登记：正编、注释、附录逐页可读；拼音被抽成带空格的散串，词形区干净，比对无碍。与官方扫描件的组数与方向已逐项对账一致，引文逐字比对对着本条核。"
+
+[[standards]]
+key = "tgfont"
+number = "通用规范汉字表"
+title = "通用规范汉字表"
+year = "2013"
+pages = 137
+bytes = 100606660
+sha256 = "af85c706a53d3b3bbad818bcce7415ac9a2284ea14f79fe7f54ce1248a7bdac9"
+file = "tgfont-2013.pdf"
+text_layer = "none"
+channel = "official"
+fetch = "direct"
+url = "https://www.gov.cn/gzdt/att/att/site1/20130819/tygfhzb.pdf"
+fetched = "2026-11-19"
+note = "扫描件全页无文字，只作渲染核对。标准号登记刻意不含年份：认件按数字串比对，含年份会把公布通知的文号误配到本条。公布通知本身没有原件，随本条认件，见非标准来源一节。"
+render_tool = "单页拆出转图，逐张看图核对；渲染件不入库"
+render_checked_by = "标准库补源"
+render_not_checked = "目录给出印刷页码；被规则引用的只有说明两段，已核；三张字表与附件对照表页未逐张核对。三条依据引的通知正文不在本件——封面至说明页之间已看，没有通知页。"
+
+[[standards.render_check]]
+pages = "1"
+checked = "2026-11-28"
+covers = "封面"
+
+[[standards.render_check]]
+pages = "5"
+printed_page = "7"
+checked = "2026-11-28"
+covers = "说明·收字范围（C1-023#1、C1-024#1）"
+
+[[standards.render_check]]
+pages = "7"
+printed_page = "9"
+checked = "2026-11-28"
+covers = "说明·异体字调整（C1-025#1）"
+
+[[text_source]]
+key = "ucd-nameslist"
+title = "字符数据库字符名单原件（十五点零版）"
+bytes = 1671590
+sha256 = "904fee81f5005e7a3d36e7afd0c5e6f643ee588dca531fdc9937e43c51216081"
+file = "NamesList.txt"
+url = "https://www.unicode.org/Public/15.0.0/ucd/NamesList.txt"
+fetched = "2026-11-28"
+note = "文本对文本的第一手原件，不走版面抽取、没有文本层好坏的问题；字符类规则的字符名单注记逐字核验源。引文里的制表符缩进按压缩处理；跨码点块拼在一条记录里的引文按逐行全部命中判。"
+
+[[text_source]]
+key = "ucd-dcp"
+title = "字符数据库派生属性原件（十五点零版）"
+bytes = 1053943
+sha256 = "d367290bc0867e6b484c68370530bdd1a08b6b32404601b8c7accaf83e05628d"
+file = "DerivedCoreProperties.txt"
+url = "https://www.unicode.org/Public/15.0.0/ucd/DerivedCoreProperties.txt"
+fetched = "2026-11-28"
+note = "同上一条的口径；派生属性类依据的核验源。节头注释行与数据行之间隔着引文未引用的注释行，整段连续命中不成立，按逐行全部命中判。"
+
+[[non_standard]]
+pattern = "无标准条款"
+kind = "正文写明该做法为体例或编辑惯例，无标准条款可依"
+archive = "无原件，属设计安排，判据是内部一致性体例"
+
+[[non_standard]]
+pattern = "惯例"
+kind = "体例、编辑或排版惯例，不是标准原文"
+archive = "无原件，判据是体例惯例本身"
+
+[[non_standard]]
+pattern = "Unicode"
+kind = "字符编码标准，包括字符数据库、规范正文与官方问答"
+archive = "字符数据库原件两件登记在文本原件一节；其余底本已清理并归档，相关依据如实记为不核验"
+
+[[non_standard]]
+pattern = "法定计量单位使用方法"
+kind = "国家计量局一九八四年发布的使用方法"
+archive = "无原件，非标准文件，登记在案"
+
+[[non_standard]]
+pattern = "简化字总表"
+kind = "一九八六年重新发表的简化字总表"
+archive = "无原件，登记在案"
+
+[[non_standard]]
+pattern = "异体字整理表"
+kind = "一九五五年发布的第一批异体字整理表联合通知"
+archive = "无原件，登记在案"
+
+[[non_standard]]
+pattern = "现代汉语词典"
+kind = "词典，第七版，不是标准"
+archive = "无原件，判据是词典条目内容"
+
+[[non_standard]]
+pattern = "国发〔2013〕23号"
+kind = "公布通用规范汉字表的国务院通知，无独立原件"
+archive = "无原件，随通用规范汉字表认件，相关依据如实记为不核验"

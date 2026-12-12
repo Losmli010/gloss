@@ -66,6 +66,10 @@ clean:
 deps:
     cargo tree
 
+# 引文全量核验：规范工作区在册时对着原件逐条核依据并写回核验记录，缺件按取回脚本与人工取回步骤补齐
+basis:
+    {{py}} scripts/hooks/check_basis.py --full
+
 # 克隆后一键环境初始化：工具链校验加可选工具清点加仓库钩子安装（幂等）
 setup:
     {{py}} scripts/dev/setup_dev.py

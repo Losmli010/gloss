@@ -213,6 +213,8 @@ def main() -> int:
     # 清点把安装指引提前一步；判定一致性靠钉全版本
     for package in ("markdown-it-py", "mdit-py-plugins"):
         check_python_package(package, tools.get(package, {}).get("version"))
+    # 引文核验从标准原件抽文本的阅读库（pypdf），缓存冷时全量核验用得上
+    check_python_package("pypdf", tools.get("pypdf", {}).get("version"))
     if not have_python_module("pytest"):
         warn_missing(
             "pytest (checker unit tests, same as the CI hooks job)",

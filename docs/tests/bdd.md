@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
-| 发版人工步骤 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
+| 发版人工步骤 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
 | 集成测试 | 0 | 0 | 0 | 24 | 5 | 0 | 0 | 29 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 46 | 0 | 0 | 0 | 46 |
 | 单元测试 | 0 | 231 | 174 | 334 | 51 | 112 | 5 | 907 |
 
-登记文件行数：`bdd.md`（本文件） 452 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 
@@ -450,3 +450,18 @@
 9. 收尾（可选）：不带 `--limit` 跑全量一轮，核对三率与历史曲线随全量刷新
 
 - 更新时间：2026-11-11
+
+### manual_fetch_of_openstd_only_standards_fills_local_cache
+
+- 测试目标：验证两份只有官方详情页的国标（`GB/T 15834—2011`、`GB/T 15835—2011`）经人工取回进本地缓存并通过摘要核对——引文全量核验的原件前置，标准换版巡检共用本步骤。
+- 测试场景：给定标准登记表里两份取回形态为人工取回的条目与可访问的国家标准全文公开系统，当操作者从详情页下载原件放进缓存目录，则取回脚本核对字节与摘要值逐位一致、两份标为在册，全量核验不再报缺件。
+- 测试步骤：
+
+1. 打开详情页：`GB/T 15834—2011` 为 `https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=22EA6D162E4110E752259661E1A0D0A8`，`GB/T 15835—2011` 为 `https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F5DAC3377DA99C8D78AE66735B6359C7`（地址也住 `crates/gloss-plumb/pack/standards/registry.toml`，改版以登记表为准）
+2. 在详情页点“下载”或按页内指引取得正文书面的 `PDF` 原件；下载不了的按页面提示先申请后下载
+3. 放进缓存（一份标准一个目录）：`target/plumb/standards/gbt15834/gbt15834-2011.pdf` 与 `target/plumb/standards/gbt15835/gbt15835-2011.pdf`（`target` 在仓库根下，不入版本库）
+4. 核对：`python3.12 scripts/plumb/fetch_standards.py`，两份各报在册且摘要值逐位一致（对不上即拒绝使用，重新下载原件，不手工改登记表）
+5. 复核全量核验前置：`python3.12 scripts/plumb/fetch_standards.py --check` 不再报这两份缺件；`just basis` 能跑完且不报原件缺失
+6. 收尾：缓存目录不提交、不外发；换版巡检时同一步骤对新版登记条目重跑
+
+- 更新时间：2026-12-12
