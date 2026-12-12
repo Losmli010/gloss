@@ -5,5 +5,10 @@ edition.workspace = true
 description = "Gloss 语言规范引擎：规范包（规则、事实表、档案）的装载与纯逻辑判定，库与 plumb 命令行同包"
 license.workspace = true
 
+[dev-dependencies]
+# 性质测试（相交对称、坐标往返）：任意区间对与任意文本的构造性判定，样例
+# 数经环境变量统一定标（缺省即定标值），正则支持特性不在消费面。
+proptest = { version = "1", default-features = false, features = ["std"] }
+
 [lints]
 workspace = true
