@@ -233,11 +233,12 @@ fuzz target="sse_decode" seconds="600":
 # 编译元数据与证明工具链、宿主变化，包名、版本或宿主变更后以证明日志里的循环名为准更新
 cap_slice_proof := "cargo kani -Z stubbing -p gloss-verify --harness capped_push_never_slices_off_a_char_boundary_and_respects_the_budget"
 cache_key_proof := "cargo kani -p gloss-verify --harness cache_key_is_total_and_agrees_for_identical_inputs"
+schedule_proof := "cargo kani -p gloss-verify --harness scheduled_selection_total_weight_is_never_below_any_disjoint_subset"
 sse_proof := "cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsleHfHLmn2PK_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.2:4'"
 
-# 选择性证明（Kani）：缺省逐个运行全部三个证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、行切分（sse），夜间证明作业按骨架分作业复跑；单次超预算按方案降级为手动配方
+# 选择性证明（Kani）：缺省逐个运行夜间在册的证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、区间调度（schedule）、行切分（sse）——行切分已按降级判定移出夜间，命令保留作手动恢复入口；夜间证明作业按骨架分作业复跑；单次超预算按方案降级为手动配方
 kani harness='all':
-    {{ if harness == 'cap-slice' { cap_slice_proof } else if harness == 'cache-key' { cache_key_proof } else if harness == 'sse' { sse_proof } else if harness == 'all' { cap_slice_proof + " && " + cache_key_proof + " && " + sse_proof } else { error("未知证明骨架名：" + harness + "，可用：cap-slice / cache-key / sse") } }}
+    {{ if harness == 'cap-slice' { cap_slice_proof } else if harness == 'cache-key' { cache_key_proof } else if harness == 'schedule' { schedule_proof } else if harness == 'sse' { sse_proof } else if harness == 'all' { cap_slice_proof + " && " + cache_key_proof + " && " + schedule_proof } else { error("未知证明骨架名：" + harness + "，可用：cap-slice / cache-key / schedule / sse") } }}
 
 # 检查器单测：脚本目录与客户端钩子目录的测试，全树发现
 hooks-test:
