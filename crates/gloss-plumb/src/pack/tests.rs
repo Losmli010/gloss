@@ -242,6 +242,155 @@ fn compiled_pack_drops_disabled_and_foreign_rules_from_the_face() {
 }
 
 #[test]
+fn confidence_below_the_review_line_cannot_be_fixable() {
+    let low = RULE_CHARS
+        .to_owned()
+        .replace("confidence = 98", "confidence = 70");
+    let mut files = legal_files();
+    files.retain(|(path, _)| path != "rules/c1-character/C1-001.character.compat-zero.toml");
+    files.push((
+        "rules/c1-character/C1-001.character.compat-zero.toml".to_owned(),
+        low,
+    ));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("a low-confidence fixable rule must be refused"));
+    assert_eq!(
+        error.failure,
+        PackFailure::ConfidenceReview { confidence: 70 }
+    );
+    assert_eq!(error.field, "auto_fixable");
+    let honest = RULE_CHARS
+        .to_owned()
+        .replace("confidence = 98", "confidence = 70")
+        .replace("auto_fixable = true", "auto_fixable = false");
+    let mut files = legal_files();
+    files.retain(|(path, _)| path != "rules/c1-character/C1-001.character.compat-zero.toml");
+    files.push((
+        "rules/c1-character/C1-001.character.compat-zero.toml".to_owned(),
+        honest,
+    ));
+    assert!(
+        load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}"))).is_ok(),
+        "the same rule at the same confidence loads once it stops claiming fixability"
+    );
+}
+
+#[test]
+fn profile_naming_a_rule_of_another_target_language_is_refused() {
+    let strict = PROFILE_ZH
+        .to_owned()
+        .replace("popup_zh_plain", "strict_en")
+        .replace("target = \"zh\"", "target = \"en\"")
+        .replace(
+            "[budget]",
+            "[advises]\n\"C1-001.character.compat-zero\" = \"试验点名，缘由在册\"\n\n[budget]",
+        );
+    let mut files = legal_files();
+    files.push(("profiles/strict_en.toml".to_owned(), strict));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("a cross-target naming must be refused"));
+    assert!(matches!(
+        error.failure,
+        PackFailure::ProfileRefusal {
+            rule,
+            reason: super::ProfileRefusal::TargetMismatch,
+        } if rule.as_str() == "C1-001.character.compat-zero"
+    ));
+    assert_eq!(error.field, "advises");
+}
+
+#[test]
+fn profile_naming_a_rule_outside_its_scopes_is_refused() {
+    let document = PROFILE_ZH
+        .to_owned()
+        .replace("popup_zh_plain", "doc_only")
+        .replace("scopes = [\"field\"]", "scopes = [\"document\"]")
+        .replace(
+            "[budget]",
+            "[advises]\n\"C1-001.character.compat-zero\" = \"试验点名，缘由在册\"\n\n[budget]",
+        );
+    let mut files = legal_files();
+    files.push(("profiles/doc_only.toml".to_owned(), document));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("a scope-mismatched naming must be refused"));
+    assert!(matches!(
+        error.failure,
+        PackFailure::ProfileRefusal {
+            reason: super::ProfileRefusal::ScopeMismatch,
+            ..
+        }
+    ));
+    assert_eq!(error.field, "advises");
+}
+
+#[test]
+fn enable_list_naming_a_non_trial_rule_is_refused() {
+    let eager = PROFILE_ZH
+        .to_owned()
+        .replace("popup_zh_plain", "eager")
+        .replace(
+            "[budget]",
+            "[enables]\n\"C1-001.character.compat-zero\" = \"试验点名，缘由在册\"\n\n[budget]",
+        );
+    let mut files = legal_files();
+    files.push(("profiles/eager.toml".to_owned(), eager));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("enabling an active rule must be refused"));
+    assert_eq!(
+        error.failure,
+        PackFailure::EnableNonTrial {
+            rule: "C1-001.character.compat-zero".to_owned()
+        }
+    );
+}
+
+#[test]
+fn profile_file_rejects_unknown_fields_with_the_field_named() {
+    let mut files = legal_files();
+    files.pop();
+    files.push((
+        "profiles/popup_zh_plain.toml".to_owned(),
+        format!("{PROFILE_ZH}extra_field = 1\n"),
+    ));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("a profile unknown field must be rejected"));
+    assert_eq!(error.failure, PackFailure::UnknownField);
+    assert_eq!(error.field, "extra_field");
+    assert!(error.file.ends_with("popup_zh_plain.toml"));
+}
+
+#[test]
+fn a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it() {
+    let guarded = RULE_CHARS
+        .to_owned()
+        .replace("auto_fixable = true", "auto_fixable = false")
+        .replace(
+            "[match]\nkind = \"chars\"\ntable = \"compat_chars\"",
+            "[match]\nkind = \"pattern\"\npattern = \"，\"\nguard = \"absent-guard\"\n",
+        );
+    let mut files = legal_files();
+    files.retain(|(path, _)| path != "rules/c1-character/C1-001.character.compat-zero.toml");
+    files.push((
+        "rules/c1-character/C1-001.character.compat-zero.toml".to_owned(),
+        guarded,
+    ));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("an unknown guard must be refused"));
+    assert!(matches!(error.failure, PackFailure::Matcher { .. }));
+    assert_eq!(error.field, "match.pattern");
+    assert!(
+        error.to_string().contains("registry"),
+        "the refusal names the empty roster as the cause"
+    );
+}
+
+#[test]
 fn embedded_pack_reports_the_unloaded_state_with_file_and_field() {
     match embedded() {
         Ok(_) => panic!("the shipped pack carries no fact faces yet"),

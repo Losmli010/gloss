@@ -11,13 +11,10 @@ use super::{CompiledPack, RawPack};
 
 include!(concat!(env!("OUT_DIR"), "/pack_manifest.rs"));
 
-static EMBEDDED: OnceLock<Result<&'static CompiledPack, &'static PackError>> = OnceLock::new();
+static EMBEDDED: OnceLock<Result<CompiledPack, PackError>> = OnceLock::new();
 
 pub fn embedded() -> Result<&'static CompiledPack, &'static PackError> {
-    *EMBEDDED.get_or_init(|| match load_embedded() {
-        Ok(pack) => Ok(Box::leak(Box::new(pack))),
-        Err(error) => Err(Box::leak(Box::new(error))),
-    })
+    EMBEDDED.get_or_init(load_embedded).as_ref()
 }
 
 fn load_embedded() -> Result<CompiledPack, PackError> {

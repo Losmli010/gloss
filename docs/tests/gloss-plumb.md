@@ -232,6 +232,12 @@
 | compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，两次指纹逐位相同 | 2026-12-13 |
 | compiled_pack_drops_disabled_and_foreign_rules_from_the_face | 启用面按目标语言分流 | 给定中文规则与英文规则各一条加中英两份档案，当装载，则各档案的启用面只收目标语言相符者——相符却不该生效的走停用清单 | 2026-12-13 |
 | embedded_pack_reports_the_unloaded_state_with_file_and_field | 嵌入面的当前真实态 | 给定编译期嵌入的空包（规范包尚无入库数据），当取嵌入包，则交回缺底座面的类型化错误——批三数据落位后本测试改向合法包断言 | 2026-12-13 |
+| confidence_below_the_review_line_cannot_be_fixable | 置信度评审线的行为面 | 给定置信度七十且标可修复的规则，当走装载链，则交回点名置信度的评审线错误；同一置信改标只报则照常装载——评审线拦的是可修复声明不是低置信本身 | 2026-12-13 |
+| profile_naming_a_rule_of_another_target_language_is_refused | 档案点名的目标语言轴 | 给定英文档案只报点名一条中文规则，当走装载链，则交回目标语言不符的点名拒绝并指向清单字段 | 2026-12-13 |
+| profile_naming_a_rule_outside_its_scopes_is_refused | 档案点名的作用面轴 | 给定只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝并指向清单字段 | 2026-12-13 |
+| enable_list_naming_a_non_trial_rule_is_refused | 启用清单只收试验规则 | 给定启用清单点名一条启用态规则，当走装载链，则交回点名规则的非试验拒绝——空转的启用清单是静默吞错，按显式失败处理 | 2026-12-13 |
+| profile_file_rejects_unknown_fields_with_the_field_named | 档案文件的未知字段 | 给定档案文件带模式（schema）之外的字段，当走装载链，则交回未知字段拒绝并点名该字段——四件事之外的档案内容不静默忽略 | 2026-12-13 |
+| a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it | 命名守卫的名册封闭 | 给定模式规则引用名册外的守卫名，当走装载链，则交回匹配体错误并点名空名册——名册是引擎侧封闭代码面，装载入口不带名册参数，登记随工作包 3.3 | 2026-12-13 |
 
 ### `crates/gloss-plumb/src/scan/class.rs`
 
