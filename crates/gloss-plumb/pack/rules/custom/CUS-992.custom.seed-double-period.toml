@@ -35,3 +35,13 @@ expect_no_change = true
 name = "三个句号收敛为一个"
 input = "写完了。。。。。"
 expect = "写完了。"
+
+[[tests]]
+name = "反例·省略号不是句号连用"
+input = "他还想说……"
+expect_no_change = true
+
+[[tests]]
+name = "反例·叹号问号组合不动"
+input = "这怎么可能？！"
+expect_no_change = true

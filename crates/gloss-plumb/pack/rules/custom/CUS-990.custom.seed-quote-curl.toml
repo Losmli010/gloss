@@ -42,3 +42,23 @@ expect_no_change = true
 name = "两对引号各自成对"
 input = '一处"甲"与一处"乙"'
 expect = "一处“甲”与一处“乙”"
+
+[[tests]]
+name = "反例·嵌套弯引号不动"
+input = "他说：“她当时问：‘真的吗？’”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·方向反的弯引号不动"
+input = "他回答”没问题“，然后离开。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·弯引号裹英文原话不动"
+input = "记录是“Yes, no, maybe so”这句原话。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·未成对的直引号不动"
+input = '他说:"还没结束。'
+expect_no_change = true
