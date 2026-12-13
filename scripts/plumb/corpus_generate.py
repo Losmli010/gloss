@@ -6,10 +6,10 @@
 条候选在引擎下过四问——命中只来自本条规则、至少一条落在种植跨度内、期望
 文本零诊断（不动点）、同批重发逐位一致（确定性）；过不了的候选丢弃。反例
 同样嵌进宿主句，整条必须零诊断，成为生成侧的对抗样本。机械改写样例集是
-同一次运行的副产品：每条可自动修复且未被建议点名的规则取一对改前改后。
-生成是确定性的：种子固定、遍历次序固定、同一输入同一产物。语料成品落在
-被忽略的构建目录，不进版本库。退出码：零为跑完（收不满的规则交覆盖门判
-罚），二为用法错。"""
+同一次运行的副产品：在册、可自动修复且未被建议点名的规则取一对改前改后，
+引擎命中还须非建议命中。生成是确定性的：种子固定、遍历次序固定、同一输入
+同一产物。语料成品落在被忽略的构建目录，不进版本库。退出码：零为跑完（收
+不满的规则交覆盖门判罚），二为用法错。"""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import json
 import os
 import random
 import sys
+from itertools import zip_longest
 from typing import Any
 
 import engine_client
@@ -125,36 +126,38 @@ def build_candidates(
     attempts: int,
     rng: random.Random,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """一条规则的候选清单：正例产注入候选（嫁接与三处嵌入逐尝试轮转），反
-    例产对抗候选。宿主起点按尝试与用例序号轮转，采样铺开且次序确定。"""
-    injected: list[dict[str, Any]] = []
-    adverse: list[dict[str, Any]] = []
+    """一条规则的候选清单：每条用例一条候选流——正例流先嫁接（全宿主扫描，
+    宿主排列次序不再决定嫁接有无代表）后嵌入（逐尝试轮转宿主、三处位置都
+    采样），反例流逐尝试轮转宿主与嵌入位置；随后各流轮转并流，截断取头时
+    每条用例都有代表。次序全程确定。"""
+    case_streams: list[list[dict[str, Any]]] = []
+    adverse_streams: list[list[dict[str, Any]]] = []
     rotations = rng.sample(range(len(hosts)), len(hosts))
     for case_index, case in enumerate(rule["cases"]):
         shift = rotations[case_index % len(rotations)]
-        for attempt in range(attempts):
-            host = hosts[(shift + attempt) % len(hosts)]
-            if case["expect"] is None:
-                built = None
-                for position in EMBED_POSITIONS:
-                    built = embed_candidate(host, case["input"], position)
-                    if built is not None:
-                        break
+        stream: list[dict[str, Any]] = []
+        if case["expect"] is None:
+            for attempt in range(attempts):
+                host = hosts[(shift + attempt) % len(hosts)]
+                position = EMBED_POSITIONS[(attempt + case_index) % len(EMBED_POSITIONS)]
+                built = embed_candidate(host, case["input"], position)
                 if built is not None:
                     text, start, end = built
-                    adverse.append(
+                    stream.append(
                         _candidate(
                             rule["id"], "adverse", target, profile_id, text, text, (start, end)
                         )
                     )
-                continue
-            fragments = diff_fragments(case["input"], case["expect"])
-            if 0 < len(fragments) <= MAX_GRAFT_FRAGMENTS:
-                wrongs = [case["input"][start:end] for start, end, _compliant in fragments]
+            adverse_streams.append(stream)
+            continue
+        fragments = diff_fragments(case["input"], case["expect"])
+        if 0 < len(fragments) <= MAX_GRAFT_FRAGMENTS:
+            wrongs = [case["input"][start:end] for start, end, _compliant in fragments]
+            for host in hosts:
                 built = graft_candidate_with(host, fragments, wrongs)
                 if built is not None:
                     text, spans = built
-                    injected.append(
+                    stream.append(
                         _candidate(
                             rule["id"],
                             "graft",
@@ -165,12 +168,14 @@ def build_candidates(
                             (spans[0][0], spans[-1][1]),
                         )
                     )
+        for attempt in range(attempts):
+            host = hosts[(shift + attempt) % len(hosts)]
             for position in EMBED_POSITIONS:
                 built = embed_candidate(host, case["input"], position)
                 if built is None:
                     continue
                 text, start, end = built
-                injected.append(
+                stream.append(
                     _candidate(
                         rule["id"],
                         "embed",
@@ -181,7 +186,17 @@ def build_candidates(
                         (start, end),
                     )
                 )
-    return injected, adverse
+        case_streams.append(stream)
+    return _interleave(case_streams), _interleave(adverse_streams)
+
+
+def _interleave(streams: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """各用例的候选流轮转并流：逐一轮取各流头部，截断取头时每条用例都有代
+    表；流按给定次序消费，并流结果确定。"""
+    merged: list[dict[str, Any]] = []
+    for group in zip_longest(*streams):
+        merged.extend(item for item in group if item is not None)
+    return merged
 
 
 def graft_candidate_with(
@@ -230,9 +245,10 @@ def verify_sample(
 
 def collect_verified(
     bin_path: str, profile_id: str, candidates: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
+) -> list[tuple[dict[str, Any], list[dict]]]:
     """候选复验：全部候选一次成批送引擎——正文重发一次锁确定性，期望文本
-    随批审计核不动点；通过者按候选次序返回。"""
+    随批审计核不动点；通过者按候选次序以（样本、命中清单）对返回，命中随
+    行供样例集资格核对。"""
     rows: list[dict[str, Any]] = []
     for index, sample in enumerate(candidates):
         rows.append({"id": "s%d" % index, "text": sample["text"], "target": sample["target"]})
@@ -245,13 +261,14 @@ def collect_verified(
     answer = engine_client.audit(bin_path, profile_id, rows)
     kept = []
     for index, sample in enumerate(candidates):
+        findings = answer["s%d" % index]
         if verify_sample(
             sample,
-            answer["s%d" % index],
+            findings,
             answer["r%d" % index],
             answer["e%d" % index],
         ):
-            kept.append(sample)
+            kept.append((sample, findings))
     return kept
 
 
@@ -284,7 +301,7 @@ def run(args: argparse.Namespace) -> int:
             )
             return EXIT_USAGE
         chosen = profiles
-    bin_path = engine_client.resolve_bin(args.bin)
+    bin_path = engine_client.resolve_bin(args.bin, repo_root=args.repo_root)
     rng = random.Random(args.seed)
     injected_out: list[dict[str, Any]] = []
     adverse_out: list[dict[str, Any]] = []
@@ -312,10 +329,12 @@ def run(args: argparse.Namespace) -> int:
             kept = collect_verified(
                 bin_path, profile["id"], candidates_injected + candidates_adverse
             )
-            injected_selected = [s for s in kept if s["kind"] != "adverse"][: args.per_rule]
-            adverse_selected = [s for s in kept if s["kind"] == "adverse"][: args.per_rule]
-            injected_out.extend(injected_selected)
-            adverse_out.extend(adverse_selected)
+            injected_kept = [(s, f) for s, f in kept if s["kind"] != "adverse"]
+            adverse_kept = [(s, f) for s, f in kept if s["kind"] == "adverse"]
+            injected_selected = injected_kept[: args.per_rule]
+            adverse_selected = adverse_kept[: args.per_rule]
+            injected_out.extend(dict(s) for s, _f in injected_selected)
+            adverse_out.extend(dict(s) for s, _f in adverse_selected)
             coverage.setdefault(profile["id"], {})[rule["id"]] = {
                 "positive_cases": sum(1 for c in rule["cases"] if c["expect"] is not None),
                 "negative_cases": sum(1 for c in rule["cases"] if c["expect"] is None),
@@ -324,20 +343,33 @@ def run(args: argparse.Namespace) -> int:
             }
             if (
                 rule["auto_fixable"]
+                and rule["status"] == "active"
                 and rule["id"] not in set(profile["advised"])
                 and injected_selected
             ):
+                # 样例集资格：在册且非建议点名的规则取一对改前改后；引擎侧
+                # 命中还须非建议命中——试用与只报规则引擎一律只报
+                eligible = [
+                    (s, f)
+                    for s, f in injected_kept
+                    if any(
+                        finding["rule"] == s["rule"] and not finding.get("advisory", True)
+                        for finding in f
+                    )
+                ]
+                if not eligible:
+                    continue
                 first = next(
-                    (s for s in injected_selected if s["kind"] == "graft"),
-                    injected_selected[0],
+                    (pair for pair in eligible if pair[0]["kind"] == "graft"),
+                    eligible[0],
                 )
                 rewrite.append(
                     {
                         "rule": rule["id"],
                         "profile": profile["id"],
                         "target": target,
-                        "before": first["text"],
-                        "after": first["expect_text"],
+                        "before": first[0]["text"],
+                        "after": first[0]["expect_text"],
                     }
                 )
     os.makedirs(args.out, exist_ok=True)

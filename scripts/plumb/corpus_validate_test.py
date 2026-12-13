@@ -46,12 +46,16 @@ def _validate(env: dict, corpus: str, extra: list[str]) -> int:
 
 
 def test_all_gates_green_on_generated_corpus(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 ) -> None:
     env = make_env(tmp_path, monkeypatch)
     code, corpus = run_generator(env, tmp_path, [])
     assert code == 0
     assert _validate(env, corpus, []) == 0
+    printed = capsys.readouterr().out
+    assert "no profile targets language en" in printed, (
+        "host languages without a profile are reported as skipped"
+    )
 
 
 def test_coverage_gate_goes_red_below_threshold(
@@ -63,7 +67,7 @@ def test_coverage_gate_goes_red_below_threshold(
     assert _validate(env, corpus, ["--threshold", "1000"]) == 1
 
 
-def test_coverage_gate_exempts_rules_without_any_sample(
+def test_coverage_gate_goes_red_when_nothing_reaches_threshold(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env = make_env(tmp_path, monkeypatch)
@@ -72,7 +76,41 @@ def test_coverage_gate_exempts_rules_without_any_sample(
     injected = os.path.join(corpus, "injected.jsonl")
     with open(injected, "w", encoding="utf-8"):
         pass
+    assert _validate(env, corpus, []) == 1, (
+        "a wholly empty corpus is a wholesale generation failure, not exemptions"
+    )
+
+
+def test_coverage_gate_lists_exemptions_while_staying_green(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    quiet = os.path.join(
+        env["root"], "crates", "gloss-plumb", "pack", "rules", "custom", "R3.custom.quiet.toml"
+    )
+    with open(quiet, "w", encoding="utf-8") as handle:
+        handle.write(
+            'id = "R3.custom.quiet"\nversion = 1\ntargets = ["zh"]\nscope = "field"\n'
+            'status = "active"\nauto_fixable = true\n\n[[tests]]\nname = "正例"\n'
+            'input = "安静的句子。"\nexpect = "安静的句子。"\n'
+        )
+    code, corpus = run_generator(env, tmp_path, [])
+    assert code == 0
     assert _validate(env, corpus, []) == 0
+    printed = capsys.readouterr().out
+    assert "R3.custom.quiet" in printed, "the zero-collection rule is listed as exempt"
+
+
+def test_non_object_line_is_unable_to_judge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    code, corpus = run_generator(env, tmp_path, [])
+    assert code == 0
+    injected = os.path.join(corpus, "injected.jsonl")
+    with open(injected, "w", encoding="utf-8") as handle:
+        handle.write("[1, 2]\n")
+    assert _validate(env, corpus, []) == 3
 
 
 def test_purity_gate_goes_red_on_dirty_host(

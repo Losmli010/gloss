@@ -54,8 +54,9 @@ def write_fake_engine(target: str, engine_text: str = FAKE_ENGINE) -> str:
 
 
 def write_pack(root: str) -> None:
-    """临时规范包：一条带正反例的标记规则加一份中文档案，形态与包内文件同
-    构（只含装载面读取的字段）；正例的差分留出可嫁接的合规形（半角空格）。"""
+    """临时规范包：一条带两正例一反例的标记规则、一条试用规则，加一份中文
+    档案（点名启用试用规则），形态与包内文件同构（只含装载面读取的字段）；
+    正例的差分留出可嫁接的合规形（半角空格）。"""
     rules = os.path.join(root, "crates", "gloss-plumb", "pack", "rules", "custom")
     profiles = os.path.join(root, "crates", "gloss-plumb", "pack", "profiles")
     os.makedirs(rules)
@@ -88,8 +89,39 @@ def write_pack(root: str) -> None:
                 expect = "性能提升 30%"
 
                 [[tests]]
+                name = "正例·标记字符另处"
+                input = "内存占用　12%"
+                expect = "内存占用 12%"
+
+                [[tests]]
                 name = "反例·没有标记字符"
                 input = "干净的句子。"
+                expect_no_change = true
+                """
+            )
+        )
+    with open(os.path.join(rules, "R2.custom.trial.toml"), "w", encoding="utf-8") as handle:
+        handle.write(
+            textwrap.dedent(
+                """\
+                id = "R2.custom.trial"
+                version = 1
+                name = "试用规则守洁净文本"
+                category = "character"
+                targets = ["zh"]
+                scope = "field"
+                status = "trial"
+                severity = "info"
+                authority = "E"
+                confidence = 92
+                auto_fixable = true
+
+                [match]
+                kind = "chars"
+
+                [[tests]]
+                name = "反例·试用规则"
+                input = "干净的预算文本。"
                 expect_no_change = true
                 """
             )
@@ -102,20 +134,24 @@ def write_pack(root: str) -> None:
                 title = "测试档案"
                 target = "zh"
                 scopes = ["field"]
+
+                [enables]
+                "R2.custom.trial" = "试用"
                 """
             )
         )
 
 
 def write_hosts(root: str) -> str:
-    """临时宿主句池：两句带缝可嵌句中，一句带半角空格可嫁接。"""
+    """临时宿主句池：两句带缝可嵌句中，一句带半角空格可嫁接；英文池在册供
+    校验器的无档案语言跳过提示取材。"""
     path = os.path.join(root, "host_sentences.toml")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(
             textwrap.dedent(
                 """\
                 [source]
-                languages = ["zh"]
+                languages = ["zh", "en"]
 
                 [zh]
                 sentences = [
@@ -123,6 +159,9 @@ def write_hosts(root: str) -> str:
                   "性能提升 30%，内存占用下降 12%。",
                   "结论以附录为准。",
                 ]
+
+                [en]
+                sentences = ["The panel reviews the plan."]
                 """
             )
         )
@@ -248,17 +287,65 @@ def test_run_collects_samples_and_rewrite_pairs(
     adverse = _read_jsonl(os.path.join(out, "adversarial.jsonl"))
     rewrite = _read_jsonl(os.path.join(out, "rewrite_samples.jsonl"))
     assert injected and adverse and rewrite
-    assert all(row["rule"] == "R1.custom.mark" for row in injected + adverse)
+    assert all(row["rule"] in ("R1.custom.mark", "R2.custom.trial") for row in injected + adverse)
     assert all(row["kind"] != "adverse" for row in injected)
     assert all(row["kind"] == "adverse" for row in adverse)
     assert all(row["expect_text"] == row["text"] for row in adverse)
     assert any(row["kind"] == "graft" for row in injected)
+    assert any("性能提升　30%" in row["text"] for row in injected), "first case has samples"
+    assert any("内存占用　12%" in row["text"] for row in injected), "second case has samples"
+    trial_rows = [row for row in adverse if row["rule"] == "R2.custom.trial"]
+    assert trial_rows, "trial rule in face still gets adverse samples"
     pair = rewrite[0]
     assert pair["rule"] == "R1.custom.mark"
     assert MARKER in pair["before"]
     assert MARKER not in pair["after"]
     coverage = json.load(open(os.path.join(out, "coverage.json"), encoding="utf-8"))
-    assert coverage["pool_zh"]["R1.custom.mark"]["collected"] == len(injected)
+    r1_rows = [row for row in injected if row["rule"] == "R1.custom.mark"]
+    assert coverage["pool_zh"]["R1.custom.mark"]["collected"] == len(r1_rows)
+
+
+def test_run_rotates_adverse_positions_across_attempts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    code, out = run_generator(env, tmp_path, [])
+    assert code == 0
+    adverse = _read_jsonl(os.path.join(out, "adversarial.jsonl"))
+    planted = [row for row in adverse if row["rule"] == "R1.custom.mark"]
+    assert planted
+    assert any(not row["text"].startswith("干净的句子。") for row in planted), (
+        "middle and append positions are sampled, not only prepend"
+    )
+
+
+def test_run_excludes_trial_rules_from_rewrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    code, out = run_generator(env, tmp_path, [])
+    assert code == 0
+    rewrite = _read_jsonl(os.path.join(out, "rewrite_samples.jsonl"))
+    assert rewrite
+    assert all(pair["rule"] == "R1.custom.mark" for pair in rewrite), (
+        "trial rules never enter the rewrite sample set even when enabled"
+    )
+
+
+def test_run_excludes_advisory_hits_from_rewrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    advisory = os.path.join(tmp_path, "advisory-plumb")
+    write_fake_engine(advisory, FAKE_ENGINE.replace('"advisory": False', '"advisory": True'))
+    env["bin"] = advisory
+    code, out = run_generator(env, tmp_path, [])
+    assert code == 0
+    injected = _read_jsonl(os.path.join(out, "injected.jsonl"))
+    assert injected, "advisory hits still verify as samples"
+    assert _read_jsonl(os.path.join(out, "rewrite_samples.jsonl")) == [], (
+        "advisory hits never enter the rewrite sample set"
+    )
 
 
 def test_run_is_deterministic_across_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -38,10 +38,12 @@ def resolve_bin(explicit: str = "", repo_root: str | None = None) -> str:
         candidates.append(env_bin)
     cargo_target = os.environ.get("CARGO_TARGET_DIR", "")
     if cargo_target:
-        candidates.append(os.path.join(cargo_target, "release", "plumb"))
-        candidates.append(os.path.join(cargo_target, "debug", "plumb"))
+        for profile in ("release", "debug"):
+            for name in _binary_names():
+                candidates.append(os.path.join(cargo_target, profile, name))
     for profile in ("release", "debug"):
-        candidates.append(os.path.join(repo_root, "target", profile, "plumb"))
+        for name in _binary_names():
+            candidates.append(os.path.join(repo_root, "target", profile, name))
     for candidate in candidates:
         if candidate and os.path.isfile(candidate):
             return candidate
@@ -49,6 +51,11 @@ def resolve_bin(explicit: str = "", repo_root: str | None = None) -> str:
         "plumb binary not found; build it first (cargo build -p gloss-plumb"
         " --bin plumb) or point PLUMB_BIN at it"
     )
+
+
+def _binary_names(os_name: str = os.name) -> tuple[str, ...]:
+    """构建产物的文件名清单：平台（Windows）带可执行后缀，其余平台裸名。"""
+    return ("plumb.exe", "plumb") if os_name == "nt" else ("plumb",)
 
 
 def audit(bin_path: str, profile: str, rows: list[dict[str, Any]]) -> dict[str, list[dict]]:

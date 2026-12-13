@@ -96,6 +96,11 @@ jobs:
         with:
           tool: just
 
+      # 托管镜像升级到 26.04 后解释器不再带 3.12 的名字，而任务配方统一经
+      # 钉名调解释器：钉名经别名落到镜像解释器（同钩子工作流的别名步）
+      - name: Provide pinned interpreter name
+        run: sudo ln -sf "$(command -v python3)" /usr/local/bin/python3.12
+
       - name: Generate corpus and run gates
         run: just plumb-corpus
 

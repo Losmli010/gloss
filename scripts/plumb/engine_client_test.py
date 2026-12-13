@@ -180,3 +180,8 @@ def test_audit_raises_on_unparsable_output_line(tmp_path: Path) -> None:
     with pytest.raises(engine_client.EngineError) as raised:
         engine_client.audit(target, "p", [{"id": "a", "text": "甲", "target": "zh"}])
     assert "unparsable" in str(raised.value)
+
+
+def test_binary_names_follow_platform() -> None:
+    assert engine_client._binary_names("posix") == ("plumb",)
+    assert engine_client._binary_names("nt") == ("plumb.exe", "plumb")

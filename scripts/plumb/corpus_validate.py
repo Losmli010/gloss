@@ -56,6 +56,10 @@ def _load_jsonl(path: str, fields: tuple[str, ...]) -> list[dict[str, Any]]:
                 raise engine_client.EngineError(
                     "corpus line %d unparsable in %s (%s)" % (number, path, exc)
                 ) from None
+            if not isinstance(row, dict):
+                raise engine_client.EngineError(
+                    "corpus line %d in %s is not an object" % (number, path)
+                )
             for field in fields:
                 if not isinstance(row.get(field), str):
                     raise engine_client.EngineError(
@@ -99,7 +103,9 @@ def gate_coverage(
     threshold: int,
 ) -> tuple[bool, list[str]]:
     """覆盖门：一个档案的启用面内带正例的规则逐条对注入样本计数。收满门槛
-    算过；收了但不满即红；一条没收到的规则豁免并留痕（靠自带用例）。"""
+    算过；收了但不满即红；一条没收到的规则豁免并留痕（靠自带用例）。整体
+    兜底：面内确有带正例的规则而零达标即红——生成或匹配整体失效不得靠豁
+    免蒙混。"""
     ok = True
     lines: list[str] = []
     counts: dict[str, int] = {}
@@ -124,15 +130,14 @@ def gate_coverage(
                 "coverage: rule %s collected %d samples, threshold %d"
                 % (rule["id"], collected, threshold)
             )
+    universe = sum(1 for rule in in_face if any(c["expect"] is not None for c in rule["cases"]))
     lines.append(
         "coverage: profile %s carries %d rules with positive cases; %d at threshold, %d exempt"
-        % (
-            profile["id"],
-            sum(1 for rule in in_face if any(c["expect"] is not None for c in rule["cases"])),
-            covered,
-            len(exempt),
-        )
+        % (profile["id"], universe, covered, len(exempt))
     )
+    if universe and covered == 0:
+        ok = False
+        lines.append("coverage: no rule reached the threshold; generation is broken wholesale")
     if exempt:
         lines.append("coverage: exempt rules rely on their own cases: %s" % ", ".join(exempt))
     return ok, lines
@@ -177,7 +182,7 @@ def run(args: argparse.Namespace) -> int:
     rewrite = _load_jsonl(
         os.path.join(args.corpus, REWRITE_FILE), ("rule", "profile", "before", "after")
     )
-    bin_path = engine_client.resolve_bin(args.bin)
+    bin_path = engine_client.resolve_bin(args.bin, repo_root=args.repo_root)
     gates_red = False
     unable = False
     for profile in chosen:
@@ -280,10 +285,15 @@ def run(args: argparse.Namespace) -> int:
         if bad:
             gates_red = True
         print("rewrite: %d pairs checked under %s" % (len(pairs), profile["id"]))
-    verdict = "all gates green" if not gates_red else "gates red"
-    print("validate: %s" % verdict)
+    # 无档案覆盖的宿主语言照实报跳过：纯净核对按档案走，没有档案就没有判据
+    profiled_targets = {profile["target"] for profile in chosen}
+    for language in sorted(hosts):
+        if language not in profiled_targets:
+            print("purity: no profile targets language %s; host pool skipped" % language)
     if unable:
+        print("validate: unable to judge")
         return EXIT_UNABLE
+    print("validate: all gates green" if not gates_red else "validate: gates red")
     return EXIT_OK if not gates_red else EXIT_GATES_RED
 
 

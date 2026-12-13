@@ -70,11 +70,11 @@ deps:
 basis:
     {{py}} scripts/hooks/check_basis.py --full
 
-# 语料工具链：构建规范引擎，现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录
+# 语料工具链：构建规范引擎，现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录；构建产物经旗标显式透传，新鲜度由配方保证
 plumb-corpus:
     cargo build -p gloss-plumb --bin plumb
-    {{py}} scripts/plumb/corpus_generate.py
-    {{py}} scripts/plumb/corpus_validate.py
+    {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
+    {{py}} scripts/plumb/corpus_validate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
 
 # 克隆后一键环境初始化：工具链校验加可选工具清点加仓库钩子安装（幂等）
 setup:
