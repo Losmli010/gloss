@@ -101,9 +101,10 @@ EVAL_ASSET_EXPRESSION = r"include_str!\(.*gloss-eval|include_bytes!\(.*gloss-eva
 
 PLUMB_PACKAGE = "gloss-plumb"
 
-# 纯度白名单：规范分包的生产依赖段只许正则、序列化与配置解析三族，默认特
-# 性另由清单卫生门禁全局收口；键面按清单声明的键名登记。
-PLUMB_PURITY_ALLOWLIST = frozenset({"regex", "serde", "serde_json", "toml"})
+# 纯度白名单：规范分包的生产依赖段只许正则、序列化与配置解析三族——正则一
+# 族收引擎与解析器两个键名，键面见下方集合；默认特性另由清单卫生门禁全局
+# 收口；键面按清单声明的键名登记。
+PLUMB_PURITY_ALLOWLIST = frozenset({"regex", "regex-syntax", "serde", "serde_json", "toml"})
 
 # 分层方向表：包内模块引用按层判方向，键是引用方模块，值是它可引用的模块
 # 集；同层互引不在判罚面。分层序：纯词汇零依赖，结构依赖纯词汇，匹配与上

@@ -112,6 +112,9 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-plumb/pack/standards/registry.toml": "standards_registry",
     "scripts/hooks/i18n/registry.py": "registry",
     # 语言门的文本模块与规范引擎纯词汇层的文本视图撞名：规范侧带分包前缀
+    # 应用界面上下文件与规范分包上下文谓词件撞名：家族前缀消歧
+    "crates/gloss-app/src/ui/context.rs": "ui_context",
+    "crates/gloss-plumb/src/context.rs": "plumb_context",
     "crates/gloss-plumb/src/core/text.rs": "plumb_text",
     # 领域防护与规范引擎裁决层的约束分流撞名：规范侧带分包前缀
     "crates/gloss-plumb/src/solve/guard.rs": "plumb_guard",
