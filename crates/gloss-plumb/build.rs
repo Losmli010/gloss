@@ -52,8 +52,16 @@ fn collect(pack: &Path, dir: &Path, files: &mut Vec<(String, String)>) {
             Ok(text) => text,
             Err(error) => fail(&format!("cannot read {}: {error}", display(&path))),
         };
-        files.push((relative.to_string_lossy().into_owned(), text));
+        files.push((manifest_path(relative), text));
     }
+}
+
+fn manifest_path(relative: &Path) -> String {
+    relative
+        .components()
+        .map(|component| component.as_os_str().to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn render(files: &[(String, String)]) -> String {
