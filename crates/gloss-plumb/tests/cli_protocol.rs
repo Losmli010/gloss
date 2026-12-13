@@ -1,0 +1,202 @@
+//! 第一层（L1）进程级集成测试：起命令行（plumb）二进制、喂输入行、比对输
+//! 出行——审计子命令（check）的逐行协议，发现行按输入行身份回配、只报与
+//! 可修的区分、外部区域压制、用法错与内部错的退出码分界；用例子命令
+//! （test）的用例运行器，逐条结果与汇总行，失败退出非零；指纹子命令
+//! （fingerprint）的指纹行与用法出口。判据只看进程输出与退出码，不碰引擎
+//! 内部状态。
+
+use std::io::Write;
+use std::process::{Command, Output, Stdio};
+
+fn plumb() -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_plumb"));
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    command
+}
+
+#[allow(clippy::panic)]
+fn feed(command: &mut Command, input: &str) -> (String, String, i32) {
+    let mut child = command
+        .spawn()
+        .unwrap_or_else(|error| panic!("the plumb binary must spawn: {error}"));
+    {
+        let stdin = child
+            .stdin
+            .as_mut()
+            .unwrap_or_else(|| panic!("the child stdin must be piped"));
+        stdin
+            .write_all(input.as_bytes())
+            .unwrap_or_else(|error| panic!("the input must be written: {error}"));
+    }
+    let output: Output = child
+        .wait_with_output()
+        .unwrap_or_else(|error| panic!("the child must finish: {error}"));
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let code = output.status.code().unwrap_or(-1);
+    (stdout, stderr, code)
+}
+
+fn check() -> Command {
+    let mut command = plumb();
+    command.args(["check", "--profile", "dev_field_zh"]);
+    command
+}
+
+fn fingerprint() -> Command {
+    let mut command = plumb();
+    command.arg("fingerprint");
+    command
+}
+
+fn test() -> Command {
+    let mut command = plumb();
+    command.arg("test");
+    command
+}
+
+const QUOTE_INPUT: &str = r#"{"id":"q1","text":"他说:\"好的。\"","target":"zh"}"#;
+const QUOTE_OUTPUT: &str = concat!(
+    r#"{"id":"q1","findings":[{"rule":"CUS-990.custom.seed-quote-curl","#,
+    r#""category":"punctuation","start":3,"end":8,"severity":"warning","advisory":true,"#,
+    r#""action":"把成对的直双引号换成中文弯引号：前引号用全角左弯引号，后引号用全角右弯引号"}]}"#,
+);
+
+const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;
+const SPACE_OUTPUT: &str = concat!(
+    r#"{"id":"s1","findings":[{"rule":"CUS-991.custom.seed-fullwidth-space","#,
+    r#""category":"character","start":2,"end":3,"severity":"info","advisory":false,"#,
+    r#""action":"把全角空格换成半角空格"}]}"#,
+);
+
+const PERIOD_INPUT: &str = r#"{"id":"p1","text":"写完了。。","target":"zh"}"#;
+const PERIOD_OUTPUT: &str = concat!(
+    r#"{"id":"p1","findings":[{"rule":"CUS-992.custom.seed-double-period","#,
+    r#""category":"punctuation","start":3,"end":5,"severity":"warning","advisory":false,"#,
+    r#""action":"删去重复的句号，只留一个"}]}"#,
+);
+
+#[test]
+fn check_reports_findings_line_by_line_reusing_the_input_id() {
+    let input = format!("{QUOTE_INPUT}\n{SPACE_INPUT}\n{PERIOD_INPUT}\n");
+    let (stdout, stderr, code) = feed(&mut check(), &input);
+    assert_eq!(
+        code, 0,
+        "check completes with data regardless of findings: {stderr}"
+    );
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines, vec![QUOTE_OUTPUT, SPACE_OUTPUT, PERIOD_OUTPUT]);
+}
+
+#[test]
+fn check_masks_findings_inside_opaque_regions() {
+    let input = r#"{"id":"o1","text":"光泽　测试","opaque":[[2,3]],"target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut check(), input);
+    assert_eq!(code, 0);
+    assert_eq!(stdout, "{\"id\":\"o1\",\"findings\":[]}\n");
+}
+
+#[test]
+fn check_rejects_unknown_profiles_with_the_usage_exit() {
+    let mut command = plumb();
+    command.args(["check", "--profile", "absent_zh"]);
+    let (_, stderr, code) = feed(&mut command, "");
+    assert_eq!(code, 64, "an absent profile is a usage problem");
+    assert!(
+        stderr.contains("档案不在包内"),
+        "the refusal names the profile: {stderr}"
+    );
+}
+
+#[test]
+fn check_rejects_malformed_input_lines_with_the_usage_exit() {
+    let (_, stderr, code) = feed(&mut check(), "{\"id\":\"x\",\"text\":\"甲\"}\n");
+    assert_eq!(code, 64, "a missing target field is a usage problem");
+    assert!(
+        stderr.contains("无法解析"),
+        "the refusal names the line: {stderr}"
+    );
+    let (_, _, code) = feed(
+        &mut check(),
+        "{\"id\":\"x\",\"text\":\"甲\",\"target\":\"jp\"}\n",
+    );
+    assert_eq!(code, 64, "an unknown target language is a usage problem");
+    let (_, _, code) = feed(
+        &mut check(),
+        "{\"id\":\"x\",\"text\":\"甲乙\",\"opaque\":[[2,1]],\"target\":\"zh\"}\n",
+    );
+    assert_eq!(code, 64, "a reversed opaque region is a usage problem");
+    let (_, _, code) = feed(
+        &mut check(),
+        "{\"id\":\"x\",\"text\":\"甲乙\",\"opaque\":[[1,3]],\"target\":\"zh\"}\n",
+    );
+    assert_eq!(
+        code, 64,
+        "an out-of-bounds opaque region is a usage problem"
+    );
+}
+
+#[test]
+#[allow(clippy::panic)]
+fn fingerprint_prints_a_stable_sixteen_digit_digest() {
+    let (first, _, code) = feed(&mut fingerprint(), "");
+    assert_eq!(code, 0);
+    let (second, _, again) = feed(&mut fingerprint(), "");
+    assert_eq!(again, 0);
+    assert_eq!(
+        first.trim(),
+        second.trim(),
+        "the digest is stable across runs"
+    );
+    let row: serde_json::Value = serde_json::from_str(first.trim())
+        .unwrap_or_else(|error| panic!("the fingerprint row must parse: {error}"));
+    let digest = row["fingerprint"].as_str().unwrap_or_default();
+    assert_eq!(
+        digest.len(),
+        16,
+        "the digest is sixteen hex digits: {digest}"
+    );
+    assert!(
+        digest.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "the digest is hex: {digest}"
+    );
+}
+
+#[test]
+fn test_runs_every_pack_case_and_reports_a_summary_line() {
+    let (stdout, stderr, code) = feed(&mut test(), "");
+    assert_eq!(code, 0, "every shipped case passes: {stderr}");
+    let lines: Vec<&str> = stdout.lines().collect();
+    let (results, summary) = lines.split_at(lines.len() - 1);
+    assert_eq!(results.len(), 9, "every case gets one result line");
+    assert!(
+        results.iter().all(|row| row.contains("\"pass\":true")),
+        "every result passes"
+    );
+    assert_eq!(summary, [r#"{"cases":9,"failed":0}"#]);
+}
+
+#[test]
+fn missing_subcommand_fails_with_the_usage_exit() {
+    let (_, stderr, code) = feed(&mut plumb(), "");
+    assert_eq!(code, 64);
+    assert!(
+        stderr.contains("用法"),
+        "the usage text is printed: {stderr}"
+    );
+}
+
+#[test]
+fn help_prints_the_usage_and_exits_zero() {
+    let mut command = plumb();
+    command.arg("--help");
+    let (_, stderr, code) = feed(&mut command, "");
+    assert_eq!(code, 0);
+    assert!(
+        stderr.contains("plumb check"),
+        "the usage lists the commands: {stderr}"
+    );
+}

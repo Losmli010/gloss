@@ -297,13 +297,17 @@ impl Haystack {
 }
 
 pub fn hits(
-    rules: &[Rule],
+    rules: &[&Rule],
     chars: &[char],
     structure: &Structure,
     sheets: &Sheets,
     entry: Entry,
 ) -> Result<Vec<Hit>, HitError> {
-    let admitted: Vec<&Rule> = rules.iter().filter(|rule| rule.admits(&entry)).collect();
+    let admitted: Vec<&Rule> = rules
+        .iter()
+        .copied()
+        .filter(|rule| rule.admits(&entry))
+        .collect();
     let firsts: Vec<&FirstSet> = admitted.iter().map(|rule| rule.body.first_set()).collect();
     let table = TriggerTable::build(&firsts);
     let marks = table.scan(chars);
@@ -438,7 +442,8 @@ mod tests {
             lang: TargetLang::Zh,
             kind: EntryKind::Field,
         };
-        let found = hits(&rules, &chars, &built, &sheets, entry)
+        let refs: Vec<&Rule> = rules.iter().collect();
+        let found = hits(&refs, &chars, &built, &sheets, entry)
             .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
         let spans: Vec<(usize, usize)> = found
             .iter()
@@ -459,7 +464,7 @@ mod tests {
             lang: TargetLang::Zh,
             kind: EntryKind::Field,
         };
-        let found = hits(&[english, document], &chars, &built, &sheets, entry)
+        let found = hits(&[&english, &document], &chars, &built, &sheets, entry)
             .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
         assert!(found.is_empty(), "both gates refuse their rules");
     }
@@ -565,7 +570,8 @@ mod prop {
             let sheets = Sheets::minimal();
             let built = scan_structure(&chars, &sheets, &[])
                 .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
-            let found = hits(&rules, &chars, &built, &sheets, picked)
+            let refs: Vec<&Rule> = rules.iter().collect();
+            let found = hits(&refs, &chars, &built, &sheets, picked)
                 .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
             for hit in found {
                 let owner = rules
@@ -595,7 +601,8 @@ mod prop {
                 lang: TargetLang::Zh,
                 kind: EntryKind::Field,
             };
-            let found = hits(&rules, &chars, &built, &sheets, picked)
+            let refs: Vec<&Rule> = rules.iter().collect();
+            let found = hits(&refs, &chars, &built, &sheets, picked)
                 .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
             prop_assert!(found.is_empty(), "field entries stay silent for non-field scopes");
         }
@@ -615,7 +622,8 @@ mod prop {
                 lang: TargetLang::Zh,
                 kind: EntryKind::Field,
             };
-            let found = hits(&rules, &chars, &built, &sheets, picked)
+            let refs: Vec<&Rule> = rules.iter().collect();
+            let found = hits(&refs, &chars, &built, &sheets, picked)
                 .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
             let hay = Haystack::of(&chars);
             let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);

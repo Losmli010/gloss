@@ -1,0 +1,6 @@
+kind = "units"
+symbols = ["GB", "MB", "kg", "km"]
+
+[meta]
+name = "units"
+title = "单位符号（命令行批次的最小样例，事实表批次换全量）"

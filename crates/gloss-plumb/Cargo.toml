@@ -5,6 +5,12 @@ edition.workspace = true
 description = "Gloss 语言规范引擎：规范包（规则、事实表、档案）的装载与纯逻辑判定，库与 plumb 命令行同包"
 license.workspace = true
 
+# 唯一入口：命令行（plumb）的审计（check）、用例（test）与指纹（fingerprint）
+# 三个子命令，本包的输入输出落点。
+[[bin]]
+name = "plumb"
+path = "src/bin/plumb/main.rs"
+
 [dependencies]
 # 线性正则引擎：装载期编译全部模式，环视与反向引用写不进来（由构造成立）；
 # 特性只开标准库、性能面与规则实际用到的数字、词字、空白类判别与大小写折叠，
@@ -33,6 +39,9 @@ regex-syntax = {
 # 规范包线格式的反序列化（未知字段拒绝由反序列化拒绝承载）：派生宏把数据
 # 结构即模式，不另养一份会漂移的模式工件；默认特性全关，派生与标准库在用。
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
+# 命令行逐行协议的进出线形（JSON）：一行进一行出，紧凑单行序列化；默认特
+# 性全关，标准库在用。
+serde_json = { version = "1", default-features = false, features = ["std"] }
 # 规范包数据格式（TOML）的解析：版本与核心库、平台适配层、主线程应用层保持
 # 一致；解析特性只在用，序列化面（serde）随解析特性内建，展示特性不在消费
 # 面，默认特性全关。

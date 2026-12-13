@@ -5,8 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use super::bodies::term_keys;
-use super::compile::CompiledEmit;
+use crate::engine::rule::CompiledEmit;
+
+use super::bodies::{char_map, term_keys};
 use super::error::PackError;
 use super::rule_source::{EmitSource, MatchKindName, ReplacementTarget};
 
@@ -15,18 +16,34 @@ pub(super) fn compile_emit(
     facts: &[super::parse::FactFile],
     emit: &Option<EmitSource>,
 ) -> Result<CompiledEmit, PackError> {
-    let Some(emit) = emit else {
-        return Ok(CompiledEmit::None);
-    };
     match file.source.r#match.kind {
-        MatchKindName::Chars | MatchKindName::Text => template_emit(emit),
-        MatchKindName::Terms => {
-            let (_, map) = term_keys(file, facts)?;
-            Ok(CompiledEmit::KeyedMap { map })
+        MatchKindName::Chars => {
+            let map = char_map(file, facts)?;
+            Ok(CompiledEmit::CharMap { map })
         }
-        MatchKindName::Pattern => pattern_emit(emit),
-        MatchKindName::Pairing => pair_emit(emit),
-        MatchKindName::Range => variant_emit(emit),
+        MatchKindName::Text => match emit {
+            Some(emit) => template_emit(emit),
+            None => Ok(CompiledEmit::None),
+        },
+        MatchKindName::Terms => match emit {
+            Some(_) => {
+                let (_, map) = term_keys(file, facts)?;
+                Ok(CompiledEmit::KeyedMap { map })
+            }
+            None => Ok(CompiledEmit::None),
+        },
+        MatchKindName::Pattern => match emit {
+            Some(emit) => pattern_emit(emit),
+            None => Ok(CompiledEmit::None),
+        },
+        MatchKindName::Pairing => match emit {
+            Some(emit) => pair_emit(emit),
+            None => Ok(CompiledEmit::None),
+        },
+        MatchKindName::Range => match emit {
+            Some(emit) => variant_emit(emit),
+            None => Ok(CompiledEmit::None),
+        },
     }
 }
 

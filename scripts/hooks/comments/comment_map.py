@@ -39,6 +39,9 @@ FAMILY_STEMS: dict[str, str] = {
     # 根构建脚本与规范分包构建脚本撞名：裸名（build）留给根包
     "build.rs": "build",
     "crates/gloss-plumb/build.rs": "plumb_build",
+    # 包指纹件与命令行指纹命令撞名：命令行侧按家族前缀登记
+    "crates/gloss-plumb/src/pack/fingerprint.rs": "fingerprint",
+    "crates/gloss-plumb/src/bin/plumb/fingerprint.rs": "plumb_fingerprint",
     # 根清单与各分包清单撞名：裸名（Cargo）留给根包
     "Cargo.toml": "Cargo",
     "crates/gloss-app/Cargo.toml": "gloss-app_Cargo",
@@ -59,8 +62,9 @@ FAMILY_STEMS: dict[str, str] = {
     # 文案门禁子包与约束门禁子包的命令入口脚本撞名
     "scripts/hooks/constraints/__main__.py": "constraints_main",
     "scripts/hooks/i18n/__main__.py": "i18n_main",
-    # 应用入口、评测命令行入口与站点脚本入口三方撞名
+    # 应用入口、评测命令行入口、站点脚本入口与规范引擎命令行入口四方撞名
     "src/main.rs": "main",
+    "crates/gloss-plumb/src/bin/plumb/main.rs": "plumb_main",
     "crates/gloss-eval/src/main.rs": "eval_main",
     "web/assets/main.js": "web_main",
     # 站点样式与站点页面按家族前缀登记（应用样式目录化后无撞名）

@@ -391,14 +391,15 @@ fn a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it() {
 }
 
 #[test]
-fn embedded_pack_reports_the_unloaded_state_with_file_and_field() {
-    match embedded() {
-        Ok(_) => panic!("the shipped pack carries no fact faces yet"),
-        Err(error) => {
-            assert!(
-                matches!(error.failure, PackFailure::FaceCount { .. }),
-                "the empty pack is a missing-face defect: {error}"
-            );
-        }
-    }
+fn embedded_pack_loads_with_the_shipped_fact_faces() {
+    let pack = embedded().unwrap_or_else(|error| panic!("the shipped pack must load: {error}"));
+    assert!(
+        !pack.rules().is_empty(),
+        "the shipped pack carries the sample rules until the migration batch lands"
+    );
+    assert!(
+        !pack.profiles().is_empty(),
+        "the shipped pack carries the sample profile until the migration batch lands"
+    );
+    assert_ne!(pack.fingerprint(), 0, "the digest folds the shipped files");
 }

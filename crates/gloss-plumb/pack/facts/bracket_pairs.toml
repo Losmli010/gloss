@@ -1,0 +1,13 @@
+kind = "bracket_pairs"
+
+[meta]
+name = "bracket_pairs"
+title = "括号对（命令行批次的最小样例，事实表批次换全量）"
+
+[[pairs]]
+open = "（"
+close = "）"
+
+[[pairs]]
+open = "「"
+close = "」"

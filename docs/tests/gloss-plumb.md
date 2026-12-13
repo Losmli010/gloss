@@ -93,6 +93,26 @@
 | net_changes_slice_the_original_exactly_and_stay_ordered | 性质·切片 | 给定任意文本与任意已证不相交候选集，当装配净变更，则每条替换前文本等于原文对应区间且升序不共跨度 | 2026-12-13 |
 | applications_are_identical_on_identical_runs | 性质·可复现的应用面 | 给定同一输入的两次应用，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/engine/field.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| plain_fields_carry_the_chars_and_no_regions | 无区域字段的平凡形态 | 给定混合正文，当构造字段视图，则字符向量逐位一致、外部区域为空 | 2026-12-14 |
+| opaque_regions_read_back_half_open | 外部区域半开读回 | 给定乱序但合法的两段外部区域，当构造并读回，则两端逐位一致——构造不重排，排序是区域表的判罚面 | 2026-12-14 |
+| empty_opaque_regions_are_legal_position_marks | 空区域只用于定位 | 给定单点空区间，当构造，则照常收下且不覆盖任何字符位 | 2026-12-14 |
+| reversed_opaque_regions_are_rejected_with_both_ends | 倒置区域拒收 | 给定起点在终点之后的区域，当构造，则交回点名两端的类型化错误 | 2026-12-14 |
+| opaque_regions_beyond_the_field_are_rejected_with_the_length | 越界区域拒收带长度 | 给定终点越出字段长度的区域，当构造，则交回带字段长度的类型化错误 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/engine/fold.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| regions_after_a_shrinking_edit_move_left | 缩短修正之后区域左移 | 给定一条缩短修正与其后的区域，当前移，则区域按长度差左移 | 2026-12-14 |
+| regions_before_an_edit_stay_put | 修正之前的区域不动 | 给定一条修正与其前的区域，当前移，则区域原位不动 | 2026-12-14 |
+| regions_covered_by_an_expanding_edit_stretch_with_it | 被覆盖区域随修正伸缩 | 给定被修正完整覆盖的区域与加长替换，当前移，则区域端点按长度差伸缩 | 2026-12-14 |
+| regions_partially_overlapping_an_edit_are_dropped | 部分重叠的区域丢弃 | 给定与修正部分重叠的区域，当前移，则区域被丢弃——宁可少保护区，不可错位保护区 | 2026-12-14 |
+| regions_survive_several_edits_with_cumulative_shifts | 多条修正累计平移 | 给定两条缩短修正与其后的区域，当前移，则按累计长度差平移 | 2026-12-14 |
+
 ### `crates/gloss-plumb/src/engine/origin.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -114,6 +134,21 @@
 | assemble_rejects_verdicts_that_escape_the_original | 越界裁决装配不出报告 | 给定跨度越出原文的裁决，当装配，则交回应用层同款的类型化错误 | 2026-12-13 |
 | reports_are_byte_identical_on_identical_runs | 性质·可复现 | 给定同一输入的两次报告装配，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
 | report_final_text_replays_from_its_net_changes | 性质·报告回放闭环 | 给定任意装配出的报告，当用其净变更倒序回放，则还原报告携带的终稿——报告自足可核 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/engine/run.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| audit_folds_fixable_hits_into_findings_on_input_coordinates | 审计把可修命中折成发现 | 给定字符表规则与含命中字段的文本，当单轮审计，则发现带规则号、跨度落在输入坐标系、非只报、引导措辞随行 | 2026-12-14 |
+| audit_marks_advised_hits_as_advisory | 只报点名命中降为只报 | 给定档案只报点名的规则命中，当审计，则发现带只报标记、不产候选 | 2026-12-14 |
+| audit_skips_hits_inside_external_regions | 外部区域里的命中整条跳过 | 给定命中完全落在外部区域内的字段，当审计，则发现为空——诊断不在外部区域里报 | 2026-12-14 |
+| normalize_converges_through_several_rounds_and_delivers_the_final_text | 闭环多轮收敛交付终稿 | 给定句号连用文本与缺省轮数预算，当闭环，则逐轮删重至收敛、终稿为删净文本、发现为空 | 2026-12-14 |
+| normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts | 耗尽作废退回原文重审 | 给定轮数不足以走完收敛的文本，当闭环，则终止态为耗尽、文本退回原文、发现对原文重出且坐标对齐 | 2026-12-14 |
+| normalize_marks_stalled_when_the_replacement_equals_the_original | 替换等于原文即停滞 | 给定产出与原文逐位相同的规则命中，当闭环，则终止态为停滞——规则缺陷当场可察觉 | 2026-12-14 |
+| normalize_judges_only_when_the_field_exceeds_the_char_budget | 超字符预算只判不改 | 给定超过字符预算的字段，当闭环，则文本原样、发现照出——超界部分不落地机械修正 | 2026-12-14 |
+| external_regions_follow_edits_and_still_protect_their_content | 外部区域随修正前移并继续保护 | 给定缩短修正与修正之后的外部区域，当闭环，则区域随长度差前移、移后的内容仍被保护不判 | 2026-12-14 |
+| run_cases_drives_every_case_through_its_own_rule | 用例逐条驱动所属规则 | 给定一条期望相符与一条期望相悖的用例，当逐条运行，则相符者过、相悖者不过且失败缘由点名期望与交付 | 2026-12-14 |
+| run_error_messages_name_the_failed_stage | 运行错误点名失败环节 | 给定结构层错误的运行错误，当取消息，则消息点名环节且可读 | 2026-12-14 |
 
 ### `crates/gloss-plumb/src/match/firstset.rs`
 
@@ -231,7 +266,7 @@
 | compile_stage_refuses_lookaround_patterns_through_the_linear_gate | 线性门的由构造拒绝 | 给定写进后顾环视的模式规则，当走全链，则交回匹配体编译错误——环视不进包由构造成立 | 2026-12-13 |
 | compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，两次指纹逐位相同 | 2026-12-13 |
 | compiled_pack_drops_disabled_and_foreign_rules_from_the_face | 启用面按目标语言分流 | 给定中文规则与英文规则各一条加中英两份档案，当装载，则各档案的启用面只收目标语言相符者——相符却不该生效的走停用清单 | 2026-12-13 |
-| embedded_pack_reports_the_unloaded_state_with_file_and_field | 嵌入面的当前真实态 | 给定编译期嵌入的空包（规范包尚无入库数据），当取嵌入包，则交回缺底座面的类型化错误——批三数据落位后本测试改向合法包断言 | 2026-12-13 |
+| embedded_pack_loads_with_the_shipped_fact_faces | 嵌入面随入库数据装载 | 给定编译期嵌入的包（命令行批次的最小样例数据），当取嵌入包，则种子规则与种子档案读回非空、包指纹非零——四张底座面恰一约束使嵌入面可装载 | 2026-12-14 |
 | confidence_below_the_review_line_cannot_be_fixable | 置信度评审线的行为面 | 给定置信度七十且标可修复的规则，当走装载链，则交回点名置信度的评审线错误；同一置信改标只报则照常装载——评审线拦的是可修复声明不是低置信本身 | 2026-12-13 |
 | profile_naming_a_rule_of_another_target_language_is_refused | 档案点名的目标语言轴 | 给定英文档案只报点名一条中文规则，当走装载链，则交回目标语言不符的点名拒绝并指向清单字段 | 2026-12-13 |
 | profile_naming_a_rule_outside_its_scopes_is_refused | 档案点名的作用面轴 | 给定只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝并指向清单字段 | 2026-12-13 |
@@ -347,3 +382,18 @@
 | adjudication_is_deterministic_regardless_of_input_order | 裁决与输入次序无关 | 给定同一候选集两种提交次序，当裁决，则选中集与放弃清单逐位一致 | 2026-12-13 |
 | selection_returns_original_indices_of_the_optimum | 选择函数的公开面契约 | 给定已知最优例、空输入与单条输入，当选择，则返回原输入下标升序与空 | 2026-12-13 |
 | scheduling_is_optimal_against_every_disjoint_subset | 性质·调度最优 | 给定八条以内任意区间与权重，当穷举全部子集对拍，则选中集自身互不相交且总权重恰等于最大不相交子集 | 2026-12-13 |
+
+## 集成测试
+
+文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定只报、可修与模式命中三类输入行，当喂进程，则发现行逐行回配输入身份、字段次序与缺省字段省略逐字节符合 | 2026-12-14 |
+| check_masks_findings_inside_opaque_regions | 外部区域随行压制发现 | 给定命中完全被外部区域覆盖的输入行，当喂进程，则发现行空——诊断不在外部区域里报 | 2026-12-14 |
+| check_rejects_unknown_profiles_with_the_usage_exit | 档案不在包内归用法错 | 给定包内不存在的档案号，当喂进程，则退出码六十四、标准错误点名档案 | 2026-12-14 |
+| check_rejects_malformed_input_lines_with_the_usage_exit | 行形态问题归用法错 | 给定缺字段、目标语言表外、外部区域倒置与越界四类输入行，当喂进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-14 |
+| fingerprint_prints_a_stable_sixteen_digit_digest | 指纹行稳定且十六位 | 给定连续两次指纹命令，当比对，则退出码零、两次摘要逐位相同、十六位十六进制 | 2026-12-14 |
+| test_runs_every_pack_case_and_reports_a_summary_line | 用例运行器逐条加汇总 | 给定当前嵌入包，当跑用例命令，则每条用例一行结果全过、末行汇总条数与失败数、退出码零 | 2026-12-14 |
+| missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
+| help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列三个子命令、退出码零 | 2026-12-14 |
