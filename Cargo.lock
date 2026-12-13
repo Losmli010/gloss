@@ -1495,6 +1495,8 @@ dependencies = [
  "proptest",
  "regex",
  "regex-syntax",
+ "serde",
+ "toml 0.8.23",
 ]
 
 [[package]]

@@ -187,6 +187,57 @@
 | range_body_rejects_empty_faces_and_duplicate_separators | 范围件的拒收面 | 给定空种类表、空分隔号表与重复分隔号，当构造，则各自交回类型化错误且消息可读 | 2026-12-13 |
 | pairs_body_yields_family_pairs_and_skips_external_spans | 配对件按家族交对 | 给定双引号家族的配平文本与落进外部区域的文本，当运行配对件，则配平者逐对交出并携带家族名、外部区域里的检出字符不进栈不成对 | 2026-12-13 |
 | pairs_body_rejects_empty_names_and_blind_families | 配对件的拒收面 | 给定空家族名与无检出字符的盲家族，当构造，则各自交回类型化错误且消息可读 | 2026-12-13 |
+| pairs_group_runs_each_family_and_triggers_on_the_char_union | 配对家族组逐家族配平 | 给定双引号与单引号两家族的混排文本，当家族组运行，则各家族在各自栈上配平并携带各自家族名、触发表取两家族检出字符的并集、空家族组在构造期拒绝 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/pack/error.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| error_display_names_file_field_and_cause | 错误三问的展示面 | 给定带字段与整文件级两类装载错误，当展示，则前者点文件、字段与毛病、后者不带字段段 | 2026-12-13 |
+| budget_failure_reports_both_sides_of_the_bound | 预算错误的两端证据 | 给定超界字节数与上限，当展示，则实量与上限同时在消息里 | 2026-12-13 |
+| profile_refusal_names_the_charter_axis | 档案点名的轴别措辞 | 给定目标语言不符与作用面不符两类点名被拒，当展示，则两类在消息里可分辨 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/pack/fingerprint.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| fingerprint_is_stable_for_the_same_input | 指纹对同输入稳定 | 给定同一份文件清单，当两次计指纹，则逐位相同 | 2026-12-13 |
+| fingerprint_moves_with_content_path_and_order | 指纹随内容路径移动 | 给定内容、路径、次序三组变体，当计指纹，则内容与路径一变即变、次序不敏感（按路径字典序折入） | 2026-12-13 |
+| empty_pack_digests_to_the_format_marker_alone | 空包指纹 | 给定空清单，当计指纹，则交回形态标记的哈希而非零，且与非空包错开 | 2026-12-13 |
+| path_content_boundary_resists_concatenation | 路径与内容的分隔 | 给定路径加内容可拼接成另一份路径的两份清单，当计指纹，则分隔字节挡住拼接撞流 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/pack/raw.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| raw_pack_accepts_the_three_kinds_and_sorts_the_manifest | 原文环的合法面与清单次序 | 给定三类落点俱全乱序提交的清单，当构造原文，则全收且按路径字典序存放——指纹与装载的次序前提在此登记 | 2026-12-13 |
+| raw_pack_rejects_paths_outside_the_three_kinds | 落点形状的拒收面 | 给定规则缺组目录、事实表带多余段、档案带多余段、登记表落点与错误扩展名五类路径，当构造，则全拒且交回线格式错误 | 2026-12-13 |
+| raw_pack_rejects_empty_stems_and_traversal_segments | 路径段的边界 | 给定空文件干与目录穿越段，当构造，则拒收；非英文文件干合法，身份核对归下一环 | 2026-12-13 |
+| raw_pack_enforces_the_file_budget_before_any_parsing | 单文件预算 | 给定超预算单文件，当构造，则交回带文件与上下限的预算错误——解析之前拒绝 | 2026-12-13 |
+| raw_pack_enforces_the_total_budget_across_files | 全包总预算 | 给定合计超预算的多文件清单，当构造，则交回带上限的总预算错误 | 2026-12-13 |
+| raw_pack_rejects_duplicate_paths | 重复路径的拒收面 | 给定同路径两份文本，当构造，则交回重复错误——重复即歧义，不静默合并 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/pack/tests.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| raw_stage_accepts_legal_manifest_and_rejects_budget | 原文环的正反样本 | 给定最小合法包与超预算文件，当走原文环，则合法包七件全收、超界者交回预算错误 | 2026-12-13 |
+| parse_stage_accepts_legal_files_and_rejects_unknown_fields | 解析环的正反样本 | 给定最小合法包与带未知字段的规则文件，当走解析环，则合法者三类文件齐备、未知字段者交回点名字段的拒绝 | 2026-12-13 |
+| parse_stage_rejects_identity_and_vocabulary_breaks | 身份文法的拒收面 | 给定文件名与规则号不符的规则文件，当走解析环，则交回身份错误并点名期望形态 | 2026-12-13 |
+| validate_stage_rejects_dangling_forbids_and_cross_group_files | 校验环的悬空与跨组 | 给定禁斥对端不在包内与规则落错组目录两份包，当走全链，则分别交回悬空规则与组目录错误 | 2026-12-13 |
+| profile_file_identity_must_match_its_name | 档案身份即文件名 | 给定档案号与文件名不符的档案文件，当走全链，则交回身份错误 | 2026-12-13 |
+| validate_stage_rejects_cyclic_mappings | 词表映射不成环 | 给定两条互指的词表映射，当走全链，则交回点名环点的成环错误 | 2026-12-13 |
+| compile_stage_requires_each_sheet_face_exactly_once | 运行底座的恰一约束 | 给定缺一张底座面与两份同种底座面的包，当走全链，则分别交回缺员与多份的面数错误 | 2026-12-13 |
+| compile_stage_refuses_lookaround_patterns_through_the_linear_gate | 线性门的由构造拒绝 | 给定写进后顾环视的模式规则，当走全链，则交回匹配体编译错误——环视不进包由构造成立 | 2026-12-13 |
+| compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，两次指纹逐位相同 | 2026-12-13 |
+| compiled_pack_drops_disabled_and_foreign_rules_from_the_face | 启用面按目标语言分流 | 给定中文规则与英文规则各一条加中英两份档案，当装载，则各档案的启用面只收目标语言相符者——相符却不该生效的走停用清单 | 2026-12-13 |
+| embedded_pack_reports_the_unloaded_state_with_file_and_field | 嵌入面的当前真实态 | 给定编译期嵌入的空包（规范包尚无入库数据），当取嵌入包，则交回缺底座面的类型化错误——批三数据落位后本测试改向合法包断言 | 2026-12-13 |
+| confidence_below_the_review_line_cannot_be_fixable | 置信度评审线的行为面 | 给定置信度七十且标可修复的规则，当走装载链，则交回点名置信度的评审线错误；同一置信改标只报则照常装载——评审线拦的是可修复声明不是低置信本身 | 2026-12-13 |
+| profile_naming_a_rule_of_another_target_language_is_refused | 档案点名的目标语言轴 | 给定英文档案只报点名一条中文规则，当走装载链，则交回目标语言不符的点名拒绝并指向清单字段 | 2026-12-13 |
+| profile_naming_a_rule_outside_its_scopes_is_refused | 档案点名的作用面轴 | 给定只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝并指向清单字段 | 2026-12-13 |
+| enable_list_naming_a_non_trial_rule_is_refused | 启用清单只收试验规则 | 给定启用清单点名一条启用态规则，当走装载链，则交回点名规则的非试验拒绝——空转的启用清单是静默吞错，按显式失败处理 | 2026-12-13 |
+| profile_file_rejects_unknown_fields_with_the_field_named | 档案文件的未知字段 | 给定档案文件带模式（schema）之外的字段，当走装载链，则交回未知字段拒绝并点名该字段——四件事之外的档案内容不静默忽略 | 2026-12-13 |
+| a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it | 命名守卫的名册封闭 | 给定模式规则引用名册外的守卫名，当走装载链，则交回匹配体错误并点名空名册——名册是引擎侧封闭代码面，装载入口不带名册参数，登记随工作包 3.3 | 2026-12-13 |
 
 ### `crates/gloss-plumb/src/scan/class.rs`
 

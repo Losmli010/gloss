@@ -1,0 +1,322 @@
+//! 已编译：装载链的终点。编译环把校验环的产物装成引擎可执行的面——匹配段
+//! 编译成匹配器（模式过线性门，写进环视或反向引用的规则装不进包）、事实表
+//! 组装成字符归类底座、档案求出启用面、对原文算出包指纹。引擎只认这个类
+//! 型，类型之外的任何装载形态都进不了判定路径。本件住编译的类型与装配入口：
+//! 编译后的规则（匹配器随行，定级、产出与约束声明随行）、编译后的档案（启
+//! 用面在装载期算出）与全链的顺序组合；匹配体的编译住匹配体件（bodies），
+//! 产出面的折算住产出件（emit），字符归类底座的组装住底座件（sheets），权
+//! 重随定级四件折算、偏置由运行入口给。本层不写日志、不读时钟、不取随机数、
+//! 不做输入输出，一切异常都是返回值。
+
+use std::collections::BTreeMap;
+
+use crate::core::ids::RuleId;
+use crate::core::weight::{
+    Authority as WeightAuthority, Bias, Confidence, Severity as WeightSeverity, Weight,
+};
+use crate::r#match::{Rule, Scope, TargetLang};
+use crate::scan::class::Sheets;
+
+use super::bodies::compile_body;
+use super::emit::compile_emit;
+use super::error::{PackError, PackFailure};
+use super::fingerprint::fingerprint;
+use super::profile_source::{AutoApply, BudgetSource, target_of};
+use super::rule_source::{AuthorityName, NormalizeName, PreferByName, SeverityName, Status};
+use super::sheets::sheets;
+use super::validate::ValidatedPack;
+
+#[derive(Debug, Clone)]
+pub struct CompiledPack {
+    rules: Vec<CompiledRule>,
+    profiles: Vec<CompiledProfile>,
+    sheets: Sheets,
+    fingerprint: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompiledRule {
+    pub rule: Rule,
+    pub version: u32,
+    pub name: String,
+    pub category: String,
+    pub status: Status,
+    pub severity: WeightSeverity,
+    pub authority: WeightAuthority,
+    pub confidence: Confidence,
+    pub auto_fixable: bool,
+    pub emit: CompiledEmit,
+    pub constraints: CompiledConstraints,
+    pub guide: Option<Guide>,
+}
+
+#[derive(Debug, Clone)]
+pub enum CompiledEmit {
+    None,
+    Template {
+        replacement: String,
+        normalize: BTreeMap<String, NormalizeName>,
+    },
+    KeyedMap {
+        map: BTreeMap<String, String>,
+    },
+    PairMap {
+        map: BTreeMap<String, (char, char)>,
+        atomic: bool,
+    },
+    Variants {
+        default: String,
+        prefer_by: Option<PreferByName>,
+        variants: BTreeMap<String, String>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct CompiledConstraints {
+    pub group: Option<String>,
+    pub avoids: Vec<super::rule_source::AvoidName>,
+    pub forbids: Vec<RuleId>,
+    pub max_span: Option<usize>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Guide {
+    pub action_zh: String,
+    pub action_en: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompiledProfile {
+    pub id: crate::core::ids::ProfileId,
+    pub title: String,
+    pub target: TargetLang,
+    pub scopes: Vec<Scope>,
+    pub threshold: AutoApply,
+    pub budget: Option<BudgetSource>,
+    pub enabled: Vec<RuleId>,
+    pub advised: Vec<RuleId>,
+}
+
+impl CompiledPack {
+    pub fn rules(&self) -> &[CompiledRule] {
+        &self.rules
+    }
+
+    pub fn rule(&self, id: &RuleId) -> Option<&CompiledRule> {
+        self.rules.iter().find(|rule| rule.rule.id() == id)
+    }
+
+    pub fn profiles(&self) -> &[CompiledProfile] {
+        &self.profiles
+    }
+
+    pub fn sheets(&self) -> &Sheets {
+        &self.sheets
+    }
+
+    pub fn fingerprint(&self) -> u64 {
+        self.fingerprint
+    }
+}
+
+pub fn compile(validated: ValidatedPack) -> Result<CompiledPack, PackError> {
+    let sheets = sheets(&validated.facts)?;
+    let rules = compile_rules(&validated)?;
+    let profiles = compile_profiles(&validated)?;
+    let fingerprint = fingerprint(&validated.texts);
+    Ok(CompiledPack {
+        rules,
+        profiles,
+        sheets,
+        fingerprint,
+    })
+}
+
+fn compile_rules(validated: &ValidatedPack) -> Result<Vec<CompiledRule>, PackError> {
+    validated
+        .rules
+        .iter()
+        .map(|file| compile_rule(file, &validated.facts))
+        .collect()
+}
+
+fn compile_rule(
+    file: &super::parse::RuleFile,
+    facts: &[super::parse::FactFile],
+) -> Result<CompiledRule, PackError> {
+    let source = &file.source;
+    let matcher = compile_body(file, facts)?;
+    let id = RuleId::parse(&source.id).map_err(|error| PackError {
+        file: file.path.clone(),
+        field: "id".to_owned(),
+        failure: PackFailure::Syntax {
+            message: error.to_string(),
+        },
+    })?;
+    let targets: Vec<TargetLang> = source.targets.iter().map(|t| target_of(*t)).collect();
+    let scope = scope_of(source.scope);
+    let rule = Rule::try_new(id, targets, scope, matcher).map_err(|error| PackError {
+        file: file.path.clone(),
+        field: "targets".to_owned(),
+        failure: PackFailure::Syntax {
+            message: error.to_string(),
+        },
+    })?;
+    let confidence = Confidence::new(source.confidence).map_err(|error| PackError {
+        file: file.path.clone(),
+        field: "confidence".to_owned(),
+        failure: PackFailure::Syntax {
+            message: error.to_string(),
+        },
+    })?;
+    let constraints = compile_constraints(file)?;
+    Ok(CompiledRule {
+        rule,
+        version: source.version,
+        name: source.name.clone(),
+        category: source.category.clone(),
+        status: source.status,
+        severity: severity_of(source.severity),
+        authority: authority_of(source.authority),
+        confidence,
+        auto_fixable: source.auto_fixable,
+        emit: compile_emit(file, facts, &source.emit)?,
+        constraints,
+        guide: source.guide.clone().map(|g| Guide {
+            action_zh: g.action_zh,
+            action_en: g.action_en,
+        }),
+    })
+}
+
+fn scope_of(scope: super::rule_source::ScopeName) -> Scope {
+    match scope {
+        super::rule_source::ScopeName::Field => Scope::Field,
+        super::rule_source::ScopeName::Document => Scope::Document,
+        super::rule_source::ScopeName::Refs => Scope::Refs,
+    }
+}
+
+fn severity_of(severity: SeverityName) -> WeightSeverity {
+    match severity {
+        SeverityName::Error => WeightSeverity::Error,
+        SeverityName::Warning => WeightSeverity::Warning,
+        SeverityName::Info => WeightSeverity::Info,
+    }
+}
+
+fn authority_of(authority: AuthorityName) -> WeightAuthority {
+    match authority {
+        AuthorityName::A => WeightAuthority::A,
+        AuthorityName::B => WeightAuthority::B,
+        AuthorityName::C => WeightAuthority::C,
+        AuthorityName::D => WeightAuthority::D,
+        AuthorityName::E => WeightAuthority::E,
+    }
+}
+
+fn forbid_error(file: &super::parse::RuleFile, message: String) -> PackError {
+    PackError {
+        file: file.path.clone(),
+        field: "constraints.forbids".to_owned(),
+        failure: PackFailure::Matcher { message },
+    }
+}
+
+fn compile_constraints(file: &super::parse::RuleFile) -> Result<CompiledConstraints, PackError> {
+    let source = file.source.constraints.as_ref();
+    let forbids = source
+        .and_then(|c| c.forbids.as_ref())
+        .map(|peers| {
+            peers
+                .iter()
+                .map(|peer| {
+                    RuleId::parse(peer).map_err(|error| forbid_error(file, error.to_string()))
+                })
+                .collect::<Result<Vec<RuleId>, PackError>>()
+        })
+        .transpose()?
+        .unwrap_or_default();
+    Ok(CompiledConstraints {
+        group: source
+            .and_then(|c| c.group.clone())
+            .filter(|g| !g.trim().is_empty()),
+        avoids: source
+            .and_then(|c| c.avoids.as_ref())
+            .cloned()
+            .unwrap_or_default(),
+        forbids,
+        max_span: source
+            .and_then(|c| c.max_span)
+            .and_then(|span| usize::try_from(span).ok()),
+    })
+}
+
+fn compile_profiles(validated: &ValidatedPack) -> Result<Vec<CompiledProfile>, PackError> {
+    validated
+        .profiles
+        .iter()
+        .map(|profile| compile_profile(profile, &validated.rules))
+        .collect()
+}
+
+fn compile_profile(
+    profile: &super::parse::ProfileFile,
+    rules: &[super::parse::RuleFile],
+) -> Result<CompiledProfile, PackError> {
+    let source = &profile.source;
+    let target = target_of(source.target);
+    let enables = source.enables.as_ref();
+    let disables = source.disables.as_ref();
+    let advises = source.advises.as_ref();
+    let mut enabled = Vec::new();
+    let mut advised = Vec::new();
+    for rule in rules {
+        let id = RuleId::parse(&rule.source.id).map_err(|error| PackError {
+            file: rule.path.clone(),
+            field: "id".to_owned(),
+            failure: PackFailure::Syntax {
+                message: error.to_string(),
+            },
+        })?;
+        let matches = rule.source.targets.iter().any(|t| target_of(*t) == target)
+            && source.scopes.contains(&rule.source.scope);
+        let named = |list: Option<&BTreeMap<String, String>>| {
+            list.is_some_and(|list| list.contains_key(rule.source.id.as_str()))
+        };
+        let base = matches
+            && (rule.source.status == Status::Active
+                || (rule.source.status == Status::Trial && named(enables)));
+        if named(disables) || !base {
+            continue;
+        }
+        if named(advises) {
+            advised.push(id);
+        } else {
+            enabled.push(id);
+        }
+    }
+    let id = crate::core::ids::ProfileId::parse(&source.id).map_err(|error| PackError {
+        file: profile.path.clone(),
+        field: "id".to_owned(),
+        failure: PackFailure::Syntax {
+            message: error.to_string(),
+        },
+    })?;
+    Ok(CompiledProfile {
+        id,
+        title: source.title.clone(),
+        target,
+        scopes: source.scopes.iter().map(|s| scope_of(*s)).collect(),
+        threshold: source.auto_apply_min_authority,
+        budget: source.budget,
+        enabled,
+        advised,
+    })
+}
+
+impl CompiledRule {
+    pub fn weight(&self, bias: Bias) -> Weight {
+        Weight::compute(self.severity, self.confidence, self.authority, bias)
+    }
+}

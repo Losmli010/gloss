@@ -30,6 +30,13 @@ regex-syntax = {
     "unicode-perl",
   ]
 }
+# 规范包线格式的反序列化（未知字段拒绝由反序列化拒绝承载）：派生宏把数据
+# 结构即模式，不另养一份会漂移的模式工件；默认特性全关，派生与标准库在用。
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+# 规范包数据格式（TOML）的解析：版本与核心库、平台适配层、主线程应用层保持
+# 一致；解析特性只在用，序列化面（serde）随解析特性内建，展示特性不在消费
+# 面，默认特性全关。
+toml = { version = "0.8", default-features = false, features = ["parse"] }
 
 [dev-dependencies]
 # 性质测试（相交对称、坐标往返）：任意区间对与任意文本的构造性判定，样例

@@ -18,7 +18,7 @@ pub(crate) mod structure;
 pub use lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 pub use named::{GuardFn, GuardId, GuardIdError, GuardInput, GuardRegistry, GuardRegistryError};
 pub use pattern::{PatternBody, PatternError};
-pub use structure::{PairsBody, PairsError, RangeBody, RangeError};
+pub use structure::{PairsBody, PairsError, PairsGroup, RangeBody, RangeError};
 
 use core::fmt;
 
@@ -156,7 +156,7 @@ pub enum Matcher {
     Terms(TermsBody),
     Text(TextBody),
     Pattern(PatternBody),
-    Pairs(PairsBody),
+    Pairs(PairsGroup),
     Range(RangeBody),
 }
 
@@ -178,7 +178,7 @@ impl Body for Matcher {
             Self::Terms(body) => body.first_set(),
             Self::Text(body) => body.first_set(),
             Self::Pattern(body) => body.first_set(),
-            Self::Pairs(body) => body.first_set(),
+            Self::Pairs(group) => group.first_set(),
             Self::Range(body) => body.first_set(),
         }
     }
@@ -189,7 +189,7 @@ impl Body for Matcher {
             Self::Terms(body) => body.run(ctx),
             Self::Text(body) => body.run(ctx),
             Self::Pattern(body) => body.run(ctx),
-            Self::Pairs(body) => body.run(ctx),
+            Self::Pairs(group) => group.run(ctx),
             Self::Range(body) => body.run(ctx),
         }
     }

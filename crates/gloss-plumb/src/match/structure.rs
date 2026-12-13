@@ -17,6 +17,7 @@ use crate::scan::range::RangeKind;
 pub enum PairsError {
     EmptyFamilyName,
     BlindFamily,
+    EmptyGroup,
 }
 
 impl core::fmt::Display for PairsError {
@@ -24,6 +25,7 @@ impl core::fmt::Display for PairsError {
         match self {
             Self::EmptyFamilyName => write!(f, "the pairing family name is empty"),
             Self::BlindFamily => write!(f, "the pairing family detects no character"),
+            Self::EmptyGroup => write!(f, "the pairing group carries no family"),
         }
     }
 }
@@ -105,6 +107,46 @@ fn detection_chars(family: &Family) -> Vec<char> {
         chars.push(close);
     }
     chars
+}
+
+#[derive(Debug, Clone)]
+pub struct PairsGroup {
+    bodies: Vec<PairsBody>,
+    first: FirstSet,
+}
+
+impl PairsGroup {
+    pub fn try_new(bodies: Vec<PairsBody>) -> Result<Self, PairsError> {
+        if bodies.is_empty() {
+            return Err(PairsError::EmptyGroup);
+        }
+        let chars = bodies
+            .iter()
+            .flat_map(|body| detection_chars(body.family()))
+            .collect::<Vec<char>>();
+        Ok(Self {
+            bodies,
+            first: FirstSet::from_chars(chars),
+        })
+    }
+
+    pub fn bodies(&self) -> &[PairsBody] {
+        &self.bodies
+    }
+}
+
+impl Body for PairsGroup {
+    fn first_set(&self) -> &FirstSet {
+        &self.first
+    }
+
+    fn run(&self, ctx: &MatchCtx<'_>) -> Result<Vec<(Span, HitPayload)>, HitError> {
+        let mut out = Vec::new();
+        for body in &self.bodies {
+            out.extend(body.run(ctx)?);
+        }
+        Ok(out)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -335,6 +377,53 @@ mod tests {
             found.is_empty(),
             "a quote pair inside an external region does not pair"
         );
+    }
+
+    #[test]
+    fn pairs_group_runs_each_family_and_triggers_on_the_char_union() {
+        let curly = Family::double_quotes(TestSheets::minimal().curly());
+        let straight = Family {
+            open: Some('‘'),
+            close: Some('’'),
+            neutral: vec!['\'', '＇', '′'],
+        };
+        let double =
+            PairsBody::try_new("double", curly, true).unwrap_or_else(|e| panic!("fixture: {e}"));
+        let single =
+            PairsBody::try_new("single", straight, true).unwrap_or_else(|e| panic!("fixture: {e}"));
+        let group =
+            PairsGroup::try_new(vec![double, single]).unwrap_or_else(|e| panic!("fixture: {e}"));
+        assert_eq!(group.bodies().len(), 2);
+        let found = with_ctx("他说“外”与‘内’好", &[], |ctx| {
+            group
+                .run(ctx)
+                .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"))
+                .iter()
+                .filter_map(|(_, payload)| match payload {
+                    HitPayload::Pairs { family } => Some(family.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(
+            found,
+            vec!["double".to_owned(), "single".to_owned()],
+            "each family pairs on its own stack"
+        );
+        let ranges = group.first_set().ranges();
+        let covers = |ch: char| {
+            ranges
+                .iter()
+                .any(|&(start, end)| (ch as u32) >= start && (ch as u32) <= end)
+        };
+        assert!(
+            covers('“') && covers('\''),
+            "the trigger set unions both families"
+        );
+        assert!(matches!(
+            PairsGroup::try_new(Vec::new()),
+            Err(PairsError::EmptyGroup)
+        ));
     }
 
     #[test]
