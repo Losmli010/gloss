@@ -17,9 +17,9 @@
 | 集成测试 | 0 | 0 | 0 | 24 | 5 | 0 | 0 | 0 | 29 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 46 | 0 | 0 | 0 | 0 | 46 |
-| 单元测试 | 0 | 231 | 174 | 334 | 51 | 112 | 88 | 5 | 995 |
+| 单元测试 | 0 | 231 | 174 | 334 | 51 | 112 | 124 | 5 | 1031 |
 
-登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss-plumb.md](gloss-plumb.md) 153 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 316 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 642 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 207 行、[gloss-plumb.md](gloss-plumb.md) 214 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 
