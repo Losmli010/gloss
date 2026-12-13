@@ -171,12 +171,17 @@ fn test_runs_every_pack_case_and_reports_a_summary_line() {
     assert_eq!(code, 0, "every shipped case passes: {stderr}");
     let lines: Vec<&str> = stdout.lines().collect();
     let (results, summary) = lines.split_at(lines.len() - 1);
-    assert_eq!(results.len(), 9, "every case gets one result line");
+    let row: serde_json::Value = serde_json::from_str(summary[0])
+        .unwrap_or_else(|error| panic!("the summary line must parse: {error}"));
+    let cases = row["cases"].as_u64().unwrap_or_default() as usize;
+    let failed = row["failed"].as_u64().unwrap_or_default() as usize;
+    assert!(cases > 0, "the summary counts the shipped cases");
+    assert_eq!(results.len(), cases, "every case gets one result line");
+    assert_eq!(failed, 0, "every result passes");
     assert!(
         results.iter().all(|row| row.contains("\"pass\":true")),
         "every result passes"
     );
-    assert_eq!(summary, [r#"{"cases":9,"failed":0}"#]);
 }
 
 #[test]

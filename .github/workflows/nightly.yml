@@ -74,6 +74,36 @@ jobs:
       - name: Run fuzz target
         run: just fuzz sse_decode 600
 
+  # 语料工具链：规范引擎构建一次，现生成语料（嵌入与嫁接加引擎复验）过覆
+  # 盖、纯净、自洽三道门，机械改写样例集随之产出。生成确定、不依赖外部数
+  # 据；语料成品落在被忽略的构建目录，只留作业日志，不进仓库。
+  plumb-corpus:
+    name: Corpus gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
+        run: rustup toolchain install
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      # 托管镜像升级到 26.04 后解释器不再带 3.12 的名字，而任务配方统一经
+      # 钉名调解释器：钉名经别名落到镜像解释器（同钩子工作流的别名步）
+      - name: Provide pinned interpreter name
+        run: sudo ln -sf "$(command -v python3)" /usr/local/bin/python3.12
+
+      - name: Generate corpus and run gates
+        run: just plumb-corpus
+
   # 选择性证明（Kani）：已证骨架（harness）按骨架分作业（矩阵），互不连带——
   # 任一骨架超时或技术性失败只判红自己的作业，已证骨架（措辞截断、缓存键、
   # 区间调度、应用回放）的绿灯信号始终可见。只证无输入输出、无外部函数接口、
