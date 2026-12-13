@@ -104,6 +104,67 @@
 | reports_are_byte_identical_on_identical_runs | 性质·可复现 | 给定同一输入的两次报告装配，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
 | report_final_text_replays_from_its_net_changes | 性质·报告回放闭环 | 给定任意装配出的报告，当用其净变更倒序回放，则还原报告携带的终稿——报告自足可核 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/scan/class.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| minimal_sheets_classify_the_sample_glyphs | 八类封闭分类的每类可观察 | 给定事实表最小样例与八类各至少一个代表字符（半角字母数字标点、空白含全角空格、汉字含扩展区段、中文标点区段、全角形式区段、其他），当逐字符归类，则类与预期一致 | 2026-12-13 |
+| sheets_read_back_the_construction_faces | 事实表四样读回一致 | 给定带弯引号对、两对括号与两枚单位符号的事实表，当读弯引号、括号对与单位查寻，则与构造逐位一致，整词精确匹配前缀不误中 | 2026-12-13 |
+| sheets_reject_reversed_and_overlapping_han_ranges | 汉字区段的拒收面 | 给定倒挂区段与相邻重叠区段，当构造，则交回类型化错误且倒挂者携带两端码位 | 2026-12-13 |
+| sheets_reject_collapsing_and_repeated_pairs | 引号与括号对的拒收面 | 给定两端相同的弯引号对、两端相同的括号对与重复括号对，当构造，则三类各自交回类型化错误 | 2026-12-13 |
+| sheets_reject_empty_and_unsorted_unit_tables | 单位表的拒收面 | 给定空符号、乱序表与重复符号，当构造，则交回类型化错误且消息点名升序要求 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/scan/latin.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| latin_words_start_on_letters_stop_at_cjk_and_skip_single_letters | 片段的起点终点与最短长度 | 给定汉字夹单词、单字母与数字起头三段文本，当扫描，则只在半角字母上起头、遇汉字截止、单字母不成片段、数字不作起点 | 2026-12-13 |
+| latin_words_swallow_inner_punct_and_shrink_cut_tails | 词内标点吸收与尾部收缩 | 给定英文句、尾随逗号、双加号、单词问号与多词问号五段文本，当扫描，则词内标点与空格续段被吸收、切错尾部收缩、问叹号按词数取舍 | 2026-12-13 |
+| latin_urls_and_paths_claim_their_spans | 网址与路径先认领 | 给定四类网址前缀与盘符、点斜杠、点、波浪线四类路径形态，当扫描，则各自整段认领为网址或路径种类 | 2026-12-13 |
+| latin_units_need_a_registered_symbol_and_a_digit_before | 单位判据的双条件 | 给定数字后随登记符号、裸登记符号、跳空格数字与登记表外符号四段文本，当扫描，则只有登记面内加紧邻数字的成单位，其余是词 | 2026-12-13 |
+| latin_abbrs_need_short_upper_cores_or_dotted_marks | 缩写判据的两形态 | 给定全大写短串、多点短记号与全大写多点长串三段文本，当扫描，则前两类成缩写、长串不进缩写面 | 2026-12-13 |
+| latin_gaps_mark_half_punct_between_printable_sides_with_a_letter | 窄缝的两侧判据 | 给定词间逗号、句读隔词、千分位、中文数字列表与全角引号五段文本，当扫缝，则只在两侧可打印半角、至少一侧字母处出缝，区间含两侧空格 | 2026-12-13 |
+| latin_gaps_do_not_rescan_inside_a_previous_span | 窄缝不回扫已覆盖位置 | 给定连续两组缝隙与句号链两段文本，当扫缝，则上一段覆盖过的位置不再起缝，逐个补缝场景只出后缝 | 2026-12-13 |
+| latin_multi_word_bodies_split_phrase_from_sentence | 多词片段按句末标点分类 | 给定无句末标点与带叹号、带点号缩写的多词文本，当扫描，则句末标点收尾的成句、否则成短语 | 2026-12-13 |
+| latin_output_stays_ordered_disjoint_and_in_bounds | 性质·区域良构的片段窄缝面 | 给定任意偏置混合文本（词元级字母数字汉字全半角标点引号连接号与网址路径单位词元），当扫描片段与窄缝，则各自升序互不相交不越界 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/scan/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| region_map_validates_per_kind_order_and_disjointness | 区域表的逐种类校验 | 给定乱序、重叠、首尾相接与空表，当构造，则乱序与重叠各交回点名种类与两条越界跨度的类型化错误，相接与空表通过 | 2026-12-13 |
+| region_map_rejects_duplicate_kinds_instead_of_silently_keeping_one | 重复种类的拒收面 | 给定同一种类出现两条的条目集，当构造，则交回点名种类的类型化错误且消息可读——读侧只认首条，重复即静默吞并 | 2026-12-13 |
+| region_map_reads_back_tables_by_kind | 区域表的按种类读回 | 给定两类各一跨度与一类缺席的表，当按种类读，则在册者读回一致、缺席者回空、种类清单与构造次序一致 | 2026-12-13 |
+| structure_merges_scanned_and_external_regions_by_kind | 装配是并表不是改判 | 给定混排文本（缩写词、图表编号、网址），当装配，则各类区域各进各自种类、联合面收全部片段、外部区域缺席为空表 | 2026-12-13 |
+| structure_carries_external_regions_and_rejects_bad_ones | 外部区域的携带与拒收 | 给定良构外部区域与越界、互相重叠的外部区域，当装配，则良构者原样进表，越界与重叠各交回类型化错误 | 2026-12-13 |
+| quote_and_bracket_pairs_enter_their_kinds_merged_outermost_first | 配对区域的覆盖并集装配 | 给定嵌套引号加括注的文本，当装配，则嵌套引号并成外层覆盖、括号对独立成类 | 2026-12-13 |
+| bracket_pairs_enter_regions_with_english_adjacency_off | 括号装配的英文邻接缺省 | 给定前括号两侧皆字母的文本（紧贴英文的合法括注），当装配，则括号对照常进表——装配入口括号路径英文邻接关，引号路径仍开 | 2026-12-13 |
+| structure_reads_range_tokens_alongside_the_region_table | 记号清单与区域表同源 | 给定含数值范围的文本，当装配，则范围清单携带分类且跨度与区域表内的范围种类逐位一致 | 2026-12-13 |
+| structure_errors_are_typed_and_readable | 装配错误的类型化面 | 给定越界、种类重叠与覆盖越界三类错误，当读消息，则各自点名关键证据且可读 | 2026-12-13 |
+| regions_are_well_formed_for_every_kind_on_arbitrary_text | 性质·区域良构扩到全部区域种类 | 给定任意偏置混合文本（词元级字母数字汉字全半角标点四类引号括号连接号冒号百分号空白与网址单位标准号词元）加任意良构外部区域，当装配，则恒成功且每一种类升序互不相交不越界、两次装配逐位相同 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/scan/pairing.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| straight_quotes_pair_by_alternation_and_report_unclosed | 无方向家族的交替配平 | 给定一枚落单、闭多于开与恰成一对的直引号文本，当配平，则落单与闭多于开报失衡、成对者交出一对 | 2026-12-13 |
+| curly_quotes_pair_by_direction_and_flip_when_the_convention_reverses | 方向栈与全篇约定翻转 | 给定正常配对、整段反向与同家族嵌套三段文本，当配平，则按字符方向配对、首闭翻转成交替、嵌套出内外两对 | 2026-12-13 |
+| multi_paragraph_quotes_leave_line_initial_opens_unreported | 多段引文的行首判据 | 给定每段开头仅前引号末段收后引号的合法形态与段首开了后面忘了闭的残缺形态，当配平，则前者放行、后者报失衡 | 2026-12-13 |
+| english_adjacent_and_skipped_positions_stay_off_the_stack | 英文邻接与跳过跨度 | 给定词内撇号文本与代码片段内的落单引号，当配平，则两者都不进栈、不误报失衡 | 2026-12-13 |
+| brackets_pair_by_direction_when_english_adjacency_is_off | 括号家族的方向栈 | 给定紧贴英文的配平括注、真失衡、孤儿闭括号与同形嵌套四段文本，当配平（英文邻接关），则配平者交出对、失衡者报失衡、嵌套出内外两对 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/scan/range.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| numeric_ranges_are_the_default_classification | 缺省分类与四枚连接号 | 给定半角连字符、全角一字线、半一字线与一字线分隔的数值段，当扫描，则前三者归数值范围、一字线形单列 | 2026-12-13 |
+| figure_and_ordinal_and_time_forms_leave_the_range_face | 图表序次与时刻的让位 | 给定图表编号、尾部带连号的图表编号、序次编号与冒号钟点内的子串段，当扫描，则图表认前缀、序次双侧夹住、时刻子串从钟点认出 | 2026-12-13 |
+| standard_numbers_and_percent_ranges_are_set_apart | 标准编号与百分号范围 | 给定标准号前缀、自带百分号与隔空格百分号三段文本，当扫描，则标准号归编号面、自带者归百分号面、隔空格者仍归数值范围 | 2026-12-13 |
+| year_and_date_forms_take_the_em_dash_jurisdiction | 年份与日期形态归时间起止 | 给定四位年份对、补年月、完整日期、后随月份与月日段五段文本，当扫描，则各归时间起止或其子类 | 2026-12-13 |
+| month_day_needs_a_preposition_anchor_and_a_context_tail | 月日的三道闸 | 给定介词夹合法月日加语境词尾、量词尾、无介词与带小数四段文本，当扫描，则只有第一段进月日面 | 2026-12-13 |
+| range_scanning_skips_numbers_glued_to_digits_or_dots | 起点判据与续扫次序 | 给定冒号钟点、点号夹数与连号链三段文本，当扫描，则起点被数字或点号占住的不起记号、连号链只出首段 | 2026-12-13 |
+| range_tokens_stay_ordered_disjoint_and_in_bounds | 性质·区域良构的范围记号面 | 给定任意偏置文本（词元级数字汉字标点连接号冒号百分号与年份标准号词元），当扫描，则记号升序互不相交不越界且左右两数落在记号跨度内 | 2026-12-13 |
+
 ### `crates/gloss-plumb/src/solve/guard.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
