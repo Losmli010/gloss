@@ -1,0 +1,7 @@
+kind = "curly_pair"
+open = "“"
+close = "”"
+
+[meta]
+name = "curly_pair"
+title = "弯引号对（命令行批次的最小样例，事实表批次换全量）"

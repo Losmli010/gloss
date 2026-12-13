@@ -125,7 +125,7 @@ fn range_body(file: &super::parse::RuleFile) -> Result<Matcher, PackError> {
     Ok(Matcher::Range(body))
 }
 
-fn char_map(
+pub(super) fn char_map(
     file: &super::parse::RuleFile,
     facts: &[super::parse::FactFile],
 ) -> Result<BTreeMap<char, char>, PackError> {

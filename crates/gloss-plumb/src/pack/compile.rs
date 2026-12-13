@@ -1,19 +1,19 @@
 //! 已编译：装载链的终点。编译环把校验环的产物装成引擎可执行的面——匹配段
 //! 编译成匹配器（模式过线性门，写进环视或反向引用的规则装不进包）、事实表
-//! 组装成字符归类底座、档案求出启用面、对原文算出包指纹。引擎只认这个类
-//! 型，类型之外的任何装载形态都进不了判定路径。本件住编译的类型与装配入口：
-//! 编译后的规则（匹配器随行，定级、产出与约束声明随行）、编译后的档案（启
-//! 用面在装载期算出）与全链的顺序组合；匹配体的编译住匹配体件（bodies），
-//! 产出面的折算住产出件（emit），字符归类底座的组装住底座件（sheets），权
-//! 重随定级四件折算、偏置由运行入口给。本层不写日志、不读时钟、不取随机数、
-//! 不做输入输出，一切异常都是返回值。
+//! 组装成字符归类底座、档案求出启用面、对原文算出包指纹。运行面类型（已编
+//! 译的规则与档案）住闭环层（层方向：装载边界依赖闭环），本环只做装配；匹
+//! 配体的编译住匹配体件（bodies），产出面的折算住产出件（emit），字符归类
+//! 底座的组装住底座件（sheets），权重随定级四件折算、偏置由运行入口给。本
+//! 层不写日志、不读时钟、不取随机数、不做输入输出，一切异常都是返回值。
 
 use std::collections::BTreeMap;
 
 use crate::core::ids::RuleId;
-use crate::core::weight::{
-    Authority as WeightAuthority, Bias, Confidence, Severity as WeightSeverity, Weight,
+use crate::core::weight::{Authority, Confidence, Severity};
+use crate::engine::rule::{
+    Budget, CompiledConstraints, CompiledProfile, CompiledRule, Guide, RuleCase, Status,
 };
+use crate::engine::run::DEFAULT_MAX_ROUNDS;
 use crate::r#match::{Rule, Scope, TargetLang};
 use crate::scan::class::Sheets;
 
@@ -22,7 +22,7 @@ use super::emit::compile_emit;
 use super::error::{PackError, PackFailure};
 use super::fingerprint::fingerprint;
 use super::profile_source::{AutoApply, BudgetSource, target_of};
-use super::rule_source::{AuthorityName, NormalizeName, PreferByName, SeverityName, Status};
+use super::rule_source::{AuthorityName, SeverityName};
 use super::sheets::sheets;
 use super::validate::ValidatedPack;
 
@@ -32,69 +32,6 @@ pub struct CompiledPack {
     profiles: Vec<CompiledProfile>,
     sheets: Sheets,
     fingerprint: u64,
-}
-
-#[derive(Debug, Clone)]
-pub struct CompiledRule {
-    pub rule: Rule,
-    pub version: u32,
-    pub name: String,
-    pub category: String,
-    pub status: Status,
-    pub severity: WeightSeverity,
-    pub authority: WeightAuthority,
-    pub confidence: Confidence,
-    pub auto_fixable: bool,
-    pub emit: CompiledEmit,
-    pub constraints: CompiledConstraints,
-    pub guide: Option<Guide>,
-}
-
-#[derive(Debug, Clone)]
-pub enum CompiledEmit {
-    None,
-    Template {
-        replacement: String,
-        normalize: BTreeMap<String, NormalizeName>,
-    },
-    KeyedMap {
-        map: BTreeMap<String, String>,
-    },
-    PairMap {
-        map: BTreeMap<String, (char, char)>,
-        atomic: bool,
-    },
-    Variants {
-        default: String,
-        prefer_by: Option<PreferByName>,
-        variants: BTreeMap<String, String>,
-    },
-}
-
-#[derive(Debug, Clone)]
-pub struct CompiledConstraints {
-    pub group: Option<String>,
-    pub avoids: Vec<super::rule_source::AvoidName>,
-    pub forbids: Vec<RuleId>,
-    pub max_span: Option<usize>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Guide {
-    pub action_zh: String,
-    pub action_en: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct CompiledProfile {
-    pub id: crate::core::ids::ProfileId,
-    pub title: String,
-    pub target: TargetLang,
-    pub scopes: Vec<Scope>,
-    pub threshold: AutoApply,
-    pub budget: Option<BudgetSource>,
-    pub enabled: Vec<RuleId>,
-    pub advised: Vec<RuleId>,
 }
 
 impl CompiledPack {
@@ -186,7 +123,20 @@ fn compile_rule(
             action_zh: g.action_zh,
             action_en: g.action_en,
         }),
+        cases: cases_of(&source.tests),
     })
+}
+
+fn cases_of(tests: &[super::rule_source::CaseSource]) -> Vec<RuleCase> {
+    tests
+        .iter()
+        .map(|case| RuleCase {
+            name: case.name.clone(),
+            input: case.input.clone(),
+            expect: case.expect.clone(),
+            expect_no_change: case.expect_no_change.unwrap_or(false),
+        })
+        .collect()
 }
 
 fn scope_of(scope: super::rule_source::ScopeName) -> Scope {
@@ -197,21 +147,21 @@ fn scope_of(scope: super::rule_source::ScopeName) -> Scope {
     }
 }
 
-fn severity_of(severity: SeverityName) -> WeightSeverity {
+fn severity_of(severity: SeverityName) -> Severity {
     match severity {
-        SeverityName::Error => WeightSeverity::Error,
-        SeverityName::Warning => WeightSeverity::Warning,
-        SeverityName::Info => WeightSeverity::Info,
+        SeverityName::Error => Severity::Error,
+        SeverityName::Warning => Severity::Warning,
+        SeverityName::Info => Severity::Info,
     }
 }
 
-fn authority_of(authority: AuthorityName) -> WeightAuthority {
+fn authority_of(authority: AuthorityName) -> Authority {
     match authority {
-        AuthorityName::A => WeightAuthority::A,
-        AuthorityName::B => WeightAuthority::B,
-        AuthorityName::C => WeightAuthority::C,
-        AuthorityName::D => WeightAuthority::D,
-        AuthorityName::E => WeightAuthority::E,
+        AuthorityName::A => Authority::A,
+        AuthorityName::B => Authority::B,
+        AuthorityName::C => Authority::C,
+        AuthorityName::D => Authority::D,
+        AuthorityName::E => Authority::E,
     }
 }
 
@@ -308,15 +258,27 @@ fn compile_profile(
         title: source.title.clone(),
         target,
         scopes: source.scopes.iter().map(|s| scope_of(*s)).collect(),
-        threshold: source.auto_apply_min_authority,
-        budget: source.budget,
+        threshold: threshold_of(source.auto_apply_min_authority),
+        budget: source.budget.map(budget_of),
         enabled,
         advised,
     })
 }
 
-impl CompiledRule {
-    pub fn weight(&self, bias: Bias) -> Weight {
-        Weight::compute(self.severity, self.confidence, self.authority, bias)
+fn threshold_of(threshold: AutoApply) -> Option<Authority> {
+    match threshold {
+        AutoApply::Off => None,
+        AutoApply::A => Some(Authority::A),
+        AutoApply::B => Some(Authority::B),
+        AutoApply::C => Some(Authority::C),
+        AutoApply::D => Some(Authority::D),
+        AutoApply::E => Some(Authority::E),
+    }
+}
+
+fn budget_of(source: BudgetSource) -> Budget {
+    Budget {
+        max_rounds: source.max_rounds.unwrap_or(DEFAULT_MAX_ROUNDS),
+        max_chars: source.max_chars.and_then(|cap| usize::try_from(cap).ok()),
     }
 }

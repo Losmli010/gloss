@@ -1,0 +1,17 @@
+kind = "han_ranges"
+
+[meta]
+name = "han_ranges"
+title = "汉字区段（命令行批次的最小样例，事实表批次换全量）"
+
+[[ranges]]
+start = 0x3400
+end = 0x4DBF
+
+[[ranges]]
+start = 0x4E00
+end = 0x9FFF
+
+[[ranges]]
+start = 0xF900
+end = 0xFAFF

@@ -1,0 +1,737 @@
+//! 运行入口：审计与闭环两个公开入口的收口——单轮审计（匹配、产出折算、裁
+//! 决、发现装配，不落任何修正）与不动点闭环（逐轮落地机械修正至收敛）。停
+//! 滞或耗尽按生产取舍整体作废：终稿退回原文，发现对原文重出一遍，坐标恒与
+//! 输入对齐；超字符预算的字段只判不改。命中到候选的折算按产出形态分流：模
+//! 板与键表与配对折成候选编辑，无产出或折算不出目标的命中折成只报发现；只
+//! 报点名与试验中的规则照常产出但不落地；外部区域里的命中整条跳过，发现不
+//! 在外部区域里报。发现按起点、终点、规则号排序，同输入两次运行逐位相同。
+//! 保护区与兜底声明随数据批次落位，本入口保留裁决层接口不预先编造来源；
+//! 逐字符归一的产出（归一词表在案的模板）按只报降级，随归一函数批次启用。
+
+use std::collections::HashMap;
+
+use super::apply::{self, ApplyError};
+use super::field::Field;
+use super::fold::{constraint_of, convert, external_shift};
+use super::report::Termination;
+use super::rule::{Budget, CompiledProfile, CompiledRule, RuleCase, Status};
+use crate::core::ids::RuleId;
+use crate::core::span::Span;
+use crate::core::weight::{Bias, Severity, WeightError};
+use crate::r#match::{Entry, EntryKind, TargetLang};
+use crate::scan::class::Sheets;
+use crate::scan::{StructureError, structure};
+use crate::solve::region::{RegionError, RegionTable};
+use crate::solve::{Audit, Candidate, Report as SolvedReport, SolveError, Verdict};
+
+pub const DEFAULT_MAX_ROUNDS: u32 = 4;
+
+#[derive(Debug, Clone)]
+pub struct Selection<'a> {
+    pub lang: TargetLang,
+    pub enabled: &'a [RuleId],
+    pub advised: &'a [RuleId],
+}
+
+impl<'a> Selection<'a> {
+    pub fn field(lang: TargetLang, enabled: &'a [RuleId], advised: &'a [RuleId]) -> Self {
+        Self {
+            lang,
+            enabled,
+            advised,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    rule: RuleId,
+    span: Span,
+    severity: Severity,
+    advisory: bool,
+    category: String,
+    action: Option<String>,
+}
+
+impl Finding {
+    pub fn rule(&self) -> &RuleId {
+        &self.rule
+    }
+
+    pub fn start(&self) -> usize {
+        self.span.start()
+    }
+
+    pub fn end(&self) -> usize {
+        self.span.end()
+    }
+
+    pub fn severity(&self) -> Severity {
+        self.severity
+    }
+
+    pub fn advisory(&self) -> bool {
+        self.advisory
+    }
+
+    pub fn category(&self) -> &str {
+        &self.category
+    }
+
+    pub fn action(&self) -> Option<&str> {
+        self.action.as_deref()
+    }
+
+    fn report(compiled: &CompiledRule, span: Span, lang: TargetLang, advisory: bool) -> Self {
+        Self {
+            rule: compiled.rule.id().clone(),
+            span,
+            severity: compiled.severity,
+            advisory,
+            category: compiled.category.clone(),
+            action: compiled
+                .guide
+                .as_ref()
+                .map(|guide| guide.action(lang).to_owned()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunOutcome {
+    termination: Termination,
+    rounds: u32,
+    text: Vec<char>,
+    findings: Vec<Finding>,
+}
+
+impl RunOutcome {
+    pub fn termination(&self) -> Termination {
+        self.termination
+    }
+
+    pub fn rounds(&self) -> u32 {
+        self.rounds
+    }
+
+    pub fn text(&self) -> &[char] {
+        &self.text
+    }
+
+    pub fn findings(&self) -> &[Finding] {
+        &self.findings
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CaseResult {
+    pub rule: RuleId,
+    pub case: String,
+    pub pass: bool,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunError {
+    Structure(StructureError),
+    Match(crate::r#match::HitError),
+    Solve(SolveError),
+    Apply(ApplyError),
+    Region(RegionError),
+    Bias(WeightError),
+}
+
+impl core::fmt::Display for RunError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Structure(error) => write!(f, "the field structure failed to build: {error}"),
+            Self::Match(error) => write!(f, "a matching pass failed: {error}"),
+            Self::Solve(error) => write!(f, "the adjudication invariant broke: {error}"),
+            Self::Apply(error) => write!(f, "the mechanical edits failed to apply: {error}"),
+            Self::Region(error) => write!(f, "a constraint region table is ill-formed: {error}"),
+            Self::Bias(error) => write!(f, "the default scheduling bias was rejected: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for RunError {}
+
+pub struct Engine<'a> {
+    rules: &'a [CompiledRule],
+    profiles: &'a [CompiledProfile],
+    sheets: &'a Sheets,
+    index: HashMap<RuleId, usize>,
+}
+
+impl<'a> Engine<'a> {
+    pub fn new(
+        rules: &'a [CompiledRule],
+        profiles: &'a [CompiledProfile],
+        sheets: &'a Sheets,
+    ) -> Self {
+        let index = rules
+            .iter()
+            .enumerate()
+            .map(|(position, compiled)| (compiled.rule.id().clone(), position))
+            .collect();
+        Self {
+            rules,
+            profiles,
+            sheets,
+            index,
+        }
+    }
+
+    pub fn profile(&self, id: &str) -> Option<&CompiledProfile> {
+        self.profiles
+            .iter()
+            .find(|profile| profile.id.as_str() == id)
+    }
+
+    pub fn audit(&self, field: &Field, sel: &Selection<'_>) -> Result<Vec<Finding>, RunError> {
+        let round = self.round(field.chars(), field.external(), sel)?;
+        Ok(order(round.findings))
+    }
+
+    pub fn normalize(
+        &self,
+        field: &Field,
+        sel: &Selection<'_>,
+        budget: Budget,
+    ) -> Result<RunOutcome, RunError> {
+        if budget
+            .max_chars
+            .is_some_and(|cap| field.chars().len() > cap)
+        {
+            return self.judge_only(field, sel);
+        }
+        let mut chars = field.chars().to_vec();
+        let mut external = field.external().to_vec();
+        let mut rounds = 0u32;
+        let mut stalled = false;
+        while rounds < budget.max_rounds {
+            rounds += 1;
+            let round = self.round(&chars, &external, sel)?;
+            if round.verdict.edits.edits().is_empty() {
+                return Ok(RunOutcome {
+                    termination: Termination::Converged,
+                    rounds,
+                    text: chars,
+                    findings: order(round.findings),
+                });
+            }
+            let changes =
+                apply::net_changes(&chars, &round.verdict.edits).map_err(RunError::Apply)?;
+            let application =
+                apply::apply(&chars, &round.verdict.edits).map_err(RunError::Apply)?;
+            let (text, _, _) = application.into_parts();
+            if text == chars {
+                stalled = true;
+                break;
+            }
+            external = external_shift(&external, &changes);
+            chars = text;
+        }
+        Ok(RunOutcome {
+            termination: stalled_outcome(stalled),
+            rounds,
+            text: field.chars().to_vec(),
+            findings: order(self.round(field.chars(), field.external(), sel)?.findings),
+        })
+    }
+
+    fn judge_only(&self, field: &Field, sel: &Selection<'_>) -> Result<RunOutcome, RunError> {
+        Ok(RunOutcome {
+            termination: Termination::Converged,
+            rounds: 1,
+            text: field.chars().to_vec(),
+            findings: self.audit(field, sel)?,
+        })
+    }
+
+    pub fn run_cases(&self, budget: Budget) -> Vec<CaseResult> {
+        let mut out = Vec::new();
+        for compiled in self.rules {
+            for case in &compiled.cases {
+                out.push(self.run_case(compiled, case, budget));
+            }
+        }
+        out
+    }
+
+    fn run_case(&self, compiled: &CompiledRule, case: &RuleCase, budget: Budget) -> CaseResult {
+        let lang = *compiled.rule.targets().first().unwrap_or(&TargetLang::Zh);
+        let sel = Selection::field(lang, std::slice::from_ref(compiled.rule.id()), &[]);
+        let field = Field::plain(&case.input);
+        let verdict = self.normalize(&field, &sel, budget);
+        let (pass, detail) = match verdict {
+            Ok(outcome) => {
+                let delivered: String = outcome.text().iter().collect();
+                match case_judged(case, &delivered) {
+                    Some(failure) => (false, Some(failure)),
+                    None => (true, None),
+                }
+            }
+            Err(error) => (false, Some(error.to_string())),
+        };
+        CaseResult {
+            rule: compiled.rule.id().clone(),
+            case: case.name.clone(),
+            pass,
+            detail,
+        }
+    }
+
+    fn compiled(&self, id: &RuleId) -> Option<&CompiledRule> {
+        self.index
+            .get(id)
+            .and_then(|position| self.rules.get(*position))
+    }
+
+    fn selected<'s>(&'s self, sel: &Selection<'_>) -> Vec<&'s CompiledRule> {
+        self.rules
+            .iter()
+            .filter(|compiled| {
+                let id = compiled.rule.id();
+                sel.enabled.contains(id) || sel.advised.contains(id)
+            })
+            .collect()
+    }
+
+    fn round(
+        &self,
+        chars: &[char],
+        external: &[Span],
+        sel: &Selection<'_>,
+    ) -> Result<RoundOutcome, RunError> {
+        let built = structure(chars, self.sheets, external).map_err(RunError::Structure)?;
+        let opaque = RegionTable::try_new(external.to_vec()).map_err(RunError::Region)?;
+        let selected = self.selected(sel);
+        let rules: Vec<&crate::r#match::Rule> =
+            selected.iter().map(|compiled| &compiled.rule).collect();
+        let entry = Entry {
+            lang: sel.lang,
+            kind: EntryKind::Field,
+        };
+        let hits = crate::r#match::hits(&rules, chars, &built, self.sheets, entry)
+            .map_err(RunError::Match)?;
+        let folded = self.fold_hits(
+            &Hits {
+                list: &hits,
+                built: &built,
+                opaque: &opaque,
+                chars,
+            },
+            sel,
+        )?;
+        let audit = Audit {
+            candidates: folded.candidates,
+            reports: folded.reports,
+            external: opaque,
+            protected: RegionTable::default(),
+        };
+        let verdict = crate::solve::solve(audit).map_err(RunError::Solve)?;
+        let mut findings = folded.findings;
+        for (edit, owner) in verdict.edits.edits().iter().zip(verdict.owners.iter()) {
+            if let Some(compiled) = self.compiled(owner) {
+                findings.push(Finding::report(compiled, edit.span(), sel.lang, false));
+            }
+        }
+        for diagnostic in &verdict.diagnostics {
+            if let Some(compiled) = self.compiled(&diagnostic.rule) {
+                findings.push(Finding::report(compiled, diagnostic.span, sel.lang, true));
+            }
+        }
+        Ok(RoundOutcome { findings, verdict })
+    }
+
+    fn fold_hits(&self, hits: &Hits<'_>, sel: &Selection<'_>) -> Result<Folded, RunError> {
+        let mut folded = Folded::default();
+        for hit in hits.list {
+            if hits.opaque.intersects_any(&hit.span) {
+                continue;
+            }
+            let Some(compiled) = self.compiled(&hit.rule) else {
+                continue;
+            };
+            let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
+            if only_report {
+                folded
+                    .findings
+                    .push(Finding::report(compiled, hit.span, sel.lang, true));
+                continue;
+            }
+            let edits = convert(compiled, hit.span, &hit.payload, hits.chars);
+            if edits.is_empty() {
+                folded
+                    .reports
+                    .push(SolvedReport::new(hit.rule.clone(), hit.span));
+                folded
+                    .findings
+                    .push(Finding::report(compiled, hit.span, sel.lang, true));
+                continue;
+            }
+            let constraints = constraint_of(compiled, hits.built.regions())?;
+            let weight = compiled.weight(Bias::new(0).map_err(RunError::Bias)?);
+            for edit in edits {
+                folded.candidates.push(Candidate::new(
+                    edit,
+                    hit.rule.clone(),
+                    0,
+                    weight,
+                    constraints.clone(),
+                ));
+            }
+        }
+        Ok(folded)
+    }
+}
+
+struct Hits<'a> {
+    list: &'a [crate::r#match::Hit],
+    built: &'a crate::scan::Structure,
+    opaque: &'a RegionTable,
+    chars: &'a [char],
+}
+
+#[derive(Default)]
+struct Folded {
+    candidates: Vec<Candidate>,
+    reports: Vec<SolvedReport>,
+    findings: Vec<Finding>,
+}
+
+fn stalled_outcome(stalled: bool) -> Termination {
+    if stalled {
+        Termination::Stalled
+    } else {
+        Termination::Exhausted
+    }
+}
+
+fn case_judged(case: &RuleCase, delivered: &str) -> Option<String> {
+    let pass = match &case.expect {
+        Some(expect) => delivered == expect,
+        None => delivered == case.input,
+    };
+    (!pass).then(|| {
+        format!(
+            "expected {}, delivered {}",
+            case.expect.as_deref().unwrap_or("no change"),
+            delivered
+        )
+    })
+}
+
+struct RoundOutcome {
+    findings: Vec<Finding>,
+    verdict: Verdict,
+}
+
+fn order(findings: Vec<Finding>) -> Vec<Finding> {
+    let mut out = findings;
+    out.sort_by(|left, right| {
+        left.span
+            .cmp(&right.span)
+            .then_with(|| left.rule.cmp(&right.rule))
+    });
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::super::rule::{
+        Budget, CompiledConstraints, CompiledEmit, CompiledRule, Guide, RuleCase, Status,
+    };
+    use super::{Engine, Field, RunError, Selection};
+    use crate::core::ids::RuleId;
+    use crate::core::span::Span;
+    use crate::core::weight::{Authority, Confidence, Severity};
+    use crate::engine::report::Termination;
+    use crate::r#match::{CharsBody, Matcher, PatternBody, Scope, TargetLang};
+    use crate::scan::class::Sheets;
+
+    fn rule_id(raw: &str) -> RuleId {
+        RuleId::parse(raw).unwrap_or_else(|error| panic!("fixture rule id must parse: {error}"))
+    }
+
+    fn compiled(raw: &str, body: Matcher, emit: CompiledEmit, status: Status) -> CompiledRule {
+        let id = rule_id(raw);
+        let rule = crate::r#match::Rule::try_new(id, vec![TargetLang::Zh], Scope::Field, body)
+            .unwrap_or_else(|error| panic!("fixture rule must build: {error}"));
+        CompiledRule {
+            rule,
+            version: 1,
+            name: "fixture".to_owned(),
+            category: "character".to_owned(),
+            status,
+            severity: Severity::Warning,
+            authority: Authority::B,
+            confidence: Confidence::new(95)
+                .unwrap_or_else(|error| panic!("fixture confidence must be valid: {error}")),
+            auto_fixable: true,
+            emit,
+            constraints: CompiledConstraints::empty(),
+            guide: Some(Guide {
+                action_zh: "修掉它".to_owned(),
+                action_en: "fix it".to_owned(),
+            }),
+            cases: Vec::new(),
+        }
+    }
+
+    fn chars_rule(raw: &str, from: char, to: char) -> CompiledRule {
+        let body = Matcher::Chars(
+            CharsBody::try_new(&[from])
+                .unwrap_or_else(|error| panic!("fixture body must build: {error}")),
+        );
+        let mut map = BTreeMap::new();
+        map.insert(from, to);
+        compiled(raw, body, CompiledEmit::CharMap { map }, Status::Active)
+    }
+
+    fn pattern_rule(raw: &str, literal: &str) -> CompiledRule {
+        let body = Matcher::Pattern(
+            PatternBody::try_new(literal, Vec::new(), None, &Default::default())
+                .unwrap_or_else(|error| panic!("fixture body must build: {error}")),
+        );
+        compiled(
+            raw,
+            body,
+            CompiledEmit::Template {
+                replacement: "。".to_owned(),
+                normalize: BTreeMap::new(),
+            },
+            Status::Active,
+        )
+    }
+
+    fn selection<'a>(enabled: &'a [RuleId], advised: &'a [RuleId]) -> Selection<'a> {
+        Selection::field(TargetLang::Zh, enabled, advised)
+    }
+
+    fn budget(rounds: u32, chars: Option<usize>) -> Budget {
+        Budget {
+            max_rounds: rounds,
+            max_chars: chars,
+        }
+    }
+
+    fn text(raw: &str) -> Vec<char> {
+        raw.chars().collect()
+    }
+
+    const PATTERN: &str = "CUS-001.custom.a-pattern";
+    const CHARS: &str = "CUS-002.custom.a-chars";
+
+    #[test]
+    fn audit_folds_fixable_hits_into_findings_on_input_coordinates() {
+        let space = chars_rule(CHARS, '　', ' ');
+        let rules = vec![space];
+        let enabled = [rule_id(CHARS)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("光泽　测试"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].rule().as_str(), CHARS);
+        assert_eq!((findings[0].start(), findings[0].end()), (2, 3));
+        assert!(
+            !findings[0].advisory(),
+            "an unadvised fixable hit is not advisory"
+        );
+        assert_eq!(findings[0].action(), Some("修掉它"));
+    }
+
+    #[test]
+    fn audit_marks_advised_hits_as_advisory() {
+        let space = chars_rule(CHARS, '　', ' ');
+        let rules = vec![space];
+        let advised = [rule_id(CHARS)];
+        let sel = selection(&[], &advised);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("甲　乙"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].advisory(), "advised rules only report");
+    }
+
+    #[test]
+    fn audit_skips_hits_inside_external_regions() {
+        let space = chars_rule(CHARS, '　', ' ');
+        let rules = vec![space];
+        let enabled = [rule_id(CHARS)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let field = Field::with_opaque("光泽　测试", &[(2, 3)])
+            .unwrap_or_else(|error| panic!("fixture opaque must be valid: {error}"));
+        let findings = engine
+            .audit(&field, &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert!(
+            findings.is_empty(),
+            "findings never sit inside opaque regions"
+        );
+    }
+
+    #[test]
+    fn normalize_converges_through_several_rounds_and_delivers_the_final_text() {
+        let rule = pattern_rule(PATTERN, "。。");
+        let rules = vec![rule];
+        let enabled = [rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let outcome = engine
+            .normalize(&Field::plain("写完了。。。。。"), &sel, budget(4, None))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        let final_text: String = outcome.text().iter().collect();
+        assert_eq!(final_text, "写完了。");
+        assert_eq!(outcome.termination(), Termination::Converged);
+        assert!(outcome.findings().is_empty(), "the final text is clean");
+    }
+
+    #[test]
+    fn normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts() {
+        let rule = pattern_rule(PATTERN, "。。");
+        let rules = vec![rule];
+        let enabled = [rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let outcome = engine
+            .normalize(&Field::plain("写完了。。。。。"), &sel, budget(2, None))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        assert_eq!(outcome.termination(), Termination::Exhausted);
+        assert_eq!(
+            outcome.text(),
+            &text("写完了。。。。。")[..],
+            "exhausted runs revert the fixes"
+        );
+        assert_eq!(
+            outcome.findings().len(),
+            2,
+            "both original hits are re-reported"
+        );
+        assert_eq!(
+            (outcome.findings()[0].start(), outcome.findings()[0].end()),
+            (3, 5),
+            "findings sit on the reverted original"
+        );
+        assert_eq!(
+            (outcome.findings()[1].start(), outcome.findings()[1].end()),
+            (5, 7)
+        );
+    }
+
+    #[test]
+    fn normalize_marks_stalled_when_the_replacement_equals_the_original() {
+        let rule = chars_rule(CHARS, 'a', 'a');
+        let rules = vec![rule];
+        let enabled = [rule_id(CHARS)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let outcome = engine
+            .normalize(&Field::plain("a甲"), &sel, budget(4, None))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        assert_eq!(outcome.termination(), Termination::Stalled);
+    }
+
+    #[test]
+    fn normalize_judges_only_when_the_field_exceeds_the_char_budget() {
+        let rule = chars_rule(CHARS, '　', ' ');
+        let rules = vec![rule];
+        let enabled = [rule_id(CHARS)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let outcome = engine
+            .normalize(&Field::plain("光泽　测试"), &sel, budget(4, Some(3)))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        assert_eq!(
+            outcome.text(),
+            &text("光泽　测试")[..],
+            "over-budget fields stay untouched"
+        );
+        assert_eq!(
+            outcome.findings().len(),
+            1,
+            "over-budget fields are still judged"
+        );
+    }
+
+    #[test]
+    fn external_regions_follow_edits_and_still_protect_their_content() {
+        let rule = pattern_rule(PATTERN, "。。");
+        let rules = vec![rule];
+        let enabled = [rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let field = Field::with_opaque("甲。。　乙", &[(4, 5)])
+            .unwrap_or_else(|error| panic!("fixture opaque must be valid: {error}"));
+        let outcome = engine
+            .normalize(&field, &sel, budget(4, None))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        let final_text: String = outcome.text().iter().collect();
+        assert_eq!(
+            final_text, "甲。　乙",
+            "the fullwidth space moved and stayed protected"
+        );
+        assert!(outcome.findings().is_empty());
+    }
+
+    #[test]
+    fn run_cases_drives_every_case_through_its_own_rule() {
+        let mut passing = chars_rule(CHARS, '　', ' ');
+        passing.cases.push(RuleCase {
+            name: "converts".to_owned(),
+            input: "甲　乙".to_owned(),
+            expect: Some("甲 乙".to_owned()),
+            expect_no_change: false,
+        });
+        let mut failing = chars_rule("CUS-004.custom.a-failing", '　', ' ');
+        failing.cases.push(RuleCase {
+            name: "mismatched".to_owned(),
+            input: "甲　乙".to_owned(),
+            expect: Some("甲　乙".to_owned()),
+            expect_no_change: false,
+        });
+        let rules = vec![passing, failing];
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let results = engine.run_cases(budget(super::DEFAULT_MAX_ROUNDS, None));
+        assert_eq!(results.len(), 2);
+        assert!(results[0].pass, "the matching expectation passes");
+        assert!(!results[1].pass, "the mismatching expectation fails");
+        assert!(
+            results[1]
+                .detail
+                .as_deref()
+                .is_some_and(|detail| detail.contains("expected")),
+            "the failure names the expectation"
+        );
+    }
+
+    #[test]
+    fn run_error_messages_name_the_failed_stage() {
+        let message = RunError::Structure(crate::scan::StructureError::ExternalOutOfBounds {
+            span: Span::new(1, 2)
+                .unwrap_or_else(|error| panic!("fixture span must be valid: {error}")),
+            length: 1,
+        })
+        .to_string();
+        assert!(
+            message.contains("structure"),
+            "the stage is named: {message}"
+        );
+    }
+}

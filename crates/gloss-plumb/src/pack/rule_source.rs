@@ -9,6 +9,8 @@
 
 use serde::Deserialize;
 
+pub use crate::engine::rule::{AvoidName, NormalizeName, PreferByName, Status};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetName {
@@ -22,14 +24,6 @@ pub enum ScopeName {
     Field,
     Document,
     Refs,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Status {
-    Active,
-    Trial,
-    Retired,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -62,18 +56,6 @@ pub enum MatchKindName {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum NormalizeName {
-    ToHalfwidth,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PreferByName {
-    TextConsistency,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum RangeKindName {
     NumericRange,
     EmDashRange,
@@ -86,20 +68,6 @@ pub enum RangeKindName {
     FigureNo,
     Ordinal,
     MonthDay,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AvoidName {
-    LatinSpan,
-    LatinGap,
-    Url,
-    Ratio,
-    LatinBridge,
-    CodeSpan,
-    RefsSpan,
-    ParenAnnot,
-    QuoteAnnot,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

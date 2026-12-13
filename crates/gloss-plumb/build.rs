@@ -64,7 +64,7 @@ fn render(files: &[(String, String)]) -> String {
         out.push_str(&quoted(path));
         out.push_str(", include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/pack/\", ");
         out.push_str(&quoted(path));
-        out.push_str(")),\n");
+        out.push_str("))),\n");
     }
     out.push_str("];\n");
     out

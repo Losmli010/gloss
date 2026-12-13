@@ -1,0 +1,44 @@
+id = "CUS-990.custom.seed-quote-curl"
+version = 1
+name = "种子样例：直双引号应换中文弯引号（命令行批次，规则批次替换）"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pairing"
+
+[[match.pairs]]
+family = "double"
+neutral = ['"', "＂", "″"]
+
+[emit]
+pair_atomic = true
+
+[emit.replacement_map.double]
+open = "“"
+close = "”"
+
+[guide]
+action_zh = "把成对的直双引号换成中文弯引号：前引号用全角左弯引号，后引号用全角右弯引号"
+action_en = "replace a pair of straight double quotes with Chinese curly quotes"
+
+[[tests]]
+name = "把一对直双引号换成弯引号"
+input = '他说:"好的。"'
+expect = "他说:“好的。”"
+
+[[tests]]
+name = "词内撇号不是引号"
+input = "Don't stop."
+expect_no_change = true
+
+[[tests]]
+name = "两对引号各自成对"
+input = '一处"甲"与一处"乙"'
+expect = "一处“甲”与一处“乙”"
