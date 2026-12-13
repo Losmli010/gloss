@@ -4,6 +4,17 @@
 
 ## 单元测试
 
+### `crates/gloss-plumb/src/context.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| sheet_parse_covers_the_glyph_names_and_rejects_unknown | 字符面封闭集的解析面 | 给定八类判定出口的名字与表外名字，当 `CharSheet::parse`，则在册者全收、表外交回点名未知名的类型化错误且消息可读 | 2026-12-13 |
+| sheet_predicates_judge_one_neighbor_and_stay_vacuous_at_edges | 字符面谓词判一个邻字 | 给定标点前后各类邻字的文本，当接受与拒绝谓词逐位判定，则命中与放行按字面归类逐位成立；文首文尾邻字缺位时接受谓词不满足、拒绝谓词放行——与后顾断言在文首为真的语义一致 | 2026-12-13 |
+| pattern_predicates_anchor_forward_from_and_backward_to_the_boundary | 锚定模式的双向贴界 | 给定数字与字母交错的文本，当向前锚与向后锚谓词判定候选边界，则向前锚要求子模式从边界起匹配、向后锚要求匹配恰好止于边界，正反两向逐位成立 | 2026-12-13 |
+| backward_anchors_reject_unbounded_and_overlong_sub_patterns | 向后锚的窗口界 | 给定无上界与超窗的向后锚子模式，当构造谓词，则分别交回无上界与超窗的类型化错误且消息点名窗口上限；两字符子模式与向前锚照常通过——窗口界只约束向后锚 | 2026-12-13 |
+| compile_gate_rejects_lookaround_and_backreferences_with_typed_causes | 线性编译门的类型化拒绝 | 给定环视、反向引用与普通语法错误的模式，当 `compile_pattern`，则前两者交回点名列别缘由的拒绝、末者交回语法拒绝——类别由解析器结构化判出，不做字符串匹配 | 2026-12-13 |
+| anchored_max_length_reads_back_from_the_parsed_pattern | 锚定子模式的最大匹配长度 | 给定字面、可选量词与字符类子模式，当 `Anchored::compile`，则最大匹配长度按解析结果逐位读回——向后锚的窗口界以此为据 | 2026-12-13 |
+
 ### `crates/gloss-plumb/src/core/edit.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -103,6 +114,79 @@
 | assemble_rejects_verdicts_that_escape_the_original | 越界裁决装配不出报告 | 给定跨度越出原文的裁决，当装配，则交回应用层同款的类型化错误 | 2026-12-13 |
 | reports_are_byte_identical_on_identical_runs | 性质·可复现 | 给定同一输入的两次报告装配，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
 | report_final_text_replays_from_its_net_changes | 性质·报告回放闭环 | 给定任意装配出的报告，当用其净变更倒序回放，则还原报告携带的终稿——报告自足可核 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/firstset.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| first_set_reads_literals_classes_alternations_and_anchors | 首字符集的解析面 | 给定字面、字符类、交替与锚定起手的模式，当折出首字符集，则字面取首字、类取区段、交替取并、文首与词界锚不定约束首字符，大小写折叠加宽集合，汉字区段逐位成立 | 2026-12-13 |
+| empty_able_repetitions_and_lookarounds_open_the_set_to_everywhere | 可空式全域触发 | 给定可匹配空串的重复与含空支的交替，当折出首字符集，则交回全域——可空式处处可能起手；必耗字符的重复与带尾式的可空重复不全域 | 2026-12-13 |
+| concat_follows_prefixes_until_one_element_consumes | 连接沿前缀走 | 给定可选头与零宽头夹实体的连接式，当折出首字符集，则零宽段放行不约束、第一个必耗段起约束——可选头两端都在集内 | 2026-12-13 |
+| structural_sets_come_from_their_key_faces | 结构面键集的直接给出 | 给定字符表键、词表键与空键面，当折出首字符集，则键面逐字给出且排序去重、空键面全域外全不触发 | 2026-12-13 |
+| membership_covers_range_edges_and_gaps | 区段成员的边界 | 给定跨区段字符类，当逐字符查成员，则端点在内、缝隙与区段外不在——查表二分对排序区段成立 | 2026-12-13 |
+| any_set_holds_everything_and_reads_back_its_flag | 全域集的旗标读回 | 给定全域集，当读旗标与查任意字符（含码位上限与空字符），则旗标在、任意字符都在、区段表为空 | 2026-12-13 |
+| first_set_covers_every_regex_match_start_char | 性质·首字符集可靠 | 给定任意可编译的小模式（字面、类、交替、量词组合）与任意短文本，当正则的任一命中起点字符对首字符集查成员，则全部落在集内——触发面写窄即红 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/lexicon.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| char_table_hits_every_registered_char_once_per_position | 字符表逐位命中 | 给定登记键与混排文本，当扫字符表，则每个登记字符按位交出单字符跨度且键面排序读回，未登记字符不命中 | 2026-12-13 |
+| char_table_rejects_empty_and_duplicated_key_faces | 字符表键面的拒收面 | 给定空键面与含重复键的键面，当构造，则分别交回空表与重复键的类型化错误且消息可读 | 2026-12-13 |
+| terms_hit_the_longest_key_at_each_position | 词表长键优先 | 给定互为前缀的词表与混排文本，当走长键优先的交替式，则同位命中最长键、键面按长度降序加字典序读回、逐键索引随命中交出 | 2026-12-13 |
+| terms_reject_empty_and_duplicated_key_faces | 词表键面的拒收面 | 给定空键、空表与重复键，当构造，则交回各自点名的类型化错误且消息可读 | 2026-12-13 |
+| text_literal_hits_each_occurrence_exactly | 文字段逐处命中 | 给定固定字面段与含多处命中的文本，当滑窗比对，则每处交出等长跨度、残缺形态不命中 | 2026-12-13 |
+| text_literal_rejects_the_empty_segment | 文字段的拒收面 | 给定空字面段，当构造，则交回类型化错误且消息可读 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| target_language_parse_reads_the_two_codes_and_rejects_the_rest | 目标语言封闭集的解析面 | 给定中英两码与表外码，当 `TargetLang::parse`，则在册者读回、表外交回类型化错误且消息可读 | 2026-12-13 |
+| admission_follows_targets_and_scope | 门的启用面 | 给定声明中文字段的规则，当按各入口判收录，则语言不符与入口不符都拒、三种作用面与其入口逐对相符、零目标语言的规则拒收 | 2026-12-13 |
+| run_collects_hits_in_rule_order_with_payloads | 运行入口按规则序收命中 | 给定文字段与字符表两条规则与混排文本，当运行，则命中按规则次序分组、各组内按位升序、载荷逐类读回、命中携带规则号 | 2026-12-13 |
+| gated_out_rules_contribute_nothing_even_when_their_body_matches | 门拒的规则零产出 | 给定英文目标与文档作用面两条正文可命中的规则，当中文字段入口运行，则两者都被门滤掉、产出为空 | 2026-12-13 |
+| haystack_converts_byte_and_char_indices_both_ways | 字节字符换算的往返 | 给定多字节文本的每个边界位与越界下标，当双向换算，则边界位互逆、越界回折到总长，缺席堆栈同样成立 | 2026-12-13 |
+| rules_outside_the_entry_language_never_produce_hits | 性质·目标语言隔离 | 给定任意声明目标语言、作用面与文字段正文的规则集和任意短文本，当按任意入口运行，则每条命中的所属规则必被门收录——适用目标语言不含入口语言的规则产出恒为空 | 2026-12-13 |
+| document_and_refs_scope_rules_never_produce_hits_on_field_entries | 性质·文档入口隔离 | 给定任意文档与文献作用面的规则集和任意短文本，当按字段入口运行，则产出恒为空——整篇规则套到字段入口上无路可走 | 2026-12-13 |
+| prescreen_selection_never_drops_a_hit | 性质·预筛等价 | 给定任意启用规则集与任意短文本，当预筛后运行与全量逐规则运行对拍，则命中集合逐位相同——预筛只做可靠上界，漏筛即红 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/named.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| guard_id_accepts_word_segments_and_rejects_the_rest | 守卫名的段文法 | 给定连字小段的守卫名与空串、大写起头、下划线、双连字、尾连字、首连字的负样本，当 `GuardId::parse`，则正样本原样读回、负样本按类交回类型化错误 | 2026-12-13 |
+| guard_registry_resolves_names_and_rejects_duplicates | 名册的存取与唯一 | 给定两条守卫的名册，当解析名，则在册者交回函数、缺席者交回空；重复名构造交回点名的类型化错误且消息可读 | 2026-12-13 |
+| guard_registry_defaults_to_empty_and_stays_inert | 空名册的缺省态 | 给定缺省与显式空构造的名册，当读空态并解析任意名，则名册为空、解析恒为空——机制先立，名册内容随规则迁入批次登记 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/pattern.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| pattern_compiles_linear_syntax_and_refuses_lookaround_and_backreference | 线性编译门的模式面 | 给定环视、反向引用、空串与语法错误的模式，当构造模式体，则环视与反向引用按类拒绝、空串与语法错误各交回类型化错误——写进环视或反向引用的规则装不进包由构造成立 | 2026-12-13 |
+| pattern_with_before_predicate_hits_the_overlapping_tail | 否决后从起点续扫 | 给定 `aba` 加前邻拒绝谓词与 `aababa` 文本，当扫描，则被否决的头部候选把光标交给起点后一位、末三字照常命中；无谓词时头部候选胜出——两条实现细节之一，漏掉重叠匹配即红 | 2026-12-13 |
+| sheet_predicates_gate_candidates_by_neighbor_glyphs | 字符面谓词在扫描环内生效 | 给定两侧夹数字与字母的逗号文本，当带双谓词扫描，则邻字为数字的逗号被否决、其余照常命中——谓词否决走同一条续扫规则 | 2026-12-13 |
+| empty_matches_are_rejected_only_when_consecutive | 空匹配紧接不接受 | 给定可空模式与短文本，当扫描，则首个空匹配照常报出、紧接的空匹配不接受；非空命中隔开后空匹配重获接受——两条实现细节之二，迭代规则与主流引擎一致 | 2026-12-13 |
+| named_guard_vetoes_candidates_from_the_registry | 命名守卫的否决面 | 给定拒绝型与放行型守卫各一的名册，当带守卫扫描，则拒绝型守卫压掉全部候选、未登记的守卫名拒收、放行型守卫全数放行——守卫否决与谓词否决同路续扫 | 2026-12-13 |
+| captures_read_back_named_groups_of_each_hit | 命名捕获随命中读回 | 给定带命名捕获组的模式与两处命中，当扫描，则每条命中携带组名到组值的映射，值与位置逐位对上 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/prescreen.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| trigger_table_marks_rules_by_first_char_intervals | 触发表按位标记 | 给定三类键面互异的规则与混排文本，当扫触发表，则命中位上各规则标记、区段外文本零标记、空文本零标记 | 2026-12-13 |
+| anywhere_rules_stay_marked_on_every_text | 全域规则恒在场 | 给定全域触发规则与汉字键规则，当扫任意文本（含空），则全域规则恒被标记、键面规则只认自己的键 | 2026-12-13 |
+| overlapping_first_chars_share_one_interval | 共享首字符并入同段 | 给定首字符共享的三条规则，当编触发表，则共享字符并入同段并携带双方、独立字符各自成段——扫线区段互不相交 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/structure.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| range_body_filters_tokens_by_kind_and_separator | 范围件按声明过滤记号 | 给定混有数值范围与年份形态的文本，当按记号种类与分隔号声明过滤，则声内记号逐个交出、种类与分隔号在声明外的让位 | 2026-12-13 |
+| percent_ranges_pass_only_when_declared | 百分号范围的声明门 | 给定带尾随百分号的记号，当声明不放行时运行则空、声明放行且种类在册时逐个交出——百分号形态归专门规则管的口径由声明承载 | 2026-12-13 |
+| range_body_rejects_empty_faces_and_duplicate_separators | 范围件的拒收面 | 给定空种类表、空分隔号表与重复分隔号，当构造，则各自交回类型化错误且消息可读 | 2026-12-13 |
+| pairs_body_yields_family_pairs_and_skips_external_spans | 配对件按家族交对 | 给定双引号家族的配平文本与落进外部区域的文本，当运行配对件，则配平者逐对交出并携带家族名、外部区域里的检出字符不进栈不成对 | 2026-12-13 |
+| pairs_body_rejects_empty_names_and_blind_families | 配对件的拒收面 | 给定空家族名与无检出字符的盲家族，当构造，则各自交回类型化错误且消息可读 | 2026-12-13 |
 
 ### `crates/gloss-plumb/src/scan/class.rs`
 

@@ -280,7 +280,7 @@ deny:
 miri:
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file --skip schema::prop:: --skip guard::prop::
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-llm --lib -- openai::sse::tests
-    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-plumb --all-features --lib -- --skip scan::prop:: --skip scan::latin::prop:: --skip scan::range::prop::
+    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-plumb --all-features --lib -- --skip scan::prop:: --skip scan::latin::prop:: --skip scan::range::prop:: --skip match::prop:: --skip match::firstset::prop::
 
 # 完整质量门禁：提交前门禁加检查器单测与全量测试
 check: precommit hooks-test test

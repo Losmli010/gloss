@@ -5,6 +5,32 @@ edition.workspace = true
 description = "Gloss 语言规范引擎：规范包（规则、事实表、档案）的装载与纯逻辑判定，库与 plumb 命令行同包"
 license.workspace = true
 
+[dependencies]
+# 线性正则引擎：装载期编译全部模式，环视与反向引用写不进来（由构造成立）；
+# 特性只开标准库、性能面与规则实际用到的数字、词字、空白类判别与大小写折叠，
+# 默认特性全关。
+regex = {
+  version = "1.13",
+  default-features = false,
+  features = [
+    "perf",
+    "std",
+    "unicode-case",
+    "unicode-perl",
+  ]
+}
+# 同引擎的解析器：取模式的首字符类（组合预筛由同一批模式编译）与最大匹配
+# 长度（向后锚定子模式的窗口界），特性与引擎侧对齐。
+regex-syntax = {
+  version = "0.8",
+  default-features = false,
+  features = [
+    "std",
+    "unicode-case",
+    "unicode-perl",
+  ]
+}
+
 [dev-dependencies]
 # 性质测试（相交对称、坐标往返）：任意区间对与任意文本的构造性判定，样例
 # 数经环境变量统一定标（缺省即定标值），正则支持特性不在消费面。
