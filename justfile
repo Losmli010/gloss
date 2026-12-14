@@ -70,6 +70,14 @@ deps:
 basis:
     {{py}} scripts/hooks/check_basis.py --full
 
+# 兼容汉字事实表复算：按统一码兼容分解重算入库表并逐字节比对，不一致即红；解释器统一码版本与表钉版本不符即红（表随统一码大版本复核的信号）
+facts-compat:
+    {{py}} scripts/plumb/facts_compat.py
+
+# 异形词事实表复算：对着在册整理表的文本工作件重算入库表并逐字节比对，不一致即红；原件缺席或摘要不符按取回指引失败
+facts-variants:
+    {{py}} scripts/plumb/facts_variants.py
+
 # 语料工具链：构建规范引擎，现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录；构建产物经旗标显式透传，新鲜度由配方保证
 plumb-corpus:
     cargo build -p gloss-plumb --bin plumb

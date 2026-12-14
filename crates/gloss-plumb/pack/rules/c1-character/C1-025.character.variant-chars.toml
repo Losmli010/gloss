@@ -12,22 +12,7 @@ auto_fixable = true
 
 [match]
 kind = "chars"
-
-[match.table]
-"並" = "并"
-"唸" = "念"
-"峯" = "峰"
-"廻" = "回"
-"毘" = "毗"
-"畧" = "略"
-"砲" = "炮"
-"礮" = "炮"
-"祕" = "秘"
-"竝" = "并"
-"羣" = "群"
-"裏" = "里"
-"裡" = "里"
-"迴" = "回"
+table = "char_variants"
 
 [constraints]
 avoids = ["code_span"]
