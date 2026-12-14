@@ -1,0 +1,61 @@
+id = "CUS-003.custom.pangu"
+version = 1
+name = "汉字与数字或登记词相邻应留空格，日期、时刻、序次、量级与计量写法豁免"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "[0-9A-Za-z]"
+guard = "pangu-pair-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[tests]]
+name = "正例·版本3仍判缺空格"
+input = "版本3发布。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·登记词相邻归盘古判罚"
+input = "把JSON数据存好。"
+expect_no_change = true
+expect_diagnostics = 2
+
+[[tests]]
+name = "反例·日期时刻豁免"
+input = "2008年8月8日，发布会召开。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·序次引导字领起的数字串豁免"
+input = "修订第3章与图3说明。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·量级概数豁免"
+input = "备货，5万件起。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两字母以上段落归外文判罚"
+input = "使用 Rust 写。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·单字母放行面归盘古"
+input = "变量x与y的差。"
+expect_no_change = true
+expect_diagnostics = 2

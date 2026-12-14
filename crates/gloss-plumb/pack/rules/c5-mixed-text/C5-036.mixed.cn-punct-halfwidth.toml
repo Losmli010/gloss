@@ -1,0 +1,54 @@
+id = "C5-036.mixed.cn-punct-halfwidth"
+version = 1
+name = "纯英文正文的中文标点残留应换半角"
+category = "mixed"
+targets = ["en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "chars"
+guard = "line-han-free-gate"
+pad_after = ["。", "！", "？"]
+
+[match.table]
+"，" = ","
+"、" = ","
+"。" = "."
+"：" = ":"
+"；" = ";"
+"！" = "!"
+"？" = "?"
+"（" = "("
+"）" = ")"
+
+[[tests]]
+name = "正例·句末点号换半角并补半角空格"
+input = "Step one。Step two"
+expect = "Step one. Step two"
+
+[[tests]]
+name = "正例·行尾句号不补空格"
+input = "All done。"
+expect = "All done."
+
+[[tests]]
+name = "正例·逗号分号换半角（非句末不补空格）"
+input = "first，second；third"
+expect = "first,second;third"
+
+[[tests]]
+name = "反例·所在句行含汉字时不碰"
+input = "他说done。好了"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已是半角"
+input = "first, second; third."
+expect_no_change = true
+expect_diagnostics = 0

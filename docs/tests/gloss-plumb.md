@@ -149,7 +149,10 @@
 | normalize_judges_only_when_the_field_exceeds_the_char_budget | 超字符预算只判不改 | 给定超过字符预算的字段，当闭环，则文本原样、发现照出——超界部分不落地机械修正 | 2026-12-14 |
 | external_regions_follow_edits_and_still_protect_their_content | 外部区域随修正前移并继续保护 | 给定缩短修正与修正之后的外部区域，当闭环，则区域随长度差前移、移后的内容仍被保护不判 | 2026-12-14 |
 | run_cases_drives_every_case_through_its_own_rule | 用例逐条驱动所属规则 | 给定一条期望相符与一条期望相悖的用例，当逐条运行，则相符者过、相悖者不过且失败缘由点名期望与交付 | 2026-12-14 |
-| run_error_messages_name_the_failed_stage | 运行错误点名失败环节 | 给定结构层错误的运行错误，当取消息，则消息点名环节且可读 | 2026-12-14 |
+| run_error_messages_name_the_failed_stage | 运行错误点名失败环节 | 给定结构层错误的运行错误，当取消息，则消息点名环节且可读 | 2026-12-15 |
+| fallback_rules_carry_the_declared_flag_into_solving | 兜底声明随数据落位 | 给定声明兜底与未声明的两条规则，当编译读约束，则声明者置位、未声明者不置位 | 2026-12-15 |
+| fallback_findings_yield_to_other_rules_claims | 兜底只报发现与落定修正并立 | 给定兜底只报规则与具体规则各一条的字段，当审计，则未被索赔的兜底发现与落定修正并立，各带坐标 | 2026-12-15 |
+| fallback_findings_yield_when_a_fix_lands_on_their_position | 兜底让开已改掉的字符位 | 给定兜底命中部分落在具体规则修正跨度内的字段，当审计，则被索赔的兜底发现让开、孤立者与修正保留 | 2026-12-15 |
 
 ### `crates/gloss-plumb/src/engine/normalize.rs`
 
@@ -211,6 +214,37 @@
 | en_question_gate_requires_a_space_and_a_function_word | 问号门要空白加功能词 | 给定含功能词与无功能词的引语西文体，当守卫，则功能词体放行、无词静默 | 2026-12-14 |
 | subtitle_and_colon_gates_read_their_lead_windows | 副标题与冒号门读前窗 | 给定汉字前窗副标题与两词头冒号体、功能词冒号体，当守卫，则各自放行与让开 | 2026-12-14 |
 | term_annotate_gate_vetoes_paren_inner_and_word_fragments | 术语注记门拦括注内壁与词片段 | 给定全角括号内壁隔空格的英文段、字母邻接的词片段、汉字前窗与句首后窗形态，当守卫，则括注内壁与词片段让开、汉字语境放行 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/match/complement.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| scene_complement_catches_marks_outside_the_scene_allow_face | 场景补集拦允许表外字符 | 给定汉字、全角引号与允许面内标点的中文文本和带摄氏附随符、直角引号的对照文本，当中文入口逐位扫描，则允许面与字母数字空白之外逐字符命中，引号附随面照放 | 2026-12-15 |
+| scene_complement_takes_the_allow_face_by_the_entry_language | 补集按入口语言取允许表 | 给定带全角逗号的英文文本与带半角逗号的中文文本，当各按入口语言扫描，则场景外语标各中一次、场景内放行 | 2026-12-15 |
+| attached_faces_pass_by_position_and_dash_family_passes | 附随面按位置放行与家族豁免 | 给定前邻数字、离位、数字夹住、破折号省略号家族各形态的中英文本，当扫描，则贴位与家族放行、离位照判 | 2026-12-15 |
+| face_complement_catches_everything_outside_the_registered_face | 单一面补集拦面外字符 | 给定登记面内外的音标串与汉字数字混入文本，当扫描，则面外逐字符命中且入口语言不参与 | 2026-12-15 |
+| complement_refuses_empty_faces_and_the_bare_mode | 补集面的构造拒收面 | 给定双缺、空面与空附随面的构造入参，当构造补集体，则各交回类型化错误且消息可读 | 2026-12-15 |
+| complement_triggers_everywhere_for_the_prescreen | 补集触发表全域 | 给定场景补集体，当读首字符集，则全域触发——补集没有可枚举首字符集，预筛恒在场 | 2026-12-15 |
+
+### `crates/gloss-plumb/src/match/container_gates.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| container_mixing_gate_flags_mixed_bodies_and_passes_pure_ones | 容器混语守卫的判定面 | 给定混排、纯外文、纯中文与单字不成段四类括注，当守卫判定，则两字符阈值上并见者判罚、其余放行 | 2026-12-15 |
+| container_mixing_gate_reads_the_registered_han_face | 混语守卫读登记汉字区段全三区间 | 给定扩展甲区两字形与外文并见的括注，当守卫判定，则登记区段内的文字段并见判罚 | 2026-12-15 |
+| han_outside_container_gate_exempts_han_inside_each_container_shape | 汉字容器豁免的四类容器形态 | 给定弯引号、全角括注、半角括注与直引号四类容器内的汉字命中加容器外对照，当守卫判定，则容器内豁免、容器外照判 | 2026-12-15 |
+| han_outside_container_gate_keeps_unpaired_and_partial_shapes_judged | 未闭合容器不豁免 | 给定未闭合弯引号与未闭合括注内的汉字命中，当守卫判定，则无成对跨度即不豁免照判 | 2026-12-15 |
+
+### `crates/gloss-plumb/src/match/custom_guards.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| pangu_gate_judges_plain_adjacency_and_exempts_the_decided_faces | 盘古守卫的判罚面与已定豁免面 | 给定版本号、日期时刻、序次引导、量级概数与汉字前邻各形态的单字符命中，当守卫判定，则普通相邻与豁免面外照判、已定六族与序次引导放行 | 2026-12-15 |
+| pangu_gate_splits_registered_terms_from_unregistered_letter_runs | 盘古守卫的字母侧分流 | 给定登记词两端相邻、未登记两字母段与孤立单字母的命中，当守卫判定，则登记词与孤立字母判罚、未登记字母段否决归外文 | 2026-12-15 |
+| guards_read_the_registered_han_face_beyond_the_basic_block | 守卫读登记汉字区段全三区间 | 给定扩展甲区与兼容区字形上的锚点、盘古与行无汉字各一处命中，当守卫判定，则按登记区段判罚与放行，基本区外的汉字不再漏判误判 | 2026-12-15 |
+| gloss_anchor_gate_flags_dangling_function_and_single_han_anchors | 注记括号锚点守卫的三判据 | 给定悬空、虚词粘着、单字粘着、双字锚定、例外词表与纯中文括注六类，当守卫判定，则前三类判罚、后三类放行，判据次序一致 | 2026-12-15 |
+| gloss_coherence_gate_flags_phrase_like_and_overlong_glosses | 锚连贯守卫的启发式 | 给定含虚词短语、超长从句、短术语与混语括注四类，当守卫判定，则前两类出候选、短术语与混语面不出 | 2026-12-15 |
+| line_han_free_gate_silences_lines_carrying_han | 英文行无汉字守卫 | 给定纯英文行、含汉字行与换行后英文行各一处命中，当守卫判定，则汉字行沉默、换行界隔离两行 | 2026-12-15 |
 
 ### `crates/gloss-plumb/src/match/firstset.rs`
 
@@ -349,7 +383,9 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | minimal_sheets_classify_the_sample_glyphs | 八类封闭分类的每类可观察 | 给定事实表最小样例与八类各至少一个代表字符（半角字母数字标点、空白含全角空格、汉字含扩展区段、中文标点区段、全角形式区段、其他），当逐字符归类，则类与预期一致 | 2026-12-13 |
-| sheets_read_back_the_construction_faces | 事实表四样读回一致 | 给定带弯引号对、两对括号与两枚单位符号的事实表，当读弯引号、括号对与单位查寻，则与构造逐位一致，整词精确匹配前缀不误中 | 2026-12-13 |
+| sheets_read_back_the_construction_faces | 事实表五样读回一致 | 给定带弯引号对、两对括号与两枚单位符号的事实表，当读弯引号、括号对与单位查寻，则与构造逐位一致，整词精确匹配前缀不误中；登记面缺席的样例查词为否 | 2026-12-15 |
+| sheets_match_registered_terms_exactly_and_case_sensitively | 登记面整词精确匹配 | 给定在册词、变体大小写与带后缀词形，当查登记面，则原形命中、大小写有异与超长词形不中 | 2026-12-15 |
+| sheets_reject_empty_and_unsorted_term_faces | 登记面的拒收面 | 给定乱序表、相等邻居与空词条，当构造，则交回类型化错误且消息点名升序要求 | 2026-12-15 |
 | sheets_reject_reversed_and_overlapping_han_ranges | 汉字区段的拒收面 | 给定倒挂区段与相邻重叠区段，当构造，则交回类型化错误且倒挂者携带两端码位 | 2026-12-13 |
 | sheets_reject_collapsing_and_repeated_pairs | 引号与括号对的拒收面 | 给定两端相同的弯引号对、两端相同的括号对与重复括号对，当构造，则三类各自交回类型化错误 | 2026-12-13 |
 | sheets_reject_empty_and_unsorted_unit_tables | 单位表的拒收面 | 给定空符号、乱序表与重复符号，当构造，则交回类型化错误且消息点名升序要求 | 2026-12-13 |
@@ -366,7 +402,7 @@
 | latin_gaps_mark_half_punct_between_printable_sides_with_a_letter | 窄缝的两侧判据 | 给定词间逗号、句读隔词、千分位、中文数字列表与全角引号五段文本，当扫缝，则只在两侧可打印半角、至少一侧字母处出缝，区间含两侧空格 | 2026-12-13 |
 | latin_gaps_do_not_rescan_inside_a_previous_span | 窄缝不回扫已覆盖位置 | 给定连续两组缝隙与句号链两段文本，当扫缝，则上一段覆盖过的位置不再起缝，逐个补缝场景只出后缝 | 2026-12-13 |
 | latin_multi_word_bodies_split_phrase_from_sentence | 多词片段按句末标点分类 | 给定无句末标点与带叹号、带点号缩写的多词文本，当扫描，则句末标点收尾的成句、否则成短语 | 2026-12-13 |
-| latin_output_stays_ordered_disjoint_and_in_bounds | 性质·区域良构的片段窄缝面 | 给定任意偏置混合文本（词元级字母数字汉字全半角标点引号连接号与网址路径单位词元），当扫描片段与窄缝，则各自升序互不相交不越界 | 2026-12-13 |
+| latin_output_stays_ordered_disjoint_and_in_bounds | 性质·区域良构的片段窄缝面 | 给定任意偏置混合文本（词元级字母数字汉字全半角标点引号连接号与网址路径单位词元），当扫描片段与窄缝，则各自升序互不相交不越界 | 2026-12-15 |
 
 ### `crates/gloss-plumb/src/scan/mod.rs`
 
@@ -394,6 +430,14 @@
 | brackets_pair_by_direction_when_english_adjacency_is_off | 括号家族的方向栈 | 给定紧贴英文的配平括注、真失衡、孤儿闭括号与同形嵌套四段文本，当配平（英文邻接关），则配平者交出对、失衡者报失衡、嵌套出内外两对 | 2026-12-13 |
 
 ### `crates/gloss-plumb/src/scan/range.rs`
+
+### `crates/gloss-plumb/src/scan/zones.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| single_letter_zones_claim_lonely_letter_tokens_not_subscripted_ones | 单字母放行区的认领面 | 给定单字母变量、字母数字连串、下脚点缩写、两字母段与纯中文五段文本，当划区，则全单字母且词尾不跟下脚点的连串整串入区，其余不入 | 2026-12-15 |
+| measure_marks_claim_digit_adjacent_primes_only | 计量记号区的认领面 | 给定数字后随的分秒号英寸记号与汉字后随、孤立撇号各形态，当划区，则只有前邻数字的记号单字入区 | 2026-12-15 |
+| bare_term_zones_claim_registered_tokens_exactly | 裸词登记区的整词精确认领 | 给定登记面在册词、带后缀词形与未登记词形三段文本，当按登记面划区，则在册整词入区、后缀形与未登记形不入 | 2026-12-15 |
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |

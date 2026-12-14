@@ -1,0 +1,48 @@
+id = "CUS-002.custom.script-run-other"
+version = 1
+name = "拉丁与汉字之外的非目标文字段（只报）"
+category = "custom"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '[\u3041-\u30FF\u31F0-\u31FF\uFF66-\uFF9D]{2,}|[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]{2,}|[\u0400-\u052F]{2,}|[\u0370-\u03FF\u1F00-\u1FFF]{2,}'
+
+[constraints]
+avoids = ["code_span", "refs_span", "single_letter"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+'''
+
+[[tests]]
+name = "正例·假名段"
+input = "这只猫叫ミケ，很乖。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·西里尔段"
+input = "书里把列宁格勒写作Ленинград。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·单字符不成段"
+input = "编号フ三号已登记。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字与拉丁照常放行"
+input = "用 Git 提交代码。"
+expect_no_change = true
+expect_diagnostics = 0

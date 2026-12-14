@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::context::{CharSheet, Predicate, PredicateSpec, Side};
 use crate::r#match::Matcher;
+use crate::r#match::complement::{ComplementBody, SceneFaces};
 use crate::r#match::guard::GuardBody;
 use crate::r#match::lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 use crate::r#match::named::{GuardId, GuardRegistry};
@@ -34,6 +35,7 @@ pub(super) fn compile_body(
 ) -> Result<Matcher, PackError> {
     match file.source.r#match.kind {
         MatchKindName::Chars => chars_body(file, facts),
+        MatchKindName::Complement => complement_body(file, facts),
         MatchKindName::Terms => terms_body(file, facts),
         MatchKindName::Pattern => pattern_body(file),
         MatchKindName::Text => text_body(file),
@@ -49,8 +51,129 @@ fn chars_body(
 ) -> Result<Matcher, PackError> {
     let map = char_map(file, facts)?;
     let keys: Vec<char> = map.keys().copied().collect();
-    let body = CharsBody::try_new(&keys).map_err(|error| lexicon_error(file, error))?;
+    let registry = built_in_guards(file)?;
+    let guard = match &file.source.r#match.guard {
+        Some(name) => Some(guard_id(file, name)?),
+        None => None,
+    };
+    let body =
+        CharsBody::try_new(&keys, guard, &registry).map_err(|error| lexicon_error(file, error))?;
     Ok(Matcher::Chars(body))
+}
+
+fn complement_body(
+    file: &super::parse::RuleFile,
+    facts: &[super::parse::FactFile],
+) -> Result<Matcher, PackError> {
+    let face = match file.source.r#match.face.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => {
+            let chars = fact_face(facts, &file.path, name, "match.face")?;
+            Some(chars.chars().collect::<Vec<char>>())
+        }
+        _ => None,
+    };
+    let scene = if face.is_some() {
+        None
+    } else {
+        Some(scene_faces(file, facts)?)
+    };
+    let body = ComplementBody::try_new(scene, face)
+        .map_err(|error| matcher_error(file, "match", error.to_string()))?;
+    Ok(Matcher::Complement(body))
+}
+
+fn fact_face(
+    facts: &[super::parse::FactFile],
+    path: &str,
+    name: &str,
+    field: &str,
+) -> Result<String, PackError> {
+    let fact = facts
+        .iter()
+        .find(|fact| fact.source.meta.name == name && fact.source.kind == FactKind::CharSets)
+        .ok_or_else(|| PackError {
+            file: path.to_owned(),
+            field: field.to_owned(),
+            failure: PackFailure::DanglingFace {
+                name: name.to_owned(),
+            },
+        })?;
+    let mut entries: Vec<(String, String)> = fact
+        .source
+        .faces
+        .clone()
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    match entries.len() {
+        1 => Ok(entries.remove(0).1),
+        _ => Err(PackError {
+            file: path.to_owned(),
+            field: field.to_owned(),
+            failure: PackFailure::DanglingFace {
+                name: name.to_owned(),
+            },
+        }),
+    }
+}
+
+fn scene_faces(
+    file: &super::parse::RuleFile,
+    facts: &[super::parse::FactFile],
+) -> Result<SceneFaces, PackError> {
+    let path = file.path.as_str();
+    let zh_punct = fact_face(facts, path, "zh_chars", "match")?;
+    let en_punct = fact_face(facts, path, "en_chars", "match")?;
+    let math = fact_face(facts, path, "shared_math", "match")?;
+    let after_shared = attached_face(facts, path, "after_shared")?;
+    let before_shared = attached_face(facts, path, "before_shared")?;
+    let scene = SceneFaces {
+        allow_zh: format!("{zh_punct}{math}").chars().collect(),
+        allow_en: format!("{en_punct}{math}").chars().collect(),
+        attached_after_zh: format!("{after_shared}{}", attached_face(facts, path, "after_zh")?)
+            .chars()
+            .collect(),
+        attached_after_en: after_shared.chars().collect(),
+        attached_before_zh: format!(
+            "{before_shared}{}",
+            attached_face(facts, path, "before_zh")?
+        )
+        .chars()
+        .collect(),
+        attached_before_en: before_shared.chars().collect(),
+        attached_between: attached_face(facts, path, "between")?.chars().collect(),
+    };
+    Ok(scene)
+}
+
+fn attached_face(
+    facts: &[super::parse::FactFile],
+    path: &str,
+    name: &str,
+) -> Result<String, PackError> {
+    let fact = facts
+        .iter()
+        .find(|fact| {
+            fact.source.meta.name == "digit_attached" && fact.source.kind == FactKind::CharSets
+        })
+        .ok_or_else(|| PackError {
+            file: path.to_owned(),
+            field: "match".to_owned(),
+            failure: PackFailure::DanglingFace {
+                name: "digit_attached".to_owned(),
+            },
+        })?;
+    fact.source
+        .faces
+        .as_ref()
+        .and_then(|faces| faces.get(name).cloned())
+        .ok_or_else(|| PackError {
+            file: path.to_owned(),
+            field: "match".to_owned(),
+            failure: PackFailure::DanglingFace {
+                name: format!("digit_attached.{name}"),
+            },
+        })
 }
 
 fn terms_body(

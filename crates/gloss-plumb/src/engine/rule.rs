@@ -38,6 +38,8 @@ pub enum AvoidName {
     ParenAnnot,
     QuoteAnnot,
     SingleLetter,
+    BareTerms,
+    MeasureMark,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -81,6 +83,7 @@ pub enum CompiledEmit {
     None,
     CharMap {
         map: BTreeMap<char, char>,
+        pad_after: Vec<char>,
     },
     Template {
         replacement: String,
@@ -107,6 +110,7 @@ pub struct CompiledConstraints {
     pub within: Vec<AvoidName>,
     pub forbids: Vec<RuleId>,
     pub max_span: Option<usize>,
+    pub fallback: bool,
 }
 
 impl CompiledConstraints {
@@ -117,6 +121,7 @@ impl CompiledConstraints {
             within: Vec::new(),
             forbids: Vec::new(),
             max_span: None,
+            fallback: false,
         }
     }
 }

@@ -1,11 +1,14 @@
 //! 字符、词表与文字段三个键面匹配器。字符表一键一目标，逐字符查表，命中
-//! 即单字符跨度；词表是一组词改成一个目标或只报，走长键优先的交替式——同
-//! 位优先命中长键，整表编译成一个正则、一次扫描取跨度，不逐键扫描；文字段
-//! 是固定的字面段，滑窗逐位比对。三件的键面在构造期校验：空表、空键、重复
-//! 键与空字面段都拒绝，不静默代修；触发表读键面首字符，与匹配同源编译。
+//! 即单字符跨度，可携带命名守卫（候选逐个过守卫，否决即弃）；词表是一组词
+//! 改成一个目标或只报，走长键优先的交替式——同位优先命中长键，整表编译成
+//! 一个正则、一次扫描取跨度，不逐键扫描；文字段是固定的字面段，滑窗逐位比
+//! 对。三件的键面在构造期校验：空表、空键、重复键、名册外守卫与空字面段都
+//! 拒绝，不静默代修；触发表读键面首字符，与匹配同源编译。
 
 use regex::Regex;
 
+#[cfg(test)]
+use super::TargetLang;
 use super::firstset::FirstSet;
 use super::named::{GuardId, GuardInput, GuardRegistry};
 use super::{Body, HitError, HitPayload, MatchCtx};
@@ -45,13 +48,26 @@ impl std::error::Error for LexiconError {}
 #[derive(Debug, Clone)]
 pub struct CharsBody {
     keys: Vec<char>,
+    guard: Option<GuardId>,
+    registry: GuardRegistry,
     first: FirstSet,
 }
 
 impl CharsBody {
-    pub fn try_new(keys: &[char]) -> Result<Self, LexiconError> {
+    pub fn try_new(
+        keys: &[char],
+        guard: Option<GuardId>,
+        registry: &GuardRegistry,
+    ) -> Result<Self, LexiconError> {
         if keys.is_empty() {
             return Err(LexiconError::EmptyKeys);
+        }
+        if let Some(id) = &guard
+            && registry.resolve(id).is_none()
+        {
+            return Err(LexiconError::UnknownGuard {
+                guard: id.as_str().to_owned(),
+            });
         }
         let mut sorted: Vec<char> = keys.to_vec();
         sorted.sort_unstable();
@@ -67,6 +83,8 @@ impl CharsBody {
         let first = FirstSet::from_chars(sorted.iter().copied());
         Ok(Self {
             keys: sorted,
+            guard,
+            registry: registry.clone(),
             first,
         })
     }
@@ -84,9 +102,25 @@ impl Body for CharsBody {
     fn run(&self, ctx: &MatchCtx<'_>) -> Result<Vec<(Span, HitPayload)>, HitError> {
         let mut out = Vec::new();
         for (index, ch) in ctx.chars.iter().enumerate() {
-            if self.keys.binary_search(ch).is_ok()
-                && let Ok(span) = Span::new(index, index + 1)
+            if self.keys.binary_search(ch).is_err() {
+                continue;
+            }
+            if let Some(guard) = &self.guard
+                && let Some(func) = self.registry.resolve(guard)
             {
+                let Ok(span) = Span::new(index, index + 1) else {
+                    continue;
+                };
+                let input = GuardInput {
+                    chars: ctx.chars,
+                    span,
+                    sheets: ctx.sheets,
+                };
+                if !func(&input) {
+                    continue;
+                }
+            }
+            if let Ok(span) = Span::new(index, index + 1) {
                 out.push((span, HitPayload::Char { found: *ch }));
             }
         }
@@ -260,7 +294,7 @@ mod tests {
         let built = structure(&chars, &sheets, &[])
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, TargetLang::Zh);
         body.run(&ctx)
             .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"))
             .iter()
@@ -276,8 +310,8 @@ mod tests {
 
     #[test]
     fn char_table_hits_every_registered_char_once_per_position() {
-        let body =
-            CharsBody::try_new(&['，', 'y']).unwrap_or_else(|error| panic!("fixture: {error}"));
+        let body = CharsBody::try_new(&['，', 'y'], None, &GuardRegistry::default())
+            .unwrap_or_else(|error| panic!("fixture: {error}"));
         assert_eq!(body.keys(), &['y', '，'], "keys read back sorted");
         assert_eq!(spans_of("a，y，", &body), vec![(1, 2), (2, 3), (3, 4)]);
         assert_eq!(spans_of("x", &body), vec![]);
@@ -286,11 +320,11 @@ mod tests {
     #[test]
     fn char_table_rejects_empty_and_duplicated_key_faces() {
         assert!(matches!(
-            CharsBody::try_new(&[]),
+            CharsBody::try_new(&[], None, &GuardRegistry::default()),
             Err(LexiconError::EmptyKeys)
         ));
         assert!(matches!(
-            CharsBody::try_new(&['a', 'b', 'a']),
+            CharsBody::try_new(&['a', 'b', 'a'], None, &GuardRegistry::default()),
             Err(LexiconError::DuplicateTerm { .. })
         ));
         assert!(
@@ -307,7 +341,7 @@ mod tests {
         let built = structure(&chars, &sheets, &[])
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, TargetLang::Zh);
         let found: Vec<(usize, usize, usize)> = body
             .run(&ctx)
             .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"))

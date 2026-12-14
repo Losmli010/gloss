@@ -1,0 +1,33 @@
+id = "CUS-009.custom.phonetic-charset"
+version = 1
+name = "音标只用音标字符集"
+category = "custom"
+targets = ["zh", "en"]
+scope = "field"
+status = "trial"
+severity = "warning"
+authority = "E"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "complement"
+face = "phonetic_charset"
+
+[[tests]]
+name = "正例·出界字符"
+input = "ˈθən"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·登记面内的音标"
+input = "ˈlɪŋɡwɪʃ"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·间隔与标点在登记面内"
+input = "ˈlɪŋɡwɪʃ (linguistics), too."
+expect_no_change = true
+expect_diagnostics = 0

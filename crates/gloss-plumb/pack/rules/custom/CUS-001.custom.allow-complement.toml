@@ -1,0 +1,42 @@
+id = "CUS-001.custom.allow-complement"
+version = 1
+name = "目标标点集之外的字符（补集只报）"
+category = "custom"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 90
+auto_fixable = false
+fallback = true
+
+[match]
+kind = "complement"
+
+[constraints]
+avoids = ["measure_mark"]
+
+[[tests]]
+name = "正例·字符串味（规范包未立规则的残余面）"
+input = "写〖要点〗完毕。"
+expect_no_change = true
+expect_diagnostics = 2
+
+[[tests]]
+name = "反例·中文允许表与数字附随面放行"
+input = "增幅5%，水温20℃。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·破折号省略号家族与逐位重复放行"
+input = "写完……等等——不，等等。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·附随符离开数字即判"
+input = "占比‰偏高。"
+expect_no_change = true
+expect_diagnostics = 1

@@ -21,3 +21,5 @@
 ## 性质（mod prop）
 
 - `latin_output_stays_ordered_disjoint_and_in_bounds`：任意偏置混合文本上，片段与窄缝都升序、互不相交、不越界——匹配层直接消费本件产出的前提。
+
+## 三张保护区的验收意图（工作包 3.4，2026-12-15，随模块迁至 zones_tests_comment）

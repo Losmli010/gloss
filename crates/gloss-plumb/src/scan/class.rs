@@ -1,8 +1,7 @@
-//! 字符归类：事实表驱动的单一分类出口。事实表收四样——汉字区段、弯双引
-//! 号对、括号对与单位符号表，构造时校验：区段升序互斥且不倒挂，弯引号两
-//! 端相异，括号对两端相异且不重复，单位符号非空且按字典序升序无重；校验
-//! 不过交回类型化错误，不静默代修。当前事实表取最小样例，正式装载随规范
-//! 包的装载批次接入，接入后最小样例退役。
+//! 字符归类：事实表驱动的单一分类出口。事实表收五样——汉字区段、弯双引
+//! 号对、括号对、单位符号表与裸词登记面，构造时校验：区段升序互斥且不倒
+//! 挂，弯引号两端相异，括号对两端相异且不重复，单位符号与登记词非空且按
+//! 字典序升序无重；校验不过交回类型化错误，不静默代修。
 //!
 //! 字符归类把任一字符折进封闭的八类：拉丁字母、数字、空白、半角标点、汉
 //! 字、中文标点区段、全角形式区段与其他。前四类按字符自身性质判定；汉字
@@ -32,6 +31,7 @@ pub struct Sheets {
     curly: (char, char),
     brackets: Vec<(char, char)>,
     units: Vec<String>,
+    terms: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +58,11 @@ pub enum SheetsError {
     },
     UnitIsEmpty,
     UnitsMisordered {
+        previous: String,
+        next: String,
+    },
+    TermIsEmpty,
+    TermsMisordered {
         previous: String,
         next: String,
     },
@@ -94,6 +99,11 @@ impl fmt::Display for SheetsError {
                 f,
                 "fact sheet unit symbols must ascend: {previous:?} comes after {next:?}"
             ),
+            Self::TermIsEmpty => write!(f, "fact sheet carries an empty registered term"),
+            Self::TermsMisordered { previous, next } => write!(
+                f,
+                "fact sheet registered terms must ascend: {previous:?} comes after {next:?}"
+            ),
         }
     }
 }
@@ -106,6 +116,7 @@ impl Sheets {
         curly: (char, char),
         brackets: Vec<(char, char)>,
         units: Vec<String>,
+        terms: Vec<String>,
     ) -> Result<Self, SheetsError> {
         validate_han(&han)?;
         if curly.0 == curly.1 {
@@ -114,39 +125,15 @@ impl Sheets {
                 close: curly.1,
             });
         }
-        for &(open, close) in &brackets {
-            if open == close {
-                return Err(SheetsError::BracketPairCollapses { open, close });
-            }
-        }
-        for (index, &pair) in brackets.iter().enumerate() {
-            for other in brackets.iter().skip(index + 1) {
-                if pair == *other {
-                    return Err(SheetsError::BracketPairRepeats {
-                        open: pair.0,
-                        close: pair.1,
-                    });
-                }
-            }
-        }
-        for window in units.windows(2) {
-            if let [before, after] = window
-                && *before >= *after
-            {
-                return Err(SheetsError::UnitsMisordered {
-                    previous: before.clone(),
-                    next: after.clone(),
-                });
-            }
-        }
-        if units.iter().any(String::is_empty) {
-            return Err(SheetsError::UnitIsEmpty);
-        }
+        validate_brackets(&brackets)?;
+        validate_tokens(&units, true)?;
+        validate_tokens(&terms, false)?;
         Ok(Self {
             han,
             curly,
             brackets,
             units,
+            terms,
         })
     }
 
@@ -162,6 +149,7 @@ impl Sheets {
             .iter()
             .map(|symbol| symbol.to_string())
             .collect(),
+            terms: Vec::new(),
         }
     }
 
@@ -205,6 +193,65 @@ impl Sheets {
             .iter()
             .any(|unit| unit.chars().eq(token.iter().copied()))
     }
+
+    pub fn has_term(&self, token: &[char]) -> bool {
+        self.terms
+            .iter()
+            .any(|term| term.chars().eq(token.iter().copied()))
+    }
+}
+
+fn validate_brackets(brackets: &[(char, char)]) -> Result<(), SheetsError> {
+    for &(open, close) in brackets {
+        if open == close {
+            return Err(SheetsError::BracketPairCollapses { open, close });
+        }
+    }
+    for (index, &pair) in brackets.iter().enumerate() {
+        for other in brackets.iter().skip(index + 1) {
+            if pair == *other {
+                return Err(SheetsError::BracketPairRepeats {
+                    open: pair.0,
+                    close: pair.1,
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_tokens(tokens: &[String], units: bool) -> Result<(), SheetsError> {
+    let misordered = |previous: &str, next: &str| {
+        if units {
+            SheetsError::UnitsMisordered {
+                previous: previous.to_owned(),
+                next: next.to_owned(),
+            }
+        } else {
+            SheetsError::TermsMisordered {
+                previous: previous.to_owned(),
+                next: next.to_owned(),
+            }
+        }
+    };
+    for window in tokens.windows(2) {
+        if let [before, after] = window
+            && before >= after
+        {
+            return Err(misordered(before, after));
+        }
+    }
+    let empty = |kind: bool| {
+        if kind {
+            SheetsError::UnitIsEmpty
+        } else {
+            SheetsError::TermIsEmpty
+        }
+    };
+    if tokens.iter().any(String::is_empty) {
+        return Err(empty(units));
+    }
+    Ok(())
 }
 
 fn validate_han(han: &[(u32, u32)]) -> Result<(), SheetsError> {
@@ -246,6 +293,7 @@ mod tests {
             curly,
             brackets,
             units.iter().map(|s| s.to_string()).collect(),
+            Vec::new(),
         )
     }
 
@@ -292,6 +340,74 @@ mod tests {
         assert_eq!(sheets.brackets(), &[('（', '）'), ('「', '」')]);
         assert!(sheets.has_unit(&['k', 'g']));
         assert!(!sheets.has_unit(&['k', 'm', 's']));
+        assert!(
+            !sheets.has_term(&['J', 'S', 'O', 'N']),
+            "the fixture sheet registers no terms"
+        );
+    }
+
+    #[test]
+    fn sheets_match_registered_terms_exactly_and_case_sensitively() {
+        let terms = Sheets::try_new(
+            vec![(0x4E00, 0x9FFF)],
+            ('“', '”'),
+            Vec::new(),
+            Vec::new(),
+            vec!["JSON".to_owned()],
+        )
+        .unwrap_or_else(|error| panic!("fixture fact sheet must be valid: {error}"));
+        assert!(terms.has_term(&['J', 'S', 'O', 'N']));
+        assert!(
+            !terms.has_term(&['j', 's', 'o', 'n']),
+            "term matching is case sensitive"
+        );
+        assert!(
+            !terms.has_term(&['J', 'S', 'O', 'N', 'i', 'f', 'y']),
+            "a longer token is not the registered term"
+        );
+    }
+
+    #[test]
+    fn sheets_reject_empty_and_unsorted_term_faces() {
+        let misordered = Sheets::try_new(
+            Vec::new(),
+            ('“', '”'),
+            Vec::new(),
+            Vec::new(),
+            vec!["JSON".to_owned(), "API".to_owned()],
+        );
+        assert!(matches!(
+            misordered,
+            Err(SheetsError::TermsMisordered { .. })
+        ));
+        let equal_neighbors = Sheets::try_new(
+            Vec::new(),
+            ('“', '”'),
+            Vec::new(),
+            Vec::new(),
+            vec!["API".to_owned(), "API".to_owned()],
+        );
+        assert!(
+            matches!(equal_neighbors, Err(SheetsError::TermsMisordered { .. })),
+            "equal neighbors stay rejected, only distinct terms ascend"
+        );
+        let empty_term = Sheets::try_new(
+            Vec::new(),
+            ('“', '”'),
+            Vec::new(),
+            Vec::new(),
+            vec![String::new()],
+        );
+        assert!(matches!(empty_term, Err(SheetsError::TermIsEmpty)));
+        assert!(
+            SheetsError::TermsMisordered {
+                previous: "JSON".to_owned(),
+                next: "API".to_owned()
+            }
+            .to_string()
+            .contains("ascend"),
+            "the error is readable"
+        );
     }
 
     #[test]

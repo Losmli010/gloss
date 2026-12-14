@@ -21,7 +21,10 @@ pub(super) fn compile_emit(
     match file.source.r#match.kind {
         MatchKindName::Chars => {
             let map = char_map(file, facts)?;
-            Ok(CompiledEmit::CharMap { map })
+            Ok(CompiledEmit::CharMap {
+                map,
+                pad_after: file.source.r#match.pad_after.clone().unwrap_or_default(),
+            })
         }
         MatchKindName::Text => match emit {
             Some(emit) => template_emit(emit),
@@ -46,7 +49,7 @@ pub(super) fn compile_emit(
             Some(emit) => variant_emit(emit),
             None => Ok(CompiledEmit::None),
         },
-        MatchKindName::Guard => Ok(CompiledEmit::None),
+        MatchKindName::Complement | MatchKindName::Guard => Ok(CompiledEmit::None),
     }
 }
 

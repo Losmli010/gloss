@@ -1,0 +1,50 @@
+id = "CUS-005.custom.container-mixing"
+version = 1
+name = "容器里目标语言与外文不并见"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "（[^（）]{0,60}）"
+guard = "container-mixing-gate"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.1"
+quote = '''中文句子内夹用了用以注释、补充或说明的英文句子或语段，该英文句子或语
+段用中文圆括号标示。
+'''
+
+[[tests]]
+name = "正例·混排括注"
+input = "神经网络（Neural 一种模拟模型）用途广泛。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·纯外文括注"
+input = "本系统采用变换器（transformer）架构。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·纯中文括注"
+input = "变换器（一种模拟模型）用途广泛。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单字不成段"
+input = "网络（N 神经）结构稳定。"
+expect_no_change = true
+expect_diagnostics = 0

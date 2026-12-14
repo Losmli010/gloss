@@ -22,8 +22,9 @@ mod samples;
 pub use crate::core::weight::Severity;
 pub use crate::r#match::TargetLang;
 pub use field::{Field, FieldError};
+pub use report::Finding;
 pub use rule::{
     AvoidName, Budget, CompiledConstraints, CompiledEmit, CompiledProfile, CompiledRule, Guide,
     NormalizeName, PreferByName, RuleCase, Status,
 };
-pub use run::{CaseResult, DEFAULT_MAX_ROUNDS, Engine, Finding, RunError, RunOutcome, Selection};
+pub use run::{CaseResult, DEFAULT_MAX_ROUNDS, Engine, RunError, RunOutcome, Selection};

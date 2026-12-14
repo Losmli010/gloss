@@ -2,10 +2,12 @@
 //! 复扫描：按记号种类、分隔号与百分号声明过滤结构层的记号表；百分号范围带
 //! 尾随百分号，声明不放行时不取。配对件按规则声明的家族走配对栈判方向——
 //! 家族的检出字符集在构造期校验（无检出字符的家族是盲家族，拒绝），英文邻
-//! 接缺省开、声明即关；检出字符落在适配器送入的外部区域（代码片段）时不进
-//! 栈，与结构层装配同一约定。两件的触发表读各自键面：范围记号一律数字起
-//! 手，配对取家族检出字符。
+//! 接缺省开、声明即关；检出字符落在适配器送入的外部区域（代码片段）与计量
+//! 记号区（前邻数字的分秒号与英寸记号）时不进栈，与结构层装配同一约定。
+//! 两件的触发表读各自键面：范围记号一律数字起手，配对取家族检出字符。
 
+#[cfg(test)]
+use super::TargetLang;
 use super::firstset::FirstSet;
 use super::{Body, HitError, HitPayload, MatchCtx};
 use crate::core::span::Span;
@@ -76,10 +78,12 @@ impl Body for PairsBody {
     }
 
     fn run(&self, ctx: &MatchCtx<'_>) -> Result<Vec<(Span, HitPayload)>, HitError> {
+        let mut skip: Vec<Span> = ctx.structure.regions().table(RegionKind::External).to_vec();
+        skip.extend(ctx.structure.regions().table(RegionKind::MeasureMark));
         let convention = pairing::Convention {
             family: &self.family,
             skip_english: self.skip_english,
-            skip: ctx.structure.regions().table(RegionKind::External),
+            skip: &skip,
             sheets: ctx.sheets,
         };
         let resolved = pairing::resolve(ctx.chars, &convention).map_err(HitError::Coverage)?;
@@ -292,7 +296,7 @@ mod tests {
         let built = scan_structure(&chars, &sheets, external)
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, TargetLang::Zh);
         inspect(&ctx)
     }
 

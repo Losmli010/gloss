@@ -1,0 +1,38 @@
+id = "CUS-010.custom.paren-unclosed-halfwidth"
+version = 1
+name = "半角圆括号未闭合"
+category = "custom"
+targets = ["en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pairing"
+skip_english = false
+
+[[match.pairs]]
+family = "paren"
+open = "("
+close = ")"
+
+[[tests]]
+name = "正例·前括号未闭合"
+input = "see the note (below"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·落单的闭括号"
+input = "the value) is odd."
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·闭合括号照常放行"
+input = "see the note (below) first."
+expect_no_change = true
+expect_diagnostics = 0

@@ -1,0 +1,61 @@
+id = "C5-035.mixed.hanzi-residue"
+version = 1
+name = "纯英文正文的汉字残留（只报不改）"
+category = "mixed"
+targets = ["en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]{2,}'
+guard = "han-outside-container-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span", "quote_annot", "paren_annot"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+'''
+
+[[tests]]
+name = "正例·正文汉字残留"
+input = "the result is 结果 correct."
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·代码片段内的汉字豁免"
+input = "the `结果` marker stays."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单字不成段"
+input = "the 道 way home."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·译文括注跟随的引语豁免"
+input = "the “deep learning”（深度学习） example stays."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引语容器里的汉字原文豁免"
+input = "he said “再见再见” and left."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括注容器里的汉字原文豁免"
+input = "the Dao（道德） way of thinking."
+expect_no_change = true
+expect_diagnostics = 0
