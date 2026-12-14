@@ -35,23 +35,28 @@ quote = '''干〔乾(3)、幹〕
 name = "正例·高频繁体"
 input = "他的頭髮很長。"
 expect_no_change = true
+expect_diagnostics = 3
 
 [[tests]]
 name = "正例·书画语境"
 input = "這位畫家擅長畫鳥。"
 expect_no_change = true
+expect_diagnostics = 5
 
 [[tests]]
 name = "反例·已是简体"
 input = "他的头发很长。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·异体字辖区不双报"
 input = "他把说明书放在抽屉裏面。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多字共管的活字不碰"
 input = "故宫博物院收藏着乾隆御笔。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -44,16 +44,12 @@ fn contains_word(text: &[char], word: &str) -> bool {
         let head_ok = !text.get(at).is_some_and(|ch| ch.is_ascii_alphabetic())
             || at == 0
             || !text.get(at - 1).is_some_and(|ch| ch.is_ascii_alphabetic());
-        let lowered: Vec<char> = text
-            .get(at..at + units.len())
-            .unwrap_or(&[])
-            .iter()
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
-        let matched = lowered
-            .iter()
-            .zip(&units)
-            .all(|(left, right)| left == right);
+        let matched = text.get(at..at + units.len()).is_some_and(|window| {
+            window
+                .iter()
+                .zip(units.iter())
+                .all(|(left, right)| left.to_ascii_lowercase() == *right)
+        });
         let tail = at + units.len();
         let tail_ok =
             tail == text.len() || !text.get(tail).is_some_and(|ch| ch.is_ascii_alphabetic());
@@ -105,9 +101,9 @@ pub fn bare_sentence_gate(input: &super::named::GuardInput<'_>) -> bool {
     after == Some(' ') && char_after(chars, end, 1).is_some_and(is_han)
 }
 
-const PARALLEL_LEAD: [char; 19] = [
-    '。', '，', '；', '：', '？', '！', '…', '—', '–', '·', '”', '’', '》', '〉', '」', '』', '】',
-    '〈', '〈',
+const PARALLEL_LEAD: [char; 20] = [
+    '。', '、', '，', '；', '：', '？', '！', '…', '—', '―', '·', '”', '’', '》', '〉', '」', '』',
+    '】', '〗', '）',
 ];
 
 pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -120,9 +116,7 @@ pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
             Some(' ') | Some('\t') | Some('\n')
         )
     };
-    let han = |ch: char| {
-        is_han(ch) || PARALLEL_LEAD.contains(&ch) || matches!(ch, '\n' | '，' | '：' | '？' | '！')
-    };
+    let han = |ch: char| is_han(ch) || PARALLEL_LEAD.contains(&ch) || ch == '\n';
     if lead(0).is_some_and(han) {
         return true;
     }
@@ -169,7 +163,7 @@ fn sandwiched_brace_run(chars: &[char], start: usize) -> bool {
         at -= 1;
         spaces += 1;
     }
-    chars.get(at - 1).is_some_and(|ch| ch.is_ascii_alphabetic())
+    at > 0 && chars.get(at - 1).is_some_and(|ch| ch.is_ascii_alphabetic())
 }
 
 fn resumes_with_word(chars: &[char], from: usize) -> bool {
@@ -271,18 +265,19 @@ pub fn article_subtitle_gate(input: &super::named::GuardInput<'_>) -> bool {
     let slice = chars
         .get(input.span.start()..input.span.end())
         .unwrap_or(&[]);
-    let Some(colon) = slice.iter().position(|ch| *ch == '：') else {
+    let Some(colon) = slice.iter().position(|ch| matches!(ch, '：' | ':')) else {
         return false;
     };
     let head = slice.get(..colon).unwrap_or(&[]);
-    let mut words = Vec::with_capacity(head.len());
+    let mut word_count = 0usize;
     let mut in_word = false;
     for ch in head {
         let is_letter = ch.is_ascii_alphabetic();
-        words.push(if is_letter && !in_word { 1 } else { 0 });
+        if is_letter && !in_word {
+            word_count += 1;
+        }
         in_word = is_letter;
     }
-    let word_count = words.iter().filter(|flag| **flag == 1).count();
     let has_pair = head.windows(2).any(|pair| {
         pair.first().is_some_and(|ch| ch.is_ascii_alphabetic()) && pair.get(1) == Some(&' ')
     }) && head
@@ -424,6 +419,24 @@ mod tests {
         assert!(
             !judge("深度学习（deep learning）发展", 4, 19, guard),
             "plain annotation stays silent"
+        );
+    }
+
+    #[test]
+    fn term_annotate_gate_vetoes_paren_inner_and_word_fragments() {
+        let guard = crate::r#match::annotate_guards::term_annotate_gate as GuardFn;
+        assert!(
+            !judge("混排（transformer 架构）样例", 3, 14, guard),
+            "paren-inner veto fires without a han lead"
+        );
+        assert!(!judge("前缀aAPI后缀", 3, 6, guard), "alnum boundary vetoes");
+        assert!(
+            judge("采用 transformer 的架构", 3, 14, guard),
+            "han lead still passes"
+        );
+        assert!(
+            judge("Transformer 是基石", 0, 11, guard),
+            "sentence start with han after passes"
         );
     }
 

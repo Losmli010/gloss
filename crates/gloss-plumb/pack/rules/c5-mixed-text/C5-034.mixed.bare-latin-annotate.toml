@@ -35,66 +35,79 @@ quote = '''中文句子内夹用了用以注释、补充或说明的英文句子
 name = "正例·表外字母词"
 input = "使用 Redis 做缓存。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·缩写"
 input = "提交前先过 API 网关。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·版本号"
 input = "当前版本为 v1.2.3。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·多词记号"
 input = "数据同步用的是 GitHub Actions。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·裸代码形态"
 input = "部署前先跑 make all。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·混排括注内的英文段"
 input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·无译文括注的整句引文"
 input = "他说“Cancel it.”之后走了。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·数值隔半角空格跟单位"
 input = "样品重 5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值紧贴单位"
 input = "样品重5kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·纯数字串"
 input = "网段 192.168.1.1 共 256 个地址。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注正形（形态一／二合规形态）"
 input = "本系统采用变换器（transformer）架构。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·形态四引文注（委托方约束六合法形态）"
 input = "他说“There is no time like the present.”（没有比现在更好的时机）之后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段字面"
 input = "执行 `make all`，再看 `API` 文档。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·参考文献条目内的著录拉丁"
@@ -104,8 +117,10 @@ input = '''缓存用 Redis。
 [1] Smith J. Data Mining. 2020.
 '''
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·数值后随英文词（已知残留）"
 input = "果园里有 5 apples。"
 expect_no_change = true
+expect_diagnostics = 0

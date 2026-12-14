@@ -43,38 +43,46 @@ quote = '''在使用数字进行计量的场合，为达到醒目、易于辨识
 name = "正例·清单示例形态"
 input = "全区三百二十人参加植树。"
 expect = "全区320人参加植树。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·小计量单位"
 input = "每日配水约五百毫升。"
 expect = "每日配水约500毫升。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·独立五千万段（复合量级修复不回退）"
 input = "全场五千万吨。"
 expect = "全场50000000吨。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·复合量级不腰斩（本条最恶性的事故面）"
 input = "工程耗资三万五千万元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·亿头复合静默"
 input = "今年的支出为两亿三千万元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·惯用语"
 input = "两地生活水平相差十万八千里。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·文学引用"
 input = "正如“白发三千丈”一句所写。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·固定语与书名（本条最值钱的反例）"
 input = "《唐诗三百首》收诗三百一十篇。"
 expect_no_change = true
+expect_diagnostics = 0

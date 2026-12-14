@@ -40,38 +40,46 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·桥接片段内的单个一字线"
 input = "他不吸烟，是个 non—smoker。"
 expect = "他不吸烟，是个 non-smoker。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两字位破折号整串收编"
 input = "这个 non——smoker 标签很旧。"
 expect = "这个 non-smoker 标签很旧。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·链式桥接段内的破折号环节"
 input = "结构as……as—smoker这样串接。"
 expect = "结构as……as-smoker这样串接。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数字起头串（反向锁定）"
 input = "统计覆盖2010—2020年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·标准编号（反向锁定）"
 input = "依据GB/T 15834—2011执行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围一字线"
 input = "页码范围 10—20 都要核对。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧邻汉字的破折号"
 input = "他——不，我不想去了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "命令 `non—smoker` 有效。"
 expect_no_change = true
+expect_diagnostics = 0

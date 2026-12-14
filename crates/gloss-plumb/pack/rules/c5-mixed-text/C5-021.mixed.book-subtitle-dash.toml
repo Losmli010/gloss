@@ -29,48 +29,58 @@ quote = '''中文句子内夹有的英文书名中带有的副书名用冒号标
 name = "正例·规范原例"
 input = "Self Regained—A Journey 一书。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·夹用独立题名（前邻汉字隔空格）"
 input = "推荐书目收录 Self Regained—A Journey 一书。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·合规冒号形态（本条的产出目标）"
 input = "推荐书目收录 Self Regained: A Journey 一书。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧贴桥接形态（副书名单词）"
 input = "读了 Self Regained—Journey 一书。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·桥接形态（副书名短语，区域让位）"
 input = "读了 Self Regained—An Account 一书。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号内的破折号副标题"
 input = "他把 “The Waste Land—A Suite” 读完了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文句子内部的同形（小写片段被首词大写判据挡住）"
 input = "他说 he ran—A lot 这句话。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·题名前邻是数字（起点守卫的边界）"
 input = "条目 2 Self Regained—A Journey 暂缺。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·无线索裸英文（保守边界）"
 input = "读了 Self Regained 一书。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例串 `Self Regained—A Journey` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

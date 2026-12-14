@@ -48,23 +48,28 @@ quote = '''标准省略号条款（4.11）只设定义、形式与基本用法�
 name = "正例·列举收尾的冗余等等"
 input = "他买了苹果、香蕉、橙子……等等。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·语段收尾的冗余等等"
 input = "预案有两套……等等。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·没有省略号的等等是正当列举收尾"
 input = "他买了苹果、香蕉等等。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "预案有两套……后面还有第三套。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·等等是口语插入语（最易误伤处）"
 input = "我想想……等等，钥匙呢。"
 expect_no_change = true
+expect_diagnostics = 0

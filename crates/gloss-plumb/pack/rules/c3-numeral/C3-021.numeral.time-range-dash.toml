@@ -41,23 +41,28 @@ b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
 name = "正例·基本形态"
 input = "会议时间9:00-17:00。"
 expect = "会议时间9:00—17:00。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两位钟点"
 input = "晚自习为21:30-22:00。"
 expect = "晚自习为21:30—22:00。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是一字线"
 input = "会议时间9:00—17:00。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·浪纹线"
 input = "会议时间9:00～17:00。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围"
 input = "增幅3.14-5.20个百分点。"
 expect_no_change = true
+expect_diagnostics = 0

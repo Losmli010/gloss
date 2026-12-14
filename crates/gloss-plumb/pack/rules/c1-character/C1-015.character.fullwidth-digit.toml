@@ -34,23 +34,28 @@ quote = '''出版物中的阿拉伯数字，一般应使用正体二分字身，
 name = "正例·多位数字"
 input = "入库３２０件。"
 expect = "入库320件。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·与百分号相邻（职责边界）"
 input = "合格率９８％。"
 expect = "合格率98％。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "入库320件。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角标点一字不碰"
 input = "报告指出：“增长显著。”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·带圈数字不是全角数字"
 input = "第①②③项均已验收。"
 expect_no_change = true
+expect_diagnostics = 0

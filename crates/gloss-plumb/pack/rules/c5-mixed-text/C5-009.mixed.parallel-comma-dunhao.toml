@@ -59,63 +59,76 @@ quote = '''中文句子内夹用英文句子时，该英文句子用中文引号
 name = "正例·规范原例的缺陷镜像"
 input = "他说 may, might, can 和 could 都可以使用。"
 expect = "他说 may、might、can 和 could 都可以使用。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·冒号引导的并列串"
 input = "结论：may, might, can。"
 expect = "结论：may、might、can。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·紧排并列串"
 input = "情态动词 may,might,can 表可能。"
 expect = "情态动词 may、might、can 表可能。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两个并列串各自独立"
 input = "词类 may, might 与 shall, will 不同。"
 expect = "词类 may、might 与 shall、will 不同。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号外壳内的英文句子（本条最贵的误报面）"
 input = "信中那句“It depends, really.”显得模棱两可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括号外壳内的科技名词"
 input = "脱氧核糖核酸（deoxyribonucleic acid, DNA）是同一种物质。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号外壳内的并列串（英文句内的列举形态）"
 input = "记录是“Yes, no, maybe so”这句原话。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文短语句（串形不成立）"
 input = "他说 I mean, really。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文内部列举的尾巴"
 input = "他说 Tom, Dick, and Harry 都来了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·编码与版本号（数字断串）"
 input = "对比 A1, B2 两批样本与 v1.2, v2.0 两个版本。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·千分位与数字列表"
 input = "统计 2010, 2020 两年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·桥接片段内部的词内逗号"
 input = "代码 a,b……cd-ef 混排。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "命令 `may, might, can` 有效。"
 expect_no_change = true
+expect_diagnostics = 0

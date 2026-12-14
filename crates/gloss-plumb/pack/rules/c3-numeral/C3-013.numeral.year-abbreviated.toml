@@ -53,28 +53,34 @@ quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书
 name = "正例·上世纪分支"
 input = "该厂始建于85年。"
 expect = "该厂始建于1985年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·本世纪分支"
 input = "公司于08年注册。"
 expect = "公司于2008年注册。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·四位年份"
 input = "该厂始建于1990年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·年代简写"
 input = "此说始见于90年代文献。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·序数"
 input = "到第90年才完成造林。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·时长"
 input = "合同在90年之内有效。"
 expect_no_change = true
+expect_diagnostics = 0

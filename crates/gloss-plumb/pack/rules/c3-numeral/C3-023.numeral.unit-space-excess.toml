@@ -45,23 +45,28 @@ quote = '''在印刷中，无论其他部分的字体如何，单位符号都应
 name = "正例·质量单位双空格"
 input = "样品重5  kg。"
 expect = "样品重5 kg。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·全角空格混排"
 input = "反应时间约120 　ms。"
 expect = "反应时间约120 ms。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·一个空隙"
 input = "样品重5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值分组的对齐空格"
 input = "合计12  500元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "字面量`x = 5  kg`不改。"
 expect_no_change = true
+expect_diagnostics = 0

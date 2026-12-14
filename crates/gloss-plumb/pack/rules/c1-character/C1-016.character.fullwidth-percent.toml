@@ -39,23 +39,28 @@ quote = '''示例：—36～—8℃ 400—429页 100—150kg 12 500～20 000元 
 name = "正例·百分比数值"
 input = "占比98％以上。"
 expect = "占比98%以上。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·句中两处"
 input = "占比65％，同比上升12％。"
 expect = "占比65%，同比上升12%。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "同比增长30%。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角标点一字不碰"
 input = "分工会时间：“下午三点。”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·千分号不是百分号"
 input = "人口自然增长率控制在3‰以内。"
 expect_no_change = true
+expect_diagnostics = 0

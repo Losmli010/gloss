@@ -35,28 +35,34 @@ quote = '''加括号的序次语后面不用任何点号。
 name = "正例·下脚点"
 input = "（1）. 遵守法律；（2）. 努力学习。"
 expect = "（1）遵守法律；（2）努力学习。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·全角句点与冒号"
 input = "（一）．总则。（甲）：双方义务。"
 expect = "（一）总则。（甲）双方义务。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "（一）遵守法律、法规；（二）努力学习。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·顿号面"
 input = "（1）、遵守法律。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句末点号"
 input = "具体要求见附件（三）。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·纪年括注"
 input = "朱鸿（1987）：国防科技大学长江学者特聘教授。"
 expect_no_change = true
+expect_diagnostics = 0

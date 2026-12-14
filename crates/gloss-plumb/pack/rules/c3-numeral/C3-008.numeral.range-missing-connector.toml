@@ -44,28 +44,34 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·缺号的范围"
 input = "工期3 5个工作日。"
 expect = "工期3～5个工作日。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·量级词后接"
 input = "年收入9 16亿元。"
 expect = "年收入9～16亿元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规（连接号在位）"
 input = "工期3～5个工作日。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单个数字接量词（清单点名形态）"
 input = "共 3 个。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·序次语（清单点名形态）"
 input = "见第 5 章。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·千分位空格（最易误伤处）"
 input = "共印12 500册。"
 expect_no_change = true
+expect_diagnostics = 0

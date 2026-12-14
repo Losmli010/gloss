@@ -39,23 +39,28 @@ quote = '''问号、叹号均置于相应文字之后，占一个字位置，居
 name = "正例·半角问号连用"
 input = "太好了??什么情况。"
 expect = "太好了？什么情况。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·混合宽度连用"
 input = "到底怎么回事?？"
 expect = "到底怎么回事？"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "他到底去还是不去？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角叠用是许可形式"
 input = "你这个总经理是怎么当的？？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文问句内部"
 input = '他问"Are you sure??"就挂了。'
 expect_no_change = true
+expect_diagnostics = 0

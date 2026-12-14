@@ -111,43 +111,52 @@ quote = "引号的形式有双引号““””和单引号“‘’”两种�
 name = "正例·行文中的普通词语"
 input = "本文讨论「体例」问题。"
 expect = "本文讨论体例问题。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·并列两对"
 input = "他提出「方案甲」比「方案乙」更优。"
 expect = "他提出方案甲比方案乙更优。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·直接引用框架"
 input = "他说「好的」。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·特殊含义"
 input = "所谓的「元宇宙」并不新。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·段首（题名与独立引文多在行首）"
 input = "「红楼梦」是名著。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·后接标点（并列列举）"
 input = "分别是「甲」、「乙」两项。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·右侧是释义句"
 input = "这里「体例」指编排格式。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号内非纯汉字"
 input = "该词写作「Quantum」即可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的直角引号"
 input = "示例串写作 `讨论「体例」问题` 即可。"
 expect_no_change = true
+expect_diagnostics = 0

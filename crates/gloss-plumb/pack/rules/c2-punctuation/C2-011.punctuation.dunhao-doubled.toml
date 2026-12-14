@@ -34,23 +34,28 @@ quote = "顿号的形式是“、”。"
 name = "正例·双顿号"
 input = "苹果、、香蕉、梨。"
 expect = "苹果、香蕉、梨。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·三连顿号一次归一"
 input = "议程是参观、、、座谈与总结。"
 expect = "议程是参观、座谈与总结。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "苹果、香蕉、梨。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·顿号与逗号混用不归本条"
 input = "苹果，、香蕉。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·顿号之间隔空格不归本条"
 input = "收件人为甲、 、乙。"
 expect_no_change = true
+expect_diagnostics = 0

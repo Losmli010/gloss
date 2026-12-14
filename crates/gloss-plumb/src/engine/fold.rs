@@ -273,8 +273,8 @@ fn avoid_kinds(name: AvoidName) -> &'static [RegionKind] {
         AvoidName::LatinBridge => &[RegionKind::LatinBridge],
         AvoidName::CodeSpan => &[RegionKind::External],
         AvoidName::RefsSpan => &[RegionKind::External],
-        AvoidName::ParenAnnot => &[RegionKind::BracketPair],
-        AvoidName::QuoteAnnot => &[RegionKind::QuotePair],
+        AvoidName::ParenAnnot => &[RegionKind::ParenAnnot],
+        AvoidName::QuoteAnnot => &[RegionKind::QuoteAnnot],
     }
 }
 

@@ -54,23 +54,28 @@ quote = '''在多个问句连用或表达疑问语气加重时，可叠用问号
 name = "正例·句末双句号"
 input = "会议到此结束。。"
 expect = "会议到此结束。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两处独立连用"
 input = "第一项通过了。。第二项也通过了。。"
 expect = "第一项通过了。第二项也通过了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "会议到此结束。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内"
 input = "示例文本 `甲。。乙` 保持原样。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·三个以上连用是省略号的误写"
 input = "他说这事有点悬。。。"
 expect_no_change = true
+expect_diagnostics = 0

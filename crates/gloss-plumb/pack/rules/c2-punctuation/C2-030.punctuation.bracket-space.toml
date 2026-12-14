@@ -33,23 +33,28 @@ quote = '''引号、括号、书名号中的两部分标在相应项目的两端
 name = "正例·内侧两侧各一"
 input = "本文（ 试行 ）自发布之日起施行。"
 expect = "本文（试行）自发布之日起施行。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·内外三处一次删净"
 input = "兹证明 （附件三 ） 与原件一致。"
 expect = "兹证明（附件三）与原件一致。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "我校拥有特级教师（含退休的）17人。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的示例形态"
 input = "模板写作 `（ 甲 ）` 即可复现。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数字一侧的外侧空格不碰"
 input = "库存 12 （箱）。"
 expect_no_change = true
+expect_diagnostics = 0

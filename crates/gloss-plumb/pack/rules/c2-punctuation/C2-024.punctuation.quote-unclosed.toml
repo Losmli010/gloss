@@ -39,21 +39,25 @@ quote = '''引号、括号、书名号中的两部分标在相应项目的两端
 name = "正例·行内未闭合"
 input = '他说:"好的。'
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·落单的后引号"
 input = '这话"没头没尾"。"就到这。'
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·弯引号的未闭合不归本条"
 input = "他说：“好的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的落单引号"
 input = '执行 `echo "hi` 即可。'
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多段引文"
@@ -62,3 +66,4 @@ input = '''他这样谈幸福：
 “幸福是知道自己擅长什么。……”
 '''
 expect_no_change = true
+expect_diagnostics = 0

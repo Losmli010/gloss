@@ -39,18 +39,22 @@ quote = '''该表共整理 338 组异形词（不含附录 44 组），未收录
 name = "正例·普通句"
 input = "其它事项另行通知。"
 expect = "其他事项另行通知。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·指物"
 input = "其它设备已全部到位。"
 expect = "其他设备已全部到位。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "其他事项另行通知。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·用户保护"
 input = "其它事项另行通知。"
 expect = "其他事项另行通知。"
+expect_diagnostics = 0

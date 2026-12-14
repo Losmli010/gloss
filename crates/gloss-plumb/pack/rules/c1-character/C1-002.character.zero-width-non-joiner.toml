@@ -46,23 +46,28 @@ quote = '''# Derived Property: Default_Ignorable_Code_Point
 name = "正例·中文语境的污染"
 input = "这‌里有个多余字符。"
 expect = "这里有个多余字符。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·英文词内的污染"
 input = "copy‌paste 之后搜索失效。"
 expect = "copypaste 之后搜索失效。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "这里有个多余字符。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·兄弟零宽字符不归本条"
 input = "中文​混排‍测试。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连写文字的正字用法"
 input = "او نمی‌خواهد برد。"
 expect_no_change = true
+expect_diagnostics = 0

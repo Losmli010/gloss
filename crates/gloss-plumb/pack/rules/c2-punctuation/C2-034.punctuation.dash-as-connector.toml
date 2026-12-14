@@ -52,23 +52,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·页码范围"
 input = "见第400——429页。"
 expect = "见第400～429页。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·普通数值范围"
 input = "样本长10——20米。"
 expect = "样本长10～20米。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规浪纹线"
 input = "工期3～5个工作日。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·年份起止"
 input = "项目周期为2010——2020年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句中真破折号"
 input = "这一切都怪他——不过，也怪我。"
 expect_no_change = true
+expect_diagnostics = 0

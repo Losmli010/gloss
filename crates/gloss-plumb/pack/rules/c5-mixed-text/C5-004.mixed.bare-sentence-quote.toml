@@ -50,51 +50,61 @@ quote = '''标号的一种，标示语段中直接引用的内容或需要特别
 name = "正例·裸英文问句（标准缺陷形态）"
 input = "见面就问 How old are you? 是不恰当的。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·裸英文陈述句"
 input = "结果如 It depends, really. 所示。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·两处裸句各报一条"
 input = "见面就问 How old are you? 是不恰当的。结果如 It depends, really. 所示。"
 expect_no_change = true
+expect_diagnostics = 2
 
 [[tests]]
 name = "反例·已被中文引号包裹（合规形态）"
 input = "他说“How old are you?”是不恰当的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单词形态"
 input = "Paper 可以构成合成词。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单词加句末标点（扫描器词分类，辖区丢弃）"
 input = "Stop! 他喊道。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多词无句末标点（词组）"
 input = "very good 的例子"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句首小写的引号句（边界难定，宁可漏报）"
 input = "他说“money talks.”然后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单词引号形态"
 input = "他说“as”很好。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·缩写与单位形态（区域机制丢弃）"
 input = "报告使用了 U.S. 等缩写，频率为 4800 MHz.。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·纯英文块独立成行（真实语料反例：参考文献条目）"
@@ -103,8 +113,10 @@ Greenberg, Joseph H. Essays on Theory and Method.
 Oxford University Press.
 '''
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "说明见 `How old are you?` 这一问。"
 expect_no_change = true
+expect_diagnostics = 0

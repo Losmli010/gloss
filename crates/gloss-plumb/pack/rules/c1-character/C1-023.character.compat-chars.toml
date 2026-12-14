@@ -700,23 +700,28 @@ quote = '''二、本表收字8105个，分为三级：一级字表为常用字�
 name = "正例·康熙部首码点"
 input = "《⼤学》开篇讲的是修身。"
 expect = "《大学》开篇讲的是修身。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·兼容表意文字"
 input = "旧文档里的欄字应统一。"
 expect = "旧文档里的欄字应统一。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是统一汉字"
 input = "《大学》开篇讲的是修身。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·无兼容分解的码点不越界"
 input = "日本姓氏写作山﨑，﨑字没有兼容分解。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内不改"
 input = '测试断言 `⼈⼝` 与 "人口" 不等价。'
 expect_no_change = true
+expect_diagnostics = 0

@@ -36,33 +36,40 @@ quote = '''引号、括号、书名号中的两部分标在相应项目的两端
 name = "正例·行内未闭合"
 input = "我校拥有特级教师（含退休的17人。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·落单的后括号"
 input = "报告已经发出）请查收。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·已配平"
 input = "全省（含省辖市（市区））的统计口径见附注。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的半截括号"
 input = "配置写作 `（这一段故意不闭合` 即可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·半角括号"
 input = "(see appendix A for details"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧贴英文的配平括注"
 input = "下载地址见官网（https://www.example.com/paper.pdf）。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·紧贴英文的真失衡"
 input = "下载地址见官网（https://www.example.com/paper.pdf。"
 expect_no_change = true
+expect_diagnostics = 1

@@ -49,23 +49,28 @@ quote = '''以月、日为标志的事件或节日，用汉字数字表示时，
 name = "正例·清单示例形态"
 input = "每年的3.15消费者权益日都会开展咨询活动。"
 expect = "每年的“3·15”消费者权益日都会开展咨询活动。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·日期部分去前导零"
 input = "3.08妇女节放假半天。"
 expect = "“3·8”妇女节放假半天。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "“3·15”消费者权益日当天。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·计量单位工日"
 input = "本月累计投入12.5工日。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·小数（最可能误伤处）"
 input = "全程耗时3.15小时。"
 expect_no_change = true
+expect_diagnostics = 0

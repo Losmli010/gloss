@@ -35,23 +35,28 @@ quote = '''书写单位名称时，不加任何表示乘或除的符号或其它
 name = "正例·符号接中文"
 input = "全程约30km/公里。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·中文接符号"
 input = "换算基准为5千克/kg。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·对照式括注"
 input = "样品重5千克（合5 kg）。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两侧都是符号"
 input = "速度达到5 m/s。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两侧都是中文名称"
 input = "风速仪量程为30米/秒。"
 expect_no_change = true
+expect_diagnostics = 0

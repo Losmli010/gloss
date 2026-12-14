@@ -33,23 +33,28 @@ quote = '''当书名号中还需要书名号时，里面一层用单书名号，
 name = "正例·条款示例形态"
 input = "按《教育部关于提请审议《高等教育自学考试试行办法》的报告》执行。"
 expect = "按《教育部关于提请审议〈高等教育自学考试试行办法〉的报告》执行。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·内层在题名中段"
 input = "《读《呐喊》有感》一文已收录。"
 expect = "《读〈呐喊〉有感》一文已收录。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·内层已是单书名号（合规）"
 input = "《读〈呐喊〉有感》一文已收录。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·并列书名号"
 input = "他购得《诗经》《楚辞》各一部。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的嵌套书名号"
 input = "示例串写作 `《甲《乙》》` 即可。"
 expect_no_change = true
+expect_diagnostics = 0

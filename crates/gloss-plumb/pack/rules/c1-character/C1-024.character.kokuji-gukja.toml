@@ -35,23 +35,28 @@ quote = '''二、本表收字8105个，分为三级：一级字表为常用字�
 name = "正例·韩国国字入中文人名"
 input = "韩国棋手李世乭执黑中盘获胜。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·日文国字入中文正文"
 input = "峠是日本汉字，意为山口的垭口。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·规范汉字不出声"
 input = "这位棋手执黑中盘获胜。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内不报"
 input = "日文词表存进 `峠=とうげ` 这个键。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·同码异身字"
 input = "京剧《沙家浜》至今久演不衰。"
 expect_no_change = true
+expect_diagnostics = 0

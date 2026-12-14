@@ -39,23 +39,28 @@ quote = '''括号的主要形式是圆括号“（）”，其他形式还有方
 name = "正例·紧邻套用"
 input = "（参见（附件2））"
 expect = "（参见〔附件2〕）"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·窗口内有其他括号形式"
 input = "（国发〔2011〕3号（补充件）已归档。）"
 expect = "（国发〔2011〕3号〔补充件〕已归档。）"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是不同形式配合"
 input = "〔茸（róng）毛〕很细很细的毛。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的嵌套括号"
 input = "示例串写作 `（甲（乙））` 即可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·公式里的半角括号套用"
 input = "设 f(x) 与 g(x)（见 f(g(x)) 的复合）满足条件。"
 expect_no_change = true
+expect_diagnostics = 0

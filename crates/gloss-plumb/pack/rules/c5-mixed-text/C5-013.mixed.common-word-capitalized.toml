@@ -47,46 +47,55 @@ quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为
 name = "正例·规范原例的句首大写误写"
 input = "Paper 可以构成合成词。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·句末点号之后的句首"
 input = "他说完了。Paper 可以构成合成词。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·连续大写（专名特征排除）"
 input = "DNA 检测显示正常。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·含点缩略（专名特征排除）"
 input = "报告使用了 U.S. 等缩写。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·小写起头的专名（不在检出面）"
 input = "他用 iPhone 打电话。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句中的大写词（既定边界）"
 input = "这个 Paper 很难。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·纯英文行文（无汉字邻接）"
 input = "Paper is useful."
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已小写（合规形态幂等）"
 input = "paper 可以构成合成词。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的句首"
 input = "输出显示 `失败。Retry 一次` 后退出。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·词后跨行才是汉字（邻接判据收窄）"
@@ -95,3 +104,4 @@ input = '''Paper
 很好。
 '''
 expect_no_change = true
+expect_diagnostics = 0

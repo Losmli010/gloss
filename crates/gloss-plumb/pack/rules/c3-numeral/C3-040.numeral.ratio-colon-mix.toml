@@ -13,6 +13,7 @@ auto_fixable = false
 [match]
 kind = "pattern"
 pattern = '\d{1,4}[ ]*:[ ]*\d{1,4}'
+guard = "time-form-gate"
 
 [[match.context]]
 side = "before"
@@ -21,10 +22,6 @@ reject_pattern = '[\d.:]'
 [[match.context]]
 side = "after"
 reject_pattern = '[\d.:]'
-
-[[match.context]]
-side = "before"
-reject_pattern = '[01]\d|2[0-4]'
 
 [constraints]
 avoids = ["code_span", "url", "refs_span"]
@@ -56,23 +53,28 @@ quote = '''“时”“分”也可按照 GB/T 7408—2005 的 5.3.1.1 和 5.3.1
 name = "正例·紧排比分"
 input = "两队比分3:1。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·留空排"
 input = "最终比分 3 : 1。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·时刻（紧排）"
 input = "会议15:30开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·时刻（留空排）"
 input = "会议在 15 : 30 开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·带端点的数字串"
 input = "服务器地址是192.168.1.1:8080。"
 expect_no_change = true
+expect_diagnostics = 0

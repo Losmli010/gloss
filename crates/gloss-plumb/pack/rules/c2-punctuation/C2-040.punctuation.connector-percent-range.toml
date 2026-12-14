@@ -39,23 +39,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·半角浪纹检出"
 input = "增长15~30%。"
 expect = "增长15%～30%。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·半角连字符形态"
 input = "占比15-30%。"
 expect = "占比15%～30%。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两端已带百分号（浪纹线，已合规）"
 input = "占比15%～30%。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两端已带百分号（一字线，合规不归一）"
 input = "占比15%—30%。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·普通数值范围（最易误伤处）"
 input = "工期3-5个工作日。"
 expect_no_change = true
+expect_diagnostics = 0

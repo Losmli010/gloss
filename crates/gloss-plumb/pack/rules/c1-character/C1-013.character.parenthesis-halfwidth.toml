@@ -48,23 +48,28 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·注释内容"
 input = "我校拥有特级教师(含退休的)17人。"
 expect = "我校拥有特级教师（含退休的）17人。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·夹英文的中文括注"
 input = "见附录A(第二版)说明。"
 expect = "见附录A（第二版）说明。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文括注"
 input = "(see also notes)"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "我校拥有特级教师（含退休的）17人。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段里的中文括注（最易误伤处）"
 input = "执行 `pip install plumb (可选依赖)` 命令。"
 expect_no_change = true
+expect_diagnostics = 0

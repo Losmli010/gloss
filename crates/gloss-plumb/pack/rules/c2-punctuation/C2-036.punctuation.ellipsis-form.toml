@@ -47,28 +47,34 @@ quote = '''省略号占两个字位置，两个省略号连用时占四个字位
 name = "正例·句号连打是省略号"
 input = "他说这事有点悬。。。"
 expect = "他说这事有点悬……"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·单枚补足六点"
 input = "结果如何…无人知晓。"
 expect = "结果如何……无人知晓。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "他说……好的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文语境省略号"
 input = "页面显示 Loading… 请稍候。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·恰好两连句号（最易误伤处）"
 input = "会议到此结束。。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·半角省略点（钉住分工）"
 input = "他想说这话已经很久了..."
 expect_no_change = true
+expect_diagnostics = 0

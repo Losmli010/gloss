@@ -40,23 +40,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·半角浪纹分隔"
 input = "冬季气温在-36~-8℃之间。"
 expect = "冬季气温在—36~—8℃之间。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·全角浪纹分隔"
 input = "冻层温度-36～-8℃。"
 expect = "冻层温度—36～—8℃。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·一字线形负号"
 input = "冬季气温在—36～—8℃之间。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·正温范围"
 input = "夏季气温在25～32℃。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·非温度的负值范围"
 input = "信号增益在-36~-8dB之间。"
 expect_no_change = true
+expect_diagnostics = 0

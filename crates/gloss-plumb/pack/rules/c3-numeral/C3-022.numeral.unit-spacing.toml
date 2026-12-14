@@ -49,48 +49,58 @@ quote = '''在印刷中，无论其他部分的字体如何，单位符号都应
 name = "正例·质量单位"
 input = "样品重5kg。"
 expect = "样品重5 kg。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·长度单位"
 input = "赛道全长42.195km。"
 expect = "赛道全长42.195 km。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·组合单位不误拆"
 input = "功率约3kWh。"
 expect = "功率约3 kWh。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·摄氏度"
 input = "今日气温25℃。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·百分号"
 input = "同比增长50%。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "样品重5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·等级系列的并列前项"
 input = "4A、5A级景区及符合条件的配套酒店还可作为抵押物。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·长单位优先"
 input = "耗时5min。"
 expect = "耗时5 min。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·等级代号"
 input = "全市有4A级景区6家。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "变量 x = 5m 时触发。"
 expect = "变量 x = 5 m 时触发。"
+expect_diagnostics = 0

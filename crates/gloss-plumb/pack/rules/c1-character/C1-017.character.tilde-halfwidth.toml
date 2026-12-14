@@ -58,23 +58,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·数值范围"
 input = "工期3~5天。"
 expect = "工期3～5天。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·汉字数字之间的连接号"
 input = "访问量在千~万之间。"
 expect = "访问量在千～万之间。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·用户主目录路径"
 input = "配置文件在~/config里。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是浪纹线"
 input = "工期3～5天。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·删除线语法（最易误伤处）"
 input = "把~~这几个字~~划掉。"
 expect_no_change = true
+expect_diagnostics = 0

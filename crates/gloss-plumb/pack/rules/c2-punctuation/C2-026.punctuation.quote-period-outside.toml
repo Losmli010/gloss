@@ -32,23 +32,28 @@ quote = '''当引文完整且独立使用，或虽不独立使用但带有问号
 name = "正例·句末局部引用"
 input = "他的原话是“明天不来了。”"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·所谓"
 input = "这就是所谓的“酌情处理。”"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·冒号引导的完整引用"
 input = "他常说：“天上掉馅饼。”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内同样形态"
 input = "源码里保留 `他的原话是“明天不来了。”` 作示例。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句中局部引用"
 input = "老师把“温故而知新。”写在了黑板上。"
 expect_no_change = true
+expect_diagnostics = 0

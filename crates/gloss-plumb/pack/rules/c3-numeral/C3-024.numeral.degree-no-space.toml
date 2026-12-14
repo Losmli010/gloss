@@ -54,23 +54,28 @@ quote = '''单位名称和单位符号都必须作为一个整体使用，不得
 name = "正例·摄氏度"
 input = "今日气温25 ℃。"
 expect = "今日气温25℃。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·平面角度"
 input = "角度为45 °。"
 expect = "角度为45°。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "今日气温25℃。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·百分号"
 input = "同比增长50 %。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·非数值之后的空格"
 input = "温度单位 ℃ 在中文里写作摄氏度。"
 expect_no_change = true
+expect_diagnostics = 0

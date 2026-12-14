@@ -58,23 +58,28 @@ quote = '''示例：—36～—8℃ 400—429页 100—150kg 12 500～20 000元 
 name = "正例·千分空"
 input = "产值1、000万元。"
 expect = "产值1 000万元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·千分撇"
 input = "产值1、000万元。"
 expect = "产值1 000万元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "产值1 000万元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数字列举与概数"
 input = "参保人数1、2、3万。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多组连缀转诊断"
 input = "分为3、500、800三档。"
 expect_no_change = true
+expect_diagnostics = 1

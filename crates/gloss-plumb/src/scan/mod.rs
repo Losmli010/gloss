@@ -10,6 +10,7 @@
 //! 取用，不再重复扫描。
 
 pub mod class;
+pub mod code;
 pub mod latin;
 pub mod pairing;
 pub mod range;
@@ -34,8 +35,8 @@ pub enum RegionKind {
     LatinSpan,
     LatinBridge,
     LatinGap,
-    QuotePair,
-    BracketPair,
+    QuoteAnnot,
+    ParenAnnot,
     Range,
     External,
 }
@@ -53,8 +54,8 @@ impl RegionKind {
         RegionKind::LatinSpan,
         RegionKind::LatinBridge,
         RegionKind::LatinGap,
-        RegionKind::QuotePair,
-        RegionKind::BracketPair,
+        RegionKind::QuoteAnnot,
+        RegionKind::ParenAnnot,
         RegionKind::Range,
         RegionKind::External,
     ];
@@ -71,8 +72,8 @@ impl RegionKind {
             RegionKind::LatinSpan => 7,
             RegionKind::LatinBridge => 8,
             RegionKind::LatinGap => 9,
-            RegionKind::QuotePair => 10,
-            RegionKind::BracketPair => 11,
+            RegionKind::QuoteAnnot => 10,
+            RegionKind::ParenAnnot => 11,
             RegionKind::Range => 12,
             RegionKind::External => 13,
         }
@@ -289,19 +290,42 @@ fn regions_of(
     for span in latin::gaps(chars).map_err(StructureError::Coverage)? {
         push_to(&mut entries, RegionKind::LatinGap, span);
     }
-    for span in quote_pairs(chars, sheets, external)? {
-        push_to(&mut entries, RegionKind::QuotePair, span);
+    for span in quote_annotations(chars, sheets, external)? {
+        push_to(&mut entries, RegionKind::QuoteAnnot, span);
     }
-    for span in bracket_pairs(chars, sheets, external)? {
-        push_to(&mut entries, RegionKind::BracketPair, span);
+    for span in paren_annotations(chars) {
+        push_to(&mut entries, RegionKind::ParenAnnot, span);
     }
     for token in ranges {
         push_to(&mut entries, RegionKind::Range, token.span());
     }
-    for span in external {
-        push_to(&mut entries, RegionKind::External, *span);
+    let mut opaque: Vec<Span> = code::spans(chars)
+        .into_iter()
+        .filter_map(|(start, end)| Span::new(start, end).ok())
+        .collect();
+    opaque.extend(external.iter().copied());
+    for span in merge(opaque) {
+        push_to(&mut entries, RegionKind::External, span);
     }
     RegionMap::try_new(entries).map_err(StructureError::Regions)
+}
+
+fn merge(mut spans: Vec<Span>) -> Vec<Span> {
+    spans.sort_by_key(|span| (span.start(), span.end()));
+    let mut kept: Vec<Span> = Vec::with_capacity(spans.len());
+    for span in spans {
+        match kept.last_mut() {
+            Some(last) if span.start() <= last.end() => {
+                if span.end() > last.end()
+                    && let Ok(joined) = Span::new(last.start(), span.end())
+                {
+                    *last = joined;
+                }
+            }
+            _ => kept.push(span),
+        }
+    }
+    kept
 }
 
 fn push_to(entries: &mut [(RegionKind, Vec<Span>)], kind: RegionKind, span: Span) {
@@ -310,39 +334,74 @@ fn push_to(entries: &mut [(RegionKind, Vec<Span>)], kind: RegionKind, span: Span
     }
 }
 
-fn quote_pairs(
+fn is_han(ch: char) -> bool {
+    ('\u{4E00}'..='\u{9FFF}').contains(&ch)
+}
+
+fn paren_annotations(chars: &[char]) -> Vec<Span> {
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while at < chars.len() {
+        if chars.get(at) == Some(&'（')
+            && let Some(close) = matching_paren(chars, at)
+        {
+            if !chars
+                .get(at + 1..close)
+                .is_some_and(|body| body.iter().copied().any(is_han))
+                && let Ok(span) = Span::new(at, close + 1)
+            {
+                out.push(span);
+            }
+            at = close + 1;
+            continue;
+        }
+        at += 1;
+    }
+    out
+}
+
+fn matching_paren(chars: &[char], open: usize) -> Option<usize> {
+    let mut depth = 1usize;
+    for (offset, ch) in chars.iter().enumerate().skip(open + 1) {
+        match ch {
+            '（' => depth += 1,
+            '）' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(offset);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn quote_annotations(
     chars: &[char],
     sheets: &Sheets,
     external: &[Span],
 ) -> Result<Vec<Span>, StructureError> {
     let double = pairing::Family::double_quotes(sheets.curly());
-    let single = pairing::Family::single_quotes();
-    let mut pairs = pairing::resolve(chars, &convention(&double, true, external, sheets))
+    let pairs = pairing::resolve(chars, &convention(&double, true, external, sheets))
         .map_err(StructureError::Coverage)?
         .into_pairs();
-    pairs.extend(
-        pairing::resolve(chars, &convention(&single, true, external, sheets))
-            .map_err(StructureError::Coverage)?
-            .into_pairs(),
-    );
-    coverage(pairs).map_err(StructureError::Coverage)
-}
-
-fn bracket_pairs(
-    chars: &[char],
-    sheets: &Sheets,
-    external: &[Span],
-) -> Result<Vec<Span>, StructureError> {
-    let mut pairs = Vec::new();
-    for &(open, close) in sheets.brackets() {
-        let family = pairing::Family::bracket(open, close);
-        pairs.extend(
-            pairing::resolve(chars, &convention(&family, false, external, sheets))
-                .map_err(StructureError::Coverage)?
-                .into_pairs(),
-        );
+    let mut out = Vec::new();
+    for span in pairs {
+        let body = chars.get(span.start() + 1..span.end() - 1).unwrap_or(&[]);
+        if body.iter().copied().any(is_han) || !body.contains(&' ') {
+            continue;
+        }
+        let after = span.end() - 1 + 1;
+        if chars.get(after) == Some(&'（')
+            && let Some(close) = matching_paren(chars, after)
+            && let Ok(region) = Span::new(span.start(), close + 1)
+        {
+            out.push(region);
+        }
     }
-    coverage(pairs).map_err(StructureError::Coverage)
+    out.sort_by_key(|span| (span.start(), span.end()));
+    Ok(out)
 }
 
 fn convention<'a>(
@@ -357,22 +416,6 @@ fn convention<'a>(
         skip: external,
         sheets,
     }
-}
-
-fn coverage(mut spans: Vec<Span>) -> Result<Vec<Span>, SpanError> {
-    spans.sort_by_key(|span| (span.start(), span.end()));
-    let mut kept: Vec<Span> = Vec::with_capacity(spans.len());
-    for span in spans {
-        match kept.last_mut() {
-            Some(last) if span.start() <= last.end() => {
-                if span.end() > last.end() {
-                    *last = Span::new(last.start(), span.end())?;
-                }
-            }
-            _ => kept.push(span),
-        }
-    }
-    Ok(kept)
 }
 
 #[cfg(test)]
@@ -485,28 +528,41 @@ mod tests {
             structure(&chars_of("他说"), &sheets, &[span(1, 9)]),
             Err(StructureError::ExternalOutOfBounds { .. })
         ));
-        assert!(matches!(
-            structure(&chars_of("他说 ok 好"), &sheets, &[span(1, 3), span(2, 5)]),
-            Err(StructureError::Regions(RegionMapError::Overlap { .. }))
-        ));
-    }
-
-    #[test]
-    fn quote_and_bracket_pairs_enter_their_kinds_merged_outermost_first() {
-        let map = tables_of("他说“外‘内’层”与（整段）完", &[]);
-        assert_eq!(map.table(RegionKind::QuotePair), &[span(2, 9)]);
-        assert_eq!(map.table(RegionKind::BracketPair), &[span(10, 14)]);
-    }
-
-    #[test]
-    fn bracket_pairs_enter_regions_with_english_adjacency_off() {
-        let map = tables_of("README（draft）文档", &[]);
+        let merged = tables_of("他说 ok 好", &[span(1, 3), span(2, 5)]);
         assert_eq!(
-            map.table(RegionKind::BracketPair),
-            &[span(6, 13)],
-            "the open bracket hugs latin letters on both sides and must stay on the stack"
+            merged.table(RegionKind::External),
+            &[span(1, 5)],
+            "overlapping declared regions merge into one table entry"
         );
-        assert_eq!(map.table(RegionKind::QuotePair), &[]);
+    }
+
+    #[test]
+    fn han_free_paren_pairs_enter_the_annot_kind_and_mixed_pairs_yield() {
+        let map = tables_of("试用（draft v2）稿与（中文 draft）档", &[]);
+        assert_eq!(
+            map.table(RegionKind::ParenAnnot),
+            &[span(2, 12)],
+            "the han-free pair claims the region, the mixed pair yields"
+        );
+    }
+
+    #[test]
+    fn translated_english_quotes_enter_the_annot_kind_untranslated_yield() {
+        let sheets = Sheets::minimal();
+        let map = structure(&chars_of("读“deep learning”一词"), &sheets, &[])
+            .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
+        assert_eq!(
+            map.regions().table(RegionKind::QuoteAnnot),
+            &[],
+            "an untranslated quote pair is no annotation region"
+        );
+        let map = structure(&chars_of("读“deep learning”（深度学习）一词"), &sheets, &[])
+            .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
+        assert_eq!(
+            map.regions().table(RegionKind::QuoteAnnot),
+            &[span(1, 22)],
+            "the quote pair plus its trailing gloss claims one region"
+        );
     }
 
     #[test]

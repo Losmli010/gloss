@@ -34,28 +34,34 @@ quote = '''“第”“其”字头序次语，或“首先”“其次”“最
 name = "正例·句首序次语"
 input = "第一、要明确责任。"
 expect = "第一，要明确责任。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·列举链"
 input = "第一、第二、第三阶段分别验收。"
 expect = "第一，第二，第三阶段分别验收。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "第一，要明确责任。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·不带括号的汉字序次语后用顿号是合法的"
 input = "一、总则；二、附则。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·缩略并列"
 input = "第一、二次国内革命战争时期的历史经验值得总结。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数词千同受缩略守卫"
 input = "这部书稿的第一、千行写错了。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -49,28 +49,34 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·括号外壳（标准示例形态）"
 input = "脱氧核糖核酸（deoxyribonucleic acid， DNA）是同一种物质。"
 expect = "脱氧核糖核酸（deoxyribonucleic acid, DNA）是同一种物质。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号外壳是那条的独占面"
 input = "他说“depends， really”之后就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·外壳内是中文"
 input = "他说“好的，没问题”。这与括号内（的中文，注解）相同。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·首尾逗号（会被翻回的形态，与那条同一护栏）"
 input = "记录（，A）这种残缺。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连用逗号（接力面）"
 input = "记录（A，，B）这种连用。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "执行 `pip， list` 输出。"
 expect_no_change = true
+expect_diagnostics = 0

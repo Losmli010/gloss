@@ -33,23 +33,28 @@ quote = '''计时方式既可采用12小时制，也可采用24小时制。
 name = "正例·段位词接24小时制钟点"
 input = "下午15时开始。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·“点”制钟点同判"
 input = "营业到晚上21点。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·24小时制单独使用"
 input = "15时30分，会议开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·12小时制合法形态"
 input = "下午3时开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·十二点边界"
 input = "中午12时30分开饭。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -57,23 +57,28 @@ quote = '''Never allow bidi override characters.
 name = "正例·覆盖符翻转残留"
 input = "文件名‮gnp‬回显异常。"
 expect = "文件名gnp回显异常。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·隔离符残留"
 input = "⁧rtl⁩片段与中文混排。"
 expect = "rtl片段与中文混排。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "文件名回显正常。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·双向标记不在区间内"
 input = "中文‎English‏混排。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两段区间之间的空当"
 input = "增长 5 ‰，后接⁠占位符。"
 expect_no_change = true
+expect_diagnostics = 0

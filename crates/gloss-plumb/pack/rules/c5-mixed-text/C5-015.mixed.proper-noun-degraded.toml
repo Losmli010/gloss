@@ -42,38 +42,46 @@ quote = '''中文句子内夹用普通英文单词或词组，无论其位于中
 name = "正例·科学缩写降级"
 input = "这个 dna 样本很纯。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·商标名降级"
 input = "他用 iphone 打电话。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·编程语言名降级（词头关系不腰斩）"
 input = "团队在 github 上托管 javascript 项目。"
 expect_no_change = true
+expect_diagnostics = 2
 
 [[tests]]
 name = "反例·规范形态不动（大小写敏感分家）"
 input = "DNA 检测显示正常。他用 iPhone 打电话。团队在 GitHub 上托管代码。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·网址成分（区域丢弃）"
 input = "参考 https://github.com/plumb 与官网。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "检测 `dna` 样本。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·子串包含（字母边界断言）"
 input = "mrna 与 rna 两个词并列时只报后者。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·普通词小写（合规面）"
 input = "paper 可以构成合成词。"
 expect_no_change = true
+expect_diagnostics = 0

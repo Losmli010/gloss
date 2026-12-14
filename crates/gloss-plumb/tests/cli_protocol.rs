@@ -63,8 +63,7 @@ const QUOTE_OUTPUT: &str = concat!(
     r#"{"id":"q1","findings":[{"rule":"C1-010.character.colon-halfwidth","#,
     r#""category":"character","start":2,"end":3,"severity":"error","advisory":false},"#,
     r#"{"rule":"C2-022.punctuation.quote-straight","category":"punctuation","start":3,"#,
-    r#""end":8,"severity":"error","advisory":false},{"rule":"C2-024.punctuation.quote-unclosed","#,
-    r#""category":"punctuation","start":3,"end":8,"severity":"error","advisory":true}]}"#,
+    r#""end":8,"severity":"error","advisory":false}]}"#,
 );
 
 const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;

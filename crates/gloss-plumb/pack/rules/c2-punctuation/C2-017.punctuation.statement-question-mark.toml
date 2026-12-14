@@ -36,23 +36,28 @@ quote = '''使用问号应以句子表示疑问语气为依据，而并不根据
 name = "正例·祈使句内嵌疑问从句"
 input = "请各单位确认是否参加交流会？"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·不知道后接疑问从句"
 input = "我不知道他为什么没有回复？"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·已合规"
 input = "请各单位确认是否参加交流会。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·真疑问句"
 input = "请问是否可以延期提交？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·语气两可"
 input = "讨论是否可行？"
 expect_no_change = true
+expect_diagnostics = 0

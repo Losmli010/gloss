@@ -58,33 +58,40 @@ quote = '''中文句子内夹用英文句子，所夹用的英文句子内部如
 name = "正例·陈述句夹疑问句原例的污染形态"
 input = "“Why shall I follow you？”是他提出的第一个问题。"
 expect = "“Why shall I follow you?”是他提出的第一个问题。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·双标点形态的内层"
 input = "作者为什么突然问“Does money really talk？”？"
 expect = "作者为什么突然问“Does money really talk?”？"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文单词用中文标点收尾"
 input = "他说“OK？”就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·版本号与词名（无功能词）"
 input = "他说“Python 3.11？”这种版本号要念全。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号内是中文"
 input = "他问“真的吗？”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规的半角形态"
 input = "“Are you serious?”他反问。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例串 `“Does it work？”` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

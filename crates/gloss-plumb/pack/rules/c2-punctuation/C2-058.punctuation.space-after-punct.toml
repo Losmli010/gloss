@@ -45,23 +45,28 @@ quote = '''如英文部分之前或之后有中文标点符号，
 name = "正例·句号与叹号后空格"
 input = "第一步完成了。 第二步才开始。太好了！ 真的吗？"
 expect = "第一步完成了。第二步才开始。太好了！真的吗？"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·顿号与分号后空格"
 input = "与会者为甲、 乙； 丙三人。"
 expect = "与会者为甲、乙；丙三人。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "第一步完成了。第二步才开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格不在辖区"
 input = "第一。　第二。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·逗号与冒号侧归同组另两条（最易重复报的形态）"
 input = "他说完， 就走了。要点如下： 第一。"
 expect_no_change = true
+expect_diagnostics = 0

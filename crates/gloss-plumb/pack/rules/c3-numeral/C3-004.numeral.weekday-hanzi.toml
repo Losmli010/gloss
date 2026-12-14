@@ -38,23 +38,28 @@ quote = '''汉语中长期使用已经稳定下来的包含汉字数字形式的
 name = "正例·清单示例形态"
 input = "会议定在星期3。"
 expect = "会议定在星期三。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·每星期几"
 input = "全组每星期5开例会。"
 expect = "全组每星期五开例会。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "会议定在星期三。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·星期天与汉字读法"
 input = "周末值班安排在星期天。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·范围与列举后沿（本条最值钱的反例）"
 input = "项目周期为星期3～5。"
 expect_no_change = true
+expect_diagnostics = 0

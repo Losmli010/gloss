@@ -32,23 +32,28 @@ quote = '''标有引号的并列成分之间、标有书名号的并列成分之
 name = "正例·并列书名号间删顿号"
 input = "《红楼梦》、《三国演义》是必读书目。"
 expect = "《红楼梦》《三国演义》是必读书目。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·与第三种并列成分共存"
 input = "参见《史记》、《汉书》与《后汉书》的相关记载。"
 expect = "参见《史记》《汉书》与《后汉书》的相关记载。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "《雷雨》《日出》都是曹禺的剧作。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注插在书名号之间"
 input = "《红楼梦》（曹雪芹著）、《三国演义》（罗贯中著）均收入本丛书。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·书名号内含顿号"
 input = "资料室新到《宋元、明清绘画全集》、《敦煌写本研究》两种。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -12,7 +12,8 @@ auto_fixable = false
 
 [match]
 kind = "pattern"
-pattern = '(?P<a>\d+(?:\.\d+)?)(?P<s1>[~～—－])(?P<b>\d+(?:\.\d+)?)(?P<s2>[-－]|[~～—])(?P<c>\d+(?:\.\d+)?)'
+pattern = '(?P<a>\d+(?:\.\d+)?)(?P<s1>[~～—－–-])(?P<b>\d+(?:\.\d+)?)(?P<s2>[~～—－–-])(?P<c>\d+(?:\.\d+)?)'
+guard = "range-symbol-mix-gate"
 
 [[match.context]]
 side = "before"
@@ -48,23 +49,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·连字符接浪纹线"
 input = "工期3-5~8个月。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·一字线接浪纹线"
 input = "样本量10—20～30份。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·同形链"
 input = "签署于2008-8-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单一范围"
 input = "工期3～5个月。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·词与符号混用"
 input = "年产3至5~8万吨。"
 expect_no_change = true
+expect_diagnostics = 0

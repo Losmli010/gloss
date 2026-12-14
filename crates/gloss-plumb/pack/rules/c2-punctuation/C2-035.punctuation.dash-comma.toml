@@ -39,24 +39,29 @@ quote = '''破折号标在相应项目之间，占两个字位置，上下居中
 name = "正例·破折号后紧跟逗号"
 input = "他说——，然后就走了。"
 expect = "他说——然后就走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·插入语后的逗号"
 input = "他忽然停住——，似乎想起了什么。"
 expect = "他忽然停住——似乎想起了什么。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "他说——然后就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·半角逗号"
 input = "他说——, 然后就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·破折号在行末、逗号悬挂行首"
 input = '''他说——
 ，然后就走了。'''
 expect_no_change = true
+expect_diagnostics = 0

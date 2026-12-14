@@ -40,23 +40,28 @@ b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
 name = "正例·全角浪纹的时间起止"
 input = "项目周期为2010～2020年。"
 expect = "项目周期为2010—2020年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·半角波浪检出"
 input = "项目周期为2010~2020年。"
 expect = "项目周期为2010—2020年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连字符年份区间（最易误伤处）"
 input = "项目周期为2010-2020年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是一字线"
 input = "项目周期为2010—2020年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围带量级词（“年”锚缺失）"
 input = "产值2010～2020万元。"
 expect_no_change = true
+expect_diagnostics = 0

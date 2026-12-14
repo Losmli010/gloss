@@ -53,48 +53,58 @@ quote = '''人名缩略翻译时，中文部分后应使用中圆点，英文部
 name = "正例·标准缺陷形态"
 input = "安东尼. 普瑞斯顿说了一句话。"
 expect = "安东尼· 普瑞斯顿说了一句话。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·动词后置名"
 input = "报告由诺尔曼. 白求恩审订。"
 expect = "报告由诺尔曼· 白求恩审订。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两字名片段"
 input = "夏尔. 波德莱尔的诗集出版。"
 expect = "夏尔· 波德莱尔的诗集出版。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧贴形态（歧义时不动手）"
 input = "马克思.恩格斯合写了《宣言》。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧贴句读"
 input = "他离开了.然后就没有回来。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·带空格句读（点前虚词）"
 input = "他离开了. 然后就没有回来。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·带空格句读（点后虚词）"
 input = "会议结束. 的确如此。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·拉丁缩略点（邻接形态）"
 input = "G. 普瑞斯顿曾写道。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·普通英文缩写词（非人名形态）"
 input = "报告中使用了U.S. 等缩写。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "执行 `安东尼. 普瑞斯顿` 演示。"
 expect_no_change = true
+expect_diagnostics = 0

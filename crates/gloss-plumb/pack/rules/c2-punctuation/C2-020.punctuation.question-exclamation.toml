@@ -47,23 +47,28 @@ quote = '''问号、叹号均置于相应文字之后，占一个字位置，居
 name = "正例·次序颠倒"
 input = "搞什么！？我说真的。"
 expect = "搞什么？！我说真的。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·半角连用"
 input = "你说真的?!"
 expect = "你说真的？！"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "这么点困难就能把我们吓倒吗？！"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·叹号收句后另起问句"
 input = "他成功了！还是说我们在做梦？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·同符叠用归邻条"
 input = "怎么会？？不可能！！"
 expect_no_change = true
+expect_diagnostics = 0

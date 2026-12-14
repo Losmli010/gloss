@@ -14,15 +14,15 @@ use super::apply::{self, ApplyError};
 use super::field::Field;
 use super::fold::{constraint_of, convert, external_shift, merge_spans};
 use super::report::Termination;
-use super::rule::{Budget, CompiledProfile, CompiledRule, RuleCase, Status};
+use super::rule::{Budget, CompiledEmit, CompiledProfile, CompiledRule, Status};
 use crate::core::ids::RuleId;
 use crate::core::span::Span;
 use crate::core::weight::{Bias, Severity, WeightError};
-use crate::r#match::{Entry, EntryKind, Matcher, TargetLang};
+use crate::r#match::{Entry, EntryKind, HitPayload, Matcher, TargetLang};
 use crate::scan::class::Sheets;
 use crate::scan::{StructureError, structure};
 use crate::solve::region::{RegionError, RegionTable};
-use crate::solve::{Audit, Candidate, Report as SolvedReport, SolveError, Verdict};
+use crate::solve::{Audit, Candidate, Constraints, Report as SolvedReport, SolveError, Verdict};
 
 pub const DEFAULT_MAX_ROUNDS: u32 = 4;
 
@@ -367,39 +367,17 @@ impl<'a> Engine<'a> {
     ) -> Result<Folded, RunError> {
         let mut folded = Folded::default();
         for hit in hits.list {
-            if hits.opaque.intersects_any(&hit.span) {
-                continue;
-            }
-            let Some(compiled) = self.compiled(&hit.rule) else {
+            let Some((compiled, constraints)) = self.editable_hit(hit, hits, sel, &mut folded)?
+            else {
                 continue;
             };
-            let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
-            if only_report {
-                folded
-                    .findings
-                    .push(Finding::report(compiled, hit.span, sel.lang, true));
-                continue;
-            }
-            let mut edits = convert(compiled, hit.span, &hit.payload, hits.chars, variant);
-            edits.retain(|edit| {
-                hits.chars
-                    .get(edit.span().start()..edit.span().end())
-                    .is_none_or(|slice| {
-                        slice.iter().copied().ne(edit.replacement().iter().copied())
-                    })
-            });
-            if edits.is_empty() {
-                folded
-                    .reports
-                    .push(SolvedReport::new(hit.rule.clone(), hit.span));
-                folded
-                    .findings
-                    .push(Finding::report(compiled, hit.span, sel.lang, true));
-                continue;
-            }
-            let constraints = constraint_of(compiled, hits.built.regions())?;
             let weight = compiled.weight(Bias::new(0).map_err(RunError::Bias)?);
-            for edit in edits {
+            let edits = convert(compiled, hit.span, &hit.payload, hits.chars, variant);
+            let effective: Vec<_> = edits
+                .into_iter()
+                .filter(|edit| !identical_replacement(hits.chars, edit))
+                .collect();
+            for edit in effective {
                 folded.candidates.push(Candidate::new(
                     edit,
                     hit.rule.clone(),
@@ -411,6 +389,58 @@ impl<'a> Engine<'a> {
         }
         Ok(folded)
     }
+
+    fn editable_hit(
+        &self,
+        hit: &crate::r#match::Hit,
+        hits: &Hits<'_>,
+        sel: &Selection<'_>,
+        folded: &mut Folded,
+    ) -> Result<Option<(&'_ CompiledRule, Constraints)>, RunError> {
+        if hits.opaque.intersects_any(&hit.span) {
+            return Ok(None);
+        }
+        let Some(compiled) = self.compiled(&hit.rule) else {
+            return Ok(None);
+        };
+        let constraints = constraint_of(compiled, hits.built.regions())?;
+        if constraints.avoid.covers(&hit.span) {
+            return Ok(None);
+        }
+        if let Some(jurisdiction) = &constraints.jurisdiction
+            && !jurisdiction.covers(&hit.span)
+        {
+            return Ok(None);
+        }
+        if matches!(hit.payload, HitPayload::Pairs { .. })
+            && matches!(compiled.emit, CompiledEmit::None)
+        {
+            return Ok(None);
+        }
+        let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
+        if only_report || matches!(hit.payload, HitPayload::PairsUnclosed { .. }) {
+            folded
+                .findings
+                .push(Finding::report(compiled, hit.span, sel.lang, true));
+            return Ok(None);
+        }
+        if matches!(compiled.emit, CompiledEmit::None) {
+            folded
+                .reports
+                .push(SolvedReport::new(hit.rule.clone(), hit.span));
+            folded
+                .findings
+                .push(Finding::report(compiled, hit.span, sel.lang, true));
+            return Ok(None);
+        }
+        Ok(Some((compiled, constraints)))
+    }
+}
+
+fn identical_replacement(chars: &[char], edit: &crate::core::edit::Edit) -> bool {
+    chars
+        .get(edit.span().start()..edit.span().end())
+        .is_some_and(|slice| slice.iter().copied().eq(edit.replacement().iter().copied()))
 }
 
 struct Hits<'a> {
@@ -433,20 +463,6 @@ fn stalled_outcome(stalled: bool) -> Termination {
     } else {
         Termination::Exhausted
     }
-}
-
-pub(super) fn case_judged(case: &RuleCase, delivered: &str) -> Option<String> {
-    let pass = match &case.expect {
-        Some(expect) => delivered == expect,
-        None => delivered == case.input,
-    };
-    (!pass).then(|| {
-        format!(
-            "expected {}, delivered {}",
-            case.expect.as_deref().unwrap_or("no change"),
-            delivered
-        )
-    })
 }
 
 struct RoundOutcome {
@@ -659,7 +675,7 @@ mod tests {
     }
 
     #[test]
-    fn normalize_degrades_the_identity_replacement_to_findings_only() {
+    fn normalize_silences_the_identity_replacement() {
         let rule = chars_rule(CHARS, 'a', 'a');
         let rules = vec![rule];
         let enabled = [rule_id(CHARS)];
@@ -670,7 +686,10 @@ mod tests {
             .normalize(&Field::plain("a甲"), &sel, budget(4, None))
             .unwrap_or_else(|error| panic!("normalize must run: {error}"));
         assert_eq!(outcome.termination(), Termination::Converged);
-        assert_eq!(outcome.findings().len(), 1, "the identity hit reports");
+        assert!(
+            outcome.findings().is_empty(),
+            "the identity hit stays silent"
+        );
     }
 
     #[test]
@@ -725,6 +744,7 @@ mod tests {
             input: "甲　乙".to_owned(),
             expect: Some("甲 乙".to_owned()),
             expect_no_change: false,
+            expect_diagnostics: None,
             target_variant: None,
         });
         let mut failing = chars_rule("CUS-004.custom.a-failing", '　', ' ');
@@ -733,6 +753,7 @@ mod tests {
             input: "甲　乙".to_owned(),
             expect: Some("甲　乙".to_owned()),
             expect_no_change: false,
+            expect_diagnostics: None,
             target_variant: None,
         });
         let rules = vec![passing, failing];
@@ -748,6 +769,41 @@ mod tests {
                 .as_deref()
                 .is_some_and(|detail| detail.contains("expected")),
             "the failure names the expectation"
+        );
+    }
+
+    #[test]
+    fn declared_diagnostics_count_is_judged_against_delivered_findings() {
+        let mut rule = chars_rule(CHARS, '　', ' ');
+        rule.cases.push(RuleCase {
+            name: "count matches".to_owned(),
+            input: "甲　乙".to_owned(),
+            expect: Some("甲 乙".to_owned()),
+            expect_no_change: false,
+            expect_diagnostics: Some(0),
+            target_variant: None,
+        });
+        rule.cases.push(RuleCase {
+            name: "count diverges".to_owned(),
+            input: "甲　乙".to_owned(),
+            expect: Some("甲 乙".to_owned()),
+            expect_no_change: false,
+            expect_diagnostics: Some(2),
+            target_variant: None,
+        });
+        let rules = vec![rule];
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let results = engine.run_cases(budget(super::DEFAULT_MAX_ROUNDS, None));
+        assert_eq!(results.len(), 2);
+        assert!(results[0].pass, "the matching count passes");
+        assert!(!results[1].pass, "the diverging count fails");
+        assert!(
+            results[1]
+                .detail
+                .as_deref()
+                .is_some_and(|detail| detail.contains("diagnostics")),
+            "the failure names the diagnostics count"
         );
     }
 

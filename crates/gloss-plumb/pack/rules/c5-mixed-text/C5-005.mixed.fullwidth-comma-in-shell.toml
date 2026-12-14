@@ -56,48 +56,58 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·混合分隔符括注（放宽后的目标形态，标准原例的错误形态）"
 input = "知信行模式（knowledge，attitude，belief，practice model；KABP model）被广泛采用。"
 expect = "知信行模式（knowledge,attitude,belief,practice model;KABP model）被广泛采用。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字与其它全角字符仍不进（放宽的边界）"
 input = "他说“好的；没问题”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·引号外壳（判据裁决的目标形态）"
 input = "他说“depends， really”之后就走了。"
 expect = "他说“depends, really”之后就走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·括号外壳（标准示例形态）"
 input = "脱氧核糖核酸（deoxyribonucleic acid， DNA）是同一种物质。"
 expect = "脱氧核糖核酸（deoxyribonucleic acid, DNA）是同一种物质。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·体内多个逗号一并收"
 input = "记录是“Yes， no， maybe so”这句原话。"
 expect = "记录是“Yes, no, maybe so”这句原话。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·紧贴形态（桥接判据的反向锁定）"
 input = "支持Python，Java两种语言。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·带空格形态"
 input = "这个观点acid， DNA都可以验证。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·外壳内是中文"
 input = "他说“好的，没问题”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连用逗号"
 input = "记录是“A，，B”这种连用。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "执行 `pip， list` 输出。"
 expect_no_change = true
+expect_diagnostics = 0

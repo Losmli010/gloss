@@ -22,7 +22,7 @@ pub fn term_annotate_gate(input: &super::named::GuardInput<'_>) -> bool {
                 Some(' ') | Some('\t') | Some('\u{3000}')
             ));
     let han_after = after.is_some_and(is_han)
-        || (matches!(after, Some(' ') | Some('\u{3000}'))
+        || (matches!(after, Some(' ') | Some('\t') | Some('\u{3000}'))
             && char_after(chars, end, 1).is_some_and(is_han));
     if !han_before && !han_after {
         return false;
@@ -34,24 +34,15 @@ pub fn term_annotate_gate(input: &super::named::GuardInput<'_>) -> bool {
         && chars.get(start - 2) == Some(&'（')
         && matches!(chars.get(start - 1), Some(' ') | Some('\u{3000}')))
         || before.is_some_and(|ch| ch.is_ascii_alphanumeric());
-    if blocked_before && han_before {
+    if blocked_before {
         return false;
     }
     let after = char_after(chars, end, 0);
-    if after.is_some_and(|ch| ch.is_ascii_alphanumeric()) {
-        return false;
-    }
-    if matches!(
-        after,
-        Some('）') | Some(')') | Some('”') | Some('」') | Some('』')
-    ) {
-        return false;
-    }
-    if !han_before {
-        return han_after;
-    }
-    let _ = han_after;
-    true
+    !after.is_some_and(|ch| ch.is_ascii_alphanumeric())
+        && !matches!(
+            after,
+            Some('）') | Some(')') | Some('”') | Some('」') | Some('』')
+        )
 }
 
 pub fn paren_dup_gate(input: &super::named::GuardInput<'_>) -> bool {

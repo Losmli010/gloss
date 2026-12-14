@@ -236,5 +236,6 @@ pub struct CaseSource {
     pub input: String,
     pub expect: Option<String>,
     pub expect_no_change: Option<bool>,
+    pub expect_diagnostics: Option<usize>,
     pub target_variant: Option<String>,
 }

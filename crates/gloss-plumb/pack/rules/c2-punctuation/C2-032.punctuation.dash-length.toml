@@ -46,58 +46,70 @@ quote = '''标号的一种，标示某些相关联成分之间的连接。（4.1
 name = "正例·句中转折"
 input = "这一切都怪他—不过，也怪我。"
 expect = "这一切都怪他——不过，也怪我。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·注释补说"
 input = "他有一个愿望—走遍全国。"
 expect = "他有一个愿望——走遍全国。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围"
 input = "样本长10—20米。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·词典内"
 input = "航线是北京—上海。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·词典外三字名"
 input = "航线是哈尔滨—大连。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·定语前导的未收录地名对"
 input = "新建的哈尔滨—大连航线开通了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·右串体助词谓语续接"
 input = "哈尔滨—大连航线开通了以后票价降了三成。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·左串体助词前导"
 input = "开通了哈尔滨—大连航线。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·地域起止·后随长尾正文"
 input = "哈尔滨—大连之间的高铁通车了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规破折号对"
 input = "这份工作——不好干。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·链式连接号"
 input = "加强知识产权公共服务机构“评估—反馈—优化”闭环管理。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·时间单位邻接"
 input = "商鞅（前390年—前338年）时期变法。"
 expect_no_change = true
+expect_diagnostics = 0

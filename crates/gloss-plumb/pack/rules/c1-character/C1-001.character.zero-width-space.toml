@@ -39,23 +39,28 @@ quote = '''# Derived Property: Default_Ignorable_Code_Point
 name = "正例·正文里的零宽空格"
 input = "项目​进度已更新。"
 expect = "项目进度已更新。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·复制粘贴带入的网址"
 input = "https://example.com/a​b 已失效。"
 expect = "https://example.com/ab 已失效。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "项目进度已更新。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·兄弟零宽字符不归本条"
 input = "中文‌混排‍测试。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·文件首的合法字节序标记"
 input = "﻿项目进度已更新。"
 expect_no_change = true
+expect_diagnostics = 0

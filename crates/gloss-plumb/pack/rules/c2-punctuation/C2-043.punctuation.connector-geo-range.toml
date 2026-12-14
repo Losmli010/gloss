@@ -49,23 +49,28 @@ c）在复合名词中起连接作用。
 name = "正例·地域起止"
 input = "航班往返北京-上海。"
 expect = "航班往返北京—上海。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·全角短横"
 input = "开通西安－兰州航线。"
 expect = "开通西安—兰州航线。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·书名号内的篇名连接（最易误伤处）"
 input = "《史记-项羽本纪》出版。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·复合名词的短横线是本用"
 input = "吐鲁番-哈密盆地的风力资源丰富。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是一字线"
 input = "航班往返北京—上海。"
 expect_no_change = true
+expect_diagnostics = 0

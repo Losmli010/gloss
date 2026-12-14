@@ -46,23 +46,28 @@ quote = '''省略号之后通常也不用点号，但当句末表达强烈的语
 name = "正例·省略号后紧跟句号"
 input = "详见附件……。"
 expect = "详见附件……"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·引文内省略号后的句号"
 input = "他说：“事情就是这样……。”"
 expect = "他说：“事情就是这样……”"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "详见附件……"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句号在省略号之前（合规形态，方向钉死）"
 input = "他走了。……"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·后引号隔开的句号（最易误伤处）"
 input = "他说：“事情就是这样……”。"
 expect_no_change = true
+expect_diagnostics = 0

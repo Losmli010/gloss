@@ -137,6 +137,7 @@ fn cases_of(tests: &[super::rule_source::CaseSource]) -> Vec<RuleCase> {
             input: case.input.clone(),
             expect: case.expect.clone(),
             expect_no_change: case.expect_no_change.unwrap_or(false),
+            expect_diagnostics: case.expect_diagnostics,
             target_variant: case.target_variant.clone(),
         })
         .collect()

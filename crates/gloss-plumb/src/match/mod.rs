@@ -227,6 +227,9 @@ pub enum HitPayload {
     Pairs {
         family: String,
     },
+    PairsUnclosed {
+        family: String,
+    },
     Range {
         kind: RangeKind,
         left: Span,

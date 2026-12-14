@@ -47,28 +47,34 @@ quote = '''标有引号的并列成分之间、标有书名号的并列成分之
 name = "正例·清单示例形态（仅诊断）"
 input = "《甲、乙关于乡村教育的论述》已印发。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·两个题名各报一处（仅诊断）"
 input = "《甲、乙合著》《丙、丁合著》均已印发。"
 expect_no_change = true
+expect_diagnostics = 2
 
 [[tests]]
 name = "反例·已合规（空格停顿）"
 input = "《甲 乙关于乡村教育的论述》已印发。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·顿号在书名号之间"
 input = "《红楼梦》、《三国演义》是必读书目。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·混排题名内的顿号（本条最可能误伤处）"
 input = "手册定名为《C++、Java 双语对照》。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·公文题名照录"
 input = "有关部门依据《关于处理涉及佛教寺庙、道教宫观管理有关问题的意见》开展联合督查。"
 expect_no_change = true
+expect_diagnostics = 0

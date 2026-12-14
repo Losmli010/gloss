@@ -36,23 +36,28 @@ quote = '''00AD          ; Default_Ignorable_Code_Point # Cf       SOFT HYPHEN
 name = "正例·网页复制的断字残留"
 input = "这个词被复制成了 Inter­na­tional。"
 expect = "这个词被复制成了 International。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·版式文件复制的中文断字残留"
 input = "自­动­化­流程已上线。"
 expect = "自动化流程已上线。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "这个词被复制成了 International。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·不换行连字符与短横不是软连字符"
 input = "2023‑2024 财年，第 3‐4 页。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·“断词感”不能成为删可见连字符的理由"
 input = "state-of-the-art 方案编号 A-1，见 page-3。"
 expect_no_change = true
+expect_diagnostics = 0

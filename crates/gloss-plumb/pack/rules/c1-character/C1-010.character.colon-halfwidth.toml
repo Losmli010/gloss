@@ -55,43 +55,52 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·提示下文"
 input = "他补充说:会议改到周五。"
 expect = "他补充说：会议改到周五。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·列举"
 input = "材料清单:身份证、户口本。"
 expect = "材料清单：身份证、户口本。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·时间"
 input = "会议15:30开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·比例（紧排）"
 input = "两队比分3:1。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·比例（冒号两侧留空）"
 input = "最终比分 3 : 1。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·时间（留空排）"
 input = "会议在 15 : 30 开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·协议"
 input = "详见https://example.com/spec页面。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文片段"
 input = '用法见"Note: see below"一节。'
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "他补充说：会议改到周五。"
 expect_no_change = true
+expect_diagnostics = 0

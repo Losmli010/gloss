@@ -50,23 +50,28 @@ quote = '''法定单位和词头的符号，不论拉丁字母或希腊字母，
 name = "正例·句中缩写点"
 input = "质量5 kg.，符合要求。"
 expect = "质量5 kg，符合要求。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·零空隙形态"
 input = "耗时10 min.后自动关机。"
 expect = "耗时10 min后自动关机。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句末半角点"
 input = "样品重5 kg."
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "质量5 kg，符合要求。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文语境的句点"
 input = "Add 5 kg. of salt to the bowl."
 expect_no_change = true
+expect_diagnostics = 0

@@ -53,33 +53,40 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·缺口登记原形"
 input = "她惊呼“That’s amazing！”全场安静了。"
 expect = "她惊呼“That’s amazing!”全场安静了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·无所有格形态"
 input = "他说“What a game！”就走了。"
 expect = "他说“What a game!”就走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单词读法（合规形）"
 input = "他喊了声“Wow！”就跑了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文标题引文（合规形）"
 input = "那篇短文原名“Vote your own minds!”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·双叹号合规形（外层中文叹号在场）"
 input = "谈判时最好别说“No way!”！"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·外壳内是中文"
 input = "他说“太好了！”就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例 `“So big！”` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

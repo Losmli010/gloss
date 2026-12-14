@@ -36,23 +36,28 @@ quote = "叹号的形式是“！”"
 name = "正例·半角叹号连用"
 input = "太好了!!!我们赢了。"
 expect = "太好了！我们赢了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·混合宽度连用"
 input = "完了!!这都没赶上。"
 expect = "完了！这都没赶上。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "太好了！我们赢了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角叠用是许可形式"
 input = "我要以死抗争！！！"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文感叹句内部"
 input = "他喊\"Don't run!!!\"就冲了出去。"
 expect_no_change = true
+expect_diagnostics = 0

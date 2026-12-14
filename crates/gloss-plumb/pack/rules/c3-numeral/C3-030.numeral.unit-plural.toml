@@ -45,23 +45,28 @@ quote = '''法定单位和词头的符号，不论拉丁字母或希腊字母，
 name = "正例·质量复数"
 input = "样品重5 kgs。"
 expect = "样品重5 kg。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·时间复数（零空隙形态）"
 input = "等待10mins后重试。"
 expect = "等待10min后重试。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·毫秒是规范符号"
 input = "反应时间约5 ms。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "样品重5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "字面量`5 kgs`不改。"
 expect_no_change = true
+expect_diagnostics = 0

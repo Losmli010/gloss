@@ -1,6 +1,7 @@
-//! 文本守卫：括号空隙、标点混排与时刻语境三具判据，从冗长正则改写来的
-//! 纯函数（对照关系登记在各规则的迁移记录里）。字符集与词表以常量收口，
-//! 与被替代的原式逐字对应；不写日志、不读时钟、不取随机数。
+//! 文本守卫：括号空隙、标点混排、时刻语境、概数歧义与连接号异形五具判据，
+//! 从冗长正则改写来的纯函数（对照关系登记在各规则的迁移记录里）。字符集
+//! 与词表以常量收口，与被替代的原式逐字对应；不写日志、不读时钟、不取
+//! 随机数。
 
 use super::named::{GuardFn, GuardId};
 
@@ -108,15 +109,8 @@ const GEO_TERRAIN: [&str; 13] = [
     "断裂带",
 ];
 
-fn text_starts_with_any_at(chars: &[char], at: usize, words: &[&str]) -> bool {
-    words.iter().any(|word| {
-        let units: Vec<char> = word.chars().collect();
-        chars.len() >= at + units.len() && chars.get(at..at + units.len()) == Some(units.as_slice())
-    })
-}
-
 pub fn geo_range_suffix(input: &super::named::GuardInput<'_>) -> bool {
-    !text_starts_with_any_at(input.chars, input.span.end(), &GEO_TERRAIN)
+    !text_starts_with_any(input.chars, input.span.end(), &GEO_TERRAIN)
 }
 
 pub fn amount_scale_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -169,6 +163,154 @@ pub fn hanzi_name_dot_gate(input: &super::named::GuardInput<'_>) -> bool {
     }
 }
 
+const APPROX_CLASSIFIERS: [char; 68] = [
+    '个', '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯',
+    '批', '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处',
+    '套', '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶',
+    '包', '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩',
+    '秒', '百', '千', '万',
+];
+
+const APPROX_BANNED: [&str; 5] = ["产业", "次产业", "号线", "线城市", "线城市群"];
+
+const APPROX_SUFFIX_CLASSIFIERS: [char; 84] = [
+    '个', '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯',
+    '批', '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处',
+    '套', '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶',
+    '包', '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩',
+    '秒', '百', '千', '万', '亿', '吨', '克', '斤', '米', '升', '度', '元', '角', '分', '年', '月',
+    '日', '天', '时', '小',
+];
+
+pub fn approx_suffix_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let slice = chars
+        .get(input.span.start()..input.span.end())
+        .unwrap_or(&[]);
+    let mut digits = slice.iter().take_while(|ch| ch.is_ascii_digit()).count();
+    if slice.get(digits).copied() != Some('多') || slice.get(digits + 1).copied() != Some('余') {
+        return false;
+    }
+    digits += 2;
+    if digits < slice.len() {
+        return true;
+    }
+    chars
+        .get(input.span.end())
+        .is_some_and(|ch| APPROX_SUFFIX_CLASSIFIERS.contains(ch))
+}
+
+pub fn approx_amb_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    match end - start {
+        3 => chars
+            .get(end)
+            .is_some_and(|ch| APPROX_CLASSIFIERS.contains(ch)),
+        4 => !text_starts_with_any(chars, end - 1, &APPROX_BANNED),
+        _ => false,
+    }
+}
+
+const FOREIGN_STOP_BEFORE: [char; 15] = [
+    '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '道', '问', '答',
+];
+
+const FOREIGN_STOP_AFTER: [char; 39] = [
+    '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
+    '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
+    '从', '将', '把', '被', '以', '为', '之',
+];
+
+pub fn foreign_name_period_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let slice = input
+        .chars
+        .get(input.span.start()..input.span.end())
+        .unwrap_or(&[]);
+    let Some(dot) = slice.iter().position(|ch| *ch == '.') else {
+        return false;
+    };
+    if dot > 0
+        && slice
+            .get(dot - 1)
+            .is_some_and(|ch| FOREIGN_STOP_BEFORE.contains(ch))
+    {
+        return false;
+    }
+    !slice
+        .get(dot + 1)
+        .is_some_and(|ch| FOREIGN_STOP_AFTER.contains(ch))
+}
+
+pub fn time_form_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let slice = input
+        .chars
+        .get(input.span.start()..input.span.end())
+        .unwrap_or(&[]);
+    !is_time_form(slice)
+}
+
+fn is_time_form(slice: &[char]) -> bool {
+    let hour = |at: usize, len: usize| match slice.get(at..at + len) {
+        Some([head, tail]) if len == 2 => {
+            (matches!(head, '0' | '1') && tail.is_ascii_digit())
+                || (*head == '2' && matches!(tail, '0'..='4'))
+        }
+        Some([only]) if len == 1 => only.is_ascii_digit(),
+        _ => false,
+    };
+    for len in [1usize, 2] {
+        if !hour(0, len) {
+            continue;
+        }
+        let mut at = len;
+        while matches!(slice.get(at), Some(' ')) {
+            at += 1;
+        }
+        if slice.get(at) != Some(&':') {
+            continue;
+        }
+        at += 1;
+        while matches!(slice.get(at), Some(' ')) {
+            at += 1;
+        }
+        let minute = matches!(slice.get(at), Some(first) if matches!(first, '0'..='5'))
+            && slice.get(at + 1).is_some_and(|ch| ch.is_ascii_digit());
+        if !minute {
+            continue;
+        }
+        at += 2;
+        let boundary = !matches!(
+            slice.get(at),
+            Some(ch) if ch.is_ascii_digit() || matches!(ch, ':' | '.')
+        );
+        if boundary {
+            return true;
+        }
+    }
+    false
+}
+
+const MIX_CLASSES: [char; 6] = ['~', '～', '—', '－', '–', '-'];
+
+pub fn range_symbol_mix_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let slice = input
+        .chars
+        .get(input.span.start()..input.span.end())
+        .unwrap_or(&[]);
+    let mut separators = slice.iter().copied().filter(|ch| MIX_CLASSES.contains(ch));
+    let Some(first) = separators.next() else {
+        return false;
+    };
+    let Some(second) = separators.next() else {
+        return false;
+    };
+    if separators.next().is_some() {
+        return false;
+    }
+    first != second
+}
+
 #[allow(
     clippy::expect_used,
     reason = "名册条目的守卫号是本文件常量字面量，解析不可能失败"
@@ -180,24 +322,44 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
             amount_scale_gate as GuardFn,
         ),
         (
+            GuardId::parse("approx-amb-gate").expect("built-in id must parse"),
+            approx_amb_gate as GuardFn,
+        ),
+        (
+            GuardId::parse("approx-suffix-gate").expect("built-in id must parse"),
+            approx_suffix_gate as GuardFn,
+        ),
+        (
             GuardId::parse("bracket-space-side").expect("built-in id must parse"),
             bracket_space_side as GuardFn,
         ),
         (
-            GuardId::parse("hanzi-name-dot-gate").expect("built-in id must parse"),
-            hanzi_name_dot_gate as GuardFn,
+            GuardId::parse("foreign-name-period-gate").expect("built-in id must parse"),
+            foreign_name_period_gate as GuardFn,
         ),
         (
             GuardId::parse("geo-range-suffix").expect("built-in id must parse"),
             geo_range_suffix as GuardFn,
         ),
         (
+            GuardId::parse("hanzi-name-dot-gate").expect("built-in id must parse"),
+            hanzi_name_dot_gate as GuardFn,
+        ),
+        (
             GuardId::parse("mixed-run-context").expect("built-in id must parse"),
             mixed_run_context as GuardFn,
         ),
         (
+            GuardId::parse("range-symbol-mix-gate").expect("built-in id must parse"),
+            range_symbol_mix_gate as GuardFn,
+        ),
+        (
             GuardId::parse("time-dot-context").expect("built-in id must parse"),
             time_dot_context as GuardFn,
+        ),
+        (
+            GuardId::parse("time-form-gate").expect("built-in id must parse"),
+            time_form_gate as GuardFn,
         ),
     ]
 }

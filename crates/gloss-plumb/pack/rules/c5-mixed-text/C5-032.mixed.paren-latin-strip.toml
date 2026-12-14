@@ -38,48 +38,58 @@ quote = '''中文句子内夹用了用以注释、补充或说明的英文句子
 name = "正例·括注正形整对删除"
 input = "本系统采用深度学习（deep learning）架构。"
 expect = "本系统采用深度学习架构。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·单字头词（科学记号括注）"
 input = "氢（H）是宇宙中丰度最高的元素。"
 expect = "氢是宇宙中丰度最高的元素。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·一处两括注各自删除"
 input = "对比深度学习（deep learning）与强化学习（reinforcement learning）的效果。"
 expect = "对比深度学习与强化学习的效果。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注内承载新信息"
 input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·逗号分隔译名形态"
 input = "传输控制协议（TCP，传输控制协议）是基础。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·拉丁头词"
 input = "使用 LSTM（Long Short-Term Memory）建模。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·助词收尾的头词（括注注释的是后名词）"
 input = "团队选了（Python）解释器做原型。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注内是重复汉字段（接力前置形态）"
 input = "深度学习（deep learning 深度学习）发展迅速。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已清空形态（幂等）"
 input = "本系统采用深度学习架构。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例 `深度学习（deep learning）` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

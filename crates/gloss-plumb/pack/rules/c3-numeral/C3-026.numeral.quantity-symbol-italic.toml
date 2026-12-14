@@ -37,23 +37,28 @@ quote = '''量的符号通常是单个拉丁或希腊字母，有时带有下标
 name = "正例·量方程"
 input = "设 m=5kg，求其所受重力。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·带单位的量值式"
 input = "由 v=30 m/s 可得动量。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·无数值赋值的叙述"
 input = "他的体重是60千克。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例代码`x=5`不报。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·双字母符号（最易误伤处）"
 input = "pH=7，溶液呈中性。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -46,23 +46,28 @@ quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书
 name = "正例·斜杠分隔"
 input = "开幕式定在2008/8/8举行。"
 expect = "开幕式定在2008年8月8日举行。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·句点分隔·补零"
 input = "通知落款2008.08.08。"
 expect = "通知落款2008年8月8日。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连字符完整日期"
 input = "签署于2008-8-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字形态"
 input = "落款是2008年8月8日。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·版本号"
 input = "内核版本2008.13.1仍在维护。"
 expect_no_change = true
+expect_diagnostics = 0

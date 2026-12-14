@@ -43,28 +43,34 @@ quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明
 name = "正例·两字之间"
 input = "这是 一个 测试。"
 expect = "这是一个测试。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·制表符"
 input = "中文\t之间"
 expect = "中文之间"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·中英之间保留空格"
 input = "使用 Python 编写。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值与单位"
 input = "样品重 5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单位与汉字"
 input = "样品重 5 kg 左右。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·中文数字混排"
 input = "共 3 个样品。"
 expect_no_change = true
+expect_diagnostics = 0

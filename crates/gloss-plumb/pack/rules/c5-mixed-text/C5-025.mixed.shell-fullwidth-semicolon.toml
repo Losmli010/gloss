@@ -55,28 +55,34 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·引号外壳"
 input = "他唱着“Come with us；stay home.”这首老歌。"
 expect = "他唱着“Come with us;stay home.”这首老歌。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·括号外壳"
 input = "论证（premise；conclusion）成立。"
 expect = "论证（premise;conclusion）成立。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·外壳外的全角分号（条款后半句的合规形）"
 input = "条件有三；其一是温度。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·外壳内是中文"
 input = "他说“好的；没问题”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·尾部分号（残留面，宁漏）"
 input = "清单是“us；”这样结尾。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "执行 `pip； list` 输出。"
 expect_no_change = true
+expect_diagnostics = 0

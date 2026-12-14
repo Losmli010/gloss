@@ -32,23 +32,28 @@ quote = '''标有引号的并列成分之间、标有书名号的并列成分之
 name = "正例·并列引号间删顿号"
 input = "文中多次出现“改革”、“创新”等字眼。"
 expect = "文中多次出现“改革”“创新”等字眼。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两处并列一次改净"
 input = "检查“组织”、“宣传”两条线的工作，落实“到人”、“到位”两点要求。"
 expect = "检查“组织”“宣传”两条线的工作，落实“到人”“到位”两点要求。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "会议强调“三个区分开来”“四个意识”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注插在引号之间"
 input = "参会人员有“张三”（主持人）、“李四”（记录员）。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引文内含顿号"
 input = "本文讨论“规划、设计”、“施工、验收”两个阶段。"
 expect_no_change = true
+expect_diagnostics = 0

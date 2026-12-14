@@ -43,23 +43,28 @@ quote = "标示书名、卷名、篇名、刊物名、报纸名、文件名等�
 name = "正例·题名用尖括号"
 input = "本书见<红楼梦>第一回。"
 expect = "本书见〈红楼梦〉第一回。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·以数字开头的题名"
 input = "<2026年行动计划>已下发。"
 expect = "〈2026年行动计划〉已下发。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·网页标签"
 input = '详见<a href="说明">链接</a>。'
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·比较运算（括号前后是运算量）"
 input = "条件为 3<5 且 5>3 成立。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段（本条最可能误伤处）"
 input = "示例串写作 `<分类> 文件` 即可。"
 expect_no_change = true
+expect_diagnostics = 0

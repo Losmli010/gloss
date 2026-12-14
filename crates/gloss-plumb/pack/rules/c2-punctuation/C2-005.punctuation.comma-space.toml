@@ -41,23 +41,28 @@ quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明
 name = "正例·逗号前空格"
 input = "总数为一千 ，其中合格九百件。"
 expect = "总数为一千，其中合格九百件。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·英文与全角逗号之间"
 input = "他研究 Python ，也教 Java。"
 expect = "他研究 Python，也教 Java。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "首先，检查清单。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内"
 input = "参数写成 `甲 ， 乙` 时会报错。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格不在辖区"
 input = "此句用全角空格　，后接文字。"
 expect_no_change = true
+expect_diagnostics = 0

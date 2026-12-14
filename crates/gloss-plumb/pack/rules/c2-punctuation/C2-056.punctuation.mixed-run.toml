@@ -55,23 +55,28 @@ quote = '''问号、叹号均置于相应文字之后，占一个字位置，居
 name = "正例·句号与逗号的三种混排"
 input = "会议推迟了，。他说不行。，就走了。"
 expect = "会议推迟了。他说不行。就走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·叹号问号与句内点号混排"
 input = "这个办法真灵！。怎么办？、你先说。到底行不行，？给句话。"
 expect = "这个办法真灵！怎么办？你先说。到底行不行？给句话。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "会议到此结束。他说不行，就走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内"
 input = "示例文本 `甲。，乙` 保持原样。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句内点号互混不归本条（最可能被顺手补齐的形态）"
 input = "苹果，、香蕉。"
 expect_no_change = true
+expect_diagnostics = 0

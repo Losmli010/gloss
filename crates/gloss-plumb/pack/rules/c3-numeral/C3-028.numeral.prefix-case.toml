@@ -85,28 +85,34 @@ quote = '''因数10⁶　词头符号 M（兆）；因数10³　词头符号 k�
 name = "正例·长度单位"
 input = "长度5KM。"
 expect = "长度5km。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·频率单位"
 input = "频率50mhz。"
 expect = "频率50MHz。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·规范形式"
 input = "质量5 kg，长度3 km，频率50 MHz。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "字面量`5 KM`不改。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·同形双身份"
 input = "反应时间约5 ms，半衰期达5 Ms。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·跨量纲既定形态"
 input = "对小鼠的麻醉浓度为1.0mM，地磁扰动约0.3mG。"
 expect_no_change = true
+expect_diagnostics = 0

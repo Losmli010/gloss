@@ -50,23 +50,28 @@ quote = '''又将《第一批异体字整理表》中“皙、喆、淼、昇、
 name = "正例·歌词语境的异体字"
 input = "这首歌的歌词裡有个生僻字。"
 expect = "这首歌的歌词里有个生僻字。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·军事语境的异体字"
 input = "两军砲火相持了三天。"
 expect = "两军炮火相持了三天。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是规范字"
 input = "这首歌的歌词里有个生僻字。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·人名用字不碰"
 input = "李堃是本项目的评审专家。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·恢复类异体不碰"
 input = "刚出锅的年糕最黏。"
 expect_no_change = true
+expect_diagnostics = 0

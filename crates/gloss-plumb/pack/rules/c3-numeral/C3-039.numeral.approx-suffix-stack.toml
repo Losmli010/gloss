@@ -12,10 +12,15 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '(?P<n>[1-9]\d*)多余(?:(?P<un>[个人次件条位名台张只页句段步声杯批份项棵颗粒块册匹头间辆架艘道处套场回遍番双群滴封篇幅幕桶罐瓶壶包袋盒箱盏座捆束串对堆轮倍趟招桩秒百千万亿吨克斤米升度元角分年月日天时小])|(?P<amb>.{6}))'
+pattern = '(?P<n>[1-9]\d*)多余(?:(?P<amb>[^个人次件条位名台张只页句段步声杯批份项棵颗粒块册匹头间辆架艘道处套场回遍番双群滴封篇幅幕桶罐瓶壶包袋盒箱盏座捆束串对堆轮倍趟招桩秒百千万亿吨克斤米升度元角分年月日天时小\n][^\n]{5})|)'
+guard = "approx-suffix-gate"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.]'
 
 [emit]
-replacement = "{n}余{un}"
+replacement = "{n}余"
 
 [constraints]
 max_span = 8
@@ -30,23 +35,28 @@ quote = '''100 多件（一百多件）　20 余次（二十余次）　约 300 
 name = "正例·后随量词"
 input = "获奖专利20多余项。"
 expect = "获奖专利20余项。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·金额"
 input = "结余资金35000多余元。"
 expect = "结余资金35000余元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单用“余”"
 input = "到会来宾50余名。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单用“多”"
 input = "吸引观众20多万人次。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·形容词同形转诊断"
 input = "对比之后方案2多余，予以删除。"
 expect_no_change = true
+expect_diagnostics = 1

@@ -44,23 +44,28 @@ quote = '''选择问句中，通常只在最后一个选项的末尾用问号，
 name = "正例·经典选择问"
 input = "你是去北京？还是去上海？"
 expect = "你是去北京，还是去上海？"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·接缝处为半角问号"
 input = "他同意了?还是没同意？"
 expect = "他同意了，还是没同意？"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "你是去北京，还是去上海？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·叹号后另起一句"
 input = "他成功了！还是说我们在做梦？"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·还是作副词"
 input = "他到底来不来？还是老样子。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -71,6 +71,7 @@ pub enum Balance {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pairing {
     pairs: Vec<Span>,
+    unclosed: Vec<usize>,
     balance: Balance,
 }
 
@@ -81,6 +82,10 @@ impl Pairing {
 
     pub fn into_pairs(self) -> Vec<Span> {
         self.pairs
+    }
+
+    pub fn unclosed(&self) -> &[usize] {
+        &self.unclosed
     }
 
     pub fn balance(&self) -> Balance {
@@ -98,6 +103,7 @@ pub fn resolve(chars: &[char], convention: &Convention<'_>) -> Result<Pairing, S
     if spots.is_empty() {
         return Ok(Pairing {
             pairs: Vec::new(),
+            unclosed: Vec::new(),
             balance: Balance::Paired,
         });
     }
@@ -134,13 +140,17 @@ fn alternate(spots: &[Spot]) -> Result<Pairing, SpanError> {
     } else {
         Balance::Unclosed
     };
-    Ok(Pairing { pairs, balance })
+    Ok(Pairing {
+        pairs,
+        unclosed: stack,
+        balance,
+    })
 }
 
 fn by_direction(chars: &[char], spots: &[Spot], family: &Family) -> Result<Pairing, SpanError> {
     let mut stack: Vec<usize> = Vec::new();
     let mut pairs = Vec::new();
-    let mut orphans = 0usize;
+    let mut orphan_closes: Vec<usize> = Vec::new();
     for spot in spots {
         if Some(spot.ch) == family.open {
             stack.push(spot.index);
@@ -148,7 +158,7 @@ fn by_direction(chars: &[char], spots: &[Spot], family: &Family) -> Result<Pairi
             if let Some(open) = stack.pop() {
                 pairs.push(Span::new(open, spot.index + 1)?);
             } else {
-                orphans += 1;
+                orphan_closes.push(spot.index);
             }
         } else if let Some(open) = stack.pop() {
             pairs.push(Span::new(open, spot.index + 1)?);
@@ -156,15 +166,17 @@ fn by_direction(chars: &[char], spots: &[Spot], family: &Family) -> Result<Pairi
             stack.push(spot.index);
         }
     }
-    if orphans > 0 {
+    if !orphan_closes.is_empty() {
         return Ok(Pairing {
             pairs,
+            unclosed: orphan_closes,
             balance: Balance::Unclosed,
         });
     }
     if stack.is_empty() {
         return Ok(Pairing {
             pairs,
+            unclosed: Vec::new(),
             balance: Balance::Paired,
         });
     }
@@ -173,7 +185,11 @@ fn by_direction(chars: &[char], spots: &[Spot], family: &Family) -> Result<Pairi
     } else {
         Balance::Unclosed
     };
-    Ok(Pairing { pairs, balance })
+    Ok(Pairing {
+        pairs,
+        unclosed: stack,
+        balance,
+    })
 }
 
 fn multi_paragraph_opens(chars: &[char], spots: &[Spot], stack: &[usize], family: &Family) -> bool {

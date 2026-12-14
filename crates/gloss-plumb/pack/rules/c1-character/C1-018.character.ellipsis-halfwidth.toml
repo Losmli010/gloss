@@ -45,23 +45,28 @@ quote = '''夹用英文的中文句子里，英文内部的省略号使用英文
 name = "正例·省略内容"
 input = "他说...好的。"
 expect = "他说……好的。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·六个点"
 input = "未完待续......"
 expect = "未完待续……"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文结构"
 input = "结构 as...as 常用于比较。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "他说……好的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单个句点"
 input = "会议到此结束.请周知。"
 expect_no_change = true
+expect_diagnostics = 0

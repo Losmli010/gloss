@@ -32,6 +32,7 @@ quote = '''图或表的短语式说明文字，中间可用逗号，但末尾不
 name = "正例·图题末句号"
 input = "图2-1 全国人口数量变化趋势。"
 expect = "图2-1 全国人口数量变化趋势"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·长说明中已出现句号"
@@ -41,18 +42,22 @@ input = '''如图2-1所示。
 expect = '''如图2-1所示。
 图2-1 经过治理，本市市容市貌焕然一新。这是某区街道一景
 '''
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "图2-1 全国人口数量变化趋势"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·表号与数字间有空格的正文行"
 input = "表 4-2 中的数据来自统计年鉴。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·图号紧贴动词的正文行"
 input = "图2-1显示了人口增长趋缓。"
 expect_no_change = true
+expect_diagnostics = 0

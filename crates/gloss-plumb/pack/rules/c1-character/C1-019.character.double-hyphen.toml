@@ -58,21 +58,25 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·注释性破折号"
 input = "他走了--再也没回来。"
 expect = "他走了——再也没回来。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·紧邻引号之后的破折号"
 input = '他留下一句"走着瞧"--就走了。'
 expect = '他留下一句"走着瞧"——就走了。'
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "`npm run build -- --watch`"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·命令行长选项"
 input = "执行 app --help 查看用法。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·分隔线（最易误伤处）"
@@ -83,3 +87,4 @@ input = '''第一段。
 第二段。
 '''
 expect_no_change = true
+expect_diagnostics = 0

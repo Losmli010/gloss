@@ -39,23 +39,28 @@ quote = '''当引文完整且独立使用，或虽不独立使用但带有问号
 name = "正例·说字引语"
 input = "他说：“今天很好”。"
 expect = "他说：“今天很好。”"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·写道引语"
 input = "老师写道：“字要写端正”。"
 expect = "老师写道：“字要写端正。”"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "俗话说：“墙头一根草，风吹两边倒。”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·局部引用句号在引号外"
 input = "老师常说“细节决定成败”。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号后句子未结束"
 input = "他说：“很好”。然后走了。"
 expect_no_change = true
+expect_diagnostics = 0

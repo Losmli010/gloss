@@ -31,23 +31,28 @@ quote = '''引号、括号、书名号中的两部分标在相应项目的两端
 name = "正例·两侧各一"
 input = "他说:“ 甲 乙 ”。"
 expect = "他说:“甲 乙”。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·只有尾侧"
 input = "他写下“回忆录 ”三个字。"
 expect = "他写下“回忆录”三个字。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号外侧的空格不归本条"
 input = "他说 “甲” 。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的示例形态"
 input = "输入 `“ 甲 ”` 查看效果。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格不碰"
 input = "“　甲　”"
 expect_no_change = true
+expect_diagnostics = 0

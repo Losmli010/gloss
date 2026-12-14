@@ -51,23 +51,28 @@ quote = '''在同一场合出现的数字，应遵循“同类别同形式”原
 name = "正例·三位五千万"
 input = "项目总投资35000万元。"
 expect = "项目总投资3.5亿元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两位小数且小数首位为零"
 input = "本期回款10500万元。"
 expect = "本期回款1.05亿元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "项目总投资3.5亿元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·换算不净"
 input = "全年营收12345万元。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·金额不满亿"
 input = "单台设备采购价1500万元。"
 expect_no_change = true
+expect_diagnostics = 0

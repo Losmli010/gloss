@@ -39,38 +39,46 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·桥接片段内"
 input = "结构as……as常用于比较。"
 expect = "结构as...as常用于比较。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·四点整串吸收"
 input = "输入 as…………as 试试。"
 expect = "输入 as...as 试试。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·含数字的字母起点片段"
 input = "输入 iPhone15……OK 时。"
 expect = "输入 iPhone15...OK 时。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·真中文停顿"
 input = "他说……好的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单个省略号"
 input = "输入 as…as 试试。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·空格形态"
 input = "输入 as …… as 试试。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·网址右邻"
 input = "对比 as……https://example.com 的写法。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "执行 `as……as` 输出。"
 expect_no_change = true
+expect_diagnostics = 0

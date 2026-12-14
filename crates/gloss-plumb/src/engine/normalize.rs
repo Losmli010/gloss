@@ -104,11 +104,10 @@ pub fn to_chinese_numeral(value: &str) -> String {
             if hundreds > 0 && tail < 10 {
                 out.push('零');
             }
-            if tail == 10 {
-                out.push_str("一十");
-            } else {
-                out.push_str(&below_100(tail));
+            if (10..20).contains(&tail) {
+                out.push('一');
             }
+            out.push_str(&below_100(tail));
         }
     }
     out
@@ -284,8 +283,11 @@ mod tests {
     fn chinese_numeral_reads_the_meteorological_range_and_rejects_the_rest() {
         assert_eq!(apply(Name::ToChineseNumeral, "0"), "零");
         assert_eq!(apply(Name::ToChineseNumeral, "10"), "十");
+        assert_eq!(apply(Name::ToChineseNumeral, "15"), "十五");
         assert_eq!(apply(Name::ToChineseNumeral, "110"), "一百一十");
+        assert_eq!(apply(Name::ToChineseNumeral, "115"), "一百一十五");
         assert_eq!(apply(Name::ToChineseNumeral, "1010"), "一千零一十");
+        assert_eq!(apply(Name::ToChineseNumeral, "1015"), "一千零一十五");
         assert_eq!(apply(Name::ToChineseNumeral, "0900"), "九百");
         assert_eq!(
             apply(Name::ToChineseNumeral, "10000"),

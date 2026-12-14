@@ -28,28 +28,34 @@ quote = '''中文句子内夹有英文文章的标题，该标题使用英文正
 name = "正例·多词题名（文章标题读法）"
 input = "《The Waste Land》一诗。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·单词形态（只有书名读法）"
 input = "《Python》入门。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字混排题名"
 input = "依据《GB/T 15834—2011 标点符号用法》执行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·裸标准编号形态"
 input = "编号见《GB/T 15834—2011》附录。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·无线索裸英文（保守边界）"
 input = "他引用 The Waste Land 一诗。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "排版手册示例 `《The Waste Land》` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

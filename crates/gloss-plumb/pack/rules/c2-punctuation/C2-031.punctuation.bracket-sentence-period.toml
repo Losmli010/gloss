@@ -46,23 +46,28 @@ quote = '''括号可分为句内括号和句外括号。句内括号用于注释
 name = "正例·括注在句中"
 input = "科技协作合同（包括科研、试制、成果推广等。）根据上级主管部门或有关部门的计划签订。"
 expect = "科技协作合同（包括科研、试制、成果推广等）根据上级主管部门或有关部门的计划签订。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·括注紧邻被注释词语"
 input = "我校拥有特级教师（含退休的。）17人。"
 expect = "我校拥有特级教师（含退休的）17人。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "科技协作合同（包括科研、试制、成果推广等）根据上级主管部门或有关部门的计划签订。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·段首独立括注"
 input = "（全文完。）"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句外括号内的句号是合法的"
 input = "应把夏朝看作原始公社向奴隶制国家过渡时期。（龙山文化遗址里，也有俯身葬。俯身者很可能就是奴隶。）"
 expect_no_change = true
+expect_diagnostics = 0

@@ -57,28 +57,34 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·中文感叹句末"
 input = "太好了!我们赢了。"
 expect = "太好了！我们赢了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·片段边界上的叹号归中文管"
 input = '他喊"Go"!大家就跑。'
 expect = '他喊"Go"！大家就跑。'
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文感叹句内部"
 input = "他喊\"Don't run!\"就冲了出去。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "太好了！我们赢了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·图片标注语法（最易误伤处）"
 input = "他把头像换成了![默认头像](avatar.png)。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·连用串归另一条"
 input = "太好了!!!我们赢了。"
 expect_no_change = true
+expect_diagnostics = 0

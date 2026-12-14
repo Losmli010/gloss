@@ -38,23 +38,28 @@ quote = '''分隔号又称正斜线号，须与反斜线号“\”相区别（�
 name = "正例·清单示例形态"
 input = "报名表分为个人 / 团体两类。"
 expect = "报名表分为个人/团体两类。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·全角空格与连续空格同判"
 input = "出席　/　 缺席须登记。"
 expect = "出席/缺席须登记。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "报名表分为个人/团体两类。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·单侧空格形态（刻意漏修）"
 input = "同意/ 或者不同意，须明示。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·拉丁语境的斜杠空格（本条最可能误伤处）"
 input = "请在 yes / no 之间选择。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -49,63 +49,76 @@ quote = '''破折号标在相应项目之间，占两个字位置，上下居中
 name = "正例·规范原例形态（拉丁到汉字边界的单个一字线）"
 input = "Tom 竟被称作 nuisance—讨厌鬼！"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·汉字到拉丁边界（左窗无虚词）"
 input = "版本迭代—refactor 的做法反复出现。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·两处边界各报一条"
 input = "Tom 竟被称作 nuisance—讨厌鬼！版本迭代—refactor 的做法反复出现。"
 expect_no_change = true
+expect_diagnostics = 2
 
 [[tests]]
 name = "反例·桥接辖区（连接号那条修复）"
 input = "他不吸烟，是个 non—smoker。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·正确成对形态（规范原例）"
 input = "Tom 竟被称作 nuisance——讨厌鬼！"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文片段内部连字符"
 input = "a well-known author 写过。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·右侧虚词证据（破折号补长辖区）"
 input = "有人叫他 nuisance—讨厌鬼呀。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·左侧虚词证据（破折号补长辖区）"
 input = "讨厌的—nuisance 这个说法。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字内证的单个一字线（补长辖区）"
 input = "他有一个愿望—走遍全国。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字到拉丁方向带左窗证据"
 input = "他有一个绰号—old fox。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围（连接号身份）"
 input = "统计覆盖2010—2020年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·标准编号"
 input = "依据GB/T 15834—2011执行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例串 `nuisance—讨厌鬼` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

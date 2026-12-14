@@ -43,23 +43,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·一字线省略亿"
 input = "全省产量9—16亿件。"
 expect = "全省产量9亿～16亿件。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·浪纹线省略万"
 input = "收入13～17万元。"
 expect = "收入13万～17万元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两端单位俱在（已合规）"
 input = "产量9亿～16亿件。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·省略一般单位不歧义（标准合规范例，最易误伤处）"
 input = "见第400—429页。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·千分位空格形式（标准合规范例）"
 input = "造价12 500～20 000元。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -42,23 +42,28 @@ quote = '''汉语中长期使用已经稳定下来的包含汉字数字形式的
 name = "正例·清单示例形态"
 input = "这套方案他做得10全10美。"
 expect = "这套方案他做得十全十美。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·同表第二键"
 input = "消息传来，他心里7上8下的。"
 expect = "消息传来，他心里七上八下的。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "这套方案他做得十全十美。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数字记账不误伤"
 input = "他的进步是一年前的3倍。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已定型的含阿拉伯数字词语（本条最值钱的反例）"
 input = "他买了瓶维生素B12和97号汽油。"
 expect_no_change = true
+expect_diagnostics = 0

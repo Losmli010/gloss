@@ -41,23 +41,28 @@ quote = '''干支纪年、农历月日、历史朝代纪年及其他传统上采
 name = "正例·清单示例形态"
 input = "中秋节是农历8月15。"
 expect = "中秋节是农历八月十五。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两位数月日"
 input = "祭灶定在农历12月23。"
 expect = "祭灶定在农历十二月二十三。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "中秋节是农历八月十五。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·公历日期不误伤"
 input = "民警提醒，公历8月15是周末。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·初字头形（本条最值钱的反例）"
 input = "七夕是农历7月初7。"
 expect_no_change = true
+expect_diagnostics = 0

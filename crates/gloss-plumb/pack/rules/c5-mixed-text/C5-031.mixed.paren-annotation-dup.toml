@@ -39,48 +39,58 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·整词重复（方案 exact）"
 input = "深度学习（deep learning 深度学习）发展迅速。"
 expect = "深度学习（deep learning）发展迅速。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·整词重复第二形态（方案 exact 绑定）"
 input = "学习率（learning rate 学习率）默认为 0.001。"
 expect = "学习率（learning rate）默认为 0.001。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·尾段重复（方案 suffix）"
 input = "传输控制协议（TCP 协议）负责可靠传输。"
 expect = "传输控制协议（TCP）负责可靠传输。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·尾段重复第二形态（方案 suffix 绑定）"
 input = "卷积神经网络（CNN 网络）擅长图像类任务。"
 expect = "卷积神经网络（CNN）擅长图像类任务。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·头词前带修饰语（方案 suffix 绑定）"
 input = "我在补深度学习（deep learning 深度学习）的课。"
 expect = "我在补深度学习（deep learning）的课。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注内是说明不是重复"
 input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·拉丁头词（场景二的另一面）"
 input = "使用 LSTM（Long Short-Term Memory 长短期记忆网络）建模。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·逗号分隔的重复形态"
 input = "传输控制协议（TCP，传输控制协议）是基础。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·括注正形已合规（幂等）"
 input = "深度学习（deep learning）是热门方向。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例 `深度学习（deep learning 深度学习）` 原样保留。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -46,16 +46,19 @@ c）在复合名词中起连接作用。
 name = "正例·电话号码（首批真实误伤）"
 input = "电话010-88842603请洽。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·组织机构代码"
 input = "组织机构代码74779472-8已核实。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·产品型号"
 input = "型号 ISO-9001 已停产。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值范围照常修复（保护不得越界）"
@@ -71,3 +74,4 @@ expect = "项目周期为2010—2020年。"
 name = "反例·图表编号不得入白名单（最易误伤处）"
 input = "见图4-6与附表2-3。"
 expect_no_change = true
+expect_diagnostics = 0

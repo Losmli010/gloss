@@ -44,23 +44,28 @@ quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或�
 name = "正例·拉丁单位搬到右端"
 input = "样品单件重3kg～5。"
 expect = "样品单件重3～5kg。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·中文单位·保留一字线"
 input = "桥塔高80米—120。"
 expect = "桥塔高80—120米。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两端单位俱在"
 input = "样品单件重3kg～5kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·前省略后保留"
 input = "样品单件重3～5kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·两端单位不同"
 input = "重量从3kg～5千克不等。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -43,33 +43,40 @@ quote = '''在一般量词前用“两”，不用“二”，如“两个人”
 name = "正例·清单示例形态"
 input = "家里来了2个客人。"
 expect = "家里来了两个客人。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·分配语境"
 input = "每2个人分一组。"
 expect = "每两个人分一组。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·序数（本条最值钱的反例）"
 input = "他是第2个报名的。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多位数与小数"
 input = "产线合计12个工位，另0.2个试制位。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·统计系列"
 input = "人口超过1亿人的省份有2个，在5000万人至1亿人之间的省份有9个。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·顿号并列续项"
 input = "东营市现辖3个市辖区、2个县。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "家里来了两个客人。"
 expect_no_change = true
+expect_diagnostics = 0

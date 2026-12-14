@@ -41,23 +41,28 @@ b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
 name = "正例·年份区间"
 input = "项目周期为2010-2020年。"
 expect = "项目周期为2010—2020年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·第二形态"
 input = "跨度是1997-2001年。"
 expect = "跨度是1997—2001年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·完整日期"
 input = "签署于2008-8-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·不完整日期"
 input = "统计截至2008-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·标准编号年份（最易误伤处）"
 input = "依据GB/T 15834-2011执行。"
 expect_no_change = true
+expect_diagnostics = 0

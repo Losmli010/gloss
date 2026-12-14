@@ -38,23 +38,28 @@ quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书
 name = "正例·单位数颠倒"
 input = "典礼定于8日8月举行。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·两位数颠倒"
 input = "截止日是31日12月。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·合规语序"
 input = "典礼定于8月8日举行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·被顿号隔开的并列项"
 input = "每月8日、8月各结算一次。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·汉字数字形式"
 input = "旧历八日八月开河。"
 expect_no_change = true
+expect_diagnostics = 0

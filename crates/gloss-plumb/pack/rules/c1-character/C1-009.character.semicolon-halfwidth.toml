@@ -47,23 +47,28 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·复句分句之间"
 input = "项目分三步;第一步是调研。"
 expect = "项目分三步；第一步是调研。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·片段边界上的分号归中文管"
 input = '他回了"OK";然后下线了。'
 expect = '他回了"OK"；然后下线了。'
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文句子内部"
 input = "信中那句\"Try it; you'll like it.\"显得模棱两可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "项目分三步；第一步是调研。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内（最易误伤处）"
 input = "执行 `a += 1; b += 2` 输出结果。"
 expect_no_change = true
+expect_diagnostics = 0

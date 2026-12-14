@@ -57,13 +57,16 @@ expect = '他说:"她讲‘可以’。"'
 name = "反例·代码片段内的单引号"
 input = "命令 `grep 'x'` 有效。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·未闭合"
 input = "他说:'好的。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·英文撇号紧贴汉字"
 input = "歌词里唱着It's My Life。"
 expect_no_change = true
+expect_diagnostics = 0

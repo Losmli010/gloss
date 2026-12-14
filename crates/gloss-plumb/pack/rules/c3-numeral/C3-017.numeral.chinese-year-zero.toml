@@ -40,23 +40,28 @@ quote = '''阿拉伯数字“0”有“零”和“〇”两种汉字书写形�
 name = "正例·单零"
 input = "二零二六年春，项目启动。"
 expect = "二〇二六年春，项目启动。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·双零"
 input = "他生于二零零八年。"
 expect = "他生于二〇〇八年。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "二〇二六年春，项目启动。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·计量用零"
 input = "这棵古树已有一百零五年历史。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·非年份语境"
 input = "这批零件共有三百个。"
 expect_no_change = true
+expect_diagnostics = 0

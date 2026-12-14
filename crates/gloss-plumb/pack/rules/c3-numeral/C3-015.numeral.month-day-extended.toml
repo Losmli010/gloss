@@ -47,23 +47,28 @@ quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书
 name = "正例·裸月日"
 input = "活动定在8-8举行。"
 expect = "活动定在8月8日举行。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·补零形式"
 input = "开幕日定在10-01。"
 expect = "开幕日定在10月1日。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·年-月"
 input = "统计截至2008-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·完整日期"
 input = "签署于2008-8-8。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·介词语境下的数值范围"
 input = "在3-5之间浮动。"
 expect_no_change = true
+expect_diagnostics = 0

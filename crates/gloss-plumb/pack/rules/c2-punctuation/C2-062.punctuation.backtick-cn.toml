@@ -33,28 +33,34 @@ quote = '''引号的形式有双引号““””和单引号“‘’”两种
 name = "正例·代码片段含汉字"
 input = "配置项 `缓存大小` 控制上限。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·双反引号对"
 input = "键名写作 ``中文键`` 无法检索。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·中英混合代码"
 input = "参数 `设置 cache 大小` 生效。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·纯西文代码"
 input = "运行 `pip install plumb` 安装。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·裸汉字正文"
 input = "正文里没有反引号的普通中文句子。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·落单反引号"
 input = "配置项`缓存。整段没有成对反引号。"
 expect_no_change = true
+expect_diagnostics = 0

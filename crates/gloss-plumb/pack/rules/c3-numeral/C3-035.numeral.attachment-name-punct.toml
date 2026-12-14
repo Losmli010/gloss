@@ -39,24 +39,29 @@ quote = '''附件说明块（「附件：1.×××××」）的条目内，附件
 name = "正例·单附件收尾分号"
 input = "附件：1.名单；"
 expect = "附件：1.名单"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·多附件只删收尾标点"
 input = "附件：1.名单，2.日程。"
 expect = "附件：1.名单，2.日程"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = '''附件：1.名单
 2.日程'''
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·分项分隔符"
 input = "附件：1.名单；2.日程"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·块后还有正文"
 input = "附件：1.名单；请查收。"
 expect_no_change = true
+expect_diagnostics = 0

@@ -46,48 +46,58 @@ quote = '''中文句子内夹用的英文单词或词组属于首字母必须大
 name = "正例·规范文档原例"
 input = "他说“money talks.”然后走了。"
 expect = "他说“Money talks.”然后走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·句身含既有大写形态（只抬首字符）"
 input = "他说“money talks to RNA.”然后走了。"
 expect = "他说“Money talks to RNA.”然后走了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·引号句居段首"
 input = "“time flies.”是常见谚语。"
 expect = "“Time flies.”是常见谚语。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·裸英文句子"
 input = "他说 money talks. 然后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号单词"
 input = "他说“money”这个词。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号词组无句末标点"
 input = "他说“money talks”然后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规（幂等）"
 input = "他说“Money talks.”然后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·内文含汉字（混合片段宁漏）"
 input = "他说“money 是钱。”然后走了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的引号句"
 input = "说明见 `“money talks.”` 这一句。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·引号未闭合（不抢配对辖区）"
 input = "他说“money talks. 然后走了。"
 expect_no_change = true
+expect_diagnostics = 0

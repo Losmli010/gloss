@@ -47,23 +47,28 @@ quote = '''# Derived Property: Default_Ignorable_Code_Point
 name = "正例·网页复制带入的不换行空格"
 input = "使用 Python 编写。"
 expect = "使用 Python 编写。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·数值与单位之间"
 input = "样品重 5 kg。"
 expect = "样品重 5 kg。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "样品重 5 kg。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格归另一条"
 input = "中文　中文。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·窄不换行空格是另一个码位"
 input = "M. Dupont 前来赴宴。"
 expect_no_change = true
+expect_diagnostics = 0

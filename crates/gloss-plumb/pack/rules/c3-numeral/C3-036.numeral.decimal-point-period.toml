@@ -52,33 +52,40 @@ quote = '''在使用数字进行计量的场合，为达到醒目、易于辨识
 name = "正例·小数点误作句号"
 input = "圆周率计算约取3。14。"
 expect = "圆周率计算约取3.14。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·两处小数"
 input = "占地12。5万平方米，投资3。2亿元。"
 expect = "占地12.5万平方米，投资3.2亿元。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "圆周率约取3.14。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·编号引用后接数字开头的下句"
 input = "详见表3。15人报名参加。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·日期接续"
 input = "会议改到3。14日举行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·小数收尾的句号"
 input = "总人口性别比为101.62。0－14岁的人口为380,498人。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·下句以顿号列举开头"
 input = "每个变量的取值非0 即1。 0、1不表示数的大小。"
 expect_no_change = true
+expect_diagnostics = 0

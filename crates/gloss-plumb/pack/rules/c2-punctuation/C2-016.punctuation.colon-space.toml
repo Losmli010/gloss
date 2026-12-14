@@ -41,23 +41,28 @@ quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后
 name = "正例·冒号后空格"
 input = "要点如下： 第一。"
 expect = "要点如下：第一。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·前空格与两侧同删"
 input = "结论 ： 已定。"
 expect = "结论：已定。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "要点如下：第一。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格不归本条"
 input = "要点如下：　第一。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·英文半角冒号"
 input = '用法说明见 "Note: see below" 一节。'
 expect_no_change = true
+expect_diagnostics = 0

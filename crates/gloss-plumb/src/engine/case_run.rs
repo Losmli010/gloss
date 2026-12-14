@@ -7,7 +7,8 @@
 use super::field::Field;
 use super::field::{ratio_spans, reference_block_spans};
 use super::rule::{AvoidName, Budget, CompiledRule, RuleCase};
-use super::run::{CaseResult, Engine, Selection, case_judged};
+
+use super::run::{CaseResult, Engine, Finding, Selection};
 use crate::core::ids::RuleId;
 use crate::r#match::TargetLang;
 
@@ -49,7 +50,7 @@ impl<'a> Engine<'a> {
         let (pass, detail) = match verdict {
             Ok(outcome) => {
                 let delivered: String = outcome.text().iter().collect();
-                match case_judged(case, &delivered) {
+                match case_judged(case, &delivered, outcome.findings()) {
                     Some(failure) => (false, Some(failure)),
                     None => (true, None),
                 }
@@ -62,5 +63,30 @@ impl<'a> Engine<'a> {
             pass,
             detail,
         }
+    }
+}
+
+pub(super) fn case_judged(
+    case: &RuleCase,
+    delivered: &str,
+    findings: &[Finding],
+) -> Option<String> {
+    let pass = match &case.expect {
+        Some(expect) => delivered == expect,
+        None => delivered == case.input,
+    };
+    if !pass {
+        return Some(format!(
+            "expected {}, delivered {}",
+            case.expect.as_deref().unwrap_or("no change"),
+            delivered
+        ));
+    }
+    let diagnostics = findings.iter().filter(|finding| finding.advisory()).count();
+    match case.expect_diagnostics {
+        Some(want) if diagnostics != want => {
+            Some(format!("expected {want} diagnostics, got {diagnostics}"))
+        }
+        _ => None,
     }
 }

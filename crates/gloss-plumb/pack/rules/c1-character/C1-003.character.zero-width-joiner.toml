@@ -50,28 +50,34 @@ quote = '''200B..200F    ; Default_Ignorable_Code_Point # Cf   [5] ZERO WIDTH SP
 name = "正例·中文语境的污染"
 input = "群‍名太长了。"
 expect = "群名太长了。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·英文词内的污染"
 input = "词中混入‍也会坏搜索。"
 expect = "词中混入也会坏搜索。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "群名太长了。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·兄弟零宽字符不归本条"
 input = "中文​混排‌测试。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·表情连接序列"
 input = "旗帜🏳️‍🌈图标显示正常。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·印度系文字的正字用法"
 input = "र्‍न"
 expect_no_change = true
+expect_diagnostics = 0

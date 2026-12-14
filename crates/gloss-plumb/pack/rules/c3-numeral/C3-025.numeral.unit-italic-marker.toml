@@ -48,23 +48,28 @@ quote = '''法定单位和词头的符号，不论拉丁字母或希腊字母，
 name = "正例·表头里的斜体单位"
 input = "质量单位*kg*应保持正体。"
 expect = "质量单位kg应保持正体。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·紧邻数值"
 input = "频率50*MHz*为高频段。"
 expect = "频率50MHz为高频段。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·无标记"
 input = "质量单位kg应保持正体。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "示例写作`单位*kg*`，星号是语法。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·粗体标记"
 input = "**kg**是质量单位的粗体强调。"
 expect_no_change = true
+expect_diagnostics = 0

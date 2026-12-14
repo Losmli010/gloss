@@ -52,23 +52,28 @@ quote = '''计时方式既可采用12小时制，也可采用24小时制。
 name = "正例·后线索"
 input = "会议15.30开始。"
 expect = "会议15:30开始。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·前线索"
 input = "上午8.30上课。"
 expect = "上午8:30上课。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是冒号扩展格式"
 input = "会议15:30开始。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·数值语境"
 input = "增长了15.30%。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·裸小数"
 input = "圆周率约3.14。"
 expect_no_change = true
+expect_diagnostics = 0

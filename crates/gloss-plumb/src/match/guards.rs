@@ -369,15 +369,108 @@ mod tests {
     fn builtin_registry_resolves_every_named_guard() {
         let registry = builtin().unwrap_or_else(|error| panic!("built-in registry: {error}"));
         for name in [
+            "approx-amb-gate",
+            "approx-suffix-gate",
+            "amount-scale-gate",
+            "bracket-space-side",
             "cn-en-dash-boundary",
             "dash-length",
             "dash-year-pair",
             "dunhao-conjunction-word",
+            "foreign-name-period-gate",
+            "geo-range-suffix",
+            "hanzi-name-dot-gate",
+            "mixed-run-context",
             "period-cn-context",
+            "range-symbol-mix-gate",
+            "time-dot-context",
+            "time-form-gate",
         ] {
             let id = GuardId::parse(name).unwrap_or_else(|error| panic!("fixture: {error}"));
             assert!(registry.resolve(&id).is_some(), "{name} must be registered");
         }
+    }
+
+    #[test]
+    fn approx_amb_gate_reads_the_branch_by_the_span_shape() {
+        let guard = crate::r#match::text_guards::approx_amb_gate as GuardFn;
+        assert!(
+            judge("会议分三、四个阶段。", 3, 6, guard),
+            "classifier after the three-char span passes"
+        );
+        assert!(
+            !judge("会议分三、四。", 3, 6, guard),
+            "no classifier after the three-char span vetoes"
+        );
+        assert!(
+            judge("工期三、四天就到。", 2, 6, guard),
+            "an ordinary ambiguity bit passes"
+        );
+        assert!(
+            !judge("分三、四产业模块。", 1, 5, guard),
+            "the banned compound after the ambiguity bit vetoes"
+        );
+        assert!(
+            !judge("三、四五个参加。", 2, 7, guard),
+            "wrong shape vetoes"
+        );
+    }
+
+    #[test]
+    fn foreign_name_period_gate_vetoes_the_virtual_word_pivot() {
+        let guard = crate::r#match::text_guards::foreign_name_period_gate as GuardFn;
+        assert!(
+            judge("诺姆.乔姆斯基发表了演讲。", 0, 7, guard),
+            "a name-like dot passes"
+        );
+        assert!(
+            !judge("他离开了.然后再没回来。", 0, 9, guard),
+            "a pivot preceded by the stop word vetoes"
+        );
+    }
+
+    #[test]
+    fn time_form_gate_vetoes_the_clock_shape_only() {
+        let guard = crate::r#match::text_guards::time_form_gate as GuardFn;
+        assert!(!judge("会议15:30开始。", 2, 7, guard), "clock shape vetoes");
+        assert!(
+            !judge("会议9:30开始。", 2, 6, guard),
+            "one-digit hour vetoes"
+        );
+        assert!(judge("比分为3:2。", 3, 6, guard), "a score ratio passes");
+        assert!(
+            judge(" workforce 25:30 秒", 11, 16, guard),
+            "out-of-range hour passes"
+        );
+    }
+
+    #[test]
+    fn approx_suffix_gate_requires_a_classifier_on_the_short_span() {
+        let guard = crate::r#match::text_guards::approx_suffix_gate as GuardFn;
+        assert!(
+            judge("获奖专利20多余项。", 4, 8, guard),
+            "quantifier right after the pair passes"
+        );
+        assert!(
+            !judge("剩余20多余。", 2, 6, guard),
+            "no quantifier after the pair vetoes"
+        );
+        assert!(
+            judge("方案2多余，予以删除。", 2, 11, guard),
+            "the ambiguity-bit span passes"
+        );
+    }
+
+    #[test]
+    fn range_symbol_mix_gate_requires_two_distinct_separators() {
+        let guard = crate::r#match::text_guards::range_symbol_mix_gate as GuardFn;
+        assert!(judge("工期3-5~8个月。", 2, 8, guard), "mixed pair passes");
+        assert!(!judge("工期3-5-8个月。", 2, 8, guard), "same pair vetoes");
+        assert!(
+            judge("工期3~5—8个月。", 2, 8, guard),
+            "wavy to em dash passes"
+        );
+        assert!(!judge("工期3~5个月。", 2, 6, guard), "one separator vetoes");
     }
 
     #[test]

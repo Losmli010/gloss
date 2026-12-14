@@ -48,23 +48,28 @@ quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后
 name = "正例·句号与分号前空格"
 input = "会议结束了 。接下来是提问环节 ；请大家准备。"
 expect = "会议结束了。接下来是提问环节；请大家准备。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·前后同带空格一次并净"
 input = "说明如下 。 具体分两步。"
 expect = "说明如下。具体分两步。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "会议结束了。接下来是提问环节；请大家准备。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角空格不在辖区"
 input = "要点如下　。全部通过。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·逗号与冒号侧归同组另两条（最易重复报的形态）"
 input = "他研究 Python ，也教 Java。要点如下： 第一。"
 expect_no_change = true
+expect_diagnostics = 0

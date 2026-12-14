@@ -39,28 +39,34 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·片段内双空格压缩"
 input = "他说 Do It  Yourself 是缩写。"
 expect = "他说 Do It Yourself 是缩写。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·逗位连串空格压缩"
 input = "登记为 The debt,  if any,  is due 一案。"
 expect = "登记为 The debt, if any, is due 一案。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·引号外壳内英文句子"
 input = "信中那句“It depends,  really”显得模棱两可。"
 expect = "信中那句“It depends, really”显得模棱两可。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·句内单空格永不动（8.3 的保护面）"
 input = "他说 It depends, really 显得清楚。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·中英边界上的多空格（辖区外）"
 input = "部署  Python  服务上线。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "命令 `Do It  Yourself` 保持原样。"
 expect_no_change = true
+expect_diagnostics = 0

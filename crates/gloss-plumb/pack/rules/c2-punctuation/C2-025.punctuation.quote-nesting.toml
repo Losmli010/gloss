@@ -31,21 +31,25 @@ quote = '''当引号中还需要使用引号时，外面一层用双引号，里
 name = "正例·标准示例形态"
 input = "他问：“老师，“七月流火”是什么意思？”"
 expect = "他问：“老师，‘七月流火’是什么意思？”"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·内层在句中"
 input = "报告指出“当前“躺平”一词被滥用。”"
 expect = "报告指出“当前‘躺平’一词被滥用。”"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·内层已是单引号"
 input = "他问：“老师，‘七月流火’是什么意思？”"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段内的嵌套引号"
 input = "示例串写作 `“甲“乙”的嵌套` 即可。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多段引文"
@@ -54,3 +58,4 @@ input = '''他这样谈幸福：
 “幸福是知道自己擅长什么。……”
 '''
 expect_no_change = true
+expect_diagnostics = 0

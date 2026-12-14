@@ -45,14 +45,7 @@ impl Field {
     }
 
     pub fn of_case_text(text: &str) -> Self {
-        let chars: Vec<char> = text.chars().collect();
-        let mut spans = case_code_spans(&chars);
-        spans.sort_unstable();
-        let external = spans
-            .into_iter()
-            .filter_map(|(start, end)| Span::new(start, end).ok())
-            .collect();
-        Self { chars, external }
+        Self::plain(text)
     }
 
     pub fn with_opaque(text: &str, opaque: &[(usize, usize)]) -> Result<Self, FieldError> {
@@ -176,145 +169,6 @@ pub(crate) fn ratio_spans(chars: &[char]) -> Vec<(usize, usize)> {
     spans
 }
 
-fn case_code_spans(chars: &[char]) -> Vec<(usize, usize)> {
-    let lines = char_lines(chars);
-    let mut spans = fence_spans(chars, &lines);
-    spans.extend(inline_spans_outside_fences(chars, &lines, &spans));
-    spans.sort_unstable();
-    spans
-}
-
-fn char_lines(chars: &[char]) -> Vec<(usize, usize)> {
-    let mut lines: Vec<(usize, usize)> = Vec::new();
-    let mut line_start = 0usize;
-    for (index, ch) in chars.iter().enumerate() {
-        if *ch == '\n' {
-            lines.push((line_start, index));
-            line_start = index + 1;
-        }
-    }
-    lines.push((line_start, chars.len()));
-    lines
-}
-
-fn fence_spans(chars: &[char], lines: &[(usize, usize)]) -> Vec<(usize, usize)> {
-    let fence_marks: Vec<Option<usize>> = lines
-        .iter()
-        .map(|(start, end)| fence_head(chars, *start, *end))
-        .collect();
-    let mark_at = |number: usize| -> Option<usize> { fence_marks.get(number).copied().flatten() };
-    let mut spans = Vec::new();
-    let mut blocked = vec![false; lines.len()];
-    let mut number = 0usize;
-    while number < lines.len() {
-        let Some(open_width) = mark_at(number) else {
-            number += 1;
-            continue;
-        };
-        let mut close = None;
-        for probe in (number + 1)..lines.len() {
-            if mark_at(probe).is_some_and(|width| width >= open_width) {
-                close = Some(probe);
-                break;
-            }
-        }
-        let Some(close) = close else {
-            number += 1;
-            continue;
-        };
-        let open_line = lines.get(number).copied().unwrap_or((0, 0));
-        let close_line = lines.get(close).copied().unwrap_or((0, 0));
-        spans.push((open_line.0, close_line.1));
-        for line in blocked.iter_mut().take(close + 1).skip(number) {
-            *line = true;
-        }
-        number = close + 1;
-    }
-    spans
-}
-
-fn inline_spans_outside_fences(
-    chars: &[char],
-    lines: &[(usize, usize)],
-    fences: &[(usize, usize)],
-) -> Vec<(usize, usize)> {
-    let mut spans = Vec::new();
-    let mut segment_start: Option<usize> = None;
-    for number in 0..=lines.len() {
-        let line_head = lines.get(number).map(|line| line.0);
-        let unblocked = line_head.is_some_and(|head| {
-            !fences
-                .iter()
-                .any(|(start, end)| *start <= head && head < *end)
-        });
-        if unblocked && segment_start.is_none() {
-            segment_start = Some(number);
-        }
-        if !unblocked
-            && let Some(first) = segment_start.take()
-            && number > 0
-            && let Some(first_line) = lines.get(first)
-            && let Some(prev_line) = lines.get(number - 1)
-        {
-            inline_spans(chars, first_line.0, prev_line.1, &mut spans);
-        }
-    }
-    spans
-}
-
-fn inline_spans(chars: &[char], start: usize, end: usize, out: &mut Vec<(usize, usize)>) {
-    let mut runs: Vec<(usize, usize)> = Vec::new();
-    let mut at = start;
-    while at < end {
-        if chars.get(at) == Some(&'`') {
-            let head = at;
-            while at < end && chars.get(at) == Some(&'`') {
-                at += 1;
-            }
-            runs.push((head, at));
-            continue;
-        }
-        at += 1;
-    }
-    let mut index = 0usize;
-    while let Some(&(open_start, open_end)) = runs.get(index) {
-        let width = open_end - open_start;
-        let mut paired = None;
-        for probe in runs.iter().skip(index + 1) {
-            if probe.1 - probe.0 == width {
-                paired = Some((open_start, probe.1));
-                break;
-            }
-        }
-        match paired {
-            Some(span) => {
-                out.push(span);
-                index += runs
-                    .iter()
-                    .skip(index)
-                    .take_while(|run| run.1 <= span.1)
-                    .count();
-            }
-            None => index += 1,
-        }
-    }
-}
-
-fn fence_head(chars: &[char], start: usize, end: usize) -> Option<usize> {
-    let mut at = start;
-    let mut blanks = 0usize;
-    while at < end && blanks < 3 && chars.get(at) == Some(&' ') {
-        at += 1;
-        blanks += 1;
-    }
-    let head = at;
-    while at < end && chars.get(at) == Some(&'`') {
-        at += 1;
-    }
-    let width = at - head;
-    (width >= 3).then_some(width)
-}
-
 #[cfg(test)]
 mod tests {
     use super::Field;
@@ -323,14 +177,6 @@ mod tests {
     fn opaque(raw: &str, spans: &[(usize, usize)]) -> Vec<(usize, usize)> {
         Field::with_opaque(raw, spans)
             .unwrap_or_else(|error| panic!("fixture opaque must be valid: {error}"))
-            .external()
-            .iter()
-            .map(|span| (span.start(), span.end()))
-            .collect()
-    }
-
-    fn case_regions(raw: &str) -> Vec<(usize, usize)> {
-        Field::of_case_text(raw)
             .external()
             .iter()
             .map(|span| (span.start(), span.end()))
@@ -372,37 +218,5 @@ mod tests {
             .err()
             .unwrap_or_else(|| panic!("an out-of-bounds region must be rejected"));
         assert!(error.to_string().contains("beyond the 2-character field"));
-    }
-
-    #[test]
-    fn case_text_masks_equal_length_inline_code_and_keeps_stray_ticks() {
-        let spans = case_regions("执行 `pip install plumb (可选依赖)` 命令。");
-        assert_eq!(
-            spans,
-            vec![(3, 29)],
-            "the inline span includes both delimiters"
-        );
-        let stray = case_regions("他在文档里写`重要两个字。");
-        assert!(stray.is_empty(), "a stray backtick is no code span");
-        let paired = case_regions("他在文档里写`重要`两个字。");
-        assert_eq!(paired, vec![(6, 10)]);
-    }
-
-    #[test]
-    fn case_text_masks_fenced_blocks_and_skips_ticks_inside() {
-        let raw = "正文如下：\n```python\nx = 1  # 这里的 ` 是代码，不是标点\n```\n";
-        let spans = case_regions(raw);
-        assert_eq!(
-            spans,
-            vec![(6, 43)],
-            "the fence masks as one region from its opening line"
-        );
-    }
-
-    #[test]
-    fn case_text_pairs_only_equal_length_tick_runs() {
-        let raw = "写作 ``a` 与 `b`` 两段。";
-        let spans = case_regions(raw);
-        assert_eq!(spans, vec![(3, 14)], "double ticks pair with double ticks");
     }
 }

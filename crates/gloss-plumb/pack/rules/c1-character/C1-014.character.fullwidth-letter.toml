@@ -34,23 +34,28 @@ quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的
 name = "正例·大写字母"
 input = "标识ＡＰＩ已弃用。"
 expect = "标识API已弃用。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·小写字母"
 input = "参数ｖｅｒｂｏｓｅ已开启。"
 expect = "参数verbose已开启。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已合规"
 input = "标识API已弃用。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·罗马数字不是全角字母"
 input = "结论见第Ⅱ部分，装置为Ⅰ型。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·全角标点一字不碰"
 input = "验收标准：“合格，无明显缺陷。”"
 expect_no_change = true
+expect_diagnostics = 0

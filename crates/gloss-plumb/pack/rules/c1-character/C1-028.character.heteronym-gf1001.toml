@@ -383,23 +383,28 @@ quote = '''异形词（variant forms of the same word）普通话书面语中并
 name = "正例·采购语境的变体词"
 input = "采购中心确认：三笔定单已进入审批流程。"
 expect = "采购中心确认：三笔订单已进入审批流程。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·一词一目标"
 input = "这份定单笔划潦草，难以辨认。"
 expect = "这份订单笔画潦草，难以辨认。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是推荐词形"
 input = "报告里的图像清晰，两组数据联结得很紧密。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·专名保留"
 input = "联绵词是汉语里双声叠韵词的统称。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·整词匹配不越到单字"
 input = "僧人盘腿打坐，众人依次坐下。"
 expect_no_change = true
+expect_diagnostics = 0

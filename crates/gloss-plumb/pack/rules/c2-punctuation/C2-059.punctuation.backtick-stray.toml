@@ -36,11 +36,13 @@ quote = '''引号的形式有双引号““””和单引号“‘’”两种
 name = "正例·落单的反引号"
 input = "他在文档里写`重要两个字。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·成对但不能确定意图"
 input = "他在文档里写`重要`两个字。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·围栏代码块"
@@ -50,8 +52,10 @@ x = 1  # 这里的 ` 是代码，不是标点
 ```
 '''
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·无反引号"
 input = "他说：“好的。”"
 expect_no_change = true
+expect_diagnostics = 0

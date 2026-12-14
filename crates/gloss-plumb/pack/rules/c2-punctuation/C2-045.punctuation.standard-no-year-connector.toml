@@ -35,23 +35,28 @@ quote = '''连接号的形式有短横线“-”、一字线“―”和浪纹�
 name = "正例·公文引用标准"
 input = "依据GB/T 15834-2011执行。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "正例·国际标准编号"
 input = "按ISO 9001-2015体系运行。"
 expect_no_change = true
+expect_diagnostics = 1
 
 [[tests]]
 name = "反例·已是一字线"
 input = "依据GB/T 15834—2011执行。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·年份区间不是标准号（最易误伤处）"
 input = "统计覆盖2008-2010年。"
 expect_no_change = true
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·代码片段"
 input = "依赖里写`GB/T 15834-2011`即可。"
 expect_no_change = true
+expect_diagnostics = 0
