@@ -42,6 +42,11 @@ FAMILY_STEMS: dict[str, str] = {
     # 包指纹件与命令行指纹命令撞名：命令行侧按家族前缀登记
     "crates/gloss-plumb/src/pack/fingerprint.rs": "fingerprint",
     "crates/gloss-plumb/src/bin/plumb/fingerprint.rs": "plumb_fingerprint",
+    # 核心库领域防护、规范分包守卫体与裁决层分流守卫三件撞名：按家族前缀消歧
+    "crates/gloss-core/src/domain/guard.rs": "guard",
+    "crates/gloss-plumb/src/match/guard.rs": "plumb_match_guard",
+    # 核心库领域防护与规范分包命名守卫名册撞名：名册按家族前缀登记
+    "crates/gloss-plumb/src/match/guards.rs": "plumb_guards",
     # 根清单与各分包清单撞名：裸名（Cargo）留给根包
     "Cargo.toml": "Cargo",
     "crates/gloss-app/Cargo.toml": "gloss-app_Cargo",

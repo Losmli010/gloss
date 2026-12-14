@@ -1,0 +1,69 @@
+id = "C2-024.punctuation.quote-unclosed"
+version = 1
+name = "引号未闭合（配对栈失衡定位）"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pairing"
+
+[[match.pairs]]
+family = "double"
+neutral = ['"', "＂", "″"]
+
+[[match.pairs]]
+family = "single"
+neutral = ["'", "＇", "′"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = '''引号的形式有双引号““””和单引号“‘’”两种。
+左侧的为前引号，右侧的为后引号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.3"
+quote = '''引号、括号、书名号中的两部分标在相应项目的两端，各占一个字位置。
+其中前一半不出现在一行之末，后一半不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·行内未闭合"
+input = '他说:"好的。'
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·落单的后引号"
+input = '这话"没头没尾"。"就到这。'
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·弯引号的未闭合不归本条"
+input = "他说：“好的。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的落单引号"
+input = '执行 `echo "hi` 即可。'
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·多段引文"
+input = '''他这样谈幸福：
+“幸福是知道自己喜欢什么。……
+“幸福是知道自己擅长什么。……”
+'''
+expect_no_change = true
+expect_diagnostics = 0

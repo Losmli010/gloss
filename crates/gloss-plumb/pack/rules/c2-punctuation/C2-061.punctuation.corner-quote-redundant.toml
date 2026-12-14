@@ -1,0 +1,162 @@
+id = "C2-061.punctuation.corner-quote-redundant"
+version = 1
+name = "直角引号冗余应整对删除"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 94
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '「(?P<body>[\u4e00-\u9fff]{2,8})」'
+
+[[match.context]]
+side = "before"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[[match.context]]
+side = "before"
+reject_pattern = "所谓"
+
+[[match.context]]
+side = "before"
+reject_pattern = "所谓的"
+
+[[match.context]]
+side = "before"
+reject_pattern = "称为"
+
+[[match.context]]
+side = "before"
+reject_pattern = "叫做"
+
+[[match.context]]
+side = "before"
+reject_pattern = "简称"
+
+[[match.context]]
+side = "before"
+reject_pattern = "俗称"
+
+[[match.context]]
+side = "before"
+reject_pattern = "又称"
+
+[[match.context]]
+side = "before"
+reject_pattern = "称作"
+
+[[match.context]]
+side = "before"
+reject_pattern = "誉为"
+
+[[match.context]]
+side = "before"
+reject_pattern = "又名"
+
+[[match.context]]
+side = "before"
+reject_pattern = "题为"
+
+[[match.context]]
+side = "before"
+reject_pattern = "指出"
+
+[[match.context]]
+side = "before"
+reject_pattern = "表示"
+
+[[match.context]]
+side = "before"
+reject_pattern = "认为"
+
+[[match.context]]
+side = "before"
+reject_pattern = "强调"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[说道问答喊叫讲称写念云曰]"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[[match.context]]
+side = "after"
+reject_pattern = "[指系即是谓]"
+
+[emit]
+replacement = "{body}"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C2-060.punctuation.corner-quote"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.1"
+quote = "标号的一种,标示语段中直接引用的内容或需要特别指出的成分。"
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = "引号的形式有双引号““””和单引号“‘’”两种。"
+
+[[tests]]
+name = "正例·行文中的普通词语"
+input = "本文讨论「体例」问题。"
+expect = "本文讨论体例问题。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·并列两对"
+input = "他提出「方案甲」比「方案乙」更优。"
+expect = "他提出方案甲比方案乙更优。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·直接引用框架"
+input = "他说「好的」。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·特殊含义"
+input = "所谓的「元宇宙」并不新。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·段首（题名与独立引文多在行首）"
+input = "「红楼梦」是名著。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·后接标点（并列列举）"
+input = "分别是「甲」、「乙」两项。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·右侧是释义句"
+input = "这里「体例」指编排格式。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号内非纯汉字"
+input = "该词写作「Quantum」即可。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的直角引号"
+input = "示例串写作 `讨论「体例」问题` 即可。"
+expect_no_change = true
+expect_diagnostics = 0

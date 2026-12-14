@@ -1,0 +1,77 @@
+id = "C3-032.numeral.arabic-ordinal-dunhao"
+version = 1
+name = "阿拉伯序号后应用下脚点"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<n>\d{1,2})、[ \t]*'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[A-Za-z\d.]'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[^\d\s]'
+
+[emit]
+replacement = "{n}. "
+
+[constraints]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "附录 B.3.3（序次语）"
+quote = '''不带括号的阿拉伯数字、拉丁字母或罗马数字做序次语时，后面用下脚点(该符号属于外文的标点符号)。
+'''
+
+[[tests]]
+name = "正例·清单条目"
+input = "议程如下：1、全体起立；2、奏国歌。"
+expect = "议程如下：1. 全体起立；2. 奏国歌。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·顿号后带残留空格"
+input = "文件分三部分：1、 总则。2、 附则。"
+expect = "文件分三部分：1. 总则。2. 附则。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "议程如下：1. 全体起立；2. 奏国歌。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字序次语"
+input = "一、总则。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数字列举"
+input = "参赛队分为1、2、3三个组。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·拉丁代号的尾巴"
+input = "为L3、L4产品建立安全准入基线；标志蛋白包括CD71、CD25。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·三位以上号码串"
+input = "领事保护热线+86-10-12308、+86-10-65612308。"
+expect_no_change = true
+expect_diagnostics = 0

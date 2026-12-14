@@ -7,11 +7,13 @@
 use regex::Regex;
 
 use super::firstset::FirstSet;
+use super::named::{GuardId, GuardInput, GuardRegistry};
 use super::{Body, HitError, HitPayload, MatchCtx};
 use crate::core::span::Span;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LexiconError {
+    UnknownGuard { guard: String },
     EmptyKeys,
     EmptyTerm { index: usize },
     DuplicateTerm { term: String },
@@ -28,6 +30,9 @@ impl core::fmt::Display for LexiconError {
                 write!(f, "term {term:?} appears more than once in the key face")
             }
             Self::EmptyLiteral => write!(f, "the literal segment is empty"),
+            Self::UnknownGuard { guard } => {
+                write!(f, "guard {guard:?} is not in the registry")
+            }
             Self::Syntax { message } => {
                 write!(f, "the term alternation does not compile: {message}")
             }
@@ -93,13 +98,26 @@ impl Body for CharsBody {
 pub struct TermsBody {
     keys: Vec<String>,
     regex: Regex,
+    guard: Option<GuardId>,
+    registry: GuardRegistry,
     first: FirstSet,
 }
 
 impl TermsBody {
-    pub fn try_new(terms: &[String]) -> Result<Self, LexiconError> {
+    pub fn try_new(
+        terms: &[String],
+        guard: Option<GuardId>,
+        registry: &GuardRegistry,
+    ) -> Result<Self, LexiconError> {
         if terms.is_empty() {
             return Err(LexiconError::EmptyKeys);
+        }
+        if let Some(id) = &guard
+            && registry.resolve(id).is_none()
+        {
+            return Err(LexiconError::UnknownGuard {
+                guard: id.as_str().to_owned(),
+            });
         }
         for (index, term) in terms.iter().enumerate() {
             if term.is_empty() {
@@ -130,7 +148,13 @@ impl TermsBody {
             message: error.to_string(),
         })?;
         let first = FirstSet::from_chars(keys.iter().filter_map(|term| term.chars().next()));
-        Ok(Self { keys, regex, first })
+        Ok(Self {
+            keys,
+            regex,
+            guard,
+            registry: registry.clone(),
+            first,
+        })
     }
 
     pub fn keys(&self) -> &[String] {
@@ -145,9 +169,24 @@ impl Body for TermsBody {
 
     fn run(&self, ctx: &MatchCtx<'_>) -> Result<Vec<(Span, HitPayload)>, HitError> {
         let mut out = Vec::new();
-        for found in self.regex.find_iter(&ctx.hay.text) {
+        'scan: for found in self.regex.find_iter(&ctx.hay.text) {
             let start = ctx.hay.char_of(found.start());
             let end = ctx.hay.char_of(found.end());
+            if let Some(guard) = &self.guard
+                && let Some(func) = self.registry.resolve(guard)
+            {
+                let Ok(span) = Span::new(start, end) else {
+                    continue;
+                };
+                let input = GuardInput {
+                    chars: ctx.chars,
+                    span,
+                    sheets: ctx.sheets,
+                };
+                if !func(&input) {
+                    continue 'scan;
+                }
+            }
             let matched = ctx.chars.get(start..end).unwrap_or(&[]);
             let index = match self
                 .keys
@@ -231,7 +270,7 @@ mod tests {
 
     fn terms(keys: &[&str]) -> TermsBody {
         let owned: Vec<String> = keys.iter().map(|key| (*key).to_owned()).collect();
-        TermsBody::try_new(&owned)
+        TermsBody::try_new(&owned, None, &GuardRegistry::default())
             .unwrap_or_else(|error| panic!("fixture terms must compile: {error}"))
     }
 
@@ -289,15 +328,19 @@ mod tests {
     #[test]
     fn terms_reject_empty_and_duplicated_key_faces() {
         assert!(matches!(
-            TermsBody::try_new(&[String::new()]),
+            TermsBody::try_new(&[String::new()], None, &GuardRegistry::default()),
             Err(LexiconError::EmptyTerm { index: 0 })
         ));
         assert!(matches!(
-            TermsBody::try_new(&[]),
+            TermsBody::try_new(&[], None, &GuardRegistry::default()),
             Err(LexiconError::EmptyKeys)
         ));
         assert!(matches!(
-            TermsBody::try_new(&["ab".to_owned(), "ab".to_owned()]),
+            TermsBody::try_new(
+                &["ab".to_owned(), "ab".to_owned()],
+                None,
+                &GuardRegistry::default()
+            ),
             Err(LexiconError::DuplicateTerm { .. })
         ));
         assert!(

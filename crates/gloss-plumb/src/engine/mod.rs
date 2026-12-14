@@ -7,8 +7,10 @@
 //! 时钟、不取随机数、不做输入输出，一切异常都是返回值。
 
 pub mod apply;
+mod case_run;
 pub mod field;
 pub mod fold;
+pub mod normalize;
 pub mod origin;
 pub mod report;
 pub mod rule;

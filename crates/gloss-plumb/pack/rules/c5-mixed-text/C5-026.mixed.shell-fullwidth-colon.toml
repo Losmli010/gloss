@@ -1,0 +1,83 @@
+id = "C5-026.mixed.shell-fullwidth-colon"
+version = 1
+name = "引号内英文句的全角冒号应为半角"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<in>[!-~][!-~ \t‘’]*：[!-~ \t‘’]*[!-~])'
+guard = "shell-colon-gate"
+
+[[match.context]]
+side = "before"
+accept_pattern = "“"
+
+[[match.context]]
+side = "after"
+accept_pattern = "”"
+
+[emit]
+replacement = "{in}"
+
+[emit.normalize]
+in = "to_halfwidth"
+
+[constraints]
+group = "punctuation.fullwidth.shell_punct"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.7.2.2"
+quote = '''中文句子内的英文词组或句子内部存在英文冒号时，保留该英文冒号；其他情况需用冒号时则使用中文冒号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·缺口登记原形"
+input = "报告称“Summary：all systems go”这一句是结论。"
+expect = "报告称“Summary:all systems go”这一句是结论。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·体内多词含弯引号"
+input = "他答道“That’s right：we agree”就走了。"
+expect = "他答道“That’s right:we agree”就走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无功能词的题名两读"
+input = "篇目卡印着 “The Waste Land：A Suite” 一行。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·半角冒号（合规英文形态）"
+input = "报告称“Here is the point: money talks”这句是结论。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·冒号贴壳尾（残留面，宁漏）"
+input = "他说“总结如下：”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例 `“a：b”` 原样保留。"
+expect_no_change = true
+expect_diagnostics = 0

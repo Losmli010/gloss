@@ -1,0 +1,131 @@
+id = "C5-030.mixed.term-hanzi-annotate"
+version = 1
+name = "正文夹用英文术语应换中文并括注原文"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "terms"
+terms = ["transformer", "Transformer", "Settings", "standby", "Submit", "Turing", "Cancel", "MySQL", "File", "Save", "API", "CPU"]
+guard = "term-annotate-gate"
+
+[emit]
+[emit.replacement_map]
+transformer = "变换器（transformer）"
+Transformer = "变换器（Transformer）"
+standby = "待机"
+Settings = "设置（Settings）"
+Submit = "提交（Submit）"
+Turing = "图灵（Turing）"
+Cancel = "取消（Cancel）"
+MySQL = "数据库（MySQL）"
+File = "文件（File）"
+Save = "保存（Save）"
+API = "应用程序接口（API）"
+CPU = "中央处理器（CPU）"
+
+[constraints]
+avoids = ["code_span", "url", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.1"
+quote = '''中文句子内夹用了用以注释、补充或说明的英文句子或语段，该英文句子或语
+段用中文圆括号标示。
+'''
+
+[[tests]]
+name = "正例·带括注目标（形态一，隔空格夹用）"
+input = "本系统采用 transformer 架构。"
+expect = "本系统采用 变换器（transformer） 架构。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·紧贴夹用（无空格）"
+input = "调用API时需要传入密钥。"
+expect = "调用应用程序接口（API）时需要传入密钥。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·纯中文目标（形态三，不括注）"
+input = "设备目前处于 standby 状态。"
+expect = "设备目前处于 待机 状态。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·大写形态独立登记"
+input = "采用 Transformer 架构的模型。"
+expect = "采用 变换器（Transformer） 架构的模型。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·句首靠右邻进检出面"
+input = "Transformer 是深度学习的基石。"
+expect = "变换器（Transformer） 是深度学习的基石。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·复现逐处注记（落地裁剪）"
+input = "用 transformer 训练，再用 transformer 推理。"
+expect = "用 变换器（transformer） 训练，再用 变换器（transformer） 推理。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括注正形内的原文（幂等支柱）"
+input = "本系统采用变换器（transformer）架构。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引文句内的词（形态四辖区）"
+input = "他说“Cancel it.”之后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·纯英文句子"
+input = "There is no time like the present."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·表外词不动"
+input = "使用 Redis 做缓存。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `make all`，再看 `API` 文档。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·网址成分"
+input = "接口文档见 https://example.com/API 页面。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单位符号与字母词"
+input = "质量 5 kg，水温 25℃，他拍了 X 光片。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·小写降级形态（专名降级那条的辖区）"
+input = "他用 python 写脚本。"
+expect_no_change = true
+expect_diagnostics = 0

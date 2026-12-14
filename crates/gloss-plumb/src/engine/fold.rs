@@ -1,12 +1,18 @@
 //! 命中折算：匹配层命中到裁决层候选的单向折算——按产出形态折成候选编辑，
-//! 折算不出目标的命中交回空集，由运行入口降级为只报发现。避让声明按区域名
-//! 折成结构层的区域种类并集（重叠并段），跨度上限与禁斥对端随行携带；外部
-//! 区域随机械修正前移：整段在修正之前的按长度差平移，与修正部分重叠的丢弃
-//! （修正后的文本由产出规则负责合规），被修正完整覆盖的按长度差伸缩端点；
-//! 任何换算存疑都丢弃，宁可少保护区，不可错位保护区。
+//! 折算不出目标的命中交回空集，由运行入口降级为只报发现。模板按命名捕获组
+//! 展开，值先过归一变换再填槽，模板引用的组未参与命中即折算不出（空集）；
+//! 多方案按缺省方案优先取第一个可展开者，用例显式点名方案时只取点名者。
+//! 范围体的左右端文本按命中载荷从原文提取。避让声明按区域名折成结构层的
+//! 区域种类并集（重叠并段），跨度上限与禁斥对端随行携带；外部区域随机械
+//! 修正前移：整段在修正之前的按长度差平移，与修正部分重叠的丢弃（修正后
+//! 的文本由产出规则负责合规），被修正完整覆盖的按长度差伸缩端点；任何换
+//! 算存疑都丢弃，宁可少保护区，不可错位保护区。
+
+use std::collections::BTreeMap;
 
 use super::apply::NetChange;
-use super::rule::{AvoidName, CompiledEmit, CompiledRule};
+use super::normalize;
+use super::rule::{AvoidName, CompiledEmit, CompiledRule, NormalizeName};
 use crate::core::edit::Edit;
 use crate::core::span::Span;
 use crate::engine::run::RunError;
@@ -20,34 +26,43 @@ pub(super) fn convert(
     span: Span,
     payload: &HitPayload,
     chars: &[char],
+    variant: Option<&str>,
 ) -> Vec<Edit> {
     if span.is_empty() {
         return Vec::new();
     }
-    let replacement = |text: &str| Edit::new(span, text.chars().collect());
+    let edit_of = |text: String| {
+        let identical = chars
+            .get(span.start()..span.end())
+            .is_some_and(|slice| slice.iter().copied().eq(text.chars()));
+        if identical {
+            None
+        } else {
+            Edit::new(span, text.chars().collect()).ok()
+        }
+    };
     match (&compiled.emit, payload) {
-        (CompiledEmit::CharMap { map }, HitPayload::Char { found }) => match map.get(found) {
-            Some(target) => Edit::new(span, vec![*target]).into_iter().collect(),
-            None => Vec::new(),
-        },
+        (CompiledEmit::CharMap { map }, HitPayload::Char { found }) => {
+            char_map_edit(map, span, *found)
+        }
         (
             CompiledEmit::Template {
                 replacement: text,
                 normalize,
             },
-            _,
-        ) if normalize.is_empty() => replacement(text).into_iter().collect(),
+            payload,
+        ) => {
+            let values = template_values(payload, chars);
+            expand_template(text, normalize, values)
+                .and_then(edit_of)
+                .into_iter()
+                .collect()
+        }
         (CompiledEmit::KeyedMap { map }, HitPayload::Term { index }) => {
-            let Matcher::Terms(body) = compiled.rule.body() else {
-                return Vec::new();
-            };
-            let Some(term) = body.keys().get(*index) else {
-                return Vec::new();
-            };
-            let Some(target) = map.get(term) else {
-                return Vec::new();
-            };
-            replacement(target).into_iter().collect()
+            keyed_edit(compiled, map, *index)
+                .and_then(edit_of)
+                .into_iter()
+                .collect()
         }
         (CompiledEmit::PairMap { map, atomic }, HitPayload::Pairs { family }) => {
             pair_edits(map.get(family), span, chars, *atomic)
@@ -56,13 +71,115 @@ pub(super) fn convert(
             CompiledEmit::Variants {
                 default, variants, ..
             },
-            _,
-        ) => match variants.get(default) {
-            Some(text) => replacement(text).into_iter().collect(),
-            None => Vec::new(),
-        },
+            payload,
+        ) => variant_edit(default, variants, payload, chars, variant)
+            .and_then(edit_of)
+            .into_iter()
+            .collect(),
         _ => Vec::new(),
     }
+}
+
+fn char_map_edit(map: &BTreeMap<char, char>, span: Span, found: char) -> Vec<Edit> {
+    match map.get(&found) {
+        Some(target) if *target != found => Edit::new(span, vec![*target]).into_iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn keyed_edit(
+    compiled: &CompiledRule,
+    map: &BTreeMap<String, String>,
+    index: usize,
+) -> Option<String> {
+    let Matcher::Terms(body) = compiled.rule.body() else {
+        return None;
+    };
+    let term = body.keys().get(index)?;
+    map.get(term).cloned()
+}
+
+fn variant_edit(
+    default: &str,
+    variants: &BTreeMap<String, String>,
+    payload: &HitPayload,
+    chars: &[char],
+    variant: Option<&str>,
+) -> Option<String> {
+    let values = template_values(payload, chars);
+    let order: Vec<&str> = match variant {
+        Some(picked) if variants.contains_key(picked) => vec![picked],
+        Some(_) => Vec::new(),
+        None => {
+            let mut order = vec![default];
+            order.extend(
+                variants
+                    .keys()
+                    .map(String::as_str)
+                    .filter(|id| *id != default),
+            );
+            order
+        }
+    };
+    order.iter().find_map(|id| {
+        variants
+            .get(*id)
+            .and_then(|text| expand_template(text, &BTreeMap::new(), values.clone()))
+    })
+}
+
+fn template_values(payload: &HitPayload, chars: &[char]) -> BTreeMap<String, String> {
+    let mut values = BTreeMap::new();
+    match payload {
+        HitPayload::Pattern { captures } => {
+            for (name, text) in captures {
+                values.insert(name.clone(), text.clone());
+            }
+        }
+        HitPayload::Range { left, right, .. } => {
+            let slice = |bounds: &Span| -> String {
+                chars
+                    .get(bounds.start()..bounds.end())
+                    .map(|slice| slice.iter().collect())
+                    .unwrap_or_default()
+            };
+            values.insert("left".to_owned(), slice(left));
+            values.insert("right".to_owned(), slice(right));
+        }
+        _ => {}
+    }
+    values
+}
+
+fn expand_template(
+    template: &str,
+    normalize: &BTreeMap<String, NormalizeName>,
+    values: BTreeMap<String, String>,
+) -> Option<String> {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let tail = &rest[open + 1..];
+        let close = tail.find('}')?;
+        let name = &tail[..close];
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        {
+            return None;
+        }
+        let raw = values.get(name)?;
+        let transformed = match normalize.get(name) {
+            Some(fn_name) => normalize::apply(*fn_name, raw),
+            None => raw.clone(),
+        };
+        out.push_str(&transformed);
+        rest = &tail[close + 1..];
+    }
+    out.push_str(rest);
+    Some(out)
 }
 
 fn pair_edits(
@@ -109,6 +226,18 @@ pub(super) fn constraint_of(
         .flat_map(|name| avoid_kinds(*name))
         .flat_map(|kind| regions.table(*kind).iter().copied())
         .collect();
+    let jurisdiction = if declared.within.is_empty() {
+        None
+    } else {
+        let mut within: Vec<Span> = declared
+            .within
+            .iter()
+            .flat_map(|name| avoid_kinds(*name))
+            .flat_map(|kind| regions.table(*kind).iter().copied())
+            .collect();
+        within.sort_unstable();
+        Some(RegionTable::try_new(merge_spans(within)).map_err(RunError::Region)?)
+    };
     spans.sort_unstable();
     let mut merged: Vec<Span> = Vec::with_capacity(spans.len());
     for span in spans {
@@ -125,7 +254,7 @@ pub(super) fn constraint_of(
     }
     Ok(Constraints {
         avoid: RegionTable::try_new(merged).map_err(RunError::Region)?,
-        jurisdiction: None,
+        jurisdiction,
         whitelist: RegionTable::default(),
         span_cap: declared.max_span,
         forbids: declared.forbids.clone(),
@@ -138,13 +267,14 @@ fn avoid_kinds(name: AvoidName) -> &'static [RegionKind] {
     match name {
         AvoidName::LatinSpan => &[RegionKind::LatinSpan],
         AvoidName::LatinGap => &[RegionKind::LatinGap],
+        AvoidName::Sentence => &[RegionKind::Sentence],
         AvoidName::Url => &[RegionKind::Url],
         AvoidName::Ratio => &[RegionKind::Range],
-        AvoidName::LatinBridge => &[RegionKind::LatinSpan, RegionKind::LatinGap],
+        AvoidName::LatinBridge => &[RegionKind::LatinBridge],
         AvoidName::CodeSpan => &[RegionKind::External],
         AvoidName::RefsSpan => &[RegionKind::External],
-        AvoidName::ParenAnnot => &[RegionKind::BracketPair],
-        AvoidName::QuoteAnnot => &[RegionKind::QuotePair],
+        AvoidName::ParenAnnot => &[RegionKind::ParenAnnot],
+        AvoidName::QuoteAnnot => &[RegionKind::QuoteAnnot],
     }
 }
 
@@ -177,6 +307,24 @@ pub(super) fn external_shift(external: &[Span], changes: &[NetChange]) -> Vec<Sp
         }
     }
     out
+}
+
+pub(super) fn merge_spans(mut spans: Vec<Span>) -> Vec<Span> {
+    spans.sort_by_key(|span| (span.start(), span.end()));
+    let mut merged: Vec<Span> = Vec::with_capacity(spans.len());
+    for span in spans {
+        match merged.last_mut() {
+            Some(last) if span.start() <= last.end() => {
+                if span.end() > last.end()
+                    && let Ok(joined) = Span::new(last.start(), span.end())
+                {
+                    *last = joined;
+                }
+            }
+            _ => merged.push(span),
+        }
+    }
+    merged
 }
 
 #[cfg(test)]

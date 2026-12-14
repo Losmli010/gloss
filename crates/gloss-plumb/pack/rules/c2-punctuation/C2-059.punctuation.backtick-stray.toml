@@ -1,0 +1,61 @@
+id = "C2-059.punctuation.backtick-stray"
+version = 2
+name = "反引号不是标点符号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "`"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "3.2"
+quote = '''标号的作用是标明，主要标示某些成分（主要是词语）的特定性质和作用。
+包括引号、括号、破折号、省略号、着重号、连接号、间隔号、书名号、
+专名号、分隔号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = '''引号的形式有双引号““””和单引号“‘’”两种。
+左侧的为前引号，右侧的为后引号。
+'''
+
+[[tests]]
+name = "正例·落单的反引号"
+input = "他在文档里写`重要两个字。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·成对但不能确定意图"
+input = "他在文档里写`重要`两个字。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·围栏代码块"
+input = '''正文如下：
+```python
+x = 1  # 这里的 ` 是代码，不是标点
+```
+'''
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无反引号"
+input = "他说：“好的。”"
+expect_no_change = true
+expect_diagnostics = 0

@@ -6,6 +6,3 @@ auto_apply_min_authority = "B"
 
 [budget]
 max_rounds = 4
-
-[advises]
-"CUS-990.custom.seed-quote-curl" = "种子样例：引号换形先按引导判断语境，不进机械通道"

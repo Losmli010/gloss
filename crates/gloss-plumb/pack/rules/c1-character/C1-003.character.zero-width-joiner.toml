@@ -1,0 +1,83 @@
+id = "C1-003.character.zero-width-joiner"
+version = 1
+name = "正文中的零宽连接符应删除"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 96
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\u200d'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\u0900-\u0dff\u2190-\u2bff\u3030\u303d\u3297\u3299\ufe0f\u20e3\U0001f000-\U0001faff]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\u0900-\u0dff\u2190-\u2bff\u3030\u303d\u3297\u3299\ufe0f\u20e3\U0001f000-\U0001faff]'
+
+[emit]
+replacement = ""
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
+clause = "U+200D ZERO WIDTH JOINER 字符注记"
+quote = '''200D	ZERO WIDTH JOINER
+	* commonly abbreviated ZWJ
+'''
+
+[[basis]]
+standard = "UTS #51 Unicode Emoji（unicode.org 发布）"
+clause = "2.5 Emoji ZWJ Sequences"
+quote = '''The U+200D ZERO WIDTH JOINER (ZWJ) can be used between the elements
+of a sequence of characters to indicate that a single glyph should
+be presented if available.
+'''
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD DerivedCoreProperties.txt（Unicode 15.0，unicode.org 发布）"
+clause = "Default_Ignorable_Code_Point（派生属性定义与 U+200B..200F 行）"
+quote = '''200B..200F    ; Default_Ignorable_Code_Point # Cf   [5] ZERO WIDTH SPACE..RIGHT-TO-LEFT MARK
+'''
+
+[[tests]]
+name = "正例·中文语境的污染"
+input = "群‍名太长了。"
+expect = "群名太长了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·英文词内的污染"
+input = "词中混入‍也会坏搜索。"
+expect = "词中混入也会坏搜索。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "群名太长了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·兄弟零宽字符不归本条"
+input = "中文​混排‌测试。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·表情连接序列"
+input = "旗帜🏳️‍🌈图标显示正常。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·印度系文字的正字用法"
+input = "र्‍न"
+expect_no_change = true
+expect_diagnostics = 0

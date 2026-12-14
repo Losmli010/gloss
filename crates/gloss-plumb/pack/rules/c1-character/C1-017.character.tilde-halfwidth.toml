@@ -1,0 +1,85 @@
+id = "C1-017.character.tilde-halfwidth"
+version = 2
+name = "作连接号的半角波浪号应为浪纹线"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "~"
+
+[[match.context]]
+side = "before"
+reject_pattern = "~"
+
+[[match.context]]
+side = "after"
+reject_pattern = "~"
+
+[emit]
+replacement = "～"
+
+[constraints]
+group = "connector.numeric_range"
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.13.2"
+quote = '''连接号的形式有短横线“-”、一字线“―”和浪纹线“～”三种。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.6"
+quote = '''连接号中的短横线比汉字“一”略短，占半个字位置；一字线比汉字“一”
+略长，占一个字位置；浪纹线占一个字位置。连接号上下居中，
+不出现在一行之首。
+'''
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.3 数值范围"
+quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或一字线连接号“—”。前后两个数值的附加符号或计量单位相同时，
+在不造成歧义的情况下，前一个数值的附加符号或计量单位可省略。如果省略数值的附加符号或计量单位会造成歧义，
+则不应省略。
+示例：—36～—8℃ 400—429页 100—150kg 12 500～20 000元 9亿～16亿（不写为9～16亿）
+ 13万元～17万元（不写为13～17万元） 15％～30％（不写为15～30％）
+ 4.3×106～5.7×106（不写为4.3～5.7×106）
+'''
+
+[[tests]]
+name = "正例·数值范围"
+input = "工期3~5天。"
+expect = "工期3～5天。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·汉字数字之间的连接号"
+input = "访问量在千~万之间。"
+expect = "访问量在千～万之间。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·用户主目录路径"
+input = "配置文件在~/config里。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已是浪纹线"
+input = "工期3～5天。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·删除线语法（最易误伤处）"
+input = "把~~这几个字~~划掉。"
+expect_no_change = true
+expect_diagnostics = 0

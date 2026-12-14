@@ -1,0 +1,66 @@
+id = "C2-062.punctuation.backtick-cn"
+version = 1
+name = "行内代码内不应使用汉字（只报不改）"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '`+[^`]*?[\u4e00-\u9fff][^`]*?`+'
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "3.2"
+quote = '''标号的作用是标明，主要标示某些成分（主要是词语）的特定性质和作用。
+包括引号、括号、破折号、省略号、着重号、连接号、间隔号、书名号、
+专名号、分隔号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = '''引号的形式有双引号““””和单引号“‘’”两种。
+左侧的为前引号，右侧的为后引号。
+'''
+
+[[tests]]
+name = "正例·代码片段含汉字"
+input = "配置项 `缓存大小` 控制上限。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·双反引号对"
+input = "键名写作 ``中文键`` 无法检索。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·中英混合代码"
+input = "参数 `设置 cache 大小` 生效。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·纯西文代码"
+input = "运行 `pip install plumb` 安装。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·裸汉字正文"
+input = "正文里没有反引号的普通中文句子。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·落单反引号"
+input = "配置项`缓存。整段没有成对反引号。"
+expect_no_change = true
+expect_diagnostics = 0

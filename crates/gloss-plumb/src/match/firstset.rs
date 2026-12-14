@@ -48,6 +48,20 @@ impl FirstSet {
     pub fn ranges(&self) -> &[(u32, u32)] {
         &self.ranges
     }
+
+    pub fn union(&mut self, other: &Self) {
+        if other.any {
+            self.any = true;
+            self.ranges.clear();
+            return;
+        }
+        if self.any {
+            return;
+        }
+        self.ranges.extend_from_slice(other.ranges());
+        self.ranges.sort_unstable();
+        merge(&mut self.ranges);
+    }
 }
 
 fn walk(hir: &Hir) -> (Vec<(u32, u32)>, bool) {

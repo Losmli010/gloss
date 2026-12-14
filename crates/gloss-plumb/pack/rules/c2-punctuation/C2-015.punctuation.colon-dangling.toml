@@ -1,0 +1,68 @@
+id = "C2-015.punctuation.colon-dangling"
+version = 2
+name = "冒号后无内容"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "："
+
+[[match.context]]
+side = "after"
+accept_pattern = "[。！？]"
+
+[emit]
+replacement = ""
+
+[constraints]
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录A A.6.3"
+quote = '''冒号应用在有停顿处，无停顿处不应用冒号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.7.1–4.7.2"
+quote = '''句内点号的一种，表示语段中提示下文或总结上文的停顿。（4.7.1 定义）
+冒号的形式是“：”（4.7.2 形式）
+'''
+
+[[tests]]
+name = "正例·删改残留"
+input = "投标截止时间详见附件：。"
+expect = "投标截止时间详见附件。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·多处残留一次修净"
+input = "结论如下：。他到底去不去：？"
+expect = "结论如下。他到底去不去？"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "投标截止时间详见附件。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·冒号后隔着引号"
+input = "他只说了三个字：“嗯。”"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·冒号后接省略号"
+input = "他在信的末尾写道：……。"
+expect_no_change = true
+expect_diagnostics = 0

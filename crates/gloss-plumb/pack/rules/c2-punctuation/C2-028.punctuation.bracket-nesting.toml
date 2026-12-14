@@ -1,0 +1,66 @@
+id = "C2-028.punctuation.bracket-nesting"
+version = 2
+name = "同形圆括号套用时内层应改用六角括号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '（(?P<pre>[^（）\n`]*)（(?P<inner>[^（）\n`]*)）'
+
+[emit]
+replacement = "（{pre}〔{inner}〕"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.9.3.6"
+quote = '''除科技书刊中的数学、逻辑公式外，所有括号（特别是同一形式的括号）
+应尽量避免套用。必须套用括号时，宜采用不同的括号形式配合使用。
+示例：〔茸（róng）毛〕很细很细的毛。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.9.2"
+quote = '''括号的主要形式是圆括号“（）”，其他形式还有方括号“［］”、
+六角括号“〔〕”和方头括号“【】”等。
+'''
+
+[[tests]]
+name = "正例·紧邻套用"
+input = "（参见（附件2））"
+expect = "（参见〔附件2〕）"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·窗口内有其他括号形式"
+input = "（国发〔2011〕3号（补充件）已归档。）"
+expect = "（国发〔2011〕3号〔补充件〕已归档。）"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已是不同形式配合"
+input = "〔茸（róng）毛〕很细很细的毛。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的嵌套括号"
+input = "示例串写作 `（甲（乙））` 即可。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·公式里的半角括号套用"
+input = "设 f(x) 与 g(x)（见 f(g(x)) 的复合）满足条件。"
+expect_no_change = true
+expect_diagnostics = 0

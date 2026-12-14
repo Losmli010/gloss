@@ -1,0 +1,72 @@
+id = "C3-023.numeral.unit-space-excess"
+version = 1
+name = "数值与单位符号之间不留多余空隙"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "A"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<num>\d+(?:\.\d+)?)[\u3000 ]{2,}(?P<unit>kWh|MHz|min|mol|kg|km|kW|mg|mL|cm|mm|ms|Pa|Hz|h|s|g|m|A(?:[^级档类，、]|$)|V|W|N|J|L)'
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z]"
+
+[emit]
+replacement = "{num} {unit}"
+
+[constraints]
+group = "unit.spacing"
+avoids = ["code_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "6.2.4 单位符号的书写规则"
+quote = '''单位符号应写在全部数值之后，并与数值间留适当的空隙。
+'''
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.2.1 单位的符号"
+quote = '''在印刷中，无论其他部分的字体如何，单位符号都应当用正体印刷。在
+复数时，单位符号的字体不变。除正常语法句子结尾的标点符号外，单位
+符号后不得附加圆点。单位符号应当置于量的整个数值之后，并在其间
+留一空隙。
+'''
+
+[[tests]]
+name = "正例·质量单位双空格"
+input = "样品重5  kg。"
+expect = "样品重5 kg。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·全角空格混排"
+input = "反应时间约120 　ms。"
+expect = "反应时间约120 ms。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·一个空隙"
+input = "样品重5 kg。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数值分组的对齐空格"
+input = "合计12  500元。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "字面量`x = 5  kg`不改。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -107,6 +107,7 @@ fn compile_rule(
         },
     })?;
     let constraints = compile_constraints(file)?;
+    let protects = compile_protects(file)?;
     Ok(CompiledRule {
         rule,
         version: source.version,
@@ -123,6 +124,7 @@ fn compile_rule(
             action_zh: g.action_zh,
             action_en: g.action_en,
         }),
+        protects,
         cases: cases_of(&source.tests),
     })
 }
@@ -135,6 +137,8 @@ fn cases_of(tests: &[super::rule_source::CaseSource]) -> Vec<RuleCase> {
             input: case.input.clone(),
             expect: case.expect.clone(),
             expect_no_change: case.expect_no_change.unwrap_or(false),
+            expect_diagnostics: case.expect_diagnostics,
+            target_variant: case.target_variant.clone(),
         })
         .collect()
 }
@@ -195,11 +199,33 @@ fn compile_constraints(file: &super::parse::RuleFile) -> Result<CompiledConstrai
             .and_then(|c| c.avoids.as_ref())
             .cloned()
             .unwrap_or_default(),
+        within: source
+            .and_then(|c| c.within.as_ref())
+            .cloned()
+            .unwrap_or_default(),
         forbids,
         max_span: source
             .and_then(|c| c.max_span)
             .and_then(|span| usize::try_from(span).ok()),
     })
+}
+
+fn compile_protects(file: &super::parse::RuleFile) -> Result<Vec<RuleId>, PackError> {
+    file.source
+        .r#match
+        .protects
+        .iter()
+        .flatten()
+        .map(|peer| {
+            RuleId::parse(peer).map_err(|error| PackError {
+                file: file.path.clone(),
+                field: "match.protects".to_owned(),
+                failure: PackFailure::Syntax {
+                    message: error.to_string(),
+                },
+            })
+        })
+        .collect()
 }
 
 fn compile_profiles(validated: &ValidatedPack) -> Result<Vec<CompiledProfile>, PackError> {

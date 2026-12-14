@@ -1,0 +1,71 @@
+id = "C1-021.character.fullwidth-space"
+version = 2
+name = "句中全角空格应转为半角"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "[　]+"
+
+[[match.context]]
+side = "before"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[emit]
+replacement = " "
+
+[constraints]
+group = "space.cjk"
+avoids = ["refs_span"]
+forbids = ["C3-022.numeral.unit-spacing"]
+max_span = 8
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "汉字之间不留空格"
+quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明文条款，
+句中不留空格属排版惯例。故本条不具国标效力，authority 标 E，
+仅作 warning 级建议。
+'''
+
+[[tests]]
+name = "正例·两字之间"
+input = "这是　一个　测试。"
+expect = "这是 一个 测试。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·连续全角空格并作一处"
+input = "说明如下　　见附件。"
+expect = "说明如下 见附件。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·首行缩进不动"
+input = '''　　各有关单位：
+　　正文另起一段。'''
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字与英文之间"
+input = "使用　Python 编写。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数值与单位（白名单区间）"
+input = "样品重5　kg。"
+expect_no_change = true
+expect_diagnostics = 0

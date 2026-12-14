@@ -1,0 +1,68 @@
+id = "C2-016.punctuation.colon-space"
+version = 2
+name = "冒号前后空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[ \t]+：[ \t]*|：[ \t]+'
+
+[emit]
+replacement = "："
+
+[constraints]
+group = "punct.space"
+avoids = ["latin_span", "code_span", "refs_span"]
+max_span = 8
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "标点前后不留空格"
+quote = '''GB/T 15834—2011 没有规定标点前后不得留空格的明文条款，冒号前后
+不留空格属排版惯例。故本条不具国标效力，authority 标 E，仅作
+warning 级建议。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·冒号后空格"
+input = "要点如下： 第一。"
+expect = "要点如下：第一。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·前空格与两侧同删"
+input = "结论 ： 已定。"
+expect = "结论：已定。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "要点如下：第一。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·全角空格不归本条"
+input = "要点如下：　第一。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文半角冒号"
+input = '用法说明见 "Note: see below" 一节。'
+expect_no_change = true
+expect_diagnostics = 0

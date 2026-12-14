@@ -1,0 +1,70 @@
+id = "C2-053.punctuation.angle-bracket-book-title"
+version = 2
+name = "单书名号误用半角尖括号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 94
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '<(?P<name>[^A-Za-z=<>`\n\u3000][^A-Za-z=<>`\n\u3000]{0,19}[\u4e00-\u9fff][^A-Za-z=<>`\n\u3000]{0,18}[^A-Za-z=<>`\n\u3000[ \t\u3000]])>'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z0-9<]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z0-9>]"
+
+[emit]
+replacement = "〈{name}〉"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 42
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.15.2"
+quote = "书名号的形式有双书名号“《》”和单书名号“〈〉”两种。"
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.15.3.1"
+quote = "标示书名、卷名、篇名、刊物名、报纸名、文件名等。"
+
+[[tests]]
+name = "正例·题名用尖括号"
+input = "本书见<红楼梦>第一回。"
+expect = "本书见〈红楼梦〉第一回。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·以数字开头的题名"
+input = "<2026年行动计划>已下发。"
+expect = "〈2026年行动计划〉已下发。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·网页标签"
+input = '详见<a href="说明">链接</a>。'
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·比较运算（括号前后是运算量）"
+input = "条件为 3<5 且 5>3 成立。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段（本条最可能误伤处）"
+input = "示例串写作 `<分类> 文件` 即可。"
+expect_no_change = true
+expect_diagnostics = 0

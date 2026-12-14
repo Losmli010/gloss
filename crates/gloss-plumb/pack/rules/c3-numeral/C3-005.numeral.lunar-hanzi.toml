@@ -1,0 +1,68 @@
+id = "C3-005.numeral.lunar-hanzi"
+version = 1
+name = "农历月日应采用汉字数字"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?P<pre>农历|阴历|夏历|旧历)(?P<m>1[0-2]|[1-9])月(?P<d>1[1-9]|2[0-9]|30)"
+
+[[match.context]]
+side = "after"
+reject_pattern = '\d'
+
+[emit]
+replacement = "{pre}{m}月{d}"
+
+[emit.normalize]
+m = "to_chinese_numeral"
+d = "to_chinese_numeral"
+
+[constraints]
+max_span = 8
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.2.1 非公历纪年"
+quote = '''干支纪年、农历月日、历史朝代纪年及其他传统上采用汉字形式的非公历纪年
+等等，应采用汉字数字。
+示例：丙寅年十月十五日　庚辰年八月五日　腊月二十三　正月初五
+八月十五中秋
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "中秋节是农历8月15。"
+expect = "中秋节是农历八月十五。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·两位数月日"
+input = "祭灶定在农历12月23。"
+expect = "祭灶定在农历十二月二十三。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "中秋节是农历八月十五。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·公历日期不误伤"
+input = "民警提醒，公历8月15是周末。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·初字头形（本条最值钱的反例）"
+input = "七夕是农历7月初7。"
+expect_no_change = true
+expect_diagnostics = 0

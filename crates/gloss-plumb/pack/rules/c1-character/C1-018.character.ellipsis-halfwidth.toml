@@ -1,0 +1,72 @@
+id = "C1-018.character.ellipsis-halfwidth"
+version = 2
+name = "中文语境的半角省略点应为省略号"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\.{3,}'
+
+[emit]
+replacement = "……"
+
+[constraints]
+group = "punctuation.halfwidth.ellipsis"
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.11.1–4.11.2"
+quote = '''标号的一种，标示语段中某些内容的省略及意义的断续等。（4.11.1 定义）
+省略号的形式是“……”。（4.11.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.5"
+quote = '''省略号占两个字位置，两个省略号连用时占四个字位置并须单独占一行。
+省略号不能中间断开分处上行之末和下行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.11.2"
+quote = '''夹用英文的中文句子里，英文内部的省略号使用英文省略号。
+'''
+
+[[tests]]
+name = "正例·省略内容"
+input = "他说...好的。"
+expect = "他说……好的。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·六个点"
+input = "未完待续......"
+expect = "未完待续……"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文结构"
+input = "结构 as...as 常用于比较。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "他说……好的。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单个句点"
+input = "会议到此结束.请周知。"
+expect_no_change = true
+expect_diagnostics = 0

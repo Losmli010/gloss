@@ -1,0 +1,77 @@
+id = "C1-025.character.variant-chars"
+version = 1
+name = "一一对应的异体字统一为规范字"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "C"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "chars"
+
+[match.table]
+"並" = "并"
+"唸" = "念"
+"峯" = "峰"
+"廻" = "回"
+"毘" = "毗"
+"畧" = "略"
+"砲" = "炮"
+"礮" = "炮"
+"祕" = "秘"
+"竝" = "并"
+"羣" = "群"
+"裏" = "里"
+"裡" = "里"
+"迴" = "回"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "《第一批异体字整理表》发布联合通知（文化部、中国文字改革委员会，1955）"
+clause = "实施要求"
+quote = '''从实施日起，全国出版的报纸、杂志、图书一律停止使用表中括弧内的异体字。
+但翻印古书须用原文原字的，可作例外。
+'''
+
+[[basis]]
+standard = "通用规范汉字表（2013）·说明"
+clause = "异体字调整"
+quote = '''又将《第一批异体字整理表》中“皙、喆、淼、昇、邨”等45个异体字
+调整为规范字。
+'''
+
+[[tests]]
+name = "正例·歌词语境的异体字"
+input = "这首歌的歌词裡有个生僻字。"
+expect = "这首歌的歌词里有个生僻字。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·军事语境的异体字"
+input = "两军砲火相持了三天。"
+expect = "两军炮火相持了三天。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已是规范字"
+input = "这首歌的歌词里有个生僻字。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·人名用字不碰"
+input = "李堃是本项目的评审专家。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·恢复类异体不碰"
+input = "刚出锅的年糕最黏。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -1,0 +1,63 @@
+id = "C3-009.numeral.range-connector-space"
+version = 2
+name = "数值范围连接号前后不应留空格"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>\d)[ \t\u3000]*(?P<sep>[~～—])[ \t\u3000]*(?P<post>\d)'
+
+[emit]
+replacement = "{pre}{sep}{post}"
+
+[constraints]
+group = "connector.space"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.3 数值（量值）范围"
+quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或一字线连接号“—”。前后两个数值的附加符号或计量单位相同时，
+在不造成歧义的情况下，前一个数值的附加符号或计量单位可省略。如果省略数值的附加符号或计量单位会造成歧义，
+则不应省略。
+示例：—36～—8℃ 400—429页 100—150kg 12 500～20 000元 9亿～16亿（不写为9～16亿）
+ 13万元～17万元（不写为13～17万元） 15％～30％（不写为15～30％）
+ 4.3×106～5.7×106（不写为4.3～5.7×106）
+'''
+
+[[tests]]
+name = "正例·两侧空格"
+input = "工期3 ～ 5天。"
+expect = "工期3～5天。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·单侧空格加一字线"
+input = "厚度20— 30毫米。"
+expect = "厚度20—30毫米。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无空格已合规"
+input = "工期3～5天。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·带空格的减号（最易误伤处）"
+input = "算式3 - 5的结果是负数。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数值与单位间的空格"
+input = "样品重5 kg。"
+expect_no_change = true
+expect_diagnostics = 0

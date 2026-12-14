@@ -1,0 +1,88 @@
+id = "C2-033.punctuation.dash-variant"
+version = 2
+name = "破折号变体应写作两字位一字线"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?:-{3,}|─{2,})"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[-\u2500-\u257F|]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\u2500-\u257F|-]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[ \t]*\n'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[ \t]*\z'
+
+[emit]
+replacement = "——"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.10.1–4.10.2"
+quote = '''标号的一种，标示语段中某些成分的注释、补充说明或语音、意义的变化。
+（4.10.1 定义）
+破折号的形式是“——”。（4.10.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.4"
+quote = '''破折号标在相应项目之间，占两个字位置，上下居中，
+不能中间断开分处上行之末和下行之首。
+'''
+
+[[tests]]
+name = "正例·三连短横作破折号"
+input = "他走了---再也没回来。"
+expect = "他走了——再也没回来。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·制表横线变体"
+input = "他走了──再也没回来。"
+expect = "他走了——再也没回来。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "他走了——再也没回来。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例 `echo ---` 保持原样。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·水平分隔线"
+input = '''第一段。
+
+---
+
+第二段。
+'''
+expect_no_change = true
+expect_diagnostics = 0

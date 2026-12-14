@@ -1,0 +1,45 @@
+id = "C2-010.punctuation.guard-ordinal-abbrev"
+version = 1
+name = "数字缩略语之间的顿号应保留"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "info"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "guard"
+pattern = "[一二三四五六七八九十]、"
+protects = ["C2-009.punctuation.dunhao-approx-number"]
+
+[[match.context]]
+side = "after"
+accept_pattern = "[一二三四五六七八九十](?:产业|次产业|号线|线城市|线城市群)|[一二三四五六七八九十]月"
+
+[constraints]
+group = "guard.ordinal_abbrev"
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.3.4 顿号"
+quote = '''相邻或相近两数字连用表示概数通常不用顿号。若相邻两数字连用为缩略
+形式，宜用顿号。
+'''
+
+[[tests]]
+name = "反例·产业缩略语"
+input = "推动二、三产业融合发展。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·地铁线路"
+input = "换乘一、二号线。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·保护不越界"
+input = "来了三、四个人。"
+expect = "来了三四个人。"

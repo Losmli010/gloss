@@ -1,0 +1,73 @@
+id = "C2-038.punctuation.ellipsis-period"
+version = 2
+name = "省略号后加句号应删"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "……。"
+
+[emit]
+replacement = "……"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.11.1–4.11.2"
+quote = '''标号的一种，标示语段中某些内容的省略及意义的断续等。（4.11.1 定义）
+省略号的形式是“……”。（4.11.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.5"
+quote = '''省略号占两个字位置，两个省略号连用时占四个字位置并须单独占一行。
+省略号不能中间断开分处上行之末和下行之首。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录B B.2.4"
+quote = '''省略号之后通常也不用点号，但当句末表达强烈的语气或感情时，可在省略号后用问号或叹号；
+当省略号后还有别的话、省略的文字和后面的话不连续且有停顿时，应在省略号后用点号；
+当表示特定格式的成分虚缺时，省略号后可用点号。
+'''
+
+[[tests]]
+name = "正例·省略号后紧跟句号"
+input = "详见附件……。"
+expect = "详见附件……"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·引文内省略号后的句号"
+input = "他说：“事情就是这样……。”"
+expect = "他说：“事情就是这样……”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "详见附件……"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·句号在省略号之前（合规形态，方向钉死）"
+input = "他走了。……"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·后引号隔开的句号（最易误伤处）"
+input = "他说：“事情就是这样……”。"
+expect_no_change = true
+expect_diagnostics = 0

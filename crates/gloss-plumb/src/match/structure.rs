@@ -83,6 +83,20 @@ impl Body for PairsBody {
             sheets: ctx.sheets,
         };
         let resolved = pairing::resolve(ctx.chars, &convention).map_err(HitError::Coverage)?;
+        if !resolved.unclosed().is_empty() {
+            return Ok(resolved
+                .unclosed()
+                .iter()
+                .filter_map(|index| {
+                    Some((
+                        Span::new(*index, index + 1).ok()?,
+                        HitPayload::PairsUnclosed {
+                            family: self.name.clone(),
+                        },
+                    ))
+                })
+                .collect());
+        }
         Ok(resolved
             .into_pairs()
             .into_iter()

@@ -1,0 +1,61 @@
+id = "C2-013.punctuation.dunhao-after-bracketed-ordinal"
+version = 2
+name = "括号序次语后不再用点号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 96
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<item>（(?:\d+|[一二三四五六七八九十百]+|[甲乙丙丁戊己庚辛壬癸])+）)、'
+
+[emit]
+replacement = "{item}"
+
+[constraints]
+group = "serial.punct"
+avoids = ["refs_span"]
+forbids = ["C3-033.numeral.bracketed-ordinal-punct"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "附录 B.3.4（序次语）"
+quote = '''加括号的序次语后面不用任何点号。
+示例1：受教育者应履行以下义务：(一)遵守法律、法规；(二)努力学习，完成规定的学习任务；
+(三)遵守所在学校或其他教育机构的制度。
+'''
+
+[[tests]]
+name = "正例·标准自带示例的误用形"
+input = "受教育者应当履行以下义务：（1）、遵守法律、法规；（2）、努力学习。"
+expect = "受教育者应当履行以下义务：（1）遵守法律、法规；（2）努力学习。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·汉字数字与天干序次语"
+input = "（一）、总则。（甲）、双方权利义务。"
+expect = "（一）总则。（甲）双方权利义务。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "（一）遵守法律、法规；（二）努力学习，完成规定的学习任务。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·半角括号不归本条"
+input = "(1)、遵守法律、法规。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括号里不是序次语"
+input = "现有型号（M1）、（M2）仍在销售。"
+expect_no_change = true
+expect_diagnostics = 0

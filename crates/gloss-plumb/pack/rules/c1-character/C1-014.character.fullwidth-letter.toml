@@ -1,0 +1,61 @@
+id = "C1-014.character.fullwidth-letter"
+version = 1
+name = "全角拉丁字母应转为半角"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 98
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<c>[\uFF21-\uFF3A\uFF41-\uFF5A])'
+
+[emit]
+replacement = "{c}"
+
+[emit.normalize]
+c = "to_halfwidth"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·大写字母"
+input = "标识ＡＰＩ已弃用。"
+expect = "标识API已弃用。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·小写字母"
+input = "参数ｖｅｒｂｏｓｅ已开启。"
+expect = "参数verbose已开启。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "标识API已弃用。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·罗马数字不是全角字母"
+input = "结论见第Ⅱ部分，装置为Ⅰ型。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·全角标点一字不碰"
+input = "验收标准：“合格，无明显缺陷。”"
+expect_no_change = true
+expect_diagnostics = 0

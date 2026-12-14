@@ -1,0 +1,77 @@
+id = "C3-027.numeral.unit-no-period"
+version = 1
+name = "单位符号之后不加句点"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "A"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<num>\d+(?:\.\d+)?)[\u3000 ]?(?P<unit>kWh|MHz|min|mol|kg|km|kW|mg|mL|cm|mm|ms|Pa|Hz|h|s|g|m|A(?:[^级档类，、]|$)|V|W|N|J|L)\.'
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z]"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[\u4e00-\u9fff\u3001-\u303f\uff01-\uffef]'
+
+[emit]
+replacement = "{num} {unit}"
+
+[constraints]
+avoids = ["code_span"]
+forbids = ["C3-022.numeral.unit-spacing"]
+max_span = 12
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.2.1 单位的符号"
+quote = '''在印刷中，无论其他部分的字体如何，单位符号都应当用正体印刷。在
+复数时，单位符号的字体不变。除正常语法句子结尾的标点符号外，单位
+符号后不得附加圆点。单位符号应当置于量的整个数值之后，并在其间
+留一空隙。
+'''
+
+[[basis]]
+standard = "中华人民共和国法定计量单位使用方法（国家计量局令 1984）"
+clause = "第11条"
+quote = '''法定单位和词头的符号，不论拉丁字母或希腊字母，一律用正体，不附省略点，
+且无复数形式。
+'''
+
+[[tests]]
+name = "正例·句中缩写点"
+input = "质量5 kg.，符合要求。"
+expect = "质量5 kg，符合要求。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·零空隙形态"
+input = "耗时10 min.后自动关机。"
+expect = "耗时10 min后自动关机。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·句末半角点"
+input = "样品重5 kg."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "质量5 kg，符合要求。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文语境的句点"
+input = "Add 5 kg. of salt to the bowl."
+expect_no_change = true
+expect_diagnostics = 0

@@ -1,0 +1,63 @@
+id = "C2-017.punctuation.statement-question-mark"
+version = 2
+name = "陈述句含疑问词误用问号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?:(?:\A|[^一-龥])请[^问教][^。；，、：?!？!\n]{0,29}(?:是否|能否|可否|如何|怎样|怎么|什么时候|何时|多少|几时)[^。；，、：?!？!\n]{0,30}[?？])|(?:我|你|他|她|它|咱)(?:们)?不知道[^。；，、：?!？!\n]{1,25}(?:为什么|什么时候|为何|何时|什么|怎么|怎样|如何|是否|能否|可否|多少|吗)[^。；，、：?!？!\n]{0,25}[?？]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[ \t]*(?:还是|或是|或者)'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[一-龥]"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "A.2"
+quote = '''使用问号应以句子表示疑问语气为依据，而并不根据句子中包含有疑问词。
+当含有疑问词的语段充当某种句子成分，而句子并不表示疑问语气时，句末不用问号。
+'''
+
+[[tests]]
+name = "正例·祈使句内嵌疑问从句"
+input = "请各单位确认是否参加交流会？"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·不知道后接疑问从句"
+input = "我不知道他为什么没有回复？"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·已合规"
+input = "请各单位确认是否参加交流会。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·真疑问句"
+input = "请问是否可以延期提交？"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·语气两可"
+input = "讨论是否可行？"
+expect_no_change = true
+expect_diagnostics = 0

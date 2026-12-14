@@ -1,0 +1,66 @@
+id = "C2-019.punctuation.question-run"
+version = 2
+name = "问号连用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[?？]*\?[?？]+'
+
+[emit]
+replacement = "？"
+
+[constraints]
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.2.3.3"
+quote = '''在多个问句连用或表达疑问语气加重时，可叠用问号。通常应先单用，
+再叠用，最多叠用三个问号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.2"
+quote = '''问号、叹号均置于相应文字之后，占一个字位置，居左，不出现在一行之首。
+两个问号（或叹号）叠用时，占一个字位置；三个问号（或叹号）叠用时，
+占两个字位置；问号和叹号连用时，占一个字位置。
+'''
+
+[[tests]]
+name = "正例·半角问号连用"
+input = "太好了??什么情况。"
+expect = "太好了？什么情况。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·混合宽度连用"
+input = "到底怎么回事?？"
+expect = "到底怎么回事？"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "他到底去还是不去？"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·全角叠用是许可形式"
+input = "你这个总经理是怎么当的？？"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文问句内部"
+input = '他问"Are you sure??"就挂了。'
+expect_no_change = true
+expect_diagnostics = 0

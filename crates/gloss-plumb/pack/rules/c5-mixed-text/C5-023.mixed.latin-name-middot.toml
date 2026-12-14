@@ -1,0 +1,109 @@
+id = "C5-023.mixed.latin-name-middot"
+version = 2
+name = "英文人名缩略误用中圆点应为下脚点"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "·"
+
+[[match.context]]
+side = "before"
+accept_pattern = "[A-Z]"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[A-Z]\.'
+
+[emit]
+replacement = "."
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "6.1"
+quote = '''中文人名缩略后为中圆点“·”；英文人名缩略后为下脚点“.”。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.3.1"
+quote = '''标示外国人名或少数民族人名内部的分界。
+示例1：克里丝蒂娜·罗塞蒂
+示例2：阿依古丽·买买提
+'''
+
+[[tests]]
+name = "正例·标准缺陷形态"
+input = "A·G. 普瑞斯顿曾写道。"
+expect = "A.G. 普瑞斯顿曾写道。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·紧贴姓氏形态"
+input = "A·G.普瑞斯顿曾写道。"
+expect = "A.G.普瑞斯顿曾写道。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·动词后置名"
+input = "报告由J·K. 罗琳审定。"
+expect = "报告由J.K. 罗琳审定。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·句末紧贴缩略点的链"
+input = "报告由A·G.。"
+expect = "报告由A.G.。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字侧中圆点（合规形态）"
+input = "克里斯蒂娜·罗塞蒂是诗人。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·混合缩略正确形态"
+input = "安东尼·G. 普瑞斯顿曾写道。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·月日专名（数字侧）"
+input = "“3·15”消费者权益日当天。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·书名篇名（汉字侧）"
+input = "《自治领·天下》是长篇。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无缩略点收尾（漏报边界）"
+input = "选项A·B两类。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·小写字母（乘号与变量记号）"
+input = "变量a·b. 已初始化。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `A·G. 普瑞斯顿` 演示。"
+expect_no_change = true
+expect_diagnostics = 0

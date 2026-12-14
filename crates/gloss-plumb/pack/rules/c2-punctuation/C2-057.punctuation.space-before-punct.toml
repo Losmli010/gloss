@@ -1,0 +1,75 @@
+id = "C2-057.punctuation.space-before-punct"
+version = 2
+name = "标点与文字间空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[ \t]+(?P<p>[。、；？！])[ \t]*'
+
+[emit]
+replacement = "{p}"
+
+[constraints]
+group = "punct.space"
+avoids = ["latin_span", "code_span", "refs_span"]
+max_span = 8
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "标点前后不留空格"
+quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明文条款，标点
+前后不留空格属排版惯例。故这一侧不具国标效力，authority 标 E，
+仅作 warning 级建议。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "8.2"
+quote = '''如英文部分之前或之后有中文标点符号，
+则英文部分与中文标点之间不设空格。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·句号与分号前空格"
+input = "会议结束了 。接下来是提问环节 ；请大家准备。"
+expect = "会议结束了。接下来是提问环节；请大家准备。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·前后同带空格一次并净"
+input = "说明如下 。 具体分两步。"
+expect = "说明如下。具体分两步。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "会议结束了。接下来是提问环节；请大家准备。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·全角空格不在辖区"
+input = "要点如下　。全部通过。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·逗号与冒号侧归同组另两条（最易重复报的形态）"
+input = "他研究 Python ，也教 Java。要点如下： 第一。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -1,0 +1,88 @@
+id = "C5-025.mixed.shell-fullwidth-semicolon"
+version = 1
+name = "引号或括号内英文内容的全角分号应为半角"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<in>[!-~](?:[!-~ \t]*；[!-~ \t]*[!-~])+)'
+
+[[match.context]]
+side = "before"
+accept_pattern = "[“（]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "[”）]"
+
+[emit]
+replacement = "{in}"
+
+[emit.normalize]
+in = "to_halfwidth"
+
+[constraints]
+group = "punctuation.fullwidth.shell_punct"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.6.2.1"
+quote = '''中文句子内夹用英文句子或语段，该英文句子或语段内如有分号，应使用英文分号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.6.2.2"
+quote = '''英文原文自带逗号的科技名词，其缩略形式与原词之间应用英文分号标示。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·引号外壳"
+input = "他唱着“Come with us；stay home.”这首老歌。"
+expect = "他唱着“Come with us;stay home.”这首老歌。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·括号外壳"
+input = "论证（premise；conclusion）成立。"
+expect = "论证（premise;conclusion）成立。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·外壳外的全角分号（条款后半句的合规形）"
+input = "条件有三；其一是温度。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·外壳内是中文"
+input = "他说“好的；没问题”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·尾部分号（残留面，宁漏）"
+input = "清单是“us；”这样结尾。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `pip； list` 输出。"
+expect_no_change = true
+expect_diagnostics = 0

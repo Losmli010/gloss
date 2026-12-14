@@ -44,6 +44,7 @@ pub(super) fn compile_emit(
             Some(emit) => variant_emit(emit),
             None => Ok(CompiledEmit::None),
         },
+        MatchKindName::Guard => Ok(CompiledEmit::None),
     }
 }
 

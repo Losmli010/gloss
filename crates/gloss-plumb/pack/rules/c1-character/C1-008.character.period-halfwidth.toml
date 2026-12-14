@@ -1,0 +1,107 @@
+id = "C1-008.character.period-halfwidth"
+version = 5
+name = "中文语境句末的半角句点应为全角句号"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\.'
+guard = "period-cn-context"
+
+[[match.context]]
+side = "before"
+reject_pattern = '\.'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "after"
+reject_pattern = '\.'
+
+[[match.context]]
+side = "after"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[^\d\s一二三四五六七八九十〇]|$'
+
+[emit]
+replacement = "。"
+
+[constraints]
+group = "punctuation.halfwidth.period"
+avoids = ["latin_span", "code_span", "refs_span"]
+forbids = ["C2-050.punctuation.foreign-name-period", "C5-024.mixed.hanzi-name-period"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.1.1–4.1.2"
+quote = '''句末点号的一种，主要表示句子的陈述语气。（4.1.1 定义）
+句号的形式是“。”（4.1.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·中文句末"
+input = "会议到此结束."
+expect = "会议到此结束。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·句读补全角句号"
+input = "他离开了.然后就没有回来。"
+expect = "他离开了。然后就没有回来。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·小数"
+input = "误差为3.5毫米。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文缩写"
+input = "参见U.S.政府的报告。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·省略号归另一条"
+input = "他说...好的。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·疑似外国人名分隔（让路）"
+input = "马克思.恩格斯合写了《宣言》。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "会议到此结束。"
+expect_no_change = true
+expect_diagnostics = 0

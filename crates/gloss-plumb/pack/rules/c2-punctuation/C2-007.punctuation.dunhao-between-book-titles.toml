@@ -1,0 +1,59 @@
+id = "C2-007.punctuation.dunhao-between-book-titles"
+version = 2
+name = "标有书名号的并列成分之间不写顿号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?P<b1>《[^《》、]*》)、(?P<b2>《[^《》、]*》)"
+
+[emit]
+replacement = "{b1}{b2}"
+
+[constraints]
+avoids = ["refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.3.5 顿号"
+quote = '''标有引号的并列成分之间、标有书名号的并列成分之间通常不用顿号。
+若有其他成分插在并列的引号之间或并列的书名号之间（如引语或书名号
+之后还有括注），宜用顿号。
+'''
+
+[[tests]]
+name = "正例·并列书名号间删顿号"
+input = "《红楼梦》、《三国演义》是必读书目。"
+expect = "《红楼梦》《三国演义》是必读书目。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·与第三种并列成分共存"
+input = "参见《史记》、《汉书》与《后汉书》的相关记载。"
+expect = "参见《史记》《汉书》与《后汉书》的相关记载。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "《雷雨》《日出》都是曹禺的剧作。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括注插在书名号之间"
+input = "《红楼梦》（曹雪芹著）、《三国演义》（罗贯中著）均收入本丛书。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·书名号内含顿号"
+input = "资料室新到《宋元、明清绘画全集》、《敦煌写本研究》两种。"
+expect_no_change = true
+expect_diagnostics = 0

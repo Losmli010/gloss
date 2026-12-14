@@ -1,0 +1,99 @@
+id = "C1-007.character.comma-halfwidth"
+version = 2
+name = "中文语境中的半角逗号应为全角"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 98
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = ","
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "after"
+reject_pattern = '\d'
+
+[emit]
+replacement = "，"
+
+[constraints]
+group = "punctuation.halfwidth.comma"
+avoids = ["latin_span", "latin_gap", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.4.1–4.4.2"
+quote = '''句内点号的一种，表示句子或语段内部的一般性停顿。（4.4.1 定义）
+逗号的形式是“，”（4.4.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·中文句子里的半角逗号"
+input = "项目已完成,请验收。"
+expect = "项目已完成，请验收。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·同一句两处"
+input = "甲,乙,丙。"
+expect = "甲，乙，丙。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文片段内部"
+input = '信中那句"It depends, really."显得模棱两可。'
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·片段边界上的逗号归中文管"
+input = '他说"OK",然后走了。'
+expect = '他说"OK"，然后走了。'
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两个拉丁片段之间的逗号"
+input = "参见 Immunobiology, 5th Edition 一书。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·千分位"
+input = "总价1,000元。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数字之间不划区域"
+input = "覆盖2020, 2021两个年度。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "项目已完成，请验收。"
+expect_no_change = true
+expect_diagnostics = 0

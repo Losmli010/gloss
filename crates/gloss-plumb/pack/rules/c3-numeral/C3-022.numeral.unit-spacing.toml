@@ -1,0 +1,106 @@
+id = "C3-022.numeral.unit-spacing"
+version = 1
+name = "数值与单位符号之间应留空隙"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "A"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<num>\d+(?:\.\d+)?)(?P<unit>kWh|MHz|min|mol|kg|km|kW|mg|mL|cm|mm|ms|Pa|Hz|h|s|g|m|A(?:[^级档类，、]|$)|V|W|N|J|L)'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.]'
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z]"
+
+[emit]
+replacement = "{num} {unit}"
+
+[constraints]
+group = "unit.spacing"
+forbids = ["C1-022.character.space-cjk", "C1-021.character.fullwidth-space", "C3-027.numeral.unit-no-period"]
+max_span = 12
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "6.2.4 单位符号的书写规则"
+quote = '''单位符号应写在全部数值之后，并与数值间留适当的空隙。
+'''
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.2.1 单位的符号"
+quote = '''在印刷中，无论其他部分的字体如何，单位符号都应当用正体印刷。在
+复数时，单位符号的字体不变。除正常语法句子结尾的标点符号外，单位
+符号后不得附加圆点。单位符号应当置于量的整个数值之后，并在其间
+留一空隙。
+'''
+
+[[tests]]
+name = "正例·质量单位"
+input = "样品重5kg。"
+expect = "样品重5 kg。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·长度单位"
+input = "赛道全长42.195km。"
+expect = "赛道全长42.195 km。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·组合单位不误拆"
+input = "功率约3kWh。"
+expect = "功率约3 kWh。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·摄氏度"
+input = "今日气温25℃。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·百分号"
+input = "同比增长50%。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "样品重5 kg。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·等级系列的并列前项"
+input = "4A、5A级景区及符合条件的配套酒店还可作为抵押物。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·长单位优先"
+input = "耗时5min。"
+expect = "耗时5 min。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·等级代号"
+input = "全市有4A级景区6家。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "变量 x = 5m 时触发。"
+expect = "变量 x = 5 m 时触发。"
+expect_diagnostics = 0

@@ -1,0 +1,72 @@
+id = "C3-030.numeral.unit-plural"
+version = 1
+name = "单位符号不加复数形式"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "A"
+confidence = 94
+auto_fixable = true
+
+[match]
+kind = "terms"
+terms = ["kWhs", "kgs", "mgs", "mls", "mins", "mols"]
+
+[emit]
+[emit.replacement_map]
+kWhs = "kWh"
+kgs = "kg"
+mgs = "mg"
+mls = "mL"
+mins = "min"
+mols = "mol"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "6.1.3 单位符号和单位的中文符号的使用规则"
+quote = '''单位符号没有复数形式，符号上不得附加任何其他标记或符号
+（参阅 GB 3101 的 3.2.1）。
+'''
+
+[[basis]]
+standard = "中华人民共和国法定计量单位使用方法（国家计量局令 1984）"
+clause = "第11条"
+quote = '''法定单位和词头的符号，不论拉丁字母或希腊字母，一律用正体，不附省略点，
+且无复数形式。
+'''
+
+[[tests]]
+name = "正例·质量复数"
+input = "样品重5 kgs。"
+expect = "样品重5 kg。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·时间复数（零空隙形态）"
+input = "等待10mins后重试。"
+expect = "等待10min后重试。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·毫秒是规范符号"
+input = "反应时间约5 ms。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "样品重5 kg。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "字面量`5 kgs`不改。"
+expect_no_change = true
+expect_diagnostics = 0

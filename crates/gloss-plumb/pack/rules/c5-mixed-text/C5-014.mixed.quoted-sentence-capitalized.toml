@@ -1,0 +1,103 @@
+id = "C5-014.mixed.quoted-sentence-capitalized"
+version = 2
+name = "引号内完整英文句子首词应大写"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '“(?P<lead>[a-z])(?P<rest>[^“”\n\u4e00-\u9fff]{0,59}[.?!])”'
+
+[emit]
+replacement = "“{lead}{rest}”"
+
+[emit.normalize]
+lead = "capitalize_first"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "7.3"
+quote = '''中文句子内夹用完整的英文句子时，无论该英文句子是陈述句、疑问句还是感叹句，
+无论其位于中文句子中的什么位置，首单词的首字母均应保留其大写形式。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "7.2"
+quote = '''中文句子内夹用的英文单词或词组属于首字母必须大写的专名，该单词或词组应保留其首字母大写形式。
+'''
+
+[[tests]]
+name = "正例·规范文档原例"
+input = "他说“money talks.”然后走了。"
+expect = "他说“Money talks.”然后走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·句身含既有大写形态（只抬首字符）"
+input = "他说“money talks to RNA.”然后走了。"
+expect = "他说“Money talks to RNA.”然后走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·引号句居段首"
+input = "“time flies.”是常见谚语。"
+expect = "“Time flies.”是常见谚语。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·裸英文句子"
+input = "他说 money talks. 然后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号单词"
+input = "他说“money”这个词。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号词组无句末标点"
+input = "他说“money talks”然后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规（幂等）"
+input = "他说“Money talks.”然后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·内文含汉字（混合片段宁漏）"
+input = "他说“money 是钱。”然后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的引号句"
+input = "说明见 `“money talks.”` 这一句。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号未闭合（不抢配对辖区）"
+input = "他说“money talks. 然后走了。"
+expect_no_change = true
+expect_diagnostics = 0

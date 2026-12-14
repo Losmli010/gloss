@@ -1,0 +1,115 @@
+id = "C2-032.punctuation.dash-length"
+version = 5
+name = "单字线作破折号应补足两字位"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "—"
+guard = "dash-length"
+
+[emit]
+replacement = "——"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.10.1–4.10.2"
+quote = '''标号的一种，标示语段中某些成分的注释、补充说明或语音、意义的变化。
+（4.10.1 定义）
+破折号的形式是“——”。（4.10.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.4"
+quote = '''破折号标在相应项目之间，占两个字位置，上下居中，
+不能中间断开分处上行之末和下行之首。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.13.1"
+quote = '''标号的一种，标示某些相关联成分之间的连接。（4.13.1 定义）
+'''
+
+[[tests]]
+name = "正例·句中转折"
+input = "这一切都怪他—不过，也怪我。"
+expect = "这一切都怪他——不过，也怪我。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·注释补说"
+input = "他有一个愿望—走遍全国。"
+expect = "他有一个愿望——走遍全国。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·数值范围"
+input = "样本长10—20米。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·词典内"
+input = "航线是北京—上海。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·词典外三字名"
+input = "航线是哈尔滨—大连。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·定语前导的未收录地名对"
+input = "新建的哈尔滨—大连航线开通了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·右串体助词谓语续接"
+input = "哈尔滨—大连航线开通了以后票价降了三成。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·左串体助词前导"
+input = "开通了哈尔滨—大连航线。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·地域起止·后随长尾正文"
+input = "哈尔滨—大连之间的高铁通车了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规破折号对"
+input = "这份工作——不好干。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·链式连接号"
+input = "加强知识产权公共服务机构“评估—反馈—优化”闭环管理。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·时间单位邻接"
+input = "商鞅（前390年—前338年）时期变法。"
+expect_no_change = true
+expect_diagnostics = 0

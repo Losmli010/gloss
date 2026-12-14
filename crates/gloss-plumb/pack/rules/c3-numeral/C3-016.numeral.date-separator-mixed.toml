@@ -1,0 +1,73 @@
+id = "C3-016.numeral.date-separator-mixed"
+version = 1
+name = "日期分隔符不应使用斜杠与句点"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<y>\d{4})[/.。／．](?P<m>1[0-2]|0?[1-9])[/.。／．](?P<d>3[01]|[12]\d|0?[1-9])'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d./。／．]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d./．年月日]'
+
+[emit]
+replacement = "{y}年{m}月{d}日"
+
+[emit.normalize]
+m = "strip_leading_zero"
+d = "strip_leading_zero"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 10
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.4 年月日"
+quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书写。
+“年”“月”可按照GB/T 7408—2005的5.2.1.1中的扩展格式，
+用“-”替代，但年月日不完整时不能替代。
+示例2：2008-8-8 1997-7-1 8月8日（不写为8-8） 2008年8月（不写为2008-8）
+'''
+
+[[tests]]
+name = "正例·斜杠分隔"
+input = "开幕式定在2008/8/8举行。"
+expect = "开幕式定在2008年8月8日举行。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·句点分隔·补零"
+input = "通知落款2008.08.08。"
+expect = "通知落款2008年8月8日。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·连字符完整日期"
+input = "签署于2008-8-8。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字形态"
+input = "落款是2008年8月8日。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·版本号"
+input = "内核版本2008.13.1仍在维护。"
+expect_no_change = true
+expect_diagnostics = 0

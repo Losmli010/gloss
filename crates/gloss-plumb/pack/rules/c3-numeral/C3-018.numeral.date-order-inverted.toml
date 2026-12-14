@@ -1,0 +1,65 @@
+id = "C3-018.numeral.date-order-inverted"
+version = 1
+name = "日期顺序不应月日在日之前颠倒"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?P<d>3[01]|[12]\d|[1-9])日(?P<m>1[0-2]|[1-9])月'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "after"
+reject_pattern = '\d'
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.4 年月日"
+quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书写。
+“年”“月”可按照GB/T 7408—2005的5.2.1.1中的扩展格式，
+用“-”替代，但年月日不完整时不能替代。
+示例2：2008-8-8 1997-7-1 8月8日（不写为8-8） 2008年8月（不写为2008-8）
+'''
+
+[[tests]]
+name = "正例·单位数颠倒"
+input = "典礼定于8日8月举行。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·两位数颠倒"
+input = "截止日是31日12月。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·合规语序"
+input = "典礼定于8月8日举行。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·被顿号隔开的并列项"
+input = "每月8日、8月各结算一次。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字数字形式"
+input = "旧历八日八月开河。"
+expect_no_change = true
+expect_diagnostics = 0

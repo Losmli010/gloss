@@ -1,0 +1,74 @@
+id = "C1-009.character.semicolon-halfwidth"
+version = 2
+name = "中文语境中的半角分号应为全角"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 98
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = ";"
+
+[emit]
+replacement = "；"
+
+[constraints]
+group = "punctuation.halfwidth.semicolon"
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.6.1–4.6.2"
+quote = '''句内点号的一种，表示复句内部并列关系分句之间的停顿，以及非并列关系
+的多重复句中第一层分句之间的停顿。（4.6.1 定义）
+分号的形式是“；”。（4.6.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·复句分句之间"
+input = "项目分三步;第一步是调研。"
+expect = "项目分三步；第一步是调研。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·片段边界上的分号归中文管"
+input = '他回了"OK";然后下线了。'
+expect = '他回了"OK"；然后下线了。'
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文句子内部"
+input = "信中那句\"Try it; you'll like it.\"显得模棱两可。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "项目分三步；第一步是调研。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内（最易误伤处）"
+input = "执行 `a += 1; b += 2` 输出结果。"
+expect_no_change = true
+expect_diagnostics = 0

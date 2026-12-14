@@ -144,11 +144,68 @@
 | audit_skips_hits_inside_external_regions | 外部区域里的命中整条跳过 | 给定命中完全落在外部区域内的字段，当审计，则发现为空——诊断不在外部区域里报 | 2026-12-14 |
 | normalize_converges_through_several_rounds_and_delivers_the_final_text | 闭环多轮收敛交付终稿 | 给定句号连用文本与缺省轮数预算，当闭环，则逐轮删重至收敛、终稿为删净文本、发现为空 | 2026-12-14 |
 | normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts | 耗尽作废退回原文重审 | 给定轮数不足以走完收敛的文本，当闭环，则终止态为耗尽、文本退回原文、发现对原文重出且坐标对齐 | 2026-12-14 |
-| normalize_marks_stalled_when_the_replacement_equals_the_original | 替换等于原文即停滞 | 给定产出与原文逐位相同的规则命中，当闭环，则终止态为停滞——规则缺陷当场可察觉 | 2026-12-14 |
+| normalize_silences_the_identity_replacement | 恒等替换静默收敛 | 给定替换等于原文的规则命中，当闭环，则收敛、零发现、终稿不变——恒等候选按原引擎同约静默丢弃，不产发现也不破坏停滞检测 | 2026-12-14 |
+| declared_diagnostics_count_is_judged_against_delivered_findings | 用例按声明核对诊断数 | 给定声明期望诊断数（expect_diagnostics）的用例，当逐条运行，则建议性发现（只报、被拦降级、未闭合、超限）计数与声明一致，已落地修正不计；计数不符的用例失败并点名差异 | 2026-12-14 |
 | normalize_judges_only_when_the_field_exceeds_the_char_budget | 超字符预算只判不改 | 给定超过字符预算的字段，当闭环，则文本原样、发现照出——超界部分不落地机械修正 | 2026-12-14 |
 | external_regions_follow_edits_and_still_protect_their_content | 外部区域随修正前移并继续保护 | 给定缩短修正与修正之后的外部区域，当闭环，则区域随长度差前移、移后的内容仍被保护不判 | 2026-12-14 |
 | run_cases_drives_every_case_through_its_own_rule | 用例逐条驱动所属规则 | 给定一条期望相符与一条期望相悖的用例，当逐条运行，则相符者过、相悖者不过且失败缘由点名期望与交付 | 2026-12-14 |
 | run_error_messages_name_the_failed_stage | 运行错误点名失败环节 | 给定结构层错误的运行错误，当取消息，则消息点名环节且可读 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/engine/normalize.rs`
+
+归一变换（封闭六函数）的单元测试（`L1`）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| strip_leading_zero_keeps_one_zero | 去前导零保单零 | 给定 05、000、10 与空串，当变换，则 05 得 5、000 得 0、其余原样 | 2026-12-14 |
+| halfwidth_maps_only_the_ascii_fullwidth_block | 全角映射只动对应区段 | 给定全角字母数字标点与区段外字符（罗马数字、圈号、平方米记号）混排，当变换，则区段内逐位半角、区段外原样 | 2026-12-14 |
+| chinese_numeral_reads_the_meteorological_range_and_rejects_the_rest | 汉字数字读计量段拒表外 | 给定 0、10、110、1010、0900 与 10000、汉字数字，当变换，则计量段逐位转汉字、超界与表外原样 | 2026-12-14 |
+| arabic_from_chinese_reads_regular_forms_and_returns_the_rest | 阿拉伯转读规范形还表外 | 给定规范汉字数字（二十三、两千三百、三千零三百、一万零五百、两）与不合文法形态（五百千、三千〇五、两万两万），当变换，则规范形逐位转阿拉伯、表外原样 | 2026-12-14 |
+| commas_fold_with_their_gaps_into_dunhao | 逗号连同空隙折顿号 | 给定夹用英文的并列词串、夹带空隙的并列词串与全角逗号，当变换，则半角逗号连同两侧空隙折成顿号、全角逗号原样 | 2026-12-14 |
+| capitalize_touches_only_the_first_code_point | 首字母只动首个码点 | 给定小写英文短句、全大写缩略语与汉字，当变换，则首码点大写、既有大写与汉字原样 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/match/guard.rs`
+
+守卫体（保护区匹配器）的单元测试（`L1`）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| guard_zones_merge_part_hits_into_ordered_spans | 守卫区并段有序 | 给定两具部件各命中的号码与书号串，当取保护区跨度，则各部件区间有序并段 | 2026-12-14 |
+| adjacent_zone_hits_join_into_one_span | 相邻命中并作一段 | 给定首尾相接的两条命中，当取保护区跨度，则并作单一区间——区域表要求有序不相交 | 2026-12-14 |
+| guard_body_refuses_an_empty_part_list | 空部件表拒绝 | 给定零部件的守卫体，当构造，则交回点名言由的类型化错误 | 2026-12-14 |
+| guard_part_predicates_veto_only_their_own_part | 谓词只否决自家部件 | 给定带前邻拒绝谓词的部件与不带谓词的部件同扫一段，当取保护区跨度，则带谓词部件静默、不带部件照常命中 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/match/guards.rs`
+
+首批命名守卫的单元测试（`L1`）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| builtin_registry_resolves_every_named_guard | 名册解析每个守卫名 | 给定首批守卫名，当查名册，则各自可解析 | 2026-12-14 |
+| period_guard_passes_sentence_end_and_vetoes_decimals_and_lists | 句末点号门正反两侧 | 给定句末点、序次语加点、小数点、虚词邻接点与双汉字夹点，当守卫，则句末与虚词放行、其余让开 | 2026-12-14 |
+| conjunction_guard_vetoes_compounds_and_escapes_the_patched_form | 顿号连词门否决与逃逸 | 给定和睦及时一类合成词形与连词加顿号补写形态、普通并列，当守卫，则合成词形让开（补写形态逃逸）、普通并列放行 | 2026-12-14 |
+| dash_length_guard_mirrors_the_original_verdicts | 破折号补长门复刻原判定 | 给定真破折号、数值范围、地名对、链式、助词窗与年月日邻接，当守卫，则判定与原式逐条一致 | 2026-12-14 |
+| year_pair_guard_vetoes_the_four_digit_form_only | 年份对门只拦四位形 | 给定四位年份起止与页码起止，当守卫，则年份对让开、页码照常 | 2026-12-14 |
+| cn_en_boundary_guard_vetoes_aux_windows_and_passes_plain_borders | 中西边界门判虚词窗 | 给定拉丁到汉字与汉字到拉丁的边界、左右虚词窗与普通边界，当守卫，则虚词窗让开、普通放行 | 2026-12-14 |
+| approx_amb_gate_reads_the_branch_by_the_span_shape | 概数歧义门按跨度形态分派 | 给定量词直随的三字跨度、无量词的三字跨度、普通歧义位四字跨度、禁列表词起头的四字跨度与异形跨度，当守卫，则量词支与普通歧义放行、无量词与禁词让开、异形让开 | 2026-12-14 |
+| approx_suffix_gate_requires_a_classifier_on_the_short_span | 概数后缀门短跨度要量词 | 给定量词直随的短跨度、无量词的短跨度与含歧义位的六字跨度，当守卫，则量词与歧义位放行、无量词让开 | 2026-12-14 |
+| foreign_name_period_gate_vetoes_the_virtual_word_pivot | 外国人名句点门拦虚词轴 | 给定名点形态与虚词收尾的句读形态，当守卫，则名点放行、虚词轴让开 | 2026-12-14 |
+| range_symbol_mix_gate_requires_two_distinct_separators | 连接号异形门要两枚互异 | 给定异形对、同形对、异形全角对与单枚分隔号的跨度，当守卫，则互异放行、同形与单枚让开 | 2026-12-14 |
+| time_form_gate_vetoes_the_clock_shape_only | 时刻形态门只拦钟点 | 给定两位钟点、一位钟点、比分与越界小时形态，当守卫，则钟点让开、比分与越界放行 | 2026-12-14 |
+
+### `crates/gloss-plumb/src/match/prose_guards.rs`
+
+散文语境守卫的单元测试（`L1`）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| quoted_word_gate_reads_the_three_lead_windows | 引号裹词门前窗三支 | 给定汉字邻接与拉丁邻接的引号词，当守卫，则汉字窗放行、拉丁窗让开 | 2026-12-14 |
+| book_title_gate_vetoes_the_number_dash_form | 题名门拦编号形态 | 给定纯西文题名与夹数字加连接号的编号名段，当守卫，则题名放行、编号让开 | 2026-12-14 |
+| paren_strip_gate_vetoes_the_function_word_head | 剥除门拦虚词头词 | 给定虚词收尾头词与普通头词的括注，当守卫，则虚词让开、普通放行 | 2026-12-14 |
+| paren_dup_gate_detects_the_repeated_han_tail | 重复注记门认尾段重复 | 给定带重复汉字段的括注与普通括注，当守卫，则重复放行、普通静默 | 2026-12-14 |
+| en_question_gate_requires_a_space_and_a_function_word | 问号门要空白加功能词 | 给定含功能词与无功能词的引语西文体，当守卫，则功能词体放行、无词静默 | 2026-12-14 |
+| subtitle_and_colon_gates_read_their_lead_windows | 副标题与冒号门读前窗 | 给定汉字前窗副标题与两词头冒号体、功能词冒号体，当守卫，则各自放行与让开 | 2026-12-14 |
+| term_annotate_gate_vetoes_paren_inner_and_word_fragments | 术语注记门拦括注内壁与词片段 | 给定全角括号内壁隔空格的英文段、字母邻接的词片段、汉字前窗与句首后窗形态，当守卫，则括注内壁与词片段让开、汉字语境放行 | 2026-12-14 |
 
 ### `crates/gloss-plumb/src/match/firstset.rs`
 
@@ -274,6 +331,14 @@
 | profile_file_rejects_unknown_fields_with_the_field_named | 档案文件的未知字段 | 给定档案文件带模式（schema）之外的字段，当走装载链，则交回未知字段拒绝并点名该字段——四件事之外的档案内容不静默忽略 | 2026-12-13 |
 | a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it | 命名守卫的名册封闭 | 给定模式规则引用名册外的守卫名，当走装载链，则交回匹配体错误并点名空名册——名册是引擎侧封闭代码面，装载入口不带名册参数，登记随工作包 3.3 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/scan/code.rs`
+
+| 名称 | 目标 | 场景与结果 | 更新日期 |
+| --- | --- | --- | --- |
+| equal_length_inline_code_is_marked_and_stray_ticks_are_not | 等长行内代码划区落单不划 | 给定行内代码与落单反引号，当检出，则等长配对的代码段连定界符成区、落单不成区 | 2026-12-14 |
+| fenced_blocks_are_marked_and_ticks_inside_do_not_pair | 围栏块整段划区 | 给定三引号围栏与围栏内反引号，当检出，则围栏整段成区、围栏内反引号不参与配对 | 2026-12-14 |
+| only_equal_length_tick_runs_pair | 等长反引号串才配对 | 给定双反引号串与单反引号串混排，当配对，则等长串互配、不等长不配 | 2026-12-14 |
+
 ### `crates/gloss-plumb/src/scan/class.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -307,8 +372,8 @@
 | region_map_reads_back_tables_by_kind | 区域表的按种类读回 | 给定两类各一跨度与一类缺席的表，当按种类读，则在册者读回一致、缺席者回空、种类清单与构造次序一致 | 2026-12-13 |
 | structure_merges_scanned_and_external_regions_by_kind | 装配是并表不是改判 | 给定混排文本（缩写词、图表编号、网址），当装配，则各类区域各进各自种类、联合面收全部片段、外部区域缺席为空表 | 2026-12-13 |
 | structure_carries_external_regions_and_rejects_bad_ones | 外部区域的携带与拒收 | 给定良构外部区域与越界、互相重叠的外部区域，当装配，则良构者原样进表，越界与重叠各交回类型化错误 | 2026-12-13 |
-| quote_and_bracket_pairs_enter_their_kinds_merged_outermost_first | 配对区域的覆盖并集装配 | 给定嵌套引号加括注的文本，当装配，则嵌套引号并成外层覆盖、括号对独立成类 | 2026-12-13 |
-| bracket_pairs_enter_regions_with_english_adjacency_off | 括号装配的英文邻接缺省 | 给定前括号两侧皆字母的文本（紧贴英文的合法括注），当装配，则括号对照常进表——装配入口括号路径英文邻接关，引号路径仍开 | 2026-12-13 |
+| han_free_paren_pairs_enter_the_annot_kind_and_mixed_pairs_yield | 纯西文括注区认领与混排让位 | 给定全角括号对文本（一纯西文一混排），当装配，则内容不含汉字的对整对划区（含括号本身）、混排对整对让出且内层不再单独认领 | 2026-12-14 |
+| translated_english_quotes_enter_the_annot_kind_untranslated_yield | 形态四引文注区认领与让位 | 给定弯引号对包英文短语或整句的文本，当装配，则内容无汉字且含词间空格、紧跟全角括号对（译文括注）的整段划区，无译文括注的不划区 | 2026-12-14 |
 | structure_reads_range_tokens_alongside_the_region_table | 记号清单与区域表同源 | 给定含数值范围的文本，当装配，则范围清单携带分类且跨度与区域表内的范围种类逐位一致 | 2026-12-13 |
 | structure_errors_are_typed_and_readable | 装配错误的类型化面 | 给定越界、种类重叠与覆盖越界三类错误，当读消息，则各自点名关键证据且可读 | 2026-12-13 |
 | regions_are_well_formed_for_every_kind_on_arbitrary_text | 性质·区域良构扩到全部区域种类 | 给定任意偏置混合文本（词元级字母数字汉字全半角标点四类引号括号连接号冒号百分号空白与网址单位标准号词元）加任意良构外部区域，当装配，则恒成功且每一种类升序互不相交不越界、两次装配逐位相同 | 2026-12-13 |
@@ -397,3 +462,12 @@
 | test_runs_every_pack_case_and_reports_a_summary_line | 用例运行器逐条加汇总 | 给定当前嵌入包，当跑用例命令，则每条用例一行结果全过、末行汇总的条数与结果行数一致且失败数为零、退出码零（条数不写死，随包内用例增删演化） | 2026-12-14 |
 | missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
 | help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列三个子命令、退出码零 | 2026-12-14 |
+
+### `crates/gloss-plumb/tests/rule_cases.rs`
+
+`L1` 进程内集成测试：嵌入包逐条运行全部规则用例，判据与命令行用例子命令同一套运行入口。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| every_pack_rule_case_passes_and_the_corpus_is_seeded | 全包用例逐条全绿且语料足量 | 给定当前嵌入包，当逐条运行全部规则用例，则零失败、条数过千（单条失败点名判据） | 2026-12-14 |
+| field_family_rules_are_seeded_from_the_migration | 字段族规则成规模入库 | 给定字段族四组规则，当查包内规则面，则每组非空且总量不少于迁移规模 | 2026-12-14 |

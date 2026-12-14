@@ -1,0 +1,81 @@
+id = "C3-002.numeral.approx-hanzi"
+version = 1
+name = "概数应采用汉字数字"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?P<d1>[3-9])、(?P<d2>[1-9])(?P<amb>[^、月[个人次件条位名台张只页句段步声杯批份项棵颗粒块册匹头间辆架艘道处套场回遍番双群滴封篇幅幕桶罐瓶壶包袋盒箱盏座捆束串对堆轮倍趟招桩秒百千万]])?"
+guard = "approx-amb-gate"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d第、A-Za-z]'
+
+[emit]
+replacement = "{d1}{d2}"
+
+[emit.normalize]
+d1 = "to_chinese_numeral"
+d2 = "to_chinese_numeral"
+
+[constraints]
+max_span = 3
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.2.2 概数"
+quote = '''数字连用表示的概数、含“几”的概数，应采用汉字数字。
+示例：三四个月　一二十个　四十五六岁　五六万套　五六十年前　几千
+二十几　一百几十　几万分之一
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.3.4 顿号"
+quote = '''相邻或相近两数字连用表示概数通常不用顿号。若相邻两数字连用为缩略
+形式，宜用顿号。
+'''
+
+[[tests]]
+name = "正例·概数（清单示例形态）"
+input = "来了3、4个人。"
+expect = "来了三四个人。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·量词“批”"
+input = "计划分4、5批交付。"
+expect = "计划分四五批交付。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·缩略语静默"
+input = "地铁3、4号线今日开通。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·歧义转诊断"
+input = "等3、4天就有结果。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·技术代号的并列"
+input = "协力推进IPv6、5G-A/6G、卫星互联网等新型基础设施。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·序数列举永不动手（本条最值钱的反例）"
+input = "抽奖抽中了第3、4个奖品。"
+expect_no_change = true
+expect_diagnostics = 0

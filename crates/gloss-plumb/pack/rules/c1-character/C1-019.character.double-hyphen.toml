@@ -1,0 +1,90 @@
+id = "C1-019.character.double-hyphen"
+version = 2
+name = "双连字符应写作破折号"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "--"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z0-9-]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "-"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z>]"
+
+[emit]
+replacement = "——"
+
+[constraints]
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.10.1–4.10.2"
+quote = '''标号的一种，标示语段中某些成分的注释、补充说明或语音、意义的变化。
+（4.10.1 定义）
+破折号的形式是“——”。（4.10.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.4"
+quote = '''破折号标在相应项目之间，占两个字位置，上下居中，
+不能中间断开分处上行之末和下行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·注释性破折号"
+input = "他走了--再也没回来。"
+expect = "他走了——再也没回来。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·紧邻引号之后的破折号"
+input = '他留下一句"走着瞧"--就走了。'
+expect = '他留下一句"走着瞧"——就走了。'
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "`npm run build -- --watch`"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·命令行长选项"
+input = "执行 app --help 查看用法。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·分隔线（最易误伤处）"
+input = '''第一段。
+
+---
+
+第二段。
+'''
+expect_no_change = true
+expect_diagnostics = 0

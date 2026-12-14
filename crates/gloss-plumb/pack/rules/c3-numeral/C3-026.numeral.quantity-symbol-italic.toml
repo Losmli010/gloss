@@ -1,0 +1,64 @@
+id = "C3-026.numeral.quantity-symbol-italic"
+version = 1
+name = "量符号应用斜体需人工核对"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "C"
+confidence = 75
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "(?P<q>[A-Za-z])"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z0-9]"
+
+[[match.context]]
+side = "after"
+accept_pattern = '\s*=\s*[-+]?\d'
+
+[constraints]
+avoids = ["code_span", "url"]
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.1.1 符号"
+quote = '''量的符号通常是单个拉丁或希腊字母，有时带有下标或其他的说明性标记。
+无论正文的其他字体如何，量的符号都必须用斜体印刷，符号后不附加
+圆点（正常语法句子结尾标点符号除外）。
+'''
+
+[[tests]]
+name = "正例·量方程"
+input = "设 m=5kg，求其所受重力。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·带单位的量值式"
+input = "由 v=30 m/s 可得动量。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·无数值赋值的叙述"
+input = "他的体重是60千克。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例代码`x=5`不报。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·双字母符号（最易误伤处）"
+input = "pH=7，溶液呈中性。"
+expect_no_change = true
+expect_diagnostics = 0

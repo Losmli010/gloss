@@ -13,6 +13,7 @@ mod bodies;
 mod compile;
 mod embed;
 mod emit;
+mod emit_shape;
 mod error;
 mod fact_source;
 mod fingerprint;

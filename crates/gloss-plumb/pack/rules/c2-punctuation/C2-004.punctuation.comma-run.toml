@@ -1,0 +1,66 @@
+id = "C2-004.punctuation.comma-run"
+version = 2
+name = "逗号连用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "，{2,}"
+
+[emit]
+replacement = "，"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.4.1、4.4.2"
+quote = '''句内点号的一种，表示句子或语段内部的一般性停顿。
+逗号的形式是“，”。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.2.3.3（对比条款）"
+quote = '''在多个问句连用或表达疑问语气加重时，可叠用问号。
+通常应先单用，再叠用，最多叠用三个问号。
+'''
+
+[[tests]]
+name = "正例·两处连用"
+input = "北京，，上海，，广州。"
+expect = "北京，上海，广州。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·三连一次收编"
+input = "他说，，，这不行。"
+expect = "他说，这不行。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "北京，上海，广州。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内"
+input = "示例文本 `甲，，乙` 保持原样。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·句号接逗号是另一种连用"
+input = "他说不行。，就走了。"
+expect_no_change = true
+expect_diagnostics = 0

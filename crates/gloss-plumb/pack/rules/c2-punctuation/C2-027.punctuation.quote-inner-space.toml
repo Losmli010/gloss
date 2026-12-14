@@ -1,0 +1,58 @@
+id = "C2-027.punctuation.quote-inner-space"
+version = 2
+name = "引号内侧不应留空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '“[ \t]*(?P<q>[^“”\s][^“”\n]*?)[ \t]*”'
+
+[emit]
+replacement = "“{q}”"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.3"
+quote = '''引号、括号、书名号中的两部分标在相应项目的两端，各占一个字位置。
+其中前一半不出现在一行之末，后一半不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·两侧各一"
+input = "他说:“ 甲 乙 ”。"
+expect = "他说:“甲 乙”。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·只有尾侧"
+input = "他写下“回忆录 ”三个字。"
+expect = "他写下“回忆录”三个字。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号外侧的空格不归本条"
+input = "他说 “甲” 。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的示例形态"
+input = "输入 `“ 甲 ”` 查看效果。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·全角空格不碰"
+input = "“　甲　”"
+expect_no_change = true
+expect_diagnostics = 0

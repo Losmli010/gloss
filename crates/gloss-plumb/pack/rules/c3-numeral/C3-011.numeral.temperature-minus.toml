@@ -1,0 +1,67 @@
+id = "C3-011.numeral.temperature-minus"
+version = 1
+name = "温度范围的负号不应写作连字符"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '-(?P<a>\d+(?:\.\d+)?)(?P<sep>[~～])-(?P<b>\d+(?:\.\d+)?)(?P<u>℃|°C)'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.]'
+
+[emit]
+replacement = "—{a}{sep}—{b}{u}"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.3 数值（量值）范围"
+quote = '''在表示数值的范围时，可采用浪纹式连接号“~”或一字线连接号“—”。前后两个数值的附加符号或计量单位相同时，
+在不造成歧义的情况下，前一个数值的附加符号或计量单位可省略。如果省略数值的附加符号或计量单位会造成歧义，
+则不应省略。
+示例：—36～—8℃ 400—429页 100—150kg 12 500～20 000元 9亿～16亿（不写为9～16亿）
+ 13万元～17万元（不写为13～17万元） 15％～30％（不写为15～30％）
+ 4.3×106～5.7×106（不写为4.3～5.7×106）
+'''
+
+[[tests]]
+name = "正例·半角浪纹分隔"
+input = "冬季气温在-36~-8℃之间。"
+expect = "冬季气温在—36~—8℃之间。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·全角浪纹分隔"
+input = "冻层温度-36～-8℃。"
+expect = "冻层温度—36～—8℃。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·一字线形负号"
+input = "冬季气温在—36～—8℃之间。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·正温范围"
+input = "夏季气温在25～32℃。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·非温度的负值范围"
+input = "信号增益在-36~-8dB之间。"
+expect_no_change = true
+expect_diagnostics = 0

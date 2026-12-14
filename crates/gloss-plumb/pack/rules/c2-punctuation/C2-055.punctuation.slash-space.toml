@@ -1,0 +1,65 @@
+id = "C2-055.punctuation.slash-space"
+version = 2
+name = "分隔号前后不留空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<l>[\u4e00-\u9fff])[ \t　]+/[ \t　]+(?P<r>[\u4e00-\u9fff])'
+
+[emit]
+replacement = "{l}/{r}"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 8
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.9"
+quote = "分隔号占半个字位置，不出现在一行之首或一行之末。"
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "A.14"
+quote = '''分隔号又称正斜线号，须与反斜线号“\”相区别（后者主要是用于
+编写计算机程序的专门符号）。
+使用分隔号时，紧贴着分隔号的前后通常不用点号。
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "报名表分为个人 / 团体两类。"
+expect = "报名表分为个人/团体两类。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·全角空格与连续空格同判"
+input = "出席　/　 缺席须登记。"
+expect = "出席/缺席须登记。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "报名表分为个人/团体两类。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单侧空格形态（刻意漏修）"
+input = "同意/ 或者不同意，须明示。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·拉丁语境的斜杠空格（本条最可能误伤处）"
+input = "请在 yes / no 之间选择。"
+expect_no_change = true
+expect_diagnostics = 0

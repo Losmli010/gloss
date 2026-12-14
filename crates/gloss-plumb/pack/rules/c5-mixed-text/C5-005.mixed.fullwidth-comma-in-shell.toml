@@ -1,0 +1,113 @@
+id = "C5-005.mixed.fullwidth-comma-in-shell"
+version = 3
+name = "引号或括号内英文内容的全角逗号应为半角"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<in>[!-~](?:[!-~ \t]*[，；][!-~ \t]*[!-~])+)'
+
+[[match.context]]
+side = "before"
+accept_pattern = "[“（]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "[”）]"
+
+[emit]
+replacement = "{in}"
+
+[emit.normalize]
+in = "to_halfwidth"
+
+[constraints]
+group = "punctuation.fullwidth.comma"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.4.2.1"
+quote = '''中文句子内夹用英文句子，所夹用的英文句子内部如有逗号，应使用英文逗号。除此以外使用中文逗号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2 / 5.4.2.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+科学技术名称的英文全称与其缩略形式间，应使用英文逗号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·混合分隔符括注（放宽后的目标形态，标准原例的错误形态）"
+input = "知信行模式（knowledge，attitude，belief，practice model；KABP model）被广泛采用。"
+expect = "知信行模式（knowledge,attitude,belief,practice model;KABP model）被广泛采用。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·汉字与其它全角字符仍不进（放宽的边界）"
+input = "他说“好的；没问题”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·引号外壳（判据裁决的目标形态）"
+input = "他说“depends， really”之后就走了。"
+expect = "他说“depends, really”之后就走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·括号外壳（标准示例形态）"
+input = "脱氧核糖核酸（deoxyribonucleic acid， DNA）是同一种物质。"
+expect = "脱氧核糖核酸（deoxyribonucleic acid, DNA）是同一种物质。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·体内多个逗号一并收"
+input = "记录是“Yes， no， maybe so”这句原话。"
+expect = "记录是“Yes, no, maybe so”这句原话。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·紧贴形态（桥接判据的反向锁定）"
+input = "支持Python，Java两种语言。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·带空格形态"
+input = "这个观点acid， DNA都可以验证。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·外壳内是中文"
+input = "他说“好的，没问题”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·连用逗号"
+input = "记录是“A，，B”这种连用。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `pip， list` 输出。"
+expect_no_change = true
+expect_diagnostics = 0

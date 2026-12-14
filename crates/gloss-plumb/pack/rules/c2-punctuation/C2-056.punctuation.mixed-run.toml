@@ -1,0 +1,82 @@
+id = "C2-056.punctuation.mixed-run"
+version = 2
+name = "标点连续混用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "[，、；：。！？]"
+guard = "mixed-run-context"
+
+[emit]
+replacement = ""
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 2
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.1.3.1"
+quote = '''用于句子末尾，表示陈述语气。使用句号主要根据语段前后有较大停顿、带有陈述语气和语调，
+并不取决于句子的长短。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.4.1、4.4.2"
+quote = '''句内点号的一种，表示句子或语段内部的一般性停顿。
+逗号的形式是“，”。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.3.3.4"
+quote = '''当句子包含疑问、感叹两种语气且都比较强烈时（如带有强烈感情的反问句
+和带有惊愕语气的疑问句），可在问号后再加叹号（问号、叹号各一）。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.2"
+quote = '''问号、叹号均置于相应文字之后，占一个字位置，居左，不出现在一行之首。
+两个问号（或叹号）叠用时，占一个字位置；三个问号（或叹号）叠用时，
+占两个字位置；问号和叹号连用时，占一个字位置。
+'''
+
+[[tests]]
+name = "正例·句号与逗号的三种混排"
+input = "会议推迟了，。他说不行。，就走了。"
+expect = "会议推迟了。他说不行。就走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·叹号问号与句内点号混排"
+input = "这个办法真灵！。怎么办？、你先说。到底行不行，？给句话。"
+expect = "这个办法真灵！怎么办？你先说。到底行不行？给句话。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "会议到此结束。他说不行，就走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内"
+input = "示例文本 `甲。，乙` 保持原样。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·句内点号互混不归本条（最可能被顺手补齐的形态）"
+input = "苹果，、香蕉。"
+expect_no_change = true
+expect_diagnostics = 0

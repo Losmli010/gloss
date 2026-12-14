@@ -1,0 +1,78 @@
+id = "C3-038.numeral.amount-unit-scale"
+version = 1
+name = "金额满亿仍写万元单位"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>[1-9]\d*?)(?P<f>[0-9][1-9]|[1-9])0{2,3}万元'
+guard = "amount-scale-gate"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.]'
+
+[emit]
+replacement = "{pre}.{f}亿元"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.3 阿拉伯数字与汉字数字同时使用"
+quote = '''如果一个数值很大，数值中的“万”“亿”单位可以采用汉字数字，
+其余部分采用阿拉伯数字。
+'''
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.3 阿拉伯数字与汉字数字同时使用（第二句）"
+quote = '''除上面情况之外的一般数值，不能同时采用阿拉伯数字与汉字数字。
+'''
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.3 选用阿拉伯数字与汉字数字均可"
+quote = '''在同一场合出现的数字，应遵循“同类别同形式”原则来选择数字的书写形式。如果两数字的表达功能类别相同（比如都是表达年月日时间的数字），
+或者两数字在上下文中所处的层级相同（比如文章目录中同级标题的
+编号），应选用相同的形式。
+'''
+
+[[tests]]
+name = "正例·三位五千万"
+input = "项目总投资35000万元。"
+expect = "项目总投资3.5亿元。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·两位小数且小数首位为零"
+input = "本期回款10500万元。"
+expect = "本期回款1.05亿元。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "项目总投资3.5亿元。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·换算不净"
+input = "全年营收12345万元。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·金额不满亿"
+input = "单台设备采购价1500万元。"
+expect_no_change = true
+expect_diagnostics = 0

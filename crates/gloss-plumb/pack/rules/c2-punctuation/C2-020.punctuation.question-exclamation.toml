@@ -1,0 +1,74 @@
+id = "C2-020.punctuation.question-exclamation"
+version = 2
+name = "问叹连用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?:[!！][?？]|[?][!！]|？[!])"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[?？!！]"
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\?？!！]'
+
+[emit]
+replacement = "？！"
+
+[constraints]
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.3.3.4"
+quote = '''当句子包含疑问、感叹两种语气且都比较强烈时（如带有强烈感情的反问句
+和带有惊愕语气的疑问句），可在问号后再加叹号（问号、叹号各一）。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.2"
+quote = '''问号、叹号均置于相应文字之后，占一个字位置，居左，不出现在一行之首。
+两个问号（或叹号）叠用时，占一个字位置；三个问号（或叹号）叠用时，
+占两个字位置；问号和叹号连用时，占一个字位置。
+'''
+
+[[tests]]
+name = "正例·次序颠倒"
+input = "搞什么！？我说真的。"
+expect = "搞什么？！我说真的。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·半角连用"
+input = "你说真的?!"
+expect = "你说真的？！"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "这么点困难就能把我们吓倒吗？！"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·叹号收句后另起问句"
+input = "他成功了！还是说我们在做梦？"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·同符叠用归邻条"
+input = "怎么会？？不可能！！"
+expect_no_change = true
+expect_diagnostics = 0

@@ -8,13 +8,20 @@
 //! 命中的规则、逐条取跨度；预筛与匹配同源编译，漏筛即漏判，等价性由性质对
 //! 齐。本层只读文本与结构，不写日志、不读时钟、不取随机数，异常都是返回值。
 
+pub(crate) mod annotate_guards;
 pub(crate) mod firstset;
+pub(crate) mod guard;
+pub(crate) mod guard_test_kit;
+pub(crate) mod guards;
 pub(crate) mod lexicon;
 pub(crate) mod named;
 pub(crate) mod pattern;
 pub(crate) mod prescreen;
+pub(crate) mod prose_guards;
 pub(crate) mod structure;
+pub(crate) mod text_guards;
 
+pub use guard::{GuardBody, GuardError};
 pub use lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 pub use named::{GuardFn, GuardId, GuardIdError, GuardInput, GuardRegistry, GuardRegistryError};
 pub use pattern::{PatternBody, PatternError};
@@ -158,11 +165,12 @@ pub enum Matcher {
     Pattern(PatternBody),
     Pairs(PairsGroup),
     Range(RangeBody),
+    Guard(GuardBody),
 }
 
 impl Matcher {
     fn needs_haystack(&self) -> bool {
-        matches!(self, Self::Pattern(_) | Self::Terms(_))
+        matches!(self, Self::Pattern(_) | Self::Terms(_) | Self::Guard(_))
     }
 }
 
@@ -180,6 +188,7 @@ impl Body for Matcher {
             Self::Pattern(body) => body.first_set(),
             Self::Pairs(group) => group.first_set(),
             Self::Range(body) => body.first_set(),
+            Self::Guard(body) => body.first_set(),
         }
     }
 
@@ -191,6 +200,7 @@ impl Body for Matcher {
             Self::Pattern(body) => body.run(ctx),
             Self::Pairs(group) => group.run(ctx),
             Self::Range(body) => body.run(ctx),
+            Self::Guard(body) => body.run(ctx),
         }
     }
 }
@@ -215,6 +225,9 @@ pub enum HitPayload {
     },
     Text,
     Pairs {
+        family: String,
+    },
+    PairsUnclosed {
         family: String,
     },
     Range {

@@ -1,0 +1,80 @@
+id = "C2-060.punctuation.corner-quote"
+version = 2
+name = "直角引号应改用中文弯引号"
+category = "punctuation"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "chars"
+
+[match.table]
+"「" = "“"
+"」" = "”"
+"『" = "‘"
+"』" = "’"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C2-061.punctuation.corner-quote-redundant"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = "引号的形式有双引号““””和单引号“‘’”两种。"
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.2.3"
+quote = "引号改用双引号“﹃”“﹄”和单引号“﹁”“﹂”,括号改用“︵”“︶”,标在相应项目的上下。"
+
+[[tests]]
+name = "正例·单对双直角引号"
+input = "他说「今天很好」。"
+expect = "他说“今天很好”。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·外双内单两层"
+input = "他说「老师『七月流火』是什么意思」。"
+expect = "他说“老师‘七月流火’是什么意思”。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·同形嵌套只做字形，深度归嵌套规则"
+input = "他说「她讲「可以」」。"
+expect = "他说“她讲“可以””。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已是弯引号且合规"
+input = "他说：“今天很好。”"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·单书名号等形近字符"
+input = "见〈红楼梦〉与《红楼梦》。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段内的直角引号"
+input = "示例串写作 `「甲」` 即可。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·参考文献条目内的直角引号"
+input = '''正文。
+
+参考文献
+[1] 张三. 论「甲」的用法[J]. 学报, 2020, 12(3): 45-50.
+'''
+expect_no_change = true
+expect_diagnostics = 0

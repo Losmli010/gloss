@@ -1,0 +1,59 @@
+id = "C3-034.numeral.han-ordinal-comma"
+version = 1
+name = "汉字序号后应用顿号"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>^|[。；：，、？！（“”\n \t])(?P<n>[一二三四五六七八九十]{1,2})，'
+
+[emit]
+replacement = "{pre}{n}、"
+
+[constraints]
+max_span = 4
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "附录 B.3.2（序次语）"
+quote = '''不带括号的汉字数字或“天干地支”做序次语时，后用顿号(见4.5.3.2)。
+'''
+
+[[tests]]
+name = "正例·条目清单"
+input = "会议议程如下。一，全体起立。二，奏国歌。"
+expect = "会议议程如下。一、全体起立。二、奏国歌。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·段首与缩进"
+input = '''议程：
+  一，全体起立。'''
+expect = '''议程：
+  一、全体起立。'''
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "一、总则。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·星期与日期成分"
+input = "星期一，全体集合。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·第字头序次语"
+input = "第一，要明确责任。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -1,0 +1,66 @@
+id = "C2-003.punctuation.quote-sentence-period"
+version = 2
+name = "整句引用句号位置"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<lead>[\u4e00-\u9fff]{0,6}(?:说道|写道|问道|答道|喊道|念道|读到|表示|指出|强调|解释|补充|提醒|感叹|回答|宣布|声明|追问|反问|说|道|问|答|写|喊|念|读)：)“(?P<content>[^”“‘’\n]{1,}?[^。！？…])”。'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[ \t]*(?:\n|(?:\n?\z))'
+
+[emit]
+replacement = "{lead}“{content}。”"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 40
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录B B.2.1"
+quote = '''当引文完整且独立使用，或虽不独立使用但带有问号或叹号时，
+引号内句末点号应保留。除此之外，引号内不用句末点号。
+当引文处于句子停顿处（包括句子末尾）且引号内未使用点号时，
+引号外应使用点号；当引文位于非停顿处或者引号内已使用句末点号时，
+引号外不用点号。
+'''
+
+[[tests]]
+name = "正例·说字引语"
+input = "他说：“今天很好”。"
+expect = "他说：“今天很好。”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·写道引语"
+input = "老师写道：“字要写端正”。"
+expect = "老师写道：“字要写端正。”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "俗话说：“墙头一根草，风吹两边倒。”"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·局部引用句号在引号外"
+input = "老师常说“细节决定成败”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号后句子未结束"
+input = "他说：“很好”。然后走了。"
+expect_no_change = true
+expect_diagnostics = 0

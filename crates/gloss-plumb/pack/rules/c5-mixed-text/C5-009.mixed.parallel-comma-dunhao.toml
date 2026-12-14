@@ -1,0 +1,134 @@
+id = "C5-009.mixed.parallel-comma-dunhao"
+version = 2
+name = "中文语境里并列英文词的英文逗号应为顿号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<run>[A-Za-z]+(?:[ \t]*,[ \t]*[A-Za-z]+)+)'
+guard = "parallel-comma-gate"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[ \t]*(?:[\u4e00-\u9fff\u3000-\u303f\uff01-\uffef\u2026\u2014\u2015\n]|$)'
+
+[emit]
+replacement = "{run}"
+
+[emit.normalize]
+run = "commas_to_dunhao"
+
+[constraints]
+group = "punctuation.parallel.comma"
+avoids = ["latin_bridge", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.5.3.1"
+quote = '''用于并列词语之间。示例1：这里有自由、民主、平等、开放的风气和氛围。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.5.2"
+quote = "顿号的形式是“、”。"
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.5.2"
+quote = '''中文句子内夹用两个或两个以上关系并列的英文字母、单词或词组时，中间宜使用中文顿号。
+标有引号的并列成分之间，顿号可以省略。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2 / 4.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·规范原例的缺陷镜像"
+input = "他说 may, might, can 和 could 都可以使用。"
+expect = "他说 may、might、can 和 could 都可以使用。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·冒号引导的并列串"
+input = "结论：may, might, can。"
+expect = "结论：may、might、can。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·紧排并列串"
+input = "情态动词 may,might,can 表可能。"
+expect = "情态动词 may、might、can 表可能。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·两个并列串各自独立"
+input = "词类 may, might 与 shall, will 不同。"
+expect = "词类 may、might 与 shall、will 不同。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号外壳内的英文句子（本条最贵的误报面）"
+input = "信中那句“It depends, really.”显得模棱两可。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括号外壳内的科技名词"
+input = "脱氧核糖核酸（deoxyribonucleic acid, DNA）是同一种物质。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引号外壳内的并列串（英文句内的列举形态）"
+input = "记录是“Yes, no, maybe so”这句原话。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文短语句（串形不成立）"
+input = "他说 I mean, really。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文内部列举的尾巴"
+input = "他说 Tom, Dick, and Harry 都来了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·编码与版本号（数字断串）"
+input = "对比 A1, B2 两批样本与 v1.2, v2.0 两个版本。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·千分位与数字列表"
+input = "统计 2010, 2020 两年。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·桥接片段内部的词内逗号"
+input = "代码 a,b……cd-ef 混排。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = "命令 `may, might, can` 有效。"
+expect_no_change = true
+expect_diagnostics = 0

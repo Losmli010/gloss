@@ -1,0 +1,82 @@
+id = "C5-006.mixed.fullwidth-paren-in-shell"
+version = 2
+name = "引号内英文句子的全角括号应为半角"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '“(?P<pre>[^“”‘’\u4e00-\u9fff\n]*?)（(?P<in>[A-Za-z][!-~ \t]*?)）(?P<post>[^“”\u4e00-\u9fff\n]*?)”'
+
+[emit]
+replacement = "“{pre}({in}){post}”"
+
+[constraints]
+group = "punctuation.fullwidth.parenthesis"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.2"
+quote = '''中文句子内夹用的英文句子或语段内部带有用圆括号标示注释、补充或说明时，应用英文圆括号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+'''
+
+[[tests]]
+name = "正例·引号外壳内的内层括号"
+input = "他说“We call it（Do It Yourself）for short.”"
+expect = "他说“We call it(Do It Yourself)for short.”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·括号对不贴外壳"
+input = "报告写明“The（Do It Yourself）guide works。”"
+expect = "报告写明“The(Do It Yourself)guide works。”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·同一外壳内第二个括号对"
+input = "他说“x（ab）y（DIY）z”"
+expect = "他说“x(ab)y(DIY)z”"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·中文行文里的英文括注（本条最贵的误报）"
+input = "自助（Do It Yourself）旅行很流行。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·外壳内有汉字"
+input = "他说“这（DIY）很好”。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括号内容含汉字"
+input = "文件写明“The（自助）guide works。”"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·内容让位全角逗号那条（两棒接力不能反序）"
+input = "他说“The（DIY，x）pair works。”"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·代码片段"
+input = '执行 `echo "（DIY）"` 输出。'
+expect_no_change = true
+expect_diagnostics = 0

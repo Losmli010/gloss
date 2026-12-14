@@ -1,0 +1,81 @@
+id = "C3-024.numeral.degree-no-space"
+version = 1
+name = "度类符号与数值之间不留空隙"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "C"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[\u3000 ]+'
+
+[[match.context]]
+side = "before"
+accept_pattern = "[0-9]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "[℃°′″]"
+
+[emit]
+replacement = ""
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.4 量的表示法"
+quote = '''表示量值时，单位符号应当置于数值之后，数值与单位符号间留一空隙。
+据此，必须指出在表示摄氏温度时，摄氏度的符号 ℃ 的前面应留空隙。
+唯一例外为平面角的单位度、分和秒，数值和单位符号之间不留空隙。
+'''
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "6.1.4"
+quote = '''摄氏度的符号 ℃ 可以作为中文符号使用。
+'''
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "6.2.6"
+quote = '''单位名称和单位符号都必须作为一个整体使用，不得拆开。如摄氏度的
+单位符号为 ℃。20 摄氏度不得写成或读成摄氏 20 度或 20 度，也不得
+写成 20°C，只能写成 20 ℃。
+'''
+
+[[tests]]
+name = "正例·摄氏度"
+input = "今日气温25 ℃。"
+expect = "今日气温25℃。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·平面角度"
+input = "角度为45 °。"
+expect = "角度为45°。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "今日气温25℃。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·百分号"
+input = "同比增长50 %。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·非数值之后的空格"
+input = "温度单位 ℃ 在中文里写作摄氏度。"
+expect_no_change = true
+expect_diagnostics = 0

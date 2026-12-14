@@ -1,0 +1,91 @@
+id = "C3-036.numeral.decimal-point-period"
+version = 1
+name = "小数点应用下脚点"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<a>\d+)。(?P<b>\d+)'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d\.'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d．'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[图表条款章页卷项件号]"
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d年月日号、～—－–]'
+
+[emit]
+replacement = "{a}.{b}"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 24
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.1.1 用于计量的数字（正文句与示例）"
+quote = '''在使用数字进行计量的场合，为达到醒目、易于辨识的效果，应采用阿拉伯数字。
+示例1：-125.03 34.05% 63%~68%
+'''
+
+[[tests]]
+name = "正例·小数点误作句号"
+input = "圆周率计算约取3。14。"
+expect = "圆周率计算约取3.14。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·两处小数"
+input = "占地12。5万平方米，投资3。2亿元。"
+expect = "占地12.5万平方米，投资3.2亿元。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·已合规"
+input = "圆周率约取3.14。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·编号引用后接数字开头的下句"
+input = "详见表3。15人报名参加。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·日期接续"
+input = "会议改到3。14日举行。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·小数收尾的句号"
+input = "总人口性别比为101.62。0－14岁的人口为380,498人。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·下句以顿号列举开头"
+input = "每个变量的取值非0 即1。 0、1不表示数的大小。"
+expect_no_change = true
+expect_diagnostics = 0
