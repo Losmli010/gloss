@@ -4,10 +4,85 @@
 //! 保证终止是平凡的全函数，幂等是经验性质，归性质测试与语料背书。装配只
 //! 认裁决层已证不相交的判定，终稿由倒序回放落出，同输入两次装配逐位相同；
 //! 遇停滞或耗尽时整体作废机械修正、退回原文、只报诊断是生产侧的取舍，报告
-//! 如实携带发生了什么，不代行取舍。
+//! 如实携带发生了什么，不代行取舍。发现（只报与落定修正的统一呈现面）与
+//! 排序也住本件：发现按起点、终点、规则号排序，排序是全函数。
 
 use super::apply::{ApplyError, NetChange, apply};
+use super::rule::CompiledRule;
+use crate::core::ids::RuleId;
+use crate::core::span::Span;
+use crate::core::weight::Severity;
+use crate::r#match::TargetLang;
 use crate::solve::{Diagnostic, Relinquished, Verdict};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    pub(super) rule: RuleId,
+    pub(super) span: Span,
+    severity: Severity,
+    advisory: bool,
+    category: String,
+    action: Option<String>,
+}
+
+impl Finding {
+    pub(crate) fn report(
+        compiled: &CompiledRule,
+        span: Span,
+        lang: TargetLang,
+        advisory: bool,
+    ) -> Self {
+        Self {
+            rule: compiled.rule.id().clone(),
+            span,
+            severity: compiled.severity,
+            advisory,
+            category: compiled.category.clone(),
+            action: compiled
+                .guide
+                .as_ref()
+                .map(|guide| guide.action(lang).to_owned()),
+        }
+    }
+
+    pub fn rule(&self) -> &RuleId {
+        &self.rule
+    }
+
+    pub fn start(&self) -> usize {
+        self.span.start()
+    }
+
+    pub fn end(&self) -> usize {
+        self.span.end()
+    }
+
+    pub fn severity(&self) -> Severity {
+        self.severity
+    }
+
+    pub fn advisory(&self) -> bool {
+        self.advisory
+    }
+
+    pub fn category(&self) -> &str {
+        &self.category
+    }
+
+    pub fn action(&self) -> Option<&str> {
+        self.action.as_deref()
+    }
+}
+
+pub(super) fn order(findings: Vec<Finding>) -> Vec<Finding> {
+    let mut out = findings;
+    out.sort_by(|left, right| {
+        left.span
+            .cmp(&right.span)
+            .then_with(|| left.rule.cmp(&right.rule))
+    });
+    out
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Termination {

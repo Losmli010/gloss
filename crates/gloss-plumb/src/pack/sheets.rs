@@ -9,56 +9,89 @@ use super::error::{PackError, PackFailure};
 use super::fact_source::FactKind;
 
 pub(super) fn sheets(facts: &[super::parse::FactFile]) -> Result<Sheets, PackError> {
-    let pick = |kind: FactKind| -> Result<&super::parse::FactFile, PackError> {
-        let picked: Vec<&super::parse::FactFile> = facts
+    let han = pick(facts, FactKind::HanRanges)?;
+    let curly = pick(facts, FactKind::CurlyPair)?;
+    let brackets = pick(facts, FactKind::BracketPairs)?;
+    let units = pick(facts, FactKind::Units)?;
+    let terms = bare_terms_face(facts)?;
+    let sheets = Sheets::try_new(
+        han.source
+            .ranges
             .iter()
-            .filter(|fact| fact.source.kind == kind)
-            .collect();
-        if picked.len() != 1 {
-            return Err(PackError {
-                file: fact_path(facts, kind).unwrap_or_default(),
-                field: String::new(),
-                failure: PackFailure::FaceCount {
-                    face: face_label(kind).to_owned(),
-                    count: picked.len(),
-                },
-            });
-        }
-        picked
-            .into_iter()
-            .next()
-            .ok_or_else(|| count_error(facts, kind, 0))
-    };
-    let han = pick(FactKind::HanRanges)?;
-    let curly = pick(FactKind::CurlyPair)?;
-    let brackets = pick(FactKind::BracketPairs)?;
-    let units = pick(FactKind::Units)?;
-    let ranges = han
-        .source
-        .ranges
-        .iter()
-        .flatten()
-        .map(|range| (range.start, range.end))
-        .collect();
-    let pair = match (curly.source.open, curly.source.close) {
-        (Some(open), Some(close)) => (open, close),
-        _ => return Err(count_error(facts, FactKind::CurlyPair, 1)),
-    };
-    let pairs = brackets
-        .source
-        .pairs
-        .iter()
-        .flatten()
-        .map(|pair| (pair.open, pair.close))
-        .collect();
-    let symbols = units.source.symbols.iter().flatten().cloned().collect();
-    Sheets::try_new(ranges, pair, pairs, symbols).map_err(|error| PackError {
+            .flatten()
+            .map(|range| (range.start, range.end))
+            .collect(),
+        match (curly.source.open, curly.source.close) {
+            (Some(open), Some(close)) => (open, close),
+            _ => return Err(count_error(facts, FactKind::CurlyPair, 1)),
+        },
+        brackets
+            .source
+            .pairs
+            .iter()
+            .flatten()
+            .map(|pair| (pair.open, pair.close))
+            .collect(),
+        units.source.symbols.iter().flatten().cloned().collect(),
+        term_keys(terms),
+    );
+    sheets.map_err(|error| PackError {
         file: han.path.clone(),
         field: "ranges".to_owned(),
         failure: PackFailure::Sheets {
             message: error.to_string(),
         },
     })
+}
+
+fn bare_terms_face(facts: &[super::parse::FactFile]) -> Result<&super::parse::FactFile, PackError> {
+    let found = facts
+        .iter()
+        .find(|fact| fact.source.kind == FactKind::Terms && fact.source.meta.name == "bare_terms");
+    found.ok_or_else(|| PackError {
+        file: String::new(),
+        field: String::new(),
+        failure: PackFailure::FaceCount {
+            face: "bare_terms".to_owned(),
+            count: 0,
+        },
+    })
+}
+
+fn term_keys(terms: &super::parse::FactFile) -> Vec<String> {
+    let mut keys = terms
+        .source
+        .mappings
+        .clone()
+        .unwrap_or_default()
+        .into_keys()
+        .collect::<Vec<String>>();
+    keys.sort();
+    keys
+}
+
+fn pick(
+    facts: &[super::parse::FactFile],
+    kind: FactKind,
+) -> Result<&super::parse::FactFile, PackError> {
+    let picked: Vec<&super::parse::FactFile> = facts
+        .iter()
+        .filter(|fact| fact.source.kind == kind)
+        .collect();
+    if picked.len() != 1 {
+        return Err(PackError {
+            file: fact_path(facts, kind).unwrap_or_default(),
+            field: String::new(),
+            failure: PackFailure::FaceCount {
+                face: face_label(kind).to_owned(),
+                count: picked.len(),
+            },
+        });
+    }
+    picked
+        .into_iter()
+        .next()
+        .ok_or_else(|| count_error(facts, kind, 0))
 }
 
 fn face_label(kind: FactKind) -> &'static str {

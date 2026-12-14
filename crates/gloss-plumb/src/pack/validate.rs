@@ -149,20 +149,29 @@ fn face_reference(
     fact_index: &BTreeMap<String, usize>,
     facts: &[FactFile],
 ) -> Result<(), PackError> {
-    let (field, name, want) = match (&rule.source.r#match.table, &rule.source.r#match.terms) {
-        (Some(CharFaceRef::Fact(name)), _) => ("match.table", name, FactKind::Chars),
-        (_, Some(TermsFaceRef::Fact(name))) => ("match.terms", name, FactKind::Terms),
+    let complement_face = match rule.source.r#match.kind {
+        super::rule_source::MatchKindName::Complement => rule.source.r#match.face.as_deref(),
+        _ => None,
+    };
+    let (field, name, want) = match (
+        &rule.source.r#match.table,
+        &rule.source.r#match.terms,
+        complement_face,
+    ) {
+        (Some(CharFaceRef::Fact(name)), _, _) => ("match.table", name.clone(), FactKind::Chars),
+        (_, Some(TermsFaceRef::Fact(name)), _) => ("match.terms", name.clone(), FactKind::Terms),
+        (None, None, Some(name)) => ("match.face", name.to_owned(), FactKind::CharSets),
         _ => return Ok(()),
     };
     let kind = fact_index
-        .get(name)
+        .get(&name)
         .and_then(|index| facts.get(*index))
         .map(|fact| fact.source.kind);
     if kind != Some(want) {
         return Err(PackError {
             file: rule.path.clone(),
             field: field.to_owned(),
-            failure: PackFailure::DanglingFace { name: name.clone() },
+            failure: PackFailure::DanglingFace { name },
         });
     }
     Ok(())

@@ -1,0 +1,50 @@
+id = "CUS-007.custom.gloss-coherence"
+version = 1
+name = "括注像短语而不像术语（提示级）"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "trial"
+severity = "info"
+authority = "E"
+confidence = 80
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "（[^（）]{0,60}）"
+guard = "gloss-coherence-gate"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.1"
+quote = '''中文句子内夹用了用以注释、补充或说明的英文句子或语段，该英文句子或语
+段用中文圆括号标示。
+'''
+
+[[tests]]
+name = "正例·含虚词的短语形"
+input = "这是（state of the art）水平。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·超长的从句形"
+input = "方法（distributed machine learning system）成熟。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·短术语形"
+input = "工具（pipeline）就绪。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·混语括注归混语规则"
+input = "工具（深度学习 pipeline）就绪。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -12,6 +12,8 @@ const FACT_BRACKETS: &str = "kind = \"bracket_pairs\"\n\n[meta]\nname = \"bracke
 
 const FACT_UNITS: &str = "kind = \"units\"\nsymbols = [\"GB\", \"kg\", \"km\"]\n\n[meta]\nname = \"units\"\ntitle = \"单位符号\"\n";
 
+const FACT_TERMS: &str = "kind = \"terms\"\n\n[meta]\nname = \"bare_terms\"\ntitle = \"裸词登记面\"\n\n[mappings]\n\"JSON\" = \"译名不通行的通行词\"\n";
+
 const FACT_COMPAT: &str = "kind = \"chars\"\n\n[meta]\nname = \"compat_chars\"\ntitle = \"兼容汉字\"\n\n[mappings]\n\"\\uF91D\" = \"欄\"\n";
 
 const RULE_CHARS: &str = "id = \"C1-001.character.compat-zero\"\nversion = 1\nname = \"兼容码位归一\"\ncategory = \"character\"\ntargets = [\"zh\"]\nscope = \"field\"\nstatus = \"active\"\nseverity = \"error\"\nauthority = \"B\"\nconfidence = 98\nauto_fixable = true\n\n[match]\nkind = \"chars\"\ntable = \"compat_chars\"\n";
@@ -24,6 +26,7 @@ fn legal_files() -> Vec<(String, String)> {
         ("facts/curly_pair.toml", FACT_CURLY),
         ("facts/bracket_pairs.toml", FACT_BRACKETS),
         ("facts/units.toml", FACT_UNITS),
+        ("facts/bare_terms.toml", FACT_TERMS),
         ("facts/compat_chars.toml", FACT_COMPAT),
         (
             "rules/c1-character/C1-001.character.compat-zero.toml",
@@ -45,7 +48,7 @@ fn compiled(files: Vec<(String, String)>) -> CompiledPack {
 fn raw_stage_accepts_legal_manifest_and_rejects_budget() {
     let raw = RawPack::try_new(legal_files())
         .unwrap_or_else(|error| panic!("legal manifest must load: {error}"));
-    assert_eq!(raw.files().len(), 7);
+    assert_eq!(raw.files().len(), 8);
     let over = "x".repeat(super::raw::MAX_FILE_BYTES + 1);
     let error = RawPack::try_new(vec![("facts/big.toml".to_owned(), over)])
         .err()
@@ -60,7 +63,7 @@ fn parse_stage_accepts_legal_files_and_rejects_unknown_fields() {
     )
     .unwrap_or_else(|error| panic!("legal files must parse: {error}"));
     assert_eq!(parsed.rules.len(), 1);
-    assert_eq!(parsed.facts.len(), 5);
+    assert_eq!(parsed.facts.len(), 6);
     assert_eq!(parsed.profiles.len(), 1);
     let mut files = legal_files();
     files.push((

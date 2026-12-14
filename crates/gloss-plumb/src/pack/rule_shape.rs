@@ -93,7 +93,11 @@ pub(super) fn empty_field(path: &str, field: &str) -> PackError {
 
 fn match_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
     match rule.r#match.kind {
-        MatchKindName::Chars => face_present(path, rule.r#match.table.is_some(), "chars"),
+        MatchKindName::Chars => {
+            face_present(path, rule.r#match.table.is_some(), "chars")?;
+            pad_shape(path, rule)
+        }
+        MatchKindName::Complement => complement_shape(path, rule),
         MatchKindName::Terms => face_present(path, rule.r#match.terms.is_some(), "terms"),
         MatchKindName::Pattern => pattern_shape(path, rule),
         MatchKindName::Text => {
@@ -109,6 +113,25 @@ fn match_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         MatchKindName::Guard => guard_shape(path, rule),
     }?;
     strays(path, rule)
+}
+
+fn pad_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    let pads = rule.r#match.pad_after.as_ref();
+    let pads_ok = pads.is_none_or(|list| !list.is_empty());
+    nonempty(path, pads_ok, "match.pad_after")
+}
+
+fn complement_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    let face = rule
+        .r#match
+        .face
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    if rule.r#match.face.is_some() && face.is_none() {
+        return Err(empty_field(path, "match.face"));
+    }
+    pad_shape(path, rule)
 }
 
 fn guard_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
@@ -223,6 +246,8 @@ fn strays(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         owned(m.table.is_some()).map(|_| "match.table"),
         owned(m.terms.is_some()).map(|_| "match.terms"),
         owned(m.text.is_some()).map(|_| "match.text"),
+        owned(m.face.is_some()).map(|_| "match.face"),
+        owned(m.pad_after.is_some()).map(|_| "match.pad_after"),
         owned(m.pairs.is_some()).map(|_| "match.pairs"),
         owned(m.skip_english.is_some()).map(|_| "match.skip_english"),
         owned(m.kinds.is_some()).map(|_| "match.kinds"),
@@ -281,8 +306,13 @@ fn predicate_shape(path: &str, index: usize, predicate: &PredicateSource) -> Res
 
 fn own_field(kind: MatchKindName, field: &str) -> bool {
     match kind {
-        MatchKindName::Chars => field == "match.table",
-        MatchKindName::Terms => matches!(field, "match.terms" | "match.guard"),
+        MatchKindName::Chars => {
+            matches!(field, "match.table" | "match.pad_after" | "match.guard")
+        }
+        MatchKindName::Complement => matches!(field, "match.face" | "match.pad_after"),
+        MatchKindName::Terms => {
+            matches!(field, "match.terms" | "match.guard" | "match.protects")
+        }
         MatchKindName::Pattern => {
             matches!(field, "match.pattern" | "match.context" | "match.guard")
         }

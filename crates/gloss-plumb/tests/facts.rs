@@ -274,7 +274,7 @@ fn bare_terms_registry_keeps_the_word_with_its_reason() {
 fn char_set_pack(
     body: &str,
 ) -> Result<gloss_plumb::pack::CompiledPack, gloss_plumb::pack::PackError> {
-    let sheets: [(&str, &str); 4] = [
+    let sheets: [(&str, &str); 5] = [
         (
             "facts/han_ranges.toml",
             include_str!("../pack/facts/han_ranges.toml"),
@@ -288,6 +288,10 @@ fn char_set_pack(
             include_str!("../pack/facts/bracket_pairs.toml"),
         ),
         ("facts/units.toml", include_str!("../pack/facts/units.toml")),
+        (
+            "facts/bare_terms.toml",
+            include_str!("../pack/facts/bare_terms.toml"),
+        ),
     ];
     let mut files: Vec<(String, String)> = sheets
         .iter()
@@ -304,7 +308,7 @@ fn char_set_fact_tables_reject_empty_duplicate_and_stray_faces() {
         "kind = \"char_sets\"\n\n[meta]\nname = \"sample_sets\"\n\n[faces]\nmarks = \"′″\"\n";
     assert!(
         char_set_pack(legal).is_ok(),
-        "合法的命名字符面随四张运行底座装载成功"
+        "合法的命名字符面随五张运行底座装载成功"
     );
     let missing = legal.replace("[faces]\nmarks = \"′″\"\n", "");
     let error = char_set_pack(&missing)

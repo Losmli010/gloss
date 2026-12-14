@@ -1,0 +1,42 @@
+id = "CUS-011.custom.measure-mark-guard"
+version = 1
+name = "紧邻数字的分秒号与英寸记号不是引号（只划区不产出）"
+category = "custom"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "guard"
+pattern = "[′″]"
+protects = [
+  "C2-022.punctuation.quote-straight",
+  "C2-023.punctuation.quote-straight-single",
+  "C2-060.punctuation.corner-quote",
+  "C2-061.punctuation.corner-quote-redundant",
+]
+
+[[match.context]]
+side = "before"
+accept = "digit"
+
+[[tests]]
+name = "正例·分秒号不进引号配对栈"
+input = "时长5′30″整段无引号。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·英寸记号紧邻数字不判引号"
+input = "屏幕13″宽，边框6mm。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·直引号照常修复（保护不越界）"
+input = '他说:"好的。"'
+expect = "他说:“好的。”"

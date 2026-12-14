@@ -1,5 +1,6 @@
 //! 结构层装配：区域表。扫描器产出内部区域——拉丁片段（词、缩写、短语、
-//! 句、网址、路径、单位）、拉丁窄缝、引号与括号配对、范围记号——适配器送
+//! 句、网址、路径、单位）、拉丁窄缝、引号与括号配对、范围记号，以及自有
+//! 规范的三张保护区（单字母放行区、计量记号区、裸词登记区）——适配器送
 //! 入外部区域（标记语言的行内代码、数学定界区、链接目标等引擎不必识别的结
 //! 构），两类并入同一张区域表，按种类各自有序且互不相交；种类是封闭枚举，
 //! 裁决层与规则层只面对这一张表。表的构造逐种类校验：跨度升序、任意两条不
@@ -14,6 +15,7 @@ pub mod code;
 pub mod latin;
 pub mod pairing;
 pub mod range;
+pub mod zones;
 
 use core::fmt;
 
@@ -40,10 +42,12 @@ pub enum RegionKind {
     Range,
     External,
     SingleLetter,
+    MeasureMark,
+    BareTerm,
 }
 
 impl RegionKind {
-    pub const COUNT: usize = 15;
+    pub const COUNT: usize = 17;
     pub const ALL: [RegionKind; Self::COUNT] = [
         RegionKind::Word,
         RegionKind::Abbr,
@@ -60,6 +64,8 @@ impl RegionKind {
         RegionKind::Range,
         RegionKind::External,
         RegionKind::SingleLetter,
+        RegionKind::MeasureMark,
+        RegionKind::BareTerm,
     ];
 
     fn index(self) -> usize {
@@ -79,6 +85,8 @@ impl RegionKind {
             RegionKind::Range => 12,
             RegionKind::External => 13,
             RegionKind::SingleLetter => 14,
+            RegionKind::MeasureMark => 15,
+            RegionKind::BareTerm => 16,
         }
     }
 }
@@ -293,6 +301,7 @@ fn regions_of(
     for span in latin::gaps(chars).map_err(StructureError::Coverage)? {
         push_to(&mut entries, RegionKind::LatinGap, span);
     }
+    push_protected_zones(&mut entries, chars, sheets);
     for span in quote_annotations(chars, sheets, external)? {
         push_to(&mut entries, RegionKind::QuoteAnnot, span);
     }
@@ -311,6 +320,18 @@ fn regions_of(
         push_to(&mut entries, RegionKind::External, span);
     }
     RegionMap::try_new(entries).map_err(StructureError::Regions)
+}
+
+fn push_protected_zones(entries: &mut [(RegionKind, Vec<Span>)], chars: &[char], sheets: &Sheets) {
+    for span in zones::single_letter_zones(chars) {
+        push_to(entries, RegionKind::SingleLetter, span);
+    }
+    for span in zones::measure_marks(chars) {
+        push_to(entries, RegionKind::MeasureMark, span);
+    }
+    for span in zones::bare_terms(chars, sheets) {
+        push_to(entries, RegionKind::BareTerm, span);
+    }
 }
 
 fn merge(mut spans: Vec<Span>) -> Vec<Span> {
@@ -386,7 +407,9 @@ fn quote_annotations(
     external: &[Span],
 ) -> Result<Vec<Span>, StructureError> {
     let double = pairing::Family::double_quotes(sheets.curly());
-    let pairs = pairing::resolve(chars, &convention(&double, true, external, sheets))
+    let mut skip: Vec<Span> = external.to_vec();
+    skip.extend(zones::measure_marks(chars));
+    let pairs = pairing::resolve(chars, &convention(&double, true, &skip, sheets))
         .map_err(StructureError::Coverage)?
         .into_pairs();
     let mut out = Vec::new();

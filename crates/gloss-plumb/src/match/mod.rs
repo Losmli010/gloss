@@ -9,6 +9,8 @@
 //! 齐。本层只读文本与结构，不写日志、不读时钟、不取随机数，异常都是返回值。
 
 pub(crate) mod annotate_guards;
+pub(crate) mod complement;
+pub(crate) mod custom_guards;
 pub(crate) mod firstset;
 pub(crate) mod guard;
 pub(crate) mod guard_test_kit;
@@ -21,6 +23,7 @@ pub(crate) mod prose_guards;
 pub(crate) mod structure;
 pub(crate) mod text_guards;
 
+pub use complement::{ComplementBody, ComplementError, SceneFaces};
 pub use guard::{GuardBody, GuardError};
 pub use lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 pub use named::{GuardFn, GuardId, GuardIdError, GuardInput, GuardRegistry, GuardRegistryError};
@@ -160,6 +163,7 @@ impl Rule {
 #[derive(Debug, Clone)]
 pub enum Matcher {
     Chars(CharsBody),
+    Complement(ComplementBody),
     Terms(TermsBody),
     Text(TextBody),
     Pattern(PatternBody),
@@ -183,6 +187,7 @@ impl Body for Matcher {
     fn first_set(&self) -> &FirstSet {
         match self {
             Self::Chars(body) => body.first_set(),
+            Self::Complement(body) => body.first_set(),
             Self::Terms(body) => body.first_set(),
             Self::Text(body) => body.first_set(),
             Self::Pattern(body) => body.first_set(),
@@ -195,6 +200,7 @@ impl Body for Matcher {
     fn run(&self, ctx: &MatchCtx<'_>) -> Result<Vec<(Span, HitPayload)>, HitError> {
         match self {
             Self::Chars(body) => body.run(ctx),
+            Self::Complement(body) => body.run(ctx),
             Self::Terms(body) => body.run(ctx),
             Self::Text(body) => body.run(ctx),
             Self::Pattern(body) => body.run(ctx),
@@ -257,6 +263,7 @@ pub(crate) struct MatchCtx<'a> {
     pub(crate) structure: &'a Structure,
     pub(crate) sheets: &'a Sheets,
     pub(crate) hay: &'a Haystack,
+    pub(crate) lang: TargetLang,
 }
 
 impl<'a> MatchCtx<'a> {
@@ -265,12 +272,14 @@ impl<'a> MatchCtx<'a> {
         structure: &'a Structure,
         sheets: &'a Sheets,
         hay: &'a Haystack,
+        lang: TargetLang,
     ) -> Self {
         Self {
             chars,
             structure,
             sheets,
             hay,
+            lang,
         }
     }
 }
@@ -332,7 +341,7 @@ pub fn hits(
     } else {
         Haystack::absent()
     };
-    let ctx = MatchCtx::new(chars, structure, sheets, &hay);
+    let ctx = MatchCtx::new(chars, structure, sheets, &hay, entry.lang);
     let mut out = Vec::new();
     for (index, rule) in admitted.iter().enumerate() {
         if !marks.get(index).copied().unwrap_or(false) {
@@ -446,7 +455,8 @@ mod tests {
                 &[TargetLang::Zh],
                 Scope::Field,
                 Matcher::Chars(
-                    CharsBody::try_new(&['b']).unwrap_or_else(|error| panic!("fixture: {error}")),
+                    CharsBody::try_new(&['b'], None, &Default::default())
+                        .unwrap_or_else(|error| panic!("fixture: {error}")),
                 ),
             ),
         ];
@@ -639,7 +649,7 @@ mod prop {
             let found = hits(&refs, &chars, &built, &sheets, picked)
                 .unwrap_or_else(|error| panic!("fixture run must succeed: {error}"));
             let hay = Haystack::of(&chars);
-            let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+            let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, picked.lang);
             let full: Vec<Hit> = rules
                 .iter()
                 .filter(|rule| rule.admits(&picked))

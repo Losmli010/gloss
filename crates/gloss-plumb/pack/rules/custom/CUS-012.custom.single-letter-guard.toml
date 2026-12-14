@@ -1,0 +1,48 @@
+id = "CUS-012.custom.single-letter-guard"
+version = 1
+name = "单个字母不是外文段（只划区不产出）"
+category = "custom"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "guard"
+pattern = "[A-Za-z]"
+protects = ["C5-034.mixed.bare-latin-annotate", "CUS-002.custom.script-run-other"]
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z.]"
+
+[[tests]]
+name = "正例·单字母放行（外文规则在区内让开）"
+input = "取值x与y为坐标。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·字母数字连串整体放行"
+input = "分辨率1920x1080支持。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两字母以上段落照报（保护不越界）"
+input = "使用 Redis 做缓存。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·下脚点后的单字母缩写不在放行面"
+input = "当前版本为 v1.2.3。"
+expect_no_change = true
+expect_diagnostics = 1

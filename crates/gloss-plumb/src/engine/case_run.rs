@@ -8,7 +8,8 @@ use super::field::Field;
 use super::field::{ratio_spans, reference_block_spans};
 use super::rule::{AvoidName, Budget, CompiledRule, RuleCase};
 
-use super::run::{CaseResult, Engine, Finding, Selection};
+use super::report::Finding;
+use super::run::{CaseResult, Engine, Selection};
 use crate::core::ids::RuleId;
 use crate::r#match::TargetLang;
 

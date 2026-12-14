@@ -1,0 +1,31 @@
+id = "CUS-008.custom.bare-terms"
+version = 1
+name = "登记词裸用白名单（只划区不产出）"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "terms"
+terms = "bare_terms"
+protects = ["C5-034.mixed.bare-latin-annotate", "CUS-002.custom.script-run-other"]
+
+[constraints]
+avoids = ["code_span"]
+
+[[tests]]
+name = "正例·登记词裸用免外文判罚"
+input = "登记JSON完毕。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·未登记词照报（保护不越界）"
+input = "登记Redis完毕。"
+expect_no_change = true
+expect_diagnostics = 1

@@ -47,6 +47,7 @@ pub enum AuthorityName {
 #[serde(rename_all = "lowercase")]
 pub enum MatchKindName {
     Chars,
+    Complement,
     Terms,
     Pattern,
     Text,
@@ -105,6 +106,7 @@ pub struct RuleSource {
     pub authority: AuthorityName,
     pub confidence: u8,
     pub auto_fixable: bool,
+    pub fallback: Option<bool>,
     pub r#match: MatchSource,
     pub emit: Option<EmitSource>,
     pub constraints: Option<ConstraintsSource>,
@@ -125,6 +127,8 @@ pub struct MatchSource {
     pub table: Option<CharFaceRef>,
     pub terms: Option<TermsFaceRef>,
     pub text: Option<String>,
+    pub face: Option<String>,
+    pub pad_after: Option<Vec<char>>,
     pub pairs: Option<Vec<PairSource>>,
     pub skip_english: Option<bool>,
     pub kinds: Option<Vec<RangeKindName>>,

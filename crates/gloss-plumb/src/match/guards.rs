@@ -363,6 +363,7 @@ pub fn builtin() -> Result<GuardRegistry, GuardRegistryError> {
     ];
     entries.extend(super::text_guards::entries());
     entries.extend(super::prose_guards::entries());
+    entries.extend(super::custom_guards::entries());
     GuardRegistry::try_new(entries)
 }
 

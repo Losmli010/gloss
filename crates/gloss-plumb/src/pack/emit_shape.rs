@@ -28,7 +28,7 @@ pub(super) fn emit_shape(path: &str, rule: &RuleSource) -> Result<(), PackError>
         MatchKindName::Pattern => pattern_emit_shape(path, emit),
         MatchKindName::Pairing => pairing_emit_shape(path, emit),
         MatchKindName::Range => range_emit_shape(path, emit),
-        MatchKindName::Guard => Err(PackError {
+        MatchKindName::Complement | MatchKindName::Guard => Err(PackError {
             file: path.to_owned(),
             field: "emit".to_owned(),
             failure: PackFailure::Syntax {

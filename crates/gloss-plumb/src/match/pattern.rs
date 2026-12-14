@@ -11,6 +11,8 @@
 
 use regex::Regex;
 
+#[cfg(test)]
+use super::TargetLang;
 use super::firstset::FirstSet;
 use super::named::{GuardFn, GuardId, GuardInput, GuardRegistry};
 use super::{Body, Haystack, HitError, HitPayload, MatchCtx};
@@ -208,7 +210,7 @@ mod tests {
         let built = structure(&chars, &sheets, external)
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, TargetLang::Zh);
         inspect(&ctx)
     }
 

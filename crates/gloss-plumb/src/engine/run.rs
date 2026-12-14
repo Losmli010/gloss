@@ -13,11 +13,11 @@ use std::collections::HashMap;
 use super::apply::{self, ApplyError};
 use super::field::Field;
 use super::fold::{constraint_of, convert, external_shift, merge_spans};
-use super::report::Termination;
+use super::report::{Finding, Termination, order};
 use super::rule::{Budget, CompiledEmit, CompiledProfile, CompiledRule, Status};
 use crate::core::ids::RuleId;
 use crate::core::span::Span;
-use crate::core::weight::{Bias, Severity, WeightError};
+use crate::core::weight::{Bias, WeightError};
 use crate::r#match::{Entry, EntryKind, HitPayload, Matcher, TargetLang};
 use crate::scan::class::Sheets;
 use crate::scan::{StructureError, structure};
@@ -39,60 +39,6 @@ impl<'a> Selection<'a> {
             lang,
             enabled,
             advised,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Finding {
-    rule: RuleId,
-    span: Span,
-    severity: Severity,
-    advisory: bool,
-    category: String,
-    action: Option<String>,
-}
-
-impl Finding {
-    pub fn rule(&self) -> &RuleId {
-        &self.rule
-    }
-
-    pub fn start(&self) -> usize {
-        self.span.start()
-    }
-
-    pub fn end(&self) -> usize {
-        self.span.end()
-    }
-
-    pub fn severity(&self) -> Severity {
-        self.severity
-    }
-
-    pub fn advisory(&self) -> bool {
-        self.advisory
-    }
-
-    pub fn category(&self) -> &str {
-        &self.category
-    }
-
-    pub fn action(&self) -> Option<&str> {
-        self.action.as_deref()
-    }
-
-    fn report(compiled: &CompiledRule, span: Span, lang: TargetLang, advisory: bool) -> Self {
-        Self {
-            rule: compiled.rule.id().clone(),
-            span,
-            severity: compiled.severity,
-            advisory,
-            category: compiled.category.clone(),
-            action: compiled
-                .guide
-                .as_ref()
-                .map(|guide| guide.action(lang).to_owned()),
         }
     }
 }
@@ -308,6 +254,11 @@ impl<'a> Engine<'a> {
             sel,
             variant,
         )?;
+        let report_claims: Vec<(RuleId, Span)> = folded
+            .reports
+            .iter()
+            .map(|report| (report.rule().clone(), report.span()))
+            .collect();
         let audit = Audit {
             candidates: folded.candidates,
             reports: folded.reports,
@@ -315,10 +266,45 @@ impl<'a> Engine<'a> {
             protected,
         };
         let verdict = crate::solve::solve(audit).map_err(RunError::Solve)?;
+        let findings = self.yield_fallback_findings(&verdict, folded.findings, report_claims);
         Ok(RoundOutcome {
-            findings: self.assemble_findings(&verdict, folded.findings, sel),
+            findings: self.assemble_findings(&verdict, findings, sel),
             verdict,
         })
+    }
+
+    fn yield_fallback_findings(
+        &self,
+        verdict: &crate::solve::Verdict,
+        mut findings: Vec<Finding>,
+        report_claims: Vec<(RuleId, Span)>,
+    ) -> Vec<Finding> {
+        let mut claims: Vec<(RuleId, Span)> = verdict
+            .edits
+            .edits()
+            .iter()
+            .zip(verdict.owners.iter())
+            .map(|(edit, owner)| (owner.clone(), edit.span()))
+            .collect();
+        claims.extend(
+            verdict
+                .diagnostics
+                .iter()
+                .map(|diagnostic| (diagnostic.rule.clone(), diagnostic.span)),
+        );
+        claims.extend(report_claims);
+        findings.retain(|finding| {
+            let fallback = self
+                .compiled(&finding.rule)
+                .is_some_and(|compiled| compiled.constraints.fallback);
+            if !fallback {
+                return true;
+            }
+            !claims
+                .iter()
+                .any(|(rule, span)| *rule != finding.rule && span.intersects(&finding.span))
+        });
+        findings
     }
 
     fn partition_guard_hits(
@@ -328,9 +314,9 @@ impl<'a> Engine<'a> {
         let mut zones = Vec::new();
         let mut hits = Vec::new();
         for hit in all {
-            let guarded = self
-                .compiled(&hit.rule)
-                .is_some_and(|compiled| matches!(compiled.rule.body(), Matcher::Guard(_)));
+            let guarded = self.compiled(&hit.rule).is_some_and(|compiled| {
+                matches!(compiled.rule.body(), Matcher::Guard(_)) || !compiled.protects.is_empty()
+            });
             if guarded {
                 zones.push(hit.span);
             } else {
@@ -470,16 +456,6 @@ struct RoundOutcome {
     verdict: Verdict,
 }
 
-pub(super) fn order(findings: Vec<Finding>) -> Vec<Finding> {
-    let mut out = findings;
-    out.sort_by(|left, right| {
-        left.span
-            .cmp(&right.span)
-            .then_with(|| left.rule.cmp(&right.rule))
-    });
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -527,12 +503,20 @@ mod tests {
 
     fn chars_rule(raw: &str, from: char, to: char) -> CompiledRule {
         let body = Matcher::Chars(
-            CharsBody::try_new(&[from])
+            CharsBody::try_new(&[from], None, &Default::default())
                 .unwrap_or_else(|error| panic!("fixture body must build: {error}")),
         );
         let mut map = BTreeMap::new();
         map.insert(from, to);
-        compiled(raw, body, CompiledEmit::CharMap { map }, Status::Active)
+        compiled(
+            raw,
+            body,
+            CompiledEmit::CharMap {
+                map,
+                pad_after: Vec::new(),
+            },
+            Status::Active,
+        )
     }
 
     fn pattern_rule(raw: &str, literal: &str) -> CompiledRule {
@@ -568,6 +552,69 @@ mod tests {
 
     const PATTERN: &str = "CUS-001.custom.a-pattern";
     const CHARS: &str = "CUS-002.custom.a-chars";
+
+    fn fallback_rule(raw: &str, from: char) -> CompiledRule {
+        let body = Matcher::Chars(
+            CharsBody::try_new(&[from], None, &Default::default())
+                .unwrap_or_else(|error| panic!("fixture body must build: {error}")),
+        );
+        let mut rule = compiled(raw, body, CompiledEmit::None, Status::Active);
+        rule.constraints.fallback = true;
+        rule
+    }
+
+    #[test]
+    fn fallback_findings_yield_to_other_rules_claims() {
+        let complement = fallback_rule("CUS-001.custom.a-fallback", '！');
+        let specific = pattern_rule(PATTERN, "。。");
+        let rules = vec![complement, specific];
+        let enabled = [rule_id("CUS-001.custom.a-fallback"), rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("写完了！。。"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert_eq!(
+            findings.len(),
+            2,
+            "the exclamation mark stands beside the period run's fix"
+        );
+        assert_eq!(findings[0].rule().as_str(), "CUS-001.custom.a-fallback");
+        assert_eq!((findings[0].start(), findings[0].end()), (3, 4));
+        assert_eq!(findings[1].rule().as_str(), PATTERN);
+    }
+
+    #[test]
+    fn fallback_findings_yield_when_a_fix_lands_on_their_position() {
+        let complement = fallback_rule("CUS-001.custom.a-fallback", '！');
+        let specific = pattern_rule(PATTERN, "！！");
+        let rules = vec![complement, specific];
+        let enabled = [rule_id("CUS-001.custom.a-fallback"), rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("写完了！好！！"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert_eq!(
+            findings.len(),
+            2,
+            "the claimed marks yield, the lone mark and the fix stand"
+        );
+        assert_eq!(findings[0].rule().as_str(), "CUS-001.custom.a-fallback");
+        assert_eq!((findings[0].start(), findings[0].end()), (3, 4));
+        assert_eq!(findings[1].rule().as_str(), PATTERN);
+        assert_eq!((findings[1].start(), findings[1].end()), (5, 7));
+    }
+
+    #[test]
+    fn fallback_rules_carry_the_declared_flag_into_solving() {
+        let rule = fallback_rule("CUS-001.custom.a-fallback", '！');
+        assert!(rule.constraints.fallback);
+        let plain = chars_rule(CHARS, '　', ' ');
+        assert!(!plain.constraints.fallback);
+    }
 
     #[test]
     fn audit_folds_fixable_hits_into_findings_on_input_coordinates() {

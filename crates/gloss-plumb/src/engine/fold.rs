@@ -42,8 +42,8 @@ pub(super) fn convert(
         }
     };
     match (&compiled.emit, payload) {
-        (CompiledEmit::CharMap { map }, HitPayload::Char { found }) => {
-            char_map_edit(map, span, *found)
+        (CompiledEmit::CharMap { map, pad_after }, HitPayload::Char { found }) => {
+            char_map_edit(map, pad_after, span, *found, chars)
         }
         (
             CompiledEmit::Template {
@@ -80,10 +80,29 @@ pub(super) fn convert(
     }
 }
 
-fn char_map_edit(map: &BTreeMap<char, char>, span: Span, found: char) -> Vec<Edit> {
+fn char_map_edit(
+    map: &BTreeMap<char, char>,
+    pad_after: &[char],
+    span: Span,
+    found: char,
+    chars: &[char],
+) -> Vec<Edit> {
     match map.get(&found) {
-        Some(target) if *target != found => Edit::new(span, vec![*target]).into_iter().collect(),
+        Some(target) if *target != found => {
+            let mut replacement = vec![*target];
+            if pad_after.contains(&found) && needs_pad(chars, span.end()) {
+                replacement.push(' ');
+            }
+            Edit::new(span, replacement).into_iter().collect()
+        }
         _ => Vec::new(),
+    }
+}
+
+fn needs_pad(chars: &[char], end: usize) -> bool {
+    match chars.get(end) {
+        None => false,
+        Some(&ch) => !(ch.is_whitespace() || ch == '\n'),
     }
 }
 
@@ -259,7 +278,7 @@ pub(super) fn constraint_of(
         span_cap: declared.max_span,
         forbids: declared.forbids.clone(),
         mutex_group: declared.group.clone(),
-        fallback: false,
+        fallback: declared.fallback,
     })
 }
 
@@ -276,6 +295,8 @@ fn avoid_kinds(name: AvoidName) -> &'static [RegionKind] {
         AvoidName::ParenAnnot => &[RegionKind::ParenAnnot],
         AvoidName::QuoteAnnot => &[RegionKind::QuoteAnnot],
         AvoidName::SingleLetter => &[RegionKind::SingleLetter],
+        AvoidName::BareTerms => &[RegionKind::BareTerm],
+        AvoidName::MeasureMark => &[RegionKind::MeasureMark],
     }
 }
 

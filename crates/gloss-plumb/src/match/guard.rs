@@ -3,6 +3,8 @@
 //! 撞进保护区的候选在裁决层让开并留一条可见诊断；豁免条目的匹配式同过线性
 //! 门，写进环视或反向引用的条目装不进包，保证由构造成立。
 
+#[cfg(test)]
+use super::TargetLang;
 use super::firstset::FirstSet;
 use super::pattern::{PatternBody, PatternError};
 use super::{Body, HitError, HitPayload, MatchCtx};
@@ -107,7 +109,13 @@ mod tests {
         let built = structure(&chars, &sheets, &[])
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        inspect(&MatchCtx::new(&chars, &built, &sheets, &hay));
+        inspect(&MatchCtx::new(
+            &chars,
+            &built,
+            &sheets,
+            &hay,
+            TargetLang::Zh,
+        ));
     }
 
     #[test]
@@ -162,7 +170,7 @@ mod tests {
         let built = structure(&chars, &sheets, &[])
             .unwrap_or_else(|error| panic!("fixture structure must build: {error}"));
         let hay = Haystack::of(&chars);
-        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay);
+        let ctx = MatchCtx::new(&chars, &built, &sheets, &hay, TargetLang::Zh);
         let plain = part("\\d-");
         let gated = {
             let veto = Predicate::try_new(

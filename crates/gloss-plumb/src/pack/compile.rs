@@ -207,6 +207,7 @@ fn compile_constraints(file: &super::parse::RuleFile) -> Result<CompiledConstrai
         max_span: source
             .and_then(|c| c.max_span)
             .and_then(|span| usize::try_from(span).ok()),
+        fallback: file.source.fallback.unwrap_or(false),
     })
 }
 
