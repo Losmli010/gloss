@@ -1,0 +1,7 @@
+id = "popup_phonetic"
+title = "弹窗产物（音标字段）"
+scopes = ["phonetic"]
+auto_apply_min_authority = "off"
+
+[enables]
+"CUS-009.custom.phonetic-charset" = "试验中的判定先在专用场景放行：音标字段只查字符集，判据窄、误报面可控"

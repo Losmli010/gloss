@@ -22,6 +22,7 @@ pub enum TargetName {
 #[serde(rename_all = "lowercase")]
 pub enum ScopeName {
     Field,
+    Phonetic,
     Document,
     Refs,
 }

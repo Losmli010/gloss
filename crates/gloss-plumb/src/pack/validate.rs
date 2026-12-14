@@ -250,12 +250,14 @@ fn named_rules(
 }
 
 fn charter(profile: &ProfileFile, rule: &RuleFile, field: &str) -> Result<(), PackError> {
-    let target = super::profile_source::target_of(profile.source.target);
-    let covers = rule
-        .source
-        .targets
-        .iter()
-        .any(|t| super::profile_source::target_of(*t) == target);
+    let covers = match profile.source.target.map(super::profile_source::target_of) {
+        Some(target) => rule
+            .source
+            .targets
+            .iter()
+            .any(|t| super::profile_source::target_of(*t) == target),
+        None => true,
+    };
     if !covers {
         return Err(refusal(
             profile,

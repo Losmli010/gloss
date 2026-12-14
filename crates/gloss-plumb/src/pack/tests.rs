@@ -352,6 +352,65 @@ fn enable_list_naming_a_non_trial_rule_is_refused() {
 }
 
 #[test]
+fn a_targetless_profile_computes_its_face_across_both_targets() {
+    let en_rule = RULE_CHARS
+        .to_owned()
+        .replace("C1-001.character.compat-zero", "C1-002.character.en-only")
+        .replace("targets = [\"zh\"]", "targets = [\"en\"]");
+    let mut files = legal_files();
+    files.push((
+        "rules/c1-character/C1-002.character.en-only.toml".to_owned(),
+        en_rule,
+    ));
+    files.push((
+        "profiles/any_target.toml".to_owned(),
+        PROFILE_ZH
+            .to_owned()
+            .replace("popup_zh_plain", "any_target")
+            .replace("target = \"zh\"\n", ""),
+    ));
+    let pack = compiled(files);
+    let any = pack
+        .profiles()
+        .iter()
+        .find(|profile| profile.id.as_str() == "any_target")
+        .unwrap_or_else(|| panic!("fixture profile must be present"));
+    let mut names: Vec<&str> = any.enabled.iter().map(|id| id.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        ["C1-001.character.compat-zero", "C1-002.character.en-only"],
+        "an absent target admits rules of both languages"
+    );
+    assert_eq!(any.target, None);
+}
+
+#[test]
+fn a_targetless_profile_still_refuses_names_outside_its_scopes() {
+    let document = PROFILE_ZH
+        .to_owned()
+        .replace("popup_zh_plain", "any_doc")
+        .replace("target = \"zh\"\n", "")
+        .replace("scopes = [\"field\"]", "scopes = [\"document\"]")
+        .replace(
+            "[budget]",
+            "[advises]\n\"C1-001.character.compat-zero\" = \"试验点名，缘由在册\"\n\n[budget]",
+        );
+    let mut files = legal_files();
+    files.push(("profiles/any_doc.toml".to_owned(), document));
+    let error = load(RawPack::try_new(files).unwrap_or_else(|e| panic!("fixture: {e}")))
+        .err()
+        .unwrap_or_else(|| panic!("a scope-mismatched naming must be refused"));
+    assert!(matches!(
+        error.failure,
+        PackFailure::ProfileRefusal {
+            reason: super::ProfileRefusal::ScopeMismatch,
+            ..
+        }
+    ));
+}
+
+#[test]
 fn profile_file_rejects_unknown_fields_with_the_field_named() {
     let mut files = legal_files();
     files.pop();

@@ -1,0 +1,215 @@
+//! 第一层（L1）进程内集成测试：弹窗五档案（批三·工作包 3.5）的启用面与
+//! 只报面。嵌入包装载后按档案号断言启用面成员，判据是设计 5.7 的口径——
+//! 目标语言与作用面相符的规则默认启用，三段清单只登记场景取舍；引号四条
+//! 在弹窗档案降为只报；试验规则只在点名的档案生效；音标档不声明目标语言，
+//! 两种目标的音标字段共用一份；标记档与纯文本档只差任务契约管得了的取舍。
+//! 判据只看档案的公开读取面，不碰引擎内部状态。
+
+use gloss_plumb::engine::{CompiledProfile, TargetLang};
+use gloss_plumb::r#match::Scope;
+use gloss_plumb::pack::{self, CompiledPack};
+
+#[allow(clippy::panic)]
+fn shipped() -> &'static CompiledPack {
+    static PACK: std::sync::OnceLock<CompiledPack> = std::sync::OnceLock::new();
+    PACK.get_or_init(|| {
+        pack::embedded()
+            .unwrap_or_else(|error| panic!("嵌入包必须装载：{error}"))
+            .clone()
+    })
+}
+
+#[allow(clippy::panic)]
+fn profile(id: &str) -> &'static CompiledProfile {
+    let pack = shipped();
+    pack.profiles()
+        .iter()
+        .find(|profile| profile.id.as_str() == id)
+        .unwrap_or_else(|| panic!("档案 {id} 必须在包内"))
+}
+
+fn face(profile: &CompiledProfile) -> Vec<&str> {
+    let mut names: Vec<&str> = profile
+        .enabled
+        .iter()
+        .chain(profile.advised.iter())
+        .map(|id| id.as_str())
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+fn in_face(profile: &CompiledProfile, rule: &str) -> bool {
+    face(profile).contains(&rule)
+}
+
+fn enabled_only(profile: &CompiledProfile, rule: &str) -> bool {
+    profile.enabled.iter().any(|id| id.as_str() == rule)
+}
+
+fn advised(profile: &CompiledProfile, rule: &str) -> bool {
+    profile.advised.iter().any(|id| id.as_str() == rule)
+}
+
+fn face_without<'a>(profile: &'a CompiledProfile, rule: &str) -> Vec<&'a str> {
+    let mut names: Vec<&str> = face(profile)
+        .into_iter()
+        .filter(|name| *name != rule)
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+#[test]
+fn the_plain_zh_profile_applies_the_scene_trade_offs_and_advises_the_quotes() {
+    let plain = profile("popup_zh_plain");
+    for disabled in [
+        "C5-032.mixed.paren-latin-strip",
+        "C5-033.mixed.latin-stray",
+        "C2-062.punctuation.backtick-cn",
+        "C5-019.mixed.en-book-title-marks",
+        "C3-040.numeral.ratio-colon-mix",
+    ] {
+        assert!(
+            !in_face(plain, disabled),
+            "停用的规则不在启用面：{disabled}"
+        );
+    }
+    for quote in [
+        "C2-022.punctuation.quote-straight",
+        "C2-023.punctuation.quote-straight-single",
+        "C2-060.punctuation.corner-quote",
+        "C2-061.punctuation.corner-quote-redundant",
+    ] {
+        assert!(advised(plain, quote), "引号四条只报：{quote}");
+        assert!(
+            !enabled_only(plain, quote),
+            "只报的规则不在机械通道：{quote}"
+        );
+    }
+    for trial in [
+        "CUS-006.custom.gloss-anchor",
+        "CUS-007.custom.gloss-coherence",
+        "CUS-009.custom.phonetic-charset",
+    ] {
+        assert!(!in_face(plain, trial), "试验规则不点名不启用：{trial}");
+    }
+    for kept in [
+        "C1-001.character.zero-width-space",
+        "C2-002.punctuation.period-run",
+        "C5-034.mixed.bare-latin-annotate",
+        "CUS-003.custom.pangu",
+    ] {
+        assert!(
+            enabled_only(plain, kept),
+            "默认启用的规则在机械通道：{kept}"
+        );
+    }
+    assert_eq!(plain.target, Some(TargetLang::Zh), "纯文本档声明目标中文");
+}
+
+#[test]
+fn the_markup_profile_keeps_the_book_title_rule_the_plain_one_drops() {
+    let plain = profile("popup_zh_plain");
+    let markup = profile("popup_zh_markup");
+    assert!(
+        enabled_only(markup, "C5-019.mixed.en-book-title-marks"),
+        "斜体是标记字段可用的排版手段，书名条不在停用清单"
+    );
+    assert!(!in_face(plain, "C5-019.mixed.en-book-title-marks"));
+    let plain_without = face_without(plain, "C5-019.mixed.en-book-title-marks");
+    let markup_without = face_without(markup, "C5-019.mixed.en-book-title-marks");
+    assert_eq!(
+        markup_without, plain_without,
+        "两个中文弹窗档只差这一条场景取舍"
+    );
+}
+
+#[test]
+fn the_english_face_excludes_the_chinese_only_rules_and_advises_two_quotes() {
+    let english = profile("popup_en_plain");
+    for zh_only in ["CUS-003.custom.pangu", "C1-007.character.comma-halfwidth"] {
+        assert!(
+            !in_face(english, zh_only),
+            "中文专属规则不进英文启用面：{zh_only}"
+        );
+    }
+    for kept in [
+        "C1-001.character.zero-width-space",
+        "C5-035.mixed.hanzi-residue",
+        "C5-036.mixed.cn-punct-halfwidth",
+        "CUS-010.custom.paren-unclosed-halfwidth",
+    ] {
+        assert!(
+            enabled_only(english, kept),
+            "英文目标相符的规则默认启用：{kept}"
+        );
+    }
+    for quote in [
+        "C2-022.punctuation.quote-straight",
+        "C2-060.punctuation.corner-quote",
+    ] {
+        assert!(advised(english, quote), "英文档引号只报：{quote}");
+    }
+    for zh_quote in [
+        "C2-023.punctuation.quote-straight-single",
+        "C2-061.punctuation.corner-quote-redundant",
+    ] {
+        assert!(
+            !in_face(english, zh_quote),
+            "中文专属的引号条不点名进英文档：{zh_quote}"
+        );
+    }
+}
+
+#[test]
+fn the_two_english_popup_profiles_share_one_face() {
+    let plain = profile("popup_en_plain");
+    let markup = profile("popup_en_markup");
+    assert_eq!(
+        plain.enabled, markup.enabled,
+        "英文两档的启用面一致：取舍尚未分化"
+    );
+    assert_eq!(plain.advised, markup.advised);
+}
+
+#[test]
+fn the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets() {
+    let phonetic = profile("popup_phonetic");
+    assert_eq!(
+        phonetic
+            .enabled
+            .iter()
+            .map(|id| id.as_str())
+            .collect::<Vec<_>>(),
+        ["CUS-009.custom.phonetic-charset"],
+        "音标档只认音标作用面，正文规则自然不进"
+    );
+    assert!(phonetic.advised.is_empty());
+    assert_eq!(
+        phonetic.target, None,
+        "目标语言缺席即不限，两种目标共用一份"
+    );
+    assert_eq!(phonetic.scopes, [Scope::Phonetic]);
+}
+
+#[test]
+fn every_shipped_profile_is_one_of_the_five_popup_declarations() {
+    let mut names: Vec<&str> = shipped()
+        .profiles()
+        .iter()
+        .map(|profile| profile.id.as_str())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        [
+            "popup_en_markup",
+            "popup_en_plain",
+            "popup_phonetic",
+            "popup_zh_markup",
+            "popup_zh_plain",
+        ],
+        "仓库三份（散文档、英文区、文档档）随第六与第七批落，本批只有弹窗五份"
+    );
+}

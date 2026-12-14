@@ -42,7 +42,7 @@ fn feed(command: &mut Command, input: &str) -> (String, String, i32) {
 
 fn check() -> Command {
     let mut command = plumb();
-    command.args(["check", "--profile", "dev_field_zh"]);
+    command.args(["check", "--profile", "popup_zh_plain"]);
     command
 }
 
@@ -63,7 +63,7 @@ const QUOTE_OUTPUT: &str = concat!(
     r#"{"id":"q1","findings":[{"rule":"C1-010.character.colon-halfwidth","#,
     r#""category":"character","start":2,"end":3,"severity":"error","advisory":false},"#,
     r#"{"rule":"C2-022.punctuation.quote-straight","category":"punctuation","start":3,"#,
-    r#""end":8,"severity":"error","advisory":false}]}"#,
+    r#""end":8,"severity":"error","advisory":true}]}"#,
 );
 
 const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;
@@ -88,6 +88,76 @@ fn check_reports_findings_line_by_line_reusing_the_input_id() {
     );
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines, vec![QUOTE_OUTPUT, SPACE_OUTPUT, PERIOD_OUTPUT]);
+}
+
+#[test]
+fn the_popup_profile_advises_quote_pairs_instead_of_applying_them() {
+    let mut command = plumb();
+    command.args(["check", "--profile", "popup_zh_plain"]);
+    let input = r#"{"id":"c1","text":"他说「好的」。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut command, input);
+    assert_eq!(code, 0);
+    assert_eq!(
+        stdout,
+        concat!(
+            r#"{"id":"c1","findings":[{"rule":"C2-060.punctuation.corner-quote","#,
+            r#""category":"punctuation","start":2,"end":3,"severity":"error","advisory":true},"#,
+            r#"{"rule":"C2-060.punctuation.corner-quote","category":"punctuation","#,
+            r#""start":5,"end":6,"severity":"error","advisory":true}]}"#,
+            '\n'
+        ),
+        "corner quotes are named for the repair round, never rewritten"
+    );
+}
+
+#[test]
+fn the_phonetic_profile_serves_both_target_languages_without_declaring_one() {
+    let mut command = plumb();
+    command.args(["check", "--profile", "popup_phonetic"]);
+    let input = concat!(
+        r#"{"id":"p1","text":"θənˈɪʃ","target":"zh"}"#,
+        '\n',
+        r#"{"id":"p2","text":"θənˈɪʃ","target":"en"}"#,
+        '\n',
+    );
+    let (stdout, _, code) = feed(&mut command, input);
+    assert_eq!(code, 0);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 2, "both targets get their row back");
+    for line in lines {
+        assert!(
+            line.contains(r#""rule":"CUS-009.custom.phonetic-charset""#)
+                && line.contains(r#""start":0,"end":1"#)
+                && line.contains(r#""advisory":true"#),
+            "the out-of-face greek letter is reported on every target: {line}"
+        );
+    }
+}
+
+#[test]
+fn the_english_profile_takes_the_curly_quotes_into_its_allowed_face() {
+    let mut command = plumb();
+    command.args(["check", "--profile", "popup_en_plain"]);
+    let input = concat!(
+        r#"{"id":"w1","text":"He said “fine”.","target":"en"}"#,
+        '\n',
+        r#"{"id":"w2","text":"He said \"fine\" 好吧","target":"en"}"#,
+        '\n',
+    );
+    let (stdout, _, code) = feed(&mut command, input);
+    assert_eq!(code, 0);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(
+        lines[0], r#"{"id":"w1","findings":[]}"#,
+        "curly quotes are the correct english form, the complement stays silent"
+    );
+    assert!(
+        lines[1].contains(r#""rule":"C2-022.punctuation.quote-straight""#)
+            && lines[1].contains(r#""advisory":true"#)
+            && lines[1].contains(r#""rule":"C5-035.mixed.hanzi-residue""#),
+        "straight quotes are advised and hanzi residue is reported: {}",
+        lines[1]
+    );
 }
 
 #[test]

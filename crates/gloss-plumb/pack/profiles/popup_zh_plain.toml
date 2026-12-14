@@ -1,0 +1,22 @@
+id = "popup_zh_plain"
+title = "弹窗产物（目标中文，纯文本字段）"
+target = "zh"
+scopes = ["field"]
+auto_apply_min_authority = "off"
+
+[budget]
+max_rounds = 4
+max_chars = 65536
+
+[disables]
+"C5-032.mixed.paren-latin-strip" = "括注里的英文是划词翻译的产品形态，不删"
+"C5-033.mixed.latin-stray" = "零英文口径的兜底诊断：括注正形在本档合法，由 C5-034 管"
+"C2-062.punctuation.backtick-cn" = "反引号只由开发侧的代码流政策调用，弹窗场景不判"
+"C5-019.mixed.en-book-title-marks" = "改法是斜体，纯文本字段用不了：英文书名怎么写归任务契约"
+"C3-040.numeral.ratio-colon-mix" = "比例的写法不作要求：宽高比 16:9 这类写法不进修复轮"
+
+[advises]
+"C2-022.punctuation.quote-straight" = "直引号不分前后：先按引导判断语境再改，只报"
+"C2-023.punctuation.quote-straight-single" = "直单引号同理：先按引导判断语境再改，只报"
+"C2-060.punctuation.corner-quote" = "直角引号同此：先按引导判断语境再改，只报"
+"C2-061.punctuation.corner-quote-redundant" = "冗余直角引号同理：先按引导判断语境再改，只报"

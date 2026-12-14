@@ -1,0 +1,13 @@
+id = "popup_en_plain"
+title = "弹窗产物（目标英文，纯文本字段）"
+target = "en"
+scopes = ["field"]
+auto_apply_min_authority = "off"
+
+[budget]
+max_rounds = 4
+max_chars = 65536
+
+[advises]
+"C2-022.punctuation.quote-straight" = "直引号不分前后，机械替换判错比不改更糟：只报，改法按引导判断语境"
+"C2-060.punctuation.corner-quote" = "直角引号带方向仍与直引号同处置：先按引导判断语境再改，只报"
