@@ -2,9 +2,11 @@
 //! 的作用面、开关规则、设机械通道门槛；档案里出现这四件事（外加身份与预
 //! 算两件结构字段）之外的内容一律拒绝，不静默忽略，纪律随迁移来源照搬。
 //! 开关规则三段清单逐条带缘由，缘由不许空；启用清单只收试验中的规则，点
-//! 名的规则跨文件核对悬空与否归校验环。作用面的数据名与匹配层的封闭三面
+//! 名的规则跨文件核对悬空与否归校验环。作用面的数据名与匹配层的封闭四面
 //! 同名——设计样例把正文（prose）与文献（references）写作别名，装载层只
-//! 认引擎的封闭集（正文即字段面，文献即文献面）。
+//! 认引擎的封闭集（正文即字段面，文献即文献面）。目标语言缺席即不限：音
+//! 标档只认音标作用面，启用面不再按语言过滤，两种目标语言的音标字段共用
+//! 一份档案。
 
 use serde::Deserialize;
 
@@ -39,7 +41,7 @@ pub struct BudgetSource {
 pub struct ProfileSource {
     pub id: String,
     pub title: String,
-    pub target: TargetName,
+    pub target: Option<TargetName>,
     pub scopes: Vec<ScopeName>,
     pub auto_apply_min_authority: AutoApply,
     pub budget: Option<BudgetSource>,

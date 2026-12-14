@@ -140,7 +140,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | audit_folds_fixable_hits_into_findings_on_input_coordinates | 审计把可修命中折成发现 | 给定字符表规则与含命中字段的文本，当单轮审计，则发现带规则号、跨度落在输入坐标系、非只报、引导措辞随行 | 2026-12-14 |
-| audit_marks_advised_hits_as_advisory | 只报点名命中降为只报 | 给定档案只报点名的规则命中，当审计，则发现带只报标记、不产候选 | 2026-12-14 |
+| audit_marks_advised_hits_as_advisory | 只报点名命中降为只报 | 给定档案只报点名的规则命中，当审计，则发现带只报标记、不产候选且按既报出登记索赔——兜底规则对同一字符位让开，不重复报 | 2026-12-15 |
 | audit_skips_hits_inside_external_regions | 外部区域里的命中整条跳过 | 给定命中完全落在外部区域内的字段，当审计，则发现为空——诊断不在外部区域里报 | 2026-12-14 |
 | normalize_converges_through_several_rounds_and_delivers_the_final_text | 闭环多轮收敛交付终稿 | 给定句号连用文本与缺省轮数预算，当闭环，则逐轮删重至收敛、终稿为删净文本、发现为空 | 2026-12-14 |
 | normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts | 耗尽作废退回原文重审 | 给定轮数不足以走完收敛的文本，当闭环，则终止态为耗尽、文本退回原文、发现对原文重出且坐标对齐 | 2026-12-14 |
@@ -274,7 +274,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | target_language_parse_reads_the_two_codes_and_rejects_the_rest | 目标语言封闭集的解析面 | 给定中英两码与表外码，当 `TargetLang::parse`，则在册者读回、表外交回类型化错误且消息可读 | 2026-12-13 |
-| admission_follows_targets_and_scope | 门的启用面 | 给定声明中文字段的规则，当按各入口判收录，则语言不符与入口不符都拒、三种作用面与其入口逐对相符、零目标语言的规则拒收 | 2026-12-13 |
+| admission_follows_targets_and_scope | 门的启用面 | 给定声明中文字段的规则，当按各入口判收录，则语言不符与入口不符都拒、四种作用面与其入口逐对相符（音标随字段入口同行）、零目标语言的规则拒收 | 2026-12-15 |
 | run_collects_hits_in_rule_order_with_payloads | 运行入口按规则序收命中 | 给定文字段与字符表两条规则与混排文本，当运行，则命中按规则次序分组、各组内按位升序、载荷逐类读回、命中携带规则号 | 2026-12-13 |
 | gated_out_rules_contribute_nothing_even_when_their_body_matches | 门拒的规则零产出 | 给定英文目标与文档作用面两条正文可命中的规则，当中文字段入口运行，则两者都被门滤掉、产出为空 | 2026-12-13 |
 | haystack_converts_byte_and_char_indices_both_ways | 字节字符换算的往返 | 给定多字节文本的每个边界位与越界下标，当双向换算，则边界位互逆、越界回折到总长，缺席堆栈同样成立 | 2026-12-13 |
@@ -352,7 +352,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| raw_stage_accepts_legal_manifest_and_rejects_budget | 原文环的正反样本 | 给定最小合法包与超预算文件，当走原文环，则合法包七件全收、超界者交回预算错误 | 2026-12-13 |
+| raw_stage_accepts_legal_manifest_and_rejects_budget | 原文环的正反样本 | 给定最小合法包与超预算文件，当走原文环，则合法包八件全收、超界者交回预算错误 | 2026-12-15 |
 | parse_stage_accepts_legal_files_and_rejects_unknown_fields | 解析环的正反样本 | 给定最小合法包与带未知字段的规则文件，当走解析环，则合法者三类文件齐备、未知字段者交回点名字段的拒绝 | 2026-12-13 |
 | parse_stage_rejects_identity_and_vocabulary_breaks | 身份文法的拒收面 | 给定文件名与规则号不符的规则文件，当走解析环，则交回身份错误并点名期望形态 | 2026-12-13 |
 | validate_stage_rejects_dangling_forbids_and_cross_group_files | 校验环的悬空与跨组 | 给定禁斥对端不在包内与规则落错组目录两份包，当走全链，则分别交回悬空规则与组目录错误 | 2026-12-13 |
@@ -368,6 +368,8 @@
 | profile_naming_a_rule_outside_its_scopes_is_refused | 档案点名的作用面轴 | 给定只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝并指向清单字段 | 2026-12-13 |
 | enable_list_naming_a_non_trial_rule_is_refused | 启用清单只收试验规则 | 给定启用清单点名一条启用态规则，当走装载链，则交回点名规则的非试验拒绝——空转的启用清单是静默吞错，按显式失败处理 | 2026-12-13 |
 | profile_file_rejects_unknown_fields_with_the_field_named | 档案文件的未知字段 | 给定档案文件带模式（schema）之外的字段，当走装载链，则交回未知字段拒绝并点名该字段——四件事之外的档案内容不静默忽略 | 2026-12-13 |
+| a_targetless_profile_computes_its_face_across_both_targets | 目标语言缺席即不限 | 给定不声明目标语言的档案与中英规则各一条，当走装载链求启用面，则两条同入启用面、档案目标读回空——音标档一份服务两种目标 | 2026-12-15 |
+| a_targetless_profile_still_refuses_names_outside_its_scopes | 不限目标的点名仍受作用面约束 | 给定不声明目标语言但只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝——不限目标不免除作用面核对 | 2026-12-15 |
 | a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it | 命名守卫的名册封闭 | 给定模式规则引用名册外的守卫名，当走装载链，则交回匹配体错误并点名空名册——名册是引擎侧封闭代码面，装载入口不带名册参数，登记随工作包 3.3 | 2026-12-13 |
 
 ### `crates/gloss-plumb/src/scan/code.rs`
@@ -513,10 +515,13 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定只报、可修与模式命中三类输入行，当喂进程，则发现行逐行回配输入身份、字段次序与缺省字段省略逐字节符合 | 2026-12-14 |
+| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、缺省字段省略逐字节符合 | 2026-12-15 |
 | check_masks_findings_inside_opaque_regions | 外部区域随行压制发现 | 给定命中完全被外部区域覆盖的输入行，当喂进程，则发现行空——诊断不在外部区域里报 | 2026-12-14 |
 | check_rejects_unknown_profiles_with_the_usage_exit | 档案不在包内归用法错 | 给定包内不存在的档案号，当喂进程，则退出码六十四、标准错误点名档案 | 2026-12-14 |
 | check_rejects_malformed_input_lines_with_the_usage_exit | 行形态问题归用法错 | 给定缺字段、目标语言表外、外部区域倒置与越界四类输入行，当喂进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-14 |
+| the_popup_profile_advises_quote_pairs_instead_of_applying_them | 弹窗档引号只报不落地 | 给定含直角引号对的中文字段行（弹窗纯文本档），当喂进程，则引号条按只报点名给出发现、只报标记为真、正文零改动——引号处置走修复轮不走机械替换 | 2026-12-15 |
+| the_phonetic_profile_serves_both_target_languages_without_declaring_one | 音标档不限目标共用一份 | 给定同段音标行携带中英两种目标语言（音标档），当喂进程，则两种目标各得一行、出界字符同位同判——目标语言缺席即不限由协议面验证 | 2026-12-15 |
+| the_english_profile_takes_the_curly_quotes_into_its_allowed_face | 英文档弯引号入允许表 | 给定弯引号与直引号加汉字残留两类英文行（弹窗纯文本档），当喂进程，则弯引号行零发现、直引号行得只报点名加汉字残留——补集对正确形态静默 | 2026-12-15 |
 | fingerprint_prints_a_stable_sixteen_digit_digest | 指纹行稳定且十六位 | 给定连续两次指纹命令，当比对，则退出码零、两次摘要逐位相同、十六位十六进制 | 2026-12-14 |
 | test_runs_every_pack_case_and_reports_a_summary_line | 用例运行器逐条加汇总 | 给定当前嵌入包，当跑用例命令，则每条用例一行结果全过、末行汇总的条数与结果行数一致且失败数为零、退出码零（条数不写死，随包内用例增删演化） | 2026-12-14 |
 | missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
@@ -536,6 +541,21 @@
 | anchor_and_phonetic_faces_match_the_migrated_judgment_tables | 锚点判定面与音标字符面逐位对版 | 给定锚点面与音标面，当比对迁移源，则虚词面三字、例外词表两条逐字一致；音标面与七段码点区段加判点符号的展开式重建整串一致 | 2026-12-14 |
 | bare_terms_registry_keeps_the_word_with_its_reason | 裸词登记面一词一行缘由 | 给定入库登记面，当读映射，则仅登记词一条且缘由与迁移源逐字一致 | 2026-12-14 |
 | char_set_fact_tables_reject_empty_duplicate_and_stray_faces | 命名字符面的形状拒绝面 | 给定面与串全缺、符号重复、种类外字段混载、空白串与合法面五类夹具（四张运行底座面取入库表原文），当整链装载，则前四类各交回带文件与字段的类型化错误、合法类装载成功 | 2026-12-14 |
+
+### `crates/gloss-plumb/tests/profiles.rs`
+
+`L1` 进程内集成测试：弹窗五档案（批三·工作包 3.5）经嵌入装载链求启用面与
+只报面，判据是设计 5.7 的口径——目标语言与作用面相符者默认启用，三段清单
+只登记场景取舍；仓库三份随第六与第七批落，本批只有弹窗五份。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| the_plain_zh_profile_applies_the_scene_trade_offs_and_advises_the_quotes | 中文纯文本档的取舍面 | 给定弹窗中文纯文本档，当读启用面与只报面，则五条停用不在面、引号四条只在只报面、三条试验规则不点名不启用、默认启用者在机械通道、目标声明中文 | 2026-12-15 |
+| the_markup_profile_keeps_the_book_title_rule_the_plain_one_drops | 标记档与纯文本档之差 | 给定弹窗中文标记档与纯文本档，当比对两面，则书名条只在标记档面内、剔除该条后两面逐位相同——斜体是标记字段可用的排版手段 | 2026-12-15 |
+| the_english_face_excludes_the_chinese_only_rules_and_advises_two_quotes | 英文档的启用面 | 给定弹窗英文纯文本档，当读两面，则中文专属规则不在面、英文目标相符者默认启用、引号两条只报、中文专属引号条不点名——目标语言不符点名即拒绝在真包上成立 | 2026-12-15 |
+| the_two_english_popup_profiles_share_one_face | 英文两档共面 | 给定弹窗英文纯文本档与标记档，当比对启用面与只报面，则逐位相同——英文侧取舍尚未分化 | 2026-12-15 |
+| the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets | 音标档只认音标面 | 给定弹窗音标档，当读面与声明，则启用面恰为音标字符集一条、只报面空、目标读回空、作用面恰为音标面 | 2026-12-15 |
+| every_shipped_profile_is_one_of_the_five_popup_declarations | 出厂档案恰为弹窗五份 | 给定当前嵌入包，当列档案号，则恰为弹窗五份按字典序——没有消费方的档案不入库 | 2026-12-15 |
 
 ### `crates/gloss-plumb/tests/rule_cases.rs`
 

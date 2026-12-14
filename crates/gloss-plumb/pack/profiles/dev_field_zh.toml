@@ -1,8 +1,0 @@
-id = "dev_field_zh"
-title = "种子样例：中文正文字段（命令行批次验证用，档案批次替换）"
-target = "zh"
-scopes = ["field"]
-auto_apply_min_authority = "B"
-
-[budget]
-max_rounds = 4

@@ -146,6 +146,7 @@ fn cases_of(tests: &[super::rule_source::CaseSource]) -> Vec<RuleCase> {
 fn scope_of(scope: super::rule_source::ScopeName) -> Scope {
     match scope {
         super::rule_source::ScopeName::Field => Scope::Field,
+        super::rule_source::ScopeName::Phonetic => Scope::Phonetic,
         super::rule_source::ScopeName::Document => Scope::Document,
         super::rule_source::ScopeName::Refs => Scope::Refs,
     }
@@ -242,7 +243,7 @@ fn compile_profile(
     rules: &[super::parse::RuleFile],
 ) -> Result<CompiledProfile, PackError> {
     let source = &profile.source;
-    let target = target_of(source.target);
+    let target = source.target.map(target_of);
     let enables = source.enables.as_ref();
     let disables = source.disables.as_ref();
     let advises = source.advises.as_ref();
@@ -256,8 +257,8 @@ fn compile_profile(
                 message: error.to_string(),
             },
         })?;
-        let matches = rule.source.targets.iter().any(|t| target_of(*t) == target)
-            && source.scopes.contains(&rule.source.scope);
+        let in_target = covers_target(rule, target);
+        let matches = in_target && source.scopes.contains(&rule.source.scope);
         let named = |list: Option<&BTreeMap<String, String>>| {
             list.is_some_and(|list| list.contains_key(rule.source.id.as_str()))
         };
@@ -290,6 +291,17 @@ fn compile_profile(
         enabled,
         advised,
     })
+}
+
+fn covers_target(rule: &super::parse::RuleFile, target: Option<TargetLang>) -> bool {
+    match target {
+        Some(profile_target) => rule
+            .source
+            .targets
+            .iter()
+            .any(|t| target_of(*t) == profile_target),
+        None => true,
+    }
 }
 
 fn threshold_of(threshold: AutoApply) -> Option<Authority> {

@@ -3,10 +3,11 @@
 //! 全文计票随文档批次、著录项目随文献批次接入，枚举只扩不变体。目标语言由
 //! 数据承载：每条规则声明适用的目标语言与作用面，入口声明本次的语言与种类
 //! （字段或整篇文档），门在运行前滤掉不相符的规则——英文入口下不含英文的
-//! 规则产出恒为空，字段入口下文档与文献作用面的规则产出恒为空，两道隔离由
-//! 构造成立并由性质测试锁定。运行入口三段：按门取启用面、组合预筛定出可能
-//! 命中的规则、逐条取跨度；预筛与匹配同源编译，漏筛即漏判，等价性由性质对
-//! 齐。本层只读文本与结构，不写日志、不读时钟、不取随机数，异常都是返回值。
+//! 规则产出恒为空，字段入口下文档与文献作用面的规则产出恒为空，音标作用面
+//! 与正文同走字段入口，两道隔离由构造成立并由性质测试锁定。运行入口三段：
+//! 按门取启用面、组合预筛定出可能命中的规则、逐条取跨度；预筛与匹配同源编
+//! 译，漏筛即漏判，等价性由性质对齐。本层只读文本与结构，不写日志、不读时
+//! 钟、不取随机数，异常都是返回值。
 
 pub(crate) mod annotate_guards;
 pub(crate) mod complement;
@@ -75,6 +76,7 @@ impl TargetLang {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
     Field,
+    Phonetic,
     Document,
     Refs,
 }
@@ -95,6 +97,7 @@ fn scope_admits(scope: Scope, kind: EntryKind) -> bool {
     matches!(
         (scope, kind),
         (Scope::Field, EntryKind::Field)
+            | (Scope::Phonetic, EntryKind::Field)
             | (Scope::Document, EntryKind::Document)
             | (Scope::Refs, EntryKind::Document)
     )
@@ -426,6 +429,7 @@ mod tests {
         );
         for (scope, kind) in [
             (Scope::Field, EntryKind::Field),
+            (Scope::Phonetic, EntryKind::Field),
             (Scope::Document, EntryKind::Document),
             (Scope::Refs, EntryKind::Document),
         ] {
@@ -548,7 +552,12 @@ mod prop {
     }
 
     fn scope() -> impl Strategy<Value = Scope> {
-        prop_oneof![Just(Scope::Field), Just(Scope::Document), Just(Scope::Refs),]
+        prop_oneof![
+            Just(Scope::Field),
+            Just(Scope::Phonetic),
+            Just(Scope::Document),
+            Just(Scope::Refs),
+        ]
     }
 
     fn entry() -> impl Strategy<Value = Entry> {

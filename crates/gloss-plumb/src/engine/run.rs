@@ -404,7 +404,16 @@ impl<'a> Engine<'a> {
             return Ok(None);
         }
         let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
-        if only_report || matches!(hit.payload, HitPayload::PairsUnclosed { .. }) {
+        if only_report {
+            folded
+                .reports
+                .push(SolvedReport::new(hit.rule.clone(), hit.span));
+            folded
+                .findings
+                .push(Finding::report(compiled, hit.span, sel.lang, true));
+            return Ok(None);
+        }
+        if matches!(hit.payload, HitPayload::PairsUnclosed { .. }) {
             folded
                 .findings
                 .push(Finding::report(compiled, hit.span, sel.lang, true));

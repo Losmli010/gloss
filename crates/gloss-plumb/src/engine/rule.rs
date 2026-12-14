@@ -155,7 +155,7 @@ pub struct RuleCase {
 pub struct CompiledProfile {
     pub id: ProfileId,
     pub title: String,
-    pub target: TargetLang,
+    pub target: Option<TargetLang>,
     pub scopes: Vec<Scope>,
     pub threshold: Option<Authority>,
     pub budget: Option<Budget>,
