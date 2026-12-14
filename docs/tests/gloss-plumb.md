@@ -463,6 +463,21 @@
 | missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
 | help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列三个子命令、退出码零 | 2026-12-14 |
 
+### `crates/gloss-plumb/tests/facts.rs`
+
+`L1` 进程内集成测试：入库事实表经嵌入装载链加载，装载成功即映射无环与形状合法；数据面按迁移源对版，字符面钉重算后的允许表与迁移来的判定面。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| shipped_fact_tables_load_with_the_expected_counts | 入库表随装载链就绪且条数对版 | 给定当前嵌入包与十五张入库事实表，当整链装载并按表原文数成员，则装载成功、兼容汉字 664、异体字 14、异形词 335、简繁并集 3,156、括号对底座两对 | 2026-12-14 |
+| shipped_term_tables_walk_without_hitting_a_cycle | 词表与字符表映射链无环 | 给定五张映射类入库表，当逐键沿映射链行走，则任何链不回到走过的键（装载校验的环检查对真数据整体生效） | 2026-12-14 |
+| units_symbols_ascend_without_repeats_and_keep_the_case_pairs | 单位符号面升序无重且大小写词头成对在场 | 给定入库符号面五十七符，当查次序、成员与四对大小写词头，则按码点升序无重、兆毫拍皮尧幺泽仄八符都在场、代表单位与词头符号在场 | 2026-12-14 |
+| zh_char_face_carries_the_recalculated_forms_and_composes_the_allow_table | 中文允许表按已定立场重算 | 给定中文字符面与中性面，当逐成员查面，则现行标点集全体在场、浪纹线比号单书名号六角括号四种重算形态在场、中性面与两场景标点面互不相交、允许表为标点二十三符加中性十三符 | 2026-12-14 |
+| attached_faces_split_by_position_and_scene | 数字附随面按方向与场景分五面 | 给定入库附随面五面，当逐面比对迁移源，则共用与中文专属的前邻面、共用与中文专属的后邻面、数字夹住面各与语言规范数据逐符号一致且五面齐 | 2026-12-14 |
+| anchor_and_phonetic_faces_match_the_migrated_judgment_tables | 锚点判定面与音标字符面逐位对版 | 给定锚点面与音标面，当比对迁移源，则虚词面三字、例外词表两条逐字一致；音标面与七段码点区段加判点符号的展开式重建整串一致 | 2026-12-14 |
+| bare_terms_registry_keeps_the_word_with_its_reason | 裸词登记面一词一行缘由 | 给定入库登记面，当读映射，则仅登记词一条且缘由与迁移源逐字一致 | 2026-12-14 |
+| char_set_fact_tables_reject_empty_duplicate_and_stray_faces | 命名字符面的形状拒绝面 | 给定面与串全缺、符号重复、种类外字段混载、空白串与合法面五类夹具（四张运行底座面取入库表原文），当整链装载，则前四类各交回带文件与字段的类型化错误、合法类装载成功 | 2026-12-14 |
+
 ### `crates/gloss-plumb/tests/rule_cases.rs`
 
 `L1` 进程内集成测试：嵌入包逐条运行全部规则用例，判据与命令行用例子命令同一套运行入口。

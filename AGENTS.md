@@ -79,6 +79,8 @@ just comments-rules    # 注释纪律规则速查
 just comment-name      # 记录命名助手（--ensure 建档，--reverse 反查）
 just comments-doctor   # 注释记录体检（默认 dry-run，--fix 删陈旧）
 just basis             # 引文全量核验（需要标准原件与规范工作区，原件取回见取回脚本）
+just facts-compat      # 兼容汉字事实表复算：按统一码兼容分解重算并逐字节比对
+just facts-variants    # 异形词事实表复算：对在册整理表的文本工作件重算并逐字节比对（原件需在缓存）
 just plumb-corpus      # 语料工具链：现生成语料过三道门，产机械改写样例集（夜间矩阵在跑）
 just precommit         # 提交前门禁（版本库钩子自动跑）
 just pr-lint           # 拉取请求（PR）标题与正文本地预检

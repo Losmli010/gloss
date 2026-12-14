@@ -65,6 +65,7 @@ fn face_label(kind: FactKind) -> &'static str {
     match kind {
         FactKind::Chars => "chars",
         FactKind::Terms => "terms",
+        FactKind::CharSets => "char_sets",
         FactKind::HanRanges => "han_ranges",
         FactKind::CurlyPair => "curly_pair",
         FactKind::BracketPairs => "bracket_pairs",

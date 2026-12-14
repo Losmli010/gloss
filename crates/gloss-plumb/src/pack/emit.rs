@@ -1,7 +1,9 @@
 //! 产出面编译：按匹配种类折成引擎产出形态——模板随捕获、逐键映射随词表、
 //! 成对映射随配对、多方案随范围与模式；只报的规则没有产出面。映射目标按种
-//! 类分流：词表逐键目标取文本，配对家族目标取开闭对，形态不符的目标在解析
-//! 环已拒，此处按种类折算不猜。
+//! 类分流：词表逐键目标取键面，产出段在场的取产出段的映射，产出段缺席且可
+//! 修复的取事实表映射（键面即事实表），产出段缺席且不可修复是只报的词表，
+//! 交回无产出面；配对家族目标取开闭对，形态不符的目标在解析环已拒，此处
+//! 按种类折算不猜。
 
 use std::collections::BTreeMap;
 
@@ -25,13 +27,13 @@ pub(super) fn compile_emit(
             Some(emit) => template_emit(emit),
             None => Ok(CompiledEmit::None),
         },
-        MatchKindName::Terms => match emit {
-            Some(_) => {
-                let (_, map) = term_keys(file, facts)?;
-                Ok(CompiledEmit::KeyedMap { map })
+        MatchKindName::Terms => {
+            if emit.is_none() && !file.source.auto_fixable {
+                return Ok(CompiledEmit::None);
             }
-            None => Ok(CompiledEmit::None),
-        },
+            let (_, map) = term_keys(file, facts)?;
+            Ok(CompiledEmit::KeyedMap { map })
+        }
         MatchKindName::Pattern => match emit {
             Some(emit) => pattern_emit(emit),
             None => Ok(CompiledEmit::None),
