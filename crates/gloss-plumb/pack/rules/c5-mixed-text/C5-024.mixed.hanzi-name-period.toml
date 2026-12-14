@@ -1,0 +1,100 @@
+id = "C5-024.mixed.hanzi-name-period"
+version = 2
+name = "中文人名缩略误用下脚点应为中圆点"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<n>[\u4e00-\u9fff]{2,4})\.'
+guard = "hanzi-name-dot-gate"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[ \t][\u4e00-\u9fff]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[ \t][的的是在就也都还才便很下上后前再另其此该各每某最更并而且或及与和向从将把被以为之了呢吧吗啊]'
+
+[emit]
+replacement = "{n}·"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C1-008.character.period-halfwidth"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.3.1"
+quote = '''标示外国人名或少数民族人名内部的分界。
+示例1：克里丝蒂娜·罗塞蒂
+示例2：阿依古丽·买买提
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.2"
+quote = "间隔号的形式是“·”。"
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "6.2"
+quote = '''人名缩略翻译时，中文部分后应使用中圆点，英文部分后应使用下脚点。
+'''
+
+[[tests]]
+name = "正例·标准缺陷形态"
+input = "安东尼. 普瑞斯顿说了一句话。"
+expect = "安东尼· 普瑞斯顿说了一句话。"
+
+[[tests]]
+name = "正例·动词后置名"
+input = "报告由诺尔曼. 白求恩审订。"
+expect = "报告由诺尔曼· 白求恩审订。"
+
+[[tests]]
+name = "正例·两字名片段"
+input = "夏尔. 波德莱尔的诗集出版。"
+expect = "夏尔· 波德莱尔的诗集出版。"
+
+[[tests]]
+name = "反例·紧贴形态（歧义时不动手）"
+input = "马克思.恩格斯合写了《宣言》。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·紧贴句读"
+input = "他离开了.然后就没有回来。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·带空格句读（点前虚词）"
+input = "他离开了. 然后就没有回来。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·带空格句读（点后虚词）"
+input = "会议结束. 的确如此。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·拉丁缩略点（邻接形态）"
+input = "G. 普瑞斯顿曾写道。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·普通英文缩写词（非人名形态）"
+input = "报告中使用了U.S. 等缩写。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `安东尼. 普瑞斯顿` 演示。"
+expect_no_change = true

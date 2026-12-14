@@ -1,0 +1,66 @@
+id = "C3-031.numeral.percent-no-space"
+version = 1
+name = "百分号前不应留空格"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 96
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<num>\d+(?:\.\d+)?)[ \t]+(?P<pct>[%％])'
+
+[[match.context]]
+side = "after"
+reject_pattern = '\s*\d'
+
+[emit]
+replacement = "{num}{pct}"
+
+[constraints]
+avoids = ["code_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.1.1 用于计量的数字（正文句与示例）"
+quote = '''在使用数字进行计量的场合，为达到醒目、易于辨识的效果，应采用阿拉伯数字。
+示例1：-125.03 34.05% 63%~68%
+'''
+
+[[basis]]
+standard = "GB 3101—1993"
+clause = "3.4 量的表示法"
+quote = '''表示量值时，单位符号应当置于数值之后，数值与单位符号间留一空隙。
+据此，必须指出在表示摄氏温度时，摄氏度的符号 ℃ 的前面应留空隙。
+唯一例外为平面角的单位度、分和秒，数值和单位符号之间不留空隙。
+'''
+
+[[tests]]
+name = "正例·半角百分号前空格"
+input = "同比增长 50 %，环比回落。"
+expect = "同比增长 50%，环比回落。"
+
+[[tests]]
+name = "正例·全角百分号与单位空隙并存"
+input = "样品重 5 kg，纯度为 98 ％。"
+expect = "样品重 5 kg，纯度为 98％。"
+
+[[tests]]
+name = "反例·已合规"
+input = "同比增长50%，环比回落。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·全角空格不在辖区"
+input = "增长50　%。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·取模表达式"
+input = "取余运算 100 % 7 的结果是 2。"
+expect_no_change = true

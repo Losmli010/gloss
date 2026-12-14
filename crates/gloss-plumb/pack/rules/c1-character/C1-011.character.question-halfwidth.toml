@@ -1,0 +1,80 @@
+id = "C1-011.character.question-halfwidth"
+version = 3
+name = "中文语境中的半角问号应为全角"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\?'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[?？!！]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[?？!！]"
+
+[emit]
+replacement = "？"
+
+[constraints]
+group = "punctuation.halfwidth.question"
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.2.1–4.2.2"
+quote = '''句末点号的一种，主要表示句子的疑问语气。（4.2.1 定义）
+问号的形式是“？”。（4.2.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.2"
+quote = '''问号、叹号均置于相应文字之后，占一个字位置，居左，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·中文疑问句末"
+input = "他到底去还是不去?"
+expect = "他到底去还是不去？"
+
+[[tests]]
+name = "正例·片段边界上的问号归中文管"
+input = '他问"Sure"?没人应。'
+expect = '他问"Sure"？没人应。'
+
+[[tests]]
+name = "反例·英文问句内部"
+input = '他问"Are you sure?"就挂了。'
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规"
+input = "他到底去还是不去？"
+expect_no_change = true
+
+[[tests]]
+name = "反例·网址查询串（最易误伤处）"
+input = "详见https://example.com/help?topic=3。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·连用串归另一条"
+input = "太好了??什么情况。"
+expect_no_change = true

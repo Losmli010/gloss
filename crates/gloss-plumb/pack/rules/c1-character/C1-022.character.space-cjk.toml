@@ -1,0 +1,70 @@
+id = "C1-022.character.space-cjk"
+version = 2
+name = "汉字之间不留空格"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[ \t]+'
+
+[[match.context]]
+side = "before"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[\u4e00-\u9fff]'
+
+[emit]
+replacement = ""
+
+[constraints]
+group = "space.cjk"
+avoids = ["refs_span"]
+forbids = ["C3-022.numeral.unit-spacing"]
+max_span = 8
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "汉字之间不留空格"
+quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明文条款，
+汉字的书写规则中也没有这一句；句中不留空格属排版惯例。
+故本条不具国标效力，authority 标 E，仅作 warning 级建议。
+'''
+
+[[tests]]
+name = "正例·两字之间"
+input = "这是 一个 测试。"
+expect = "这是一个测试。"
+
+[[tests]]
+name = "正例·制表符"
+input = "中文\t之间"
+expect = "中文之间"
+
+[[tests]]
+name = "反例·中英之间保留空格"
+input = "使用 Python 编写。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值与单位"
+input = "样品重 5 kg。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单位与汉字"
+input = "样品重 5 kg 左右。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·中文数字混排"
+input = "共 3 个样品。"
+expect_no_change = true

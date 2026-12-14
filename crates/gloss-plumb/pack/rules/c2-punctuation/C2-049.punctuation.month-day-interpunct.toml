@@ -1,0 +1,71 @@
+id = "C2-049.punctuation.month-day-interpunct"
+version = 2
+name = "含月日的专名应用间隔号并加引号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<m>1[0-2]|0?[1-9])\.(?P<d>3[01]|[12]\d|0?[1-9])(?P<name>[^工生][\u4e00-\u9fff]{0,8}(?:日|节))'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.]'
+
+[emit]
+replacement = "“{m}·{d}”{name}"
+
+[emit.normalize]
+m = "strip_leading_zero"
+d = "strip_leading_zero"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011 出版物上数字用法"
+clause = "5.1.6"
+quote = '''含有月日的专名采用阿拉伯数字表示时，应采用间隔号“·”将月、日
+分开，并在数字前后加引号。
+示例：“3·15”消费者权益日
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.3.5"
+quote = '''以月、日为标志的事件或节日，用汉字数字表示时，只在一、十一和
+十二月后用间隔号；当直接用阿拉伯数字表示时，月、日之间均用
+间隔号（半角字符）。
+示例3：“3·15”消费者权益日 “9·11”恐怖袭击事件
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "每年的3.15消费者权益日都会开展咨询活动。"
+expect = "每年的“3·15”消费者权益日都会开展咨询活动。"
+
+[[tests]]
+name = "正例·日期部分去前导零"
+input = "3.08妇女节放假半天。"
+expect = "“3·8”妇女节放假半天。"
+
+[[tests]]
+name = "反例·已合规"
+input = "“3·15”消费者权益日当天。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·计量单位工日"
+input = "本月累计投入12.5工日。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·小数（最可能误伤处）"
+input = "全程耗时3.15小时。"
+expect_no_change = true

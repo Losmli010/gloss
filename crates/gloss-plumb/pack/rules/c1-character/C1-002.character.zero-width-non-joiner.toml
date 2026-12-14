@@ -1,0 +1,68 @@
+id = "C1-002.character.zero-width-non-joiner"
+version = 1
+name = "正文中的零宽非连接符应删除"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 98
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\u200c'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\u0900-\u0dff\ufb50-\ufdff\ufe70-\ufeff]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\u0900-\u0dff\ufb50-\ufdff\ufe70-\ufeff]'
+
+[emit]
+replacement = ""
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
+clause = "U+200C ZERO WIDTH NON-JOINER 字符注记"
+quote = '''200C	ZERO WIDTH NON-JOINER
+	* commonly abbreviated ZWNJ
+'''
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD DerivedCoreProperties.txt（Unicode 15.0，unicode.org 发布）"
+clause = "Default_Ignorable_Code_Point（派生属性定义与 U+200B..200F 行）"
+quote = '''# Derived Property: Default_Ignorable_Code_Point
+#  Generated from
+#    Other_Default_Ignorable_Code_Point
+#  + Cf (Format characters)
+200B..200F    ; Default_Ignorable_Code_Point # Cf   [5] ZERO WIDTH SPACE..RIGHT-TO-LEFT MARK
+'''
+
+[[tests]]
+name = "正例·中文语境的污染"
+input = "这‌里有个多余字符。"
+expect = "这里有个多余字符。"
+
+[[tests]]
+name = "正例·英文词内的污染"
+input = "copy‌paste 之后搜索失效。"
+expect = "copypaste 之后搜索失效。"
+
+[[tests]]
+name = "反例·已合规"
+input = "这里有个多余字符。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·兄弟零宽字符不归本条"
+input = "中文​混排‍测试。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·连写文字的正字用法"
+input = "او نمی‌خواهد برد。"
+expect_no_change = true

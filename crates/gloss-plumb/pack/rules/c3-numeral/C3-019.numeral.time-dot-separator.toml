@@ -1,0 +1,74 @@
+id = "C3-019.numeral.time-dot-separator"
+version = 2
+name = "时刻的点分隔写法应为冒号"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<h>2[0-3]|[01]?\d)\.(?P<m>[0-5]\d)'
+guard = "time-dot-context"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[0-9.]"
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d.％%]'
+
+[[match.context]]
+side = "after"
+reject_pattern = "[元月日天号亿万时点分秒节条款页个]"
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\u3000 ]*[-－–—～]'
+
+[emit]
+replacement = "{h}:{m}"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.5 时分秒"
+quote = '''计时方式既可采用12小时制，也可采用24小时制。
+示例1：11时40分（上午11时40分） 21时12分36秒（晚上9时12分36秒）
+时分秒的表达顺序应按照口语中时、分、秒的自然顺序书写。
+示例2：15时40分 14时12分36秒
+“时”“分”也可按照 GB/T 7408—2005 的 5.3.1.1 和 5.3.1.2 中的扩展格式，用“:”替代。
+示例3:15:40 14:12:36
+'''
+
+[[tests]]
+name = "正例·后线索"
+input = "会议15.30开始。"
+expect = "会议15:30开始。"
+
+[[tests]]
+name = "正例·前线索"
+input = "上午8.30上课。"
+expect = "上午8:30上课。"
+
+[[tests]]
+name = "反例·已是冒号扩展格式"
+input = "会议15:30开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值语境"
+input = "增长了15.30%。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·裸小数"
+input = "圆周率约3.14。"
+expect_no_change = true

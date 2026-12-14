@@ -1,0 +1,71 @@
+id = "C2-043.punctuation.connector-geo-range"
+version = 2
+name = "地域起止应用一字线连接号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<a>[\u4e00-\u9fff]{2,6})[-－–](?P<b>[\u4e00-\u9fff]{2,6}?)'
+guard = "geo-range-suffix"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[《〈－–—-]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[－–—-]"
+
+[emit]
+replacement = "{a}—{b}"
+
+[constraints]
+avoids = ["refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.13.3.2 连接号"
+quote = '''标示下列各种情况，一般用一字线，有时也可用浪纹线：
+a）标示相关项目（如时间、地域等）的起止。
+b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.13.3.1 连接号"
+quote = '''标示下列各种情况，均用短横线：
+a）化合物的名称或表格、插图的编号。
+c）在复合名词中起连接作用。
+'''
+
+[[tests]]
+name = "正例·地域起止"
+input = "航班往返北京-上海。"
+expect = "航班往返北京—上海。"
+
+[[tests]]
+name = "正例·全角短横"
+input = "开通西安－兰州航线。"
+expect = "开通西安—兰州航线。"
+
+[[tests]]
+name = "反例·书名号内的篇名连接（最易误伤处）"
+input = "《史记-项羽本纪》出版。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·复合名词的短横线是本用"
+input = "吐鲁番-哈密盆地的风力资源丰富。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已是一字线"
+input = "航班往返北京—上海。"
+expect_no_change = true

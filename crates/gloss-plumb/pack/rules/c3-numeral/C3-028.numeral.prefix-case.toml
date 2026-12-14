@@ -1,0 +1,112 @@
+id = "C3-028.numeral.prefix-case"
+version = 1
+name = "词头符号的大小写应与规范形式一致"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "A"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "terms"
+terms = ["KWH", "KWh", "KwH", "Kwh", "kWH", "kwH", "kwh", "MHZ", "MhZ", "Mhz", "mHZ", "mhZ", "mhz", "MIN", "MIn", "MiN", "Min", "mIN", "mIn", "miN", "MOL", "MOl", "MoL", "Mol", "mOL", "mOl", "moL", "KG", "Kg", "kG", "KM", "Km", "kM", "KW", "Kw", "kw", "MG", "CM", "Cm", "cM", "MM", "Ml", "ml", "HZ", "hZ", "hz", "pa"]
+
+[emit]
+[emit.replacement_map]
+KWH = "kWh"
+KWh = "kWh"
+KwH = "kWh"
+Kwh = "kWh"
+kWH = "kWh"
+kwH = "kWh"
+kwh = "kWh"
+MHZ = "MHz"
+MhZ = "MHz"
+Mhz = "MHz"
+mHZ = "MHz"
+mhZ = "MHz"
+mhz = "MHz"
+MIN = "min"
+MIn = "min"
+MiN = "min"
+Min = "min"
+mIN = "min"
+mIn = "min"
+miN = "min"
+MOL = "mol"
+MOl = "mol"
+MoL = "mol"
+Mol = "mol"
+mOL = "mol"
+mOl = "mol"
+moL = "mol"
+KG = "kg"
+Kg = "kg"
+kG = "kg"
+KM = "km"
+Km = "km"
+kM = "km"
+KW = "kW"
+Kw = "kW"
+kw = "kW"
+MG = "mg"
+CM = "cm"
+Cm = "cm"
+cM = "cm"
+MM = "mm"
+Ml = "mL"
+ml = "mL"
+HZ = "Hz"
+hZ = "Hz"
+hz = "Hz"
+pa = "Pa"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "中华人民共和国法定计量单位使用方法（国家计量局令 1984）"
+clause = "第13条"
+quote = '''词头的符号……当其所表示的因数小于10⁶时，一律用小写体，
+大于或等于10⁶时用大写体。
+'''
+
+[[basis]]
+standard = "GB 3100—1993 国际单位制及其应用"
+clause = "词头表（表2，节选转录）"
+quote = '''因数10⁶　词头符号 M（兆）；因数10³　词头符号 k（千）；
+因数10⁻³　词头符号 m（毫）；因数10⁻⁶　词头符号 µ（微）。
+'''
+
+[[tests]]
+name = "正例·长度单位"
+input = "长度5KM。"
+expect = "长度5km。"
+
+[[tests]]
+name = "正例·频率单位"
+input = "频率50mhz。"
+expect = "频率50MHz。"
+
+[[tests]]
+name = "反例·规范形式"
+input = "质量5 kg，长度3 km，频率50 MHz。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "字面量`5 KM`不改。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·同形双身份"
+input = "反应时间约5 ms，半衰期达5 Ms。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·跨量纲既定形态"
+input = "对小鼠的麻醉浓度为1.0mM，地磁扰动约0.3mG。"
+expect_no_change = true

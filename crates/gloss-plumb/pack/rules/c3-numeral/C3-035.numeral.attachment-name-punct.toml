@@ -1,0 +1,62 @@
+id = "C3-035.numeral.attachment-name-punct"
+version = 1
+name = "附件名称后不加标点符号"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<block>附件\d{0,2}：(?:\d+\.[^\n；，。]*?[；，]?)+)(?P<p>[；，。])[ \t]*'
+
+[[match.context]]
+side = "before"
+reject_pattern = "非"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[ \t]*(?:\n|(?:\n?\z))'
+
+[emit]
+replacement = "{block}"
+
+[constraints]
+max_span = 60
+
+[[basis]]
+standard = "附件编排惯例（无标准条款；原引 GB/T 9704—2012 7.3.4 附件说明——该公文标准随 2026-11-18 公文场景下线批撤出标准库）"
+clause = "附件名称后不加标点"
+quote = '''附件说明块（「附件：1.×××××」）的条目内，附件名称后不加
+标点符号；条目之间的分隔标点是条目边界，不属名称本身。
+'''
+
+[[tests]]
+name = "正例·单附件收尾分号"
+input = "附件：1.名单；"
+expect = "附件：1.名单"
+
+[[tests]]
+name = "正例·多附件只删收尾标点"
+input = "附件：1.名单，2.日程。"
+expect = "附件：1.名单，2.日程"
+
+[[tests]]
+name = "反例·已合规"
+input = '''附件：1.名单
+2.日程'''
+expect_no_change = true
+
+[[tests]]
+name = "反例·分项分隔符"
+input = "附件：1.名单；2.日程"
+expect_no_change = true
+
+[[tests]]
+name = "反例·块后还有正文"
+input = "附件：1.名单；请查收。"
+expect_no_change = true

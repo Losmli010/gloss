@@ -1,0 +1,62 @@
+id = "C2-042.punctuation.connector-time-range"
+version = 2
+name = "时间起止应用一字线连接号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<a>\d{4})[~～](?P<b>\d{4})'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d'
+
+[[match.context]]
+side = "after"
+accept_pattern = "年"
+
+[emit]
+replacement = "{a}—{b}"
+
+[constraints]
+avoids = ["refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.13.3.2 连接号"
+quote = '''标示下列各种情况，一般用一字线，有时也可用浪纹线：
+a）标示相关项目（如时间、地域等）的起止。
+b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
+'''
+
+[[tests]]
+name = "正例·全角浪纹的时间起止"
+input = "项目周期为2010～2020年。"
+expect = "项目周期为2010—2020年。"
+
+[[tests]]
+name = "正例·半角波浪检出"
+input = "项目周期为2010~2020年。"
+expect = "项目周期为2010—2020年。"
+
+[[tests]]
+name = "反例·连字符年份区间（最易误伤处）"
+input = "项目周期为2010-2020年。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已是一字线"
+input = "项目周期为2010—2020年。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值范围带量级词（“年”锚缺失）"
+input = "产值2010～2020万元。"
+expect_no_change = true

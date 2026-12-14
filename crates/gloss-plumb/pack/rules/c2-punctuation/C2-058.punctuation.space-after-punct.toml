@@ -1,0 +1,67 @@
+id = "C2-058.punctuation.space-after-punct"
+version = 2
+name = "中文标点后加空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<p>[。、；？！])[ \t]+'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[ \t]'
+
+[emit]
+replacement = "{p}"
+
+[constraints]
+group = "punct.space"
+avoids = ["latin_span", "code_span", "refs_span"]
+max_span = 8
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "标点前后不留空格"
+quote = '''GB/T 15834—2011 全文没有“汉字之间不插入空格”的明文条款，标点
+前后不留空格属排版惯例。故这一侧不具国标效力，authority 标 E，
+仅作 warning 级建议。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "8.2"
+quote = '''如英文部分之前或之后有中文标点符号，
+则英文部分与中文标点之间不设空格。
+'''
+
+[[tests]]
+name = "正例·句号与叹号后空格"
+input = "第一步完成了。 第二步才开始。太好了！ 真的吗？"
+expect = "第一步完成了。第二步才开始。太好了！真的吗？"
+
+[[tests]]
+name = "正例·顿号与分号后空格"
+input = "与会者为甲、 乙； 丙三人。"
+expect = "与会者为甲、乙；丙三人。"
+
+[[tests]]
+name = "反例·已合规"
+input = "第一步完成了。第二步才开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·全角空格不在辖区"
+input = "第一。　第二。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·逗号与冒号侧归同组另两条（最易重复报的形态）"
+input = "他说完， 就走了。要点如下： 第一。"
+expect_no_change = true

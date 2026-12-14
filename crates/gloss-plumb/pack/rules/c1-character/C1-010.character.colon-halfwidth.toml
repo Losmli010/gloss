@@ -1,0 +1,97 @@
+id = "C1-010.character.colon-halfwidth"
+version = 2
+name = "中文语境中的半角冒号应为全角"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = ":"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[:\d]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[/\d]'
+
+[emit]
+replacement = "："
+
+[constraints]
+group = "punctuation.halfwidth.colon"
+avoids = ["latin_span", "url", "code_span", "ratio", "refs_span"]
+forbids = ["C3-040.numeral.ratio-colon-mix"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.7.1–4.7.2"
+quote = '''句内点号的一种，表示语段中提示下文或总结上文的停顿。（4.7.1 定义）
+冒号的形式是“：”（4.7.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.1"
+quote = '''句号、逗号、顿号、分号、冒号均置于相应文字之后，占一个字位置，
+居左下，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·提示下文"
+input = "他补充说:会议改到周五。"
+expect = "他补充说：会议改到周五。"
+
+[[tests]]
+name = "正例·列举"
+input = "材料清单:身份证、户口本。"
+expect = "材料清单：身份证、户口本。"
+
+[[tests]]
+name = "反例·时间"
+input = "会议15:30开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·比例（紧排）"
+input = "两队比分3:1。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·比例（冒号两侧留空）"
+input = "最终比分 3 : 1。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·时间（留空排）"
+input = "会议在 15 : 30 开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·协议"
+input = "详见https://example.com/spec页面。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·英文片段"
+input = '用法见"Note: see below"一节。'
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规"
+input = "他补充说：会议改到周五。"
+expect_no_change = true

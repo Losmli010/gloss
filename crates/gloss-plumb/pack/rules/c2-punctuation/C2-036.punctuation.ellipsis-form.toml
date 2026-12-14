@@ -1,0 +1,74 @@
+id = "C2-036.punctuation.ellipsis-form"
+version = 2
+name = "省略号形式应写作六点两字位"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "。{3,}|…{3,}|…"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z0-9…]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "…"
+
+[emit]
+replacement = "……"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.11.1–4.11.2"
+quote = '''标号的一种，标示语段中某些内容的省略及意义的断续等。（4.11.1 定义）
+省略号的形式是“……”。（4.11.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.5"
+quote = '''省略号占两个字位置，两个省略号连用时占四个字位置并须单独占一行。
+省略号不能中间断开分处上行之末和下行之首。
+'''
+
+[[tests]]
+name = "正例·句号连打是省略号"
+input = "他说这事有点悬。。。"
+expect = "他说这事有点悬……"
+
+[[tests]]
+name = "正例·单枚补足六点"
+input = "结果如何…无人知晓。"
+expect = "结果如何……无人知晓。"
+
+[[tests]]
+name = "反例·已合规"
+input = "他说……好的。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·英文语境省略号"
+input = "页面显示 Loading… 请稍候。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·恰好两连句号（最易误伤处）"
+input = "会议到此结束。。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·半角省略点（钉住分工）"
+input = "他想说这话已经很久了..."
+expect_no_change = true

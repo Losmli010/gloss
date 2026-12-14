@@ -36,6 +36,7 @@ pub enum LatinKind {
 pub struct LatinSpan {
     span: Span,
     kind: LatinKind,
+    bridged: bool,
 }
 
 impl LatinSpan {
@@ -45,6 +46,10 @@ impl LatinSpan {
 
     pub fn kind(&self) -> LatinKind {
         self.kind
+    }
+
+    pub fn bridged(&self) -> bool {
+        self.bridged
     }
 }
 
@@ -60,11 +65,16 @@ pub fn spans(chars: &[char], sheets: &Sheets) -> Result<Vec<LatinSpan>, SpanErro
             at = end;
         } else if chars.get(at).is_some_and(|ch| ch.is_ascii_alphabetic()) {
             let mut end = consume(chars, sheets, at);
+            let mut bridged = false;
+            while let Some(next) = bridge_step(chars, end, at, sheets) {
+                bridged = true;
+                end = consume(chars, sheets, next);
+            }
             if drops_query_tail(chars, at, end) {
                 end -= 1;
             }
             if end - at >= 2 {
-                push(&mut out, at, end, classify(chars, at, end, sheets))?;
+                push_bridged(&mut out, at, end, classify(chars, at, end, sheets), bridged)?;
             }
             at = if end > at { end } else { at + 1 };
         } else {
@@ -80,11 +90,71 @@ fn push(
     end: usize,
     kind: LatinKind,
 ) -> Result<(), SpanError> {
+    push_bridged(out, start, end, kind, false)
+}
+
+fn push_bridged(
+    out: &mut Vec<LatinSpan>,
+    start: usize,
+    end: usize,
+    kind: LatinKind,
+    bridged: bool,
+) -> Result<(), SpanError> {
     out.push(LatinSpan {
         span: Span::new(start, end)?,
         kind,
+        bridged,
     });
     Ok(())
+}
+
+const ELLIPSIS: char = '…';
+const DASH_BRIDGE: [char; 2] = ['—', '―'];
+
+fn bridge_step(chars: &[char], end: usize, span_start: usize, sheets: &Sheets) -> Option<usize> {
+    let mut at = end;
+    let head = chars.get(at).copied()?;
+    let run_char = if head == ELLIPSIS {
+        ELLIPSIS
+    } else if DASH_BRIDGE.contains(&head) {
+        head
+    } else {
+        return None;
+    };
+    while chars.get(at).copied() == Some(run_char) {
+        at += 1;
+    }
+    if run_char == ELLIPSIS && at - end < 2 {
+        return None;
+    }
+    if end - span_start < 2 {
+        return None;
+    }
+    if !chars
+        .get(end - 1)
+        .copied()
+        .is_some_and(|ch| ch.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    if !chars
+        .get(at)
+        .copied()
+        .is_some_and(|ch| ch.is_ascii_alphabetic())
+    {
+        return None;
+    }
+    if !chars
+        .get(at + 1)
+        .copied()
+        .is_some_and(|ch| ch.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    if url_end(chars, at, sheets).is_some() {
+        return None;
+    }
+    Some(at)
 }
 
 pub fn gaps(chars: &[char]) -> Result<Vec<Span>, SpanError> {

@@ -1,0 +1,104 @@
+id = "C2-022.punctuation.quote-straight"
+version = 3
+name = "引号应为中文弯引号且方向正确"
+category = "punctuation"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pairing"
+
+[[match.pairs]]
+family = "double"
+open = "“"
+close = "”"
+neutral = ['"', "＂", "″"]
+
+[[match.pairs]]
+family = "single"
+open = "‘"
+close = "’"
+neutral = ["'", "＇", "′"]
+
+[emit]
+pair_atomic = true
+
+[emit.replacement_map]
+double = { open = "“", close = "”" }
+single = { open = "‘", close = "’" }
+
+[constraints]
+group = "quote.style"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.2"
+quote = '''引号的形式有双引号““””和单引号“‘’”两种。
+左侧的为前引号，右侧的为后引号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.3"
+quote = '''引号、括号、书名号中的两部分标在相应项目的两端，各占一个字位置。
+其中前一半不出现在一行之末，后一半不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·单对"
+input = '他说:"好的。"'
+expect = "他说:“好的。”"
+
+[[tests]]
+name = "正例·两对"
+input = '他说:"甲",她说:"乙"。'
+expect = "他说:“甲”,她说:“乙”。"
+
+[[tests]]
+name = "正例·单引号嵌套"
+input = "他说:\"她讲'可以'。\""
+expect = "他说:“她讲‘可以’。”"
+
+[[tests]]
+name = "正例·方向反转"
+input = "他说”好的“。"
+expect = "他说“好的”。"
+
+[[tests]]
+name = "正例·整段方向全反"
+input = "”甲“和”乙“。"
+expect = "“甲”和“乙”。"
+
+[[tests]]
+name = "反例·已是弯引号且方向正确"
+input = "他说:“好的。”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·英文撇号"
+input = "Don't stop."
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段内的引号"
+input = '执行 `echo "hi"` 即可。'
+expect_no_change = true
+
+[[tests]]
+name = "反例·独立成段引文"
+input = '''他这样谈幸福：
+“幸福是知道自己喜欢什么。……
+“幸福是知道自己擅长什么。……”
+'''
+expect_no_change = true
+
+[[tests]]
+name = "反例·未闭合"
+input = '他说:"好的。'
+expect_no_change = true

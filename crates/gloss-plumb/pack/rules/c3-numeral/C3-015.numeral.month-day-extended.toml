@@ -1,0 +1,69 @@
+id = "C3-015.numeral.month-day-extended"
+version = 1
+name = "月日不应使用连字符扩展格式"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<m>1[0-2]|0?[1-9])[-－–](?P<d>3[01]|[12]\d|0?[1-9])'
+
+[[match.context]]
+side = "before"
+accept_pattern = "[在于自从至到逢值]"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[，。、；：！？；）”’]|\s|举行|召开|开幕|闭幕|发布|上市|上映|开播|首播|截止|到期|生效|开始|结束|举办|前后|左右|上午|下午|晚上|凌晨|清晨|起'
+
+[emit]
+replacement = "{m}月{d}日"
+
+[emit.normalize]
+m = "strip_leading_zero"
+d = "strip_leading_zero"
+
+[constraints]
+avoids = ["code_span"]
+forbids = ["C2-039.punctuation.connector-numeric-range", "C2-044.punctuation.connector-year-range"]
+max_span = 6
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.4 年月日"
+quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书写。
+“年”“月”可按照GB/T 7408—2005的5.2.1.1中的扩展格式，
+用“-”替代，但年月日不完整时不能替代。
+示例2：2008-8-8 1997-7-1 8月8日（不写为8-8） 2008年8月（不写为2008-8）
+'''
+
+[[tests]]
+name = "正例·裸月日"
+input = "活动定在8-8举行。"
+expect = "活动定在8月8日举行。"
+
+[[tests]]
+name = "正例·补零形式"
+input = "开幕日定在10-01。"
+expect = "开幕日定在10月1日。"
+
+[[tests]]
+name = "反例·年-月"
+input = "统计截至2008-8。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·完整日期"
+input = "签署于2008-8-8。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·介词语境下的数值范围"
+input = "在3-5之间浮动。"
+expect_no_change = true

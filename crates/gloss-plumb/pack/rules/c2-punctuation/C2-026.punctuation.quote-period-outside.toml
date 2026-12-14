@@ -1,0 +1,54 @@
+id = "C2-026.punctuation.quote-period-outside"
+version = 2
+name = "局部引用句末句号应在引号外"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>的|是|所谓)“(?P<q>[^“”\n]{1,24})。”'
+
+[[match.context]]
+side = "after"
+accept_pattern = '\s|(?:\n?\z)'
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "B.2.1"
+quote = '''当引文完整且独立使用，或虽不独立使用但带有问号或叹号时，
+引号内句末点号应保留。除此之外，引号内不用句末点号。
+'''
+
+[[tests]]
+name = "正例·句末局部引用"
+input = "他的原话是“明天不来了。”"
+expect_no_change = true
+
+[[tests]]
+name = "正例·所谓"
+input = "这就是所谓的“酌情处理。”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·冒号引导的完整引用"
+input = "他常说：“天上掉馅饼。”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段内同样形态"
+input = "源码里保留 `他的原话是“明天不来了。”` 作示例。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·句中局部引用"
+input = "老师把“温故而知新。”写在了黑板上。"
+expect_no_change = true

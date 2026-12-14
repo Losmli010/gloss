@@ -1,0 +1,85 @@
+id = "C5-032.mixed.paren-latin-strip"
+version = 1
+name = "紧贴中文头词的纯西文括注应整对删除"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<head>[\u4e00-\u9fff]{1,12})（(?P<en>[A-Za-z][A-Za-z0-9 ./&+-]{0,50}?)）'
+guard = "paren-strip-gate"
+
+[emit]
+replacement = "{head}"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.1"
+quote = '''中文句子内夹用了用以注释、补充或说明的英文句子或语段，该英文句子或语
+段用中文圆括号标示。
+'''
+
+[[tests]]
+name = "正例·括注正形整对删除"
+input = "本系统采用深度学习（deep learning）架构。"
+expect = "本系统采用深度学习架构。"
+
+[[tests]]
+name = "正例·单字头词（科学记号括注）"
+input = "氢（H）是宇宙中丰度最高的元素。"
+expect = "氢是宇宙中丰度最高的元素。"
+
+[[tests]]
+name = "正例·一处两括注各自删除"
+input = "对比深度学习（deep learning）与强化学习（reinforcement learning）的效果。"
+expect = "对比深度学习与强化学习的效果。"
+
+[[tests]]
+name = "反例·括注内承载新信息"
+input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·逗号分隔译名形态"
+input = "传输控制协议（TCP，传输控制协议）是基础。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·拉丁头词"
+input = "使用 LSTM（Long Short-Term Memory）建模。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·助词收尾的头词（括注注释的是后名词）"
+input = "团队选了（Python）解释器做原型。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·括注内是重复汉字段（接力前置形态）"
+input = "深度学习（deep learning 深度学习）发展迅速。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已清空形态（幂等）"
+input = "本系统采用深度学习架构。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例 `深度学习（deep learning）` 原样保留。"
+expect_no_change = true

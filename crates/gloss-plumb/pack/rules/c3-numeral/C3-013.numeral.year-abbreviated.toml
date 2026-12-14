@@ -1,0 +1,80 @@
+id = "C3-013.numeral.year-abbreviated"
+version = 1
+name = "四位年份不应简写为两位"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?:(?P<yy19>[4-9]\d)|(?P<yy20>[0-3]\d))年'
+
+[[match.context]]
+side = "before"
+reject_pattern = '\d[至到]'
+
+[[match.context]]
+side = "before"
+accept_pattern = "[在于自从至到逢值]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[代期之间后前内以中左上]"
+
+[emit]
+default_variant = "y19"
+
+[[emit.variants]]
+id = "y19"
+replacement = "19{yy19}年"
+
+[[emit.variants]]
+id = "y20"
+replacement = "20{yy20}年"
+
+[constraints]
+max_span = 4
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.4 年月日"
+quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书写。
+“年”“月”可按照GB/T 7408—2005的5.2.1.1中的扩展格式，
+用“-”替代，但年月日不完整时不能替代。
+示例2：2008-8-8 1997-7-1 8月8日（不写为8-8） 2008年8月（不写为2008-8）
+'''
+
+[[tests]]
+name = "正例·上世纪分支"
+input = "该厂始建于85年。"
+expect = "该厂始建于1985年。"
+
+[[tests]]
+name = "正例·本世纪分支"
+input = "公司于08年注册。"
+expect = "公司于2008年注册。"
+
+[[tests]]
+name = "反例·四位年份"
+input = "该厂始建于1990年。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·年代简写"
+input = "此说始见于90年代文献。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·序数"
+input = "到第90年才完成造林。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·时长"
+input = "合同在90年之内有效。"
+expect_no_change = true

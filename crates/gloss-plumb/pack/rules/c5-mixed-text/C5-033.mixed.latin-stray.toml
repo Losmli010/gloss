@@ -1,0 +1,80 @@
+id = "C5-033.mixed.latin-stray"
+version = 1
+name = "正文豁免外拉丁串应改写为中文（只报不改）"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "(?P<t>[A-Za-z][A-Za-z0-9]*(?:[-._/@+ ][A-Za-z0-9]+)*)"
+guard = "latin-stray-gate"
+
+[constraints]
+avoids = ["refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+'''
+
+[[tests]]
+name = "正例·字母词"
+input = "使用 Redis 做缓存。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·缩写"
+input = "提交前先过 API 网关。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·版本号"
+input = "当前版本为 v1.2.3。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·多词记号"
+input = "数据同步用的是 GitHub Actions。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·代码形态"
+input = "部署前先跑 make all。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·整句英文引文"
+input = "他说“Cancel it.”之后走了。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·括注内英文"
+input = "神经网络（Neural Network）是热门方向。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值隔半角空格跟单位"
+input = "样品重 5 kg。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值紧贴单位"
+input = "样品重5kg。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯数字串"
+input = "网段 192.168.1.1 共 256 个地址。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值后随英文词（已知残留）"
+input = "果园里有 5 apples。"
+expect_no_change = true

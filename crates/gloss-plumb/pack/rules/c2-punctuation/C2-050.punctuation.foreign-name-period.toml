@@ -1,0 +1,65 @@
+id = "C2-050.punctuation.foreign-name-period"
+version = 2
+name = "外国人名内部的半角句点疑似间隔号误用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?P<left>[\u4e00-\u9fff]{2,4})\.(?P<right>[\u4e00-\u9fff]{2,4})'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[了的是着们吧吗呢啊呀哦说道问答]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[的的是在就也都还才便很下上后前再另其此该各每某最更并而且或及与和向从将把被以为之了呢吧吗啊]"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C1-008.character.period-halfwidth"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.3.1"
+quote = '''标示外国人名或少数民族人名内部的分界。
+示例1：克里丝蒂娜·罗塞蒂
+示例2：阿依古丽·买买提
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.2"
+quote = "间隔号的形式是“·”。"
+
+[[tests]]
+name = "正例·外国人名"
+input = "马克思.恩格斯合写了《宣言》。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·少数民族人名"
+input = "阿依古丽.买买提出席了会议。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已用间隔号（合规）"
+input = "马克思·恩格斯合写了《宣言》。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·句末半角句点"
+input = "会议到此结束."
+expect_no_change = true
+
+[[tests]]
+name = "反例·虚词邻接的句读（本条最可能误伤处）"
+input = "他离开了.然后再没回来。"
+expect_no_change = true

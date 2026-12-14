@@ -52,6 +52,7 @@ pub enum MatchKindName {
     Text,
     Pairing,
     Range,
+    Guard,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -129,6 +130,17 @@ pub struct MatchSource {
     pub kinds: Option<Vec<RangeKindName>>,
     pub separator: Option<Vec<char>>,
     pub allow_percent: Option<bool>,
+    pub exemptions: Option<Vec<ExemptionSource>>,
+    pub protects: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExemptionSource {
+    pub id: String,
+    pub scope: String,
+    pub pattern: String,
+    pub context: Option<Vec<PredicateSource>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -197,6 +209,7 @@ pub struct VariantSource {
 pub struct ConstraintsSource {
     pub group: Option<String>,
     pub avoids: Option<Vec<AvoidName>>,
+    pub within: Option<Vec<AvoidName>>,
     pub forbids: Option<Vec<String>>,
     pub max_span: Option<u64>,
 }
@@ -223,4 +236,5 @@ pub struct CaseSource {
     pub input: String,
     pub expect: Option<String>,
     pub expect_no_change: Option<bool>,
+    pub target_variant: Option<String>,
 }

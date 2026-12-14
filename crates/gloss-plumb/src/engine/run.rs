@@ -12,13 +12,13 @@ use std::collections::HashMap;
 
 use super::apply::{self, ApplyError};
 use super::field::Field;
-use super::fold::{constraint_of, convert, external_shift};
+use super::fold::{constraint_of, convert, external_shift, merge_spans};
 use super::report::Termination;
 use super::rule::{Budget, CompiledProfile, CompiledRule, RuleCase, Status};
 use crate::core::ids::RuleId;
 use crate::core::span::Span;
 use crate::core::weight::{Bias, Severity, WeightError};
-use crate::r#match::{Entry, EntryKind, TargetLang};
+use crate::r#match::{Entry, EntryKind, Matcher, TargetLang};
 use crate::scan::class::Sheets;
 use crate::scan::{StructureError, structure};
 use crate::solve::region::{RegionError, RegionTable};
@@ -157,7 +157,7 @@ impl core::fmt::Display for RunError {
 impl std::error::Error for RunError {}
 
 pub struct Engine<'a> {
-    rules: &'a [CompiledRule],
+    pub(super) rules: &'a [CompiledRule],
     profiles: &'a [CompiledProfile],
     sheets: &'a Sheets,
     index: HashMap<RuleId, usize>,
@@ -189,7 +189,7 @@ impl<'a> Engine<'a> {
     }
 
     pub fn audit(&self, field: &Field, sel: &Selection<'_>) -> Result<Vec<Finding>, RunError> {
-        let round = self.round(field.chars(), field.external(), sel)?;
+        let round = self.round(field.chars(), field.external(), sel, None)?;
         Ok(order(round.findings))
     }
 
@@ -198,6 +198,16 @@ impl<'a> Engine<'a> {
         field: &Field,
         sel: &Selection<'_>,
         budget: Budget,
+    ) -> Result<RunOutcome, RunError> {
+        self.normalize_with(field, sel, budget, None)
+    }
+
+    pub(super) fn normalize_with(
+        &self,
+        field: &Field,
+        sel: &Selection<'_>,
+        budget: Budget,
+        variant: Option<&str>,
     ) -> Result<RunOutcome, RunError> {
         if budget
             .max_chars
@@ -211,7 +221,7 @@ impl<'a> Engine<'a> {
         let mut stalled = false;
         while rounds < budget.max_rounds {
             rounds += 1;
-            let round = self.round(&chars, &external, sel)?;
+            let round = self.round(&chars, &external, sel, variant)?;
             if round.verdict.edits.edits().is_empty() {
                 return Ok(RunOutcome {
                     termination: Termination::Converged,
@@ -236,7 +246,10 @@ impl<'a> Engine<'a> {
             termination: stalled_outcome(stalled),
             rounds,
             text: field.chars().to_vec(),
-            findings: order(self.round(field.chars(), field.external(), sel)?.findings),
+            findings: order(
+                self.round(field.chars(), field.external(), sel, variant)?
+                    .findings,
+            ),
         })
     }
 
@@ -249,40 +262,7 @@ impl<'a> Engine<'a> {
         })
     }
 
-    pub fn run_cases(&self, budget: Budget) -> Vec<CaseResult> {
-        let mut out = Vec::new();
-        for compiled in self.rules {
-            for case in &compiled.cases {
-                out.push(self.run_case(compiled, case, budget));
-            }
-        }
-        out
-    }
-
-    fn run_case(&self, compiled: &CompiledRule, case: &RuleCase, budget: Budget) -> CaseResult {
-        let lang = *compiled.rule.targets().first().unwrap_or(&TargetLang::Zh);
-        let sel = Selection::field(lang, std::slice::from_ref(compiled.rule.id()), &[]);
-        let field = Field::plain(&case.input);
-        let verdict = self.normalize(&field, &sel, budget);
-        let (pass, detail) = match verdict {
-            Ok(outcome) => {
-                let delivered: String = outcome.text().iter().collect();
-                match case_judged(case, &delivered) {
-                    Some(failure) => (false, Some(failure)),
-                    None => (true, None),
-                }
-            }
-            Err(error) => (false, Some(error.to_string())),
-        };
-        CaseResult {
-            rule: compiled.rule.id().clone(),
-            case: case.name.clone(),
-            pass,
-            detail,
-        }
-    }
-
-    fn compiled(&self, id: &RuleId) -> Option<&CompiledRule> {
+    pub(super) fn compiled(&self, id: &RuleId) -> Option<&CompiledRule> {
         self.index
             .get(id)
             .and_then(|position| self.rules.get(*position))
@@ -303,6 +283,7 @@ impl<'a> Engine<'a> {
         chars: &[char],
         external: &[Span],
         sel: &Selection<'_>,
+        variant: Option<&str>,
     ) -> Result<RoundOutcome, RunError> {
         let built = structure(chars, self.sheets, external).map_err(RunError::Structure)?;
         let opaque = RegionTable::try_new(external.to_vec()).map_err(RunError::Region)?;
@@ -313,8 +294,10 @@ impl<'a> Engine<'a> {
             lang: sel.lang,
             kind: EntryKind::Field,
         };
-        let hits = crate::r#match::hits(&rules, chars, &built, self.sheets, entry)
+        let all = crate::r#match::hits(&rules, chars, &built, self.sheets, entry)
             .map_err(RunError::Match)?;
+        let (zones, hits) = self.partition_guard_hits(all);
+        let protected = RegionTable::try_new(merge_spans(zones)).map_err(RunError::Region)?;
         let folded = self.fold_hits(
             &Hits {
                 list: &hits,
@@ -323,15 +306,46 @@ impl<'a> Engine<'a> {
                 chars,
             },
             sel,
+            variant,
         )?;
         let audit = Audit {
             candidates: folded.candidates,
             reports: folded.reports,
             external: opaque,
-            protected: RegionTable::default(),
+            protected,
         };
         let verdict = crate::solve::solve(audit).map_err(RunError::Solve)?;
-        let mut findings = folded.findings;
+        Ok(RoundOutcome {
+            findings: self.assemble_findings(&verdict, folded.findings, sel),
+            verdict,
+        })
+    }
+
+    fn partition_guard_hits(
+        &self,
+        all: Vec<crate::r#match::Hit>,
+    ) -> (Vec<Span>, Vec<crate::r#match::Hit>) {
+        let mut zones = Vec::new();
+        let mut hits = Vec::new();
+        for hit in all {
+            let guarded = self
+                .compiled(&hit.rule)
+                .is_some_and(|compiled| matches!(compiled.rule.body(), Matcher::Guard(_)));
+            if guarded {
+                zones.push(hit.span);
+            } else {
+                hits.push(hit);
+            }
+        }
+        (zones, hits)
+    }
+
+    fn assemble_findings(
+        &self,
+        verdict: &crate::solve::Verdict,
+        mut findings: Vec<Finding>,
+        sel: &Selection<'_>,
+    ) -> Vec<Finding> {
         for (edit, owner) in verdict.edits.edits().iter().zip(verdict.owners.iter()) {
             if let Some(compiled) = self.compiled(owner) {
                 findings.push(Finding::report(compiled, edit.span(), sel.lang, false));
@@ -342,10 +356,15 @@ impl<'a> Engine<'a> {
                 findings.push(Finding::report(compiled, diagnostic.span, sel.lang, true));
             }
         }
-        Ok(RoundOutcome { findings, verdict })
+        order(findings)
     }
 
-    fn fold_hits(&self, hits: &Hits<'_>, sel: &Selection<'_>) -> Result<Folded, RunError> {
+    fn fold_hits(
+        &self,
+        hits: &Hits<'_>,
+        sel: &Selection<'_>,
+        variant: Option<&str>,
+    ) -> Result<Folded, RunError> {
         let mut folded = Folded::default();
         for hit in hits.list {
             if hits.opaque.intersects_any(&hit.span) {
@@ -361,7 +380,14 @@ impl<'a> Engine<'a> {
                     .push(Finding::report(compiled, hit.span, sel.lang, true));
                 continue;
             }
-            let edits = convert(compiled, hit.span, &hit.payload, hits.chars);
+            let mut edits = convert(compiled, hit.span, &hit.payload, hits.chars, variant);
+            edits.retain(|edit| {
+                hits.chars
+                    .get(edit.span().start()..edit.span().end())
+                    .is_none_or(|slice| {
+                        slice.iter().copied().ne(edit.replacement().iter().copied())
+                    })
+            });
             if edits.is_empty() {
                 folded
                     .reports
@@ -409,7 +435,7 @@ fn stalled_outcome(stalled: bool) -> Termination {
     }
 }
 
-fn case_judged(case: &RuleCase, delivered: &str) -> Option<String> {
+pub(super) fn case_judged(case: &RuleCase, delivered: &str) -> Option<String> {
     let pass = match &case.expect {
         Some(expect) => delivered == expect,
         None => delivered == case.input,
@@ -428,7 +454,7 @@ struct RoundOutcome {
     verdict: Verdict,
 }
 
-fn order(findings: Vec<Finding>) -> Vec<Finding> {
+pub(super) fn order(findings: Vec<Finding>) -> Vec<Finding> {
     let mut out = findings;
     out.sort_by(|left, right| {
         left.span
@@ -478,6 +504,7 @@ mod tests {
                 action_zh: "修掉它".to_owned(),
                 action_en: "fix it".to_owned(),
             }),
+            protects: Vec::new(),
             cases: Vec::new(),
         }
     }
@@ -632,7 +659,7 @@ mod tests {
     }
 
     #[test]
-    fn normalize_marks_stalled_when_the_replacement_equals_the_original() {
+    fn normalize_degrades_the_identity_replacement_to_findings_only() {
         let rule = chars_rule(CHARS, 'a', 'a');
         let rules = vec![rule];
         let enabled = [rule_id(CHARS)];
@@ -642,7 +669,8 @@ mod tests {
         let outcome = engine
             .normalize(&Field::plain("a甲"), &sel, budget(4, None))
             .unwrap_or_else(|error| panic!("normalize must run: {error}"));
-        assert_eq!(outcome.termination(), Termination::Stalled);
+        assert_eq!(outcome.termination(), Termination::Converged);
+        assert_eq!(outcome.findings().len(), 1, "the identity hit reports");
     }
 
     #[test]
@@ -697,6 +725,7 @@ mod tests {
             input: "甲　乙".to_owned(),
             expect: Some("甲 乙".to_owned()),
             expect_no_change: false,
+            target_variant: None,
         });
         let mut failing = chars_rule("CUS-004.custom.a-failing", '　', ' ');
         failing.cases.push(RuleCase {
@@ -704,6 +733,7 @@ mod tests {
             input: "甲　乙".to_owned(),
             expect: Some("甲　乙".to_owned()),
             expect_no_change: false,
+            target_variant: None,
         });
         let rules = vec![passing, failing];
         let sheets = Sheets::minimal();

@@ -1,0 +1,78 @@
+id = "C3-040.numeral.ratio-colon-mix"
+version = 2
+name = "比例的比号不应写成冒号"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '\d{1,4}[ ]*:[ ]*\d{1,4}'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d.:]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d.:]'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[01]\d|2[0-4]'
+
+[constraints]
+avoids = ["code_span", "url", "refs_span"]
+forbids = ["C1-010.character.colon-halfwidth"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.7.2 形式（冒号）"
+quote = '''冒号的形式是“：”。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "3.2"
+quote = '''标号的作用是标明，主要标示某些成分（主要是词语）的特定性质和作用。
+包括引号、括号、破折号、省略号、着重号、连接号、间隔号、书名号、
+专名号、分隔号。
+'''
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.5 时分秒"
+quote = '''“时”“分”也可按照 GB/T 7408—2005 的 5.3.1.1 和 5.3.1.2 中的
+扩展格式，用“:”替代。
+示例3: 15:40　14:12:36
+'''
+
+[[tests]]
+name = "正例·紧排比分"
+input = "两队比分3:1。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·留空排"
+input = "最终比分 3 : 1。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·时刻（紧排）"
+input = "会议15:30开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·时刻（留空排）"
+input = "会议在 15 : 30 开始。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·带端点的数字串"
+input = "服务器地址是192.168.1.1:8080。"
+expect_no_change = true

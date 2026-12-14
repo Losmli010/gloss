@@ -1,0 +1,66 @@
+id = "C2-018.punctuation.alternative-question"
+version = 2
+name = "选择问中间用问号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[?？][ \t]*'
+
+[[match.context]]
+side = "before"
+reject_pattern = "[?？!！]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "还是|或是|或者|抑或"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[^?？!！\n]*[?？]'
+
+[emit]
+replacement = "，"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.2.3.2"
+quote = '''选择问句中，通常只在最后一个选项的末尾用问号，各个选项之间一般用
+逗号隔开。当选项较多或较长，或有意突出每个选项的独立性时，也可每个
+选项之后都用问号。
+'''
+
+[[tests]]
+name = "正例·经典选择问"
+input = "你是去北京？还是去上海？"
+expect = "你是去北京，还是去上海？"
+
+[[tests]]
+name = "正例·接缝处为半角问号"
+input = "他同意了?还是没同意？"
+expect = "他同意了，还是没同意？"
+
+[[tests]]
+name = "反例·已合规"
+input = "你是去北京，还是去上海？"
+expect_no_change = true
+
+[[tests]]
+name = "反例·叹号后另起一句"
+input = "他成功了！还是说我们在做梦？"
+expect_no_change = true
+
+[[tests]]
+name = "反例·还是作副词"
+input = "他到底来不来？还是老样子。"
+expect_no_change = true

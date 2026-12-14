@@ -1,0 +1,84 @@
+id = "C5-018.mixed.en-inner-quote"
+version = 1
+name = "英文句子内部的引号应为英文单引号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '‘(?P<inner>[!-~ \t]+?)’'
+
+[[match.context]]
+side = "before"
+accept_pattern = '[!-~ \t“]'
+
+[[match.context]]
+side = "after"
+accept_pattern = '(?:[!-~ \t]|‘[!-~ \t]+?’)*”'
+
+[emit]
+replacement = "'{inner}'"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.3"
+quote = '''中文句子内夹用的英文句子内部如需用引号，使用英文单引号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8.3.4"
+quote = '''当引号中还需要使用引号时，外面一层用双引号，里面一层用单引号。
+示例：他问：“老师，‘七月流火’是什么意思？”
+'''
+
+[[tests]]
+name = "正例·规范原例的污染形态（内层中文单引号）"
+input = "报道中是否删去了“The witness said, ‘Nobody came to help.’”？"
+expect = "报道中是否删去了“The witness said, 'Nobody came to help.'”？"
+
+[[tests]]
+name = "正例·内层引号后接英文标点"
+input = "他问“Is it ‘yes’?”的时候大家都笑了。"
+expect = "他问“Is it 'yes'?”的时候大家都笑了。"
+
+[[tests]]
+name = "反例·已合规的英文单引号"
+input = "报道中是否删去了“The witness said, 'Nobody came to help.'”？"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号内是中文（层级的正当栖息地）"
+input = "他说“老师，‘七月流火’是什么意思？”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·汉字紧邻的中英混排引号"
+input = "他说“这是‘big data’”。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·内层是双引号（定层那条的辖区，两轮收敛）"
+input = "他说“The witness said, “Nobody came to help.””这句话。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例串 `“said ‘hi’”` 原样保留。"
+expect_no_change = true

@@ -1,0 +1,57 @@
+id = "C1-024.character.kokuji-gukja"
+version = 1
+name = "日韩专用汉字需人工确认"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "C"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "terms"
+terms = ["辻", "込", "峠", "畑", "榊", "働", "桜", "気", "転", "駅", "沢", "巻", "乭"]
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "国发〔2013〕23号《国务院关于公布〈通用规范汉字表〉的通知》"
+clause = "正文"
+quote = '''《通用规范汉字表》公布后，社会一般应用领域的汉字使用应以《通用规范汉字表》
+为准，原有相关字表停止使用。
+'''
+
+[[basis]]
+standard = "通用规范汉字表（2013）·说明"
+clause = "收字范围"
+quote = '''二、本表收字8105个，分为三级：一级字表为常用字集，收字3500个，
+主要满足基础教育和文化普及的基本用字需要。……
+'''
+
+[[tests]]
+name = "正例·韩国国字入中文人名"
+input = "韩国棋手李世乭执黑中盘获胜。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·日文国字入中文正文"
+input = "峠是日本汉字，意为山口的垭口。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·规范汉字不出声"
+input = "这位棋手执黑中盘获胜。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段内不报"
+input = "日文词表存进 `峠=とうげ` 这个键。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·同码异身字"
+input = "京剧《沙家浜》至今久演不衰。"
+expect_no_change = true

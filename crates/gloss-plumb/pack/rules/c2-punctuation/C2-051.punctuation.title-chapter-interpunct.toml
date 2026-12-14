@@ -1,0 +1,60 @@
+id = "C2-051.punctuation.title-chapter-interpunct"
+version = 2
+name = "书名与篇名之间应用间隔号分界"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '《(?P<l>[\u4e00-\u9fff]{2,6})[ \t　]+(?P<r>[\u4e00-\u9fff]{2,8})》'
+
+[emit]
+replacement = "《{l}·{r}》"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C1-021.character.fullwidth-space", "C1-022.character.space-cjk"]
+max_span = 24
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.14.3.2"
+quote = '''标示书名与篇（章、卷）名之间的分界。
+示例：《淮南子·本经训》
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.7"
+quote = "间隔号标在需要隔开的项目之间，占半个字位置，上下居中，不出现在一行之首。"
+
+[[tests]]
+name = "正例·清单示例形态（半角空格）"
+input = "《史记 项羽本纪》是名篇。"
+expect = "《史记·项羽本纪》是名篇。"
+
+[[tests]]
+name = "正例·全角空格同判"
+input = "参见《汉书　艺文志》的相关记载。"
+expect = "参见《汉书·艺文志》的相关记载。"
+
+[[tests]]
+name = "反例·已合规"
+input = "《史记·项羽本纪》是名篇。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·中英混排书名"
+input = "教材采用《Python 入门指南》。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·并列停顿的产出形态（本条最可能误伤处）"
+input = "《张三 李四关于乡土写作的对谈》已归档。"
+expect_no_change = true

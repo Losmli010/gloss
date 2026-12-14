@@ -1,0 +1,85 @@
+id = "C5-027.mixed.shell-fullwidth-period"
+version = 1
+name = "引号内英文句的全角句号应为半角"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<in>[!-~][!-~ \t‘’]*)。'
+guard = "shell-period-gate"
+
+[[match.context]]
+side = "before"
+accept_pattern = "“"
+
+[[match.context]]
+side = "after"
+accept_pattern = "”"
+
+[emit]
+replacement = "{in}."
+
+[constraints]
+group = "punctuation.fullwidth.shell_punct"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.1.1"
+quote = '''中文句号通常为“。”，为全角字符；英文句号为“.”，为半角字符。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.1.2.2"
+quote = '''中文陈述句内夹用英文句子，该句子应用中文句号结尾。夹用的英文句子用中文引号标示，英文句子内部用英文标点符号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·缺口登记原形"
+input = "信中那句“It depends。”显得模棱两可。"
+expect = "信中那句“It depends.”显得模棱两可。"
+
+[[tests]]
+name = "正例·含所有格与功能词跨弯引号"
+input = "他答道“It’s done。”就走了。"
+expect = "他答道“It’s done.”就走了。"
+
+[[tests]]
+name = "反例·单词读法（合规形）"
+input = "回答是“OK。”然后他走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·多词无功能词（合规面）"
+input = "他说“Come here。”然后走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·外壳内是中文"
+input = "他说“好的。”就走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·半角句号（合规形不翻回）"
+input = "信中那句“It depends.”显得模棱两可。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例 `“It depends。”` 原样保留。"
+expect_no_change = true

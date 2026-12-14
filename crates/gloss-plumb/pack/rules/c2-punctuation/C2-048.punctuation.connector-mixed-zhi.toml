@@ -1,0 +1,51 @@
+id = "C2-048.punctuation.connector-mixed-zhi"
+version = 2
+name = "范围号与“至/到”混用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?P<a>\d+(?:\.\d+)?)[至到][ \t\u3000]*(?P<b>\d+(?:\.\d+)?)[ \t\u3000]*[~～－–—-][ \t\u3000]*(?P<c>\d+(?:\.\d+)?)|(?P<a2>\d+(?:\.\d+)?)[ \t\u3000]*[~～－–—-][ \t\u3000]*(?P<b2>\d+(?:\.\d+)?)[至到][ \t\u3000]*(?P<c2>\d+(?:\.\d+)?)'
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.13.3.2 连接号"
+quote = '''标示下列各种情况，一般用一字线，有时也可用浪纹线：
+a）标示相关项目（如时间、地域等）的起止。
+b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
+'''
+
+[[tests]]
+name = "正例·至后接连接号"
+input = "年产3至5~8万吨。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·连接号后接至"
+input = "年产3~5至8万吨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯行文表达"
+input = "年产3至5万吨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯符号表达"
+input = "年产3～5万吨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·并排的各自完整范围（最易误伤处）"
+input = "上午9时至11时办公，下午1~4时闭馆。"
+expect_no_change = true

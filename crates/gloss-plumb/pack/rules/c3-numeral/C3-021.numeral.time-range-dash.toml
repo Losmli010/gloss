@@ -1,0 +1,63 @@
+id = "C3-021.numeral.time-range-dash"
+version = 1
+name = "时间起止的连接号应用一字线"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<a>2[0-3]|[01]?\d):(?P<a2>[0-5]\d)[-－–](?P<b>2[0-3]|[01]?\d):(?P<b2>[0-5]\d)'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d:]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d:]'
+
+[emit]
+replacement = "{a}:{a2}—{b}:{b2}"
+
+[constraints]
+forbids = ["C2-039.punctuation.connector-numeric-range"]
+max_span = 12
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.13.3.2 连接号"
+quote = '''标示下列各种情况，一般用一字线，有时也可用浪纹线：
+a）标示相关项目（如时间、地域等）的起止。
+b）标示数值范围（由阿拉伯数字或汉字数字构成）的起止。
+'''
+
+[[tests]]
+name = "正例·基本形态"
+input = "会议时间9:00-17:00。"
+expect = "会议时间9:00—17:00。"
+
+[[tests]]
+name = "正例·两位钟点"
+input = "晚自习为21:30-22:00。"
+expect = "晚自习为21:30—22:00。"
+
+[[tests]]
+name = "反例·已是一字线"
+input = "会议时间9:00—17:00。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·浪纹线"
+input = "会议时间9:00～17:00。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值范围"
+input = "增幅3.14-5.20个百分点。"
+expect_no_change = true

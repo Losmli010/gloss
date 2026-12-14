@@ -1,0 +1,78 @@
+id = "C5-017.mixed.double-question-outer"
+version = 1
+name = "中文疑问句夹英文疑问句应保留双问号（外层问号不得省略）"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?:为什么|为何|怎么|怎样|怎么样|如何|是否|是不是|什么|哪里|哪儿|哪个|哪些|谁|多少|难道|岂|何必|何以|吗|呢)[^。！？\n]{0,40}?[?]”'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[。\n]|(?:\n?\z)'
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.2.2.3"
+quote = '''中文疑问句中夹用英文疑问句，该句应以中文问号结尾。夹用的英文疑问句用中文引号标示，
+英文疑问句末尾使用英文问号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.2.2.2"
+quote = '''中文陈述句中夹用英文疑问句，该句应以中文句号结尾。夹用的英文疑问句用中文引号标示，
+英文疑问句末尾使用英文问号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·收引号即句末（外层问号整颗缺失）"
+input = "作者为什么突然问“Does money really talk?”"
+expect_no_change = true
+
+[[tests]]
+name = "正例·外层写成了句号"
+input = "作者为什么突然问“Does money really talk?”。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规的双标点"
+input = "作者为什么突然问“Does money really talk?”？"
+expect_no_change = true
+
+[[tests]]
+name = "反例·陈述句（最贵的误报面）"
+input = "“Why shall I follow you?”是他提出的第一个问题。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号后句子继续"
+input = "他问“Does money really talk?”这个问题值得研究。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·无疑问词"
+input = "他引用了“Does money really talk?”这句原话。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例串 `作者为什么突然问“Does it work?”` 原样保留。"
+expect_no_change = true

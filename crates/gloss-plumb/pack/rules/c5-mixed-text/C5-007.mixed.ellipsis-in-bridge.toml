@@ -1,0 +1,76 @@
+id = "C5-007.mixed.ellipsis-in-bridge"
+version = 2
+name = "英文片段内的中文省略号应为英文省略号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "…{2,}"
+
+[emit]
+replacement = "..."
+
+[constraints]
+group = "punctuation.halfwidth.ellipsis"
+avoids = ["code_span", "refs_span"]
+within = ["latin_bridge"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.11.2"
+quote = '''夹用英文的中文句子里，英文内部的省略号使用英文省略号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·桥接片段内"
+input = "结构as……as常用于比较。"
+expect = "结构as...as常用于比较。"
+
+[[tests]]
+name = "正例·四点整串吸收"
+input = "输入 as…………as 试试。"
+expect = "输入 as...as 试试。"
+
+[[tests]]
+name = "正例·含数字的字母起点片段"
+input = "输入 iPhone15……OK 时。"
+expect = "输入 iPhone15...OK 时。"
+
+[[tests]]
+name = "反例·真中文停顿"
+input = "他说……好的。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单个省略号"
+input = "输入 as…as 试试。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·空格形态"
+input = "输入 as …… as 试试。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·网址右邻"
+input = "对比 as……https://example.com 的写法。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `as……as` 输出。"
+expect_no_change = true

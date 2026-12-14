@@ -1,0 +1,110 @@
+id = "C5-004.mixed.bare-sentence-quote"
+version = 2
+name = "夹用的完整英文句子应用中文引号包裹"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "(?P<s>[A-Z][A-Za-z,'’ -]*[.?!])"
+guard = "bare-sentence-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+within = ["sentence"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.1"
+quote = '''中文句子内夹用英文单词或词组时，夹用的英文单词和词组不用引号标示。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.1 / 4.2"
+quote = '''夹用英文的中文出版物编辑时，应以中文编辑要件为主，以英文编辑要件为辅。
+夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8"
+quote = '''标号的一种，标示语段中直接引用的内容或需要特别指出的成分。
+引号的形式有双引号““””和单引号“‘’”两种。左侧的为前引号，右侧的为后引号。
+'''
+
+[[tests]]
+name = "正例·裸英文问句（标准缺陷形态）"
+input = "见面就问 How old are you? 是不恰当的。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·裸英文陈述句"
+input = "结果如 It depends, really. 所示。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·两处裸句各报一条"
+input = "见面就问 How old are you? 是不恰当的。结果如 It depends, really. 所示。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已被中文引号包裹（合规形态）"
+input = "他说“How old are you?”是不恰当的。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单词形态"
+input = "Paper 可以构成合成词。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单词加句末标点（扫描器词分类，辖区丢弃）"
+input = "Stop! 他喊道。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·多词无句末标点（词组）"
+input = "very good 的例子"
+expect_no_change = true
+
+[[tests]]
+name = "反例·句首小写的引号句（边界难定，宁可漏报）"
+input = "他说“money talks.”然后走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单词引号形态"
+input = "他说“as”很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·缩写与单位形态（区域机制丢弃）"
+input = "报告使用了 U.S. 等缩写，频率为 4800 MHz.。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯英文块独立成行（真实语料反例：参考文献条目）"
+input = '''该假说的文献综述如下：
+Greenberg, Joseph H. Essays on Theory and Method.
+Oxford University Press.
+'''
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "说明见 `How old are you?` 这一问。"
+expect_no_change = true

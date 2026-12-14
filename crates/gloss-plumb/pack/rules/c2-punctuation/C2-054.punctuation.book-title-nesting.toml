@@ -1,0 +1,55 @@
+id = "C2-054.punctuation.book-title-nesting"
+version = 2
+name = "书名号嵌套内层应用单书名号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '《(?P<pre>[^《》\n`]{0,24})《(?P<inner>[^《》\n`]{1,24})》'
+
+[emit]
+replacement = "《{pre}〈{inner}〉"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.15.3.5"
+quote = '''当书名号中还需要书名号时，里面一层用单书名号，外面一层用
+双书名号。
+示例：《教育部关于提请审议〈高等教育自学考试试行办法〉的
+报告》
+'''
+
+[[tests]]
+name = "正例·条款示例形态"
+input = "按《教育部关于提请审议《高等教育自学考试试行办法》的报告》执行。"
+expect = "按《教育部关于提请审议〈高等教育自学考试试行办法〉的报告》执行。"
+
+[[tests]]
+name = "正例·内层在题名中段"
+input = "《读《呐喊》有感》一文已收录。"
+expect = "《读〈呐喊〉有感》一文已收录。"
+
+[[tests]]
+name = "反例·内层已是单书名号（合规）"
+input = "《读〈呐喊〉有感》一文已收录。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·并列书名号"
+input = "他购得《诗经》《楚辞》各一部。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段内的嵌套书名号"
+input = "示例串写作 `《甲《乙》》` 即可。"
+expect_no_change = true

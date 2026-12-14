@@ -1,0 +1,56 @@
+id = "C1-015.character.fullwidth-digit"
+version = 1
+name = "全角阿拉伯数字应转为半角"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<c>[\uFF10-\uFF19])'
+
+[emit]
+replacement = "{c}"
+
+[emit.normalize]
+c = "to_halfwidth"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.7.1 字体"
+quote = '''出版物中的阿拉伯数字，一般应使用正体二分字身，即占半个汉字位置。
+示例：234 57.236
+'''
+
+[[tests]]
+name = "正例·多位数字"
+input = "入库３２０件。"
+expect = "入库320件。"
+
+[[tests]]
+name = "正例·与百分号相邻（职责边界）"
+input = "合格率９８％。"
+expect = "合格率98％。"
+
+[[tests]]
+name = "反例·已合规"
+input = "入库320件。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·全角标点一字不碰"
+input = "报告指出：“增长显著。”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·带圈数字不是全角数字"
+input = "第①②③项均已验收。"
+expect_no_change = true

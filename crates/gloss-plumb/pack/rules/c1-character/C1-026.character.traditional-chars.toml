@@ -1,0 +1,57 @@
+id = "C1-026.character.traditional-chars"
+version = 1
+name = "简体语境中的繁体字只诊断不代改"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "C"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "terms"
+terms = ["頭", "長", "髮", "發", "這", "學", "國", "時", "間", "門", "開", "關", "東", "車", "馬", "鳥", "書", "畫", "風", "雲", "電", "機", "業", "產", "經", "濟", "錢", "買", "賣", "廣", "樂", "龜", "幹", "麵", "氣", "隻", "萬", "歲", "豐", "禮", "欄"]
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "国发〔2013〕23号《国务院关于公布〈通用规范汉字表〉的通知》"
+clause = "正文"
+quote = '''《通用规范汉字表》公布后，社会一般应用领域的汉字使用应以《通用规范汉字表》
+为准，原有相关字表停止使用。
+'''
+
+[[basis]]
+standard = "简化字总表（1986 年重新发表）·第一表"
+clause = "干〔乾(3)、幹〕注(3)"
+quote = '''干〔乾(3)、幹〕
+(3)乾坤、乾隆的乾读qián(前)，不简化。
+'''
+
+[[tests]]
+name = "正例·高频繁体"
+input = "他的頭髮很長。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·书画语境"
+input = "這位畫家擅長畫鳥。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已是简体"
+input = "他的头发很长。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·异体字辖区不双报"
+input = "他把说明书放在抽屉裏面。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·多字共管的活字不碰"
+input = "故宫博物院收藏着乾隆御笔。"
+expect_no_change = true

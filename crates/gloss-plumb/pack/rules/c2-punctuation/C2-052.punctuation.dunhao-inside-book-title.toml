@@ -1,0 +1,74 @@
+id = "C2-052.punctuation.dunhao-inside-book-title"
+version = 3
+name = "书名号内顿号应改为空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 92
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>《[^《》〈〉、\n]{0,20}[\u4e00-\u9fff])、(?P<b>[\u4e00-\u9fff])'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[^《》〈〉\n]{0,40}(?:决议|决定|公报|公告|通告|意见|通知|通报|报告|请示|批复|议案|函|纪要|条例|规定|办法|细则|规程|规则|纲要|规划|计划|方案|白皮书)》'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[^《》〈〉\n]{0,40}》'
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 24
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "书名号内并列停顿用空格标示"
+quote = '''GB/T 15834—2011 没有规定书名号内并列停顿如何标示的明文条款，
+「书名号内标示停顿用空格」是出版编辑惯例，清单给本条的依据
+表述即此。故本条不具国标效力，authority 标 E，仅作 warning
+级建议。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.5.3.5 顿号"
+quote = '''标有引号的并列成分之间、标有书名号的并列成分之间通常不用顿号。
+若有其他成分插在并列的引号之间或并列的书名号之间（如引语或
+书名号之后还有括注），宜用顿号。
+'''
+
+[[tests]]
+name = "正例·清单示例形态（仅诊断）"
+input = "《甲、乙关于乡村教育的论述》已印发。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·两个题名各报一处（仅诊断）"
+input = "《甲、乙合著》《丙、丁合著》均已印发。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规（空格停顿）"
+input = "《甲 乙关于乡村教育的论述》已印发。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号在书名号之间"
+input = "《红楼梦》、《三国演义》是必读书目。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·混排题名内的顿号（本条最可能误伤处）"
+input = "手册定名为《C++、Java 双语对照》。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·公文题名照录"
+input = "有关部门依据《关于处理涉及佛教寺庙、道教宫观管理有关问题的意见》开展联合督查。"
+expect_no_change = true

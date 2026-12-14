@@ -1,0 +1,69 @@
+id = "C1-020.character.nbsp"
+version = 1
+name = "正文中的不间断空格应为普通空格"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\u00a0'
+
+[emit]
+replacement = " "
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
+clause = "U+00A0 NO-BREAK SPACE 字符注记"
+quote = '''00A0	NO-BREAK SPACE
+	* commonly abbreviated as NBSP
+	x (space - 0020)
+'''
+
+[[basis]]
+standard = "The Unicode Standard 15.0 Core Specification §6.2（General Punctuation，unicode.org 发布）"
+clause = "No-Break Space 段"
+quote = '''No-Break Space. U+00A0 NO-BREAK SPACE (NBSP) is the nonbreaking counterpart of
+U+0020 SPACE. It has the same width, but behaves differently for line breaking.
+'''
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD DerivedCoreProperties.txt（Unicode 15.0，unicode.org 发布）"
+clause = "Default_Ignorable_Code_Point（派生属性定义）"
+quote = '''# Derived Property: Default_Ignorable_Code_Point
+#  Generated from
+#    Other_Default_Ignorable_Code_Point
+#  + Cf (Format characters)
+#  + Variation_Selector
+#  - White_Space
+'''
+
+[[tests]]
+name = "正例·网页复制带入的不换行空格"
+input = "使用 Python 编写。"
+expect = "使用 Python 编写。"
+
+[[tests]]
+name = "正例·数值与单位之间"
+input = "样品重 5 kg。"
+expect = "样品重 5 kg。"
+
+[[tests]]
+name = "反例·已合规"
+input = "样品重 5 kg。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·全角空格归另一条"
+input = "中文　中文。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·窄不换行空格是另一个码位"
+input = "M. Dupont 前来赴宴。"
+expect_no_change = true

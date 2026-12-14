@@ -1,0 +1,70 @@
+id = "C5-029.mixed.outer-exclamation-missing"
+version = 1
+name = "中文感叹帧夹英文感叹句缺外层中文叹号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '(?:(?:太|好|真|多么|竟然|居然|真是|哇|别说)[^。！？\n]{0,40}?[A-Za-z0-9][!]”)'
+
+[[match.context]]
+side = "after"
+accept_pattern = '[。\n]|(?:\n?\z)'
+
+[constraints]
+group = "punctuation.fullwidth.shell_punct"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.3.2.2"
+quote = '''中文句子中夹用英文感叹句，夹用的英文感叹句用中文引号标示，并保留英文叹号。中文句末以中文标点结尾。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.3.2.3"
+quote = '''英文标题或英文引文中的叹号应保留。
+'''
+
+[[tests]]
+name = "正例·引号收束句子且外层无叹号"
+input = "他居然“When the saints go marching in!”。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·文末形态"
+input = "这一幕太“Unbelievable!”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·双叹号合规形"
+input = "谈判时最好别说“No way!”！"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号后句子继续（登记漏报面）"
+input = "他居然“When the saints go marching in!”就这样唱完了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯中文引文帧（邻字守卫）"
+input = "他喊了声“好!”就跑了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·无感叹证据词（宁漏）"
+input = "他说“No way!”之后转身就走。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·问号帧归缺外层问号那条（判型分家）"
+input = "没人知道“Are you serious?”这个问题。"
+expect_no_change = true

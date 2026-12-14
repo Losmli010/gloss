@@ -60,23 +60,23 @@ fn test() -> Command {
 
 const QUOTE_INPUT: &str = r#"{"id":"q1","text":"他说:\"好的。\"","target":"zh"}"#;
 const QUOTE_OUTPUT: &str = concat!(
-    r#"{"id":"q1","findings":[{"rule":"CUS-990.custom.seed-quote-curl","#,
-    r#""category":"punctuation","start":3,"end":8,"severity":"warning","advisory":true,"#,
-    r#""action":"把成对的直双引号换成中文弯引号：前引号用全角左弯引号，后引号用全角右弯引号"}]}"#,
+    r#"{"id":"q1","findings":[{"rule":"C1-010.character.colon-halfwidth","#,
+    r#""category":"character","start":2,"end":3,"severity":"error","advisory":false},"#,
+    r#"{"rule":"C2-022.punctuation.quote-straight","category":"punctuation","start":3,"#,
+    r#""end":8,"severity":"error","advisory":false},{"rule":"C2-024.punctuation.quote-unclosed","#,
+    r#""category":"punctuation","start":3,"end":8,"severity":"error","advisory":true}]}"#,
 );
 
 const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;
 const SPACE_OUTPUT: &str = concat!(
-    r#"{"id":"s1","findings":[{"rule":"CUS-991.custom.seed-fullwidth-space","#,
-    r#""category":"character","start":2,"end":3,"severity":"info","advisory":false,"#,
-    r#""action":"把全角空格换成半角空格"}]}"#,
+    r#"{"id":"s1","findings":[{"rule":"C1-021.character.fullwidth-space","#,
+    r#""category":"character","start":2,"end":3,"severity":"warning","advisory":false}]}"#,
 );
 
 const PERIOD_INPUT: &str = r#"{"id":"p1","text":"写完了。。","target":"zh"}"#;
 const PERIOD_OUTPUT: &str = concat!(
-    r#"{"id":"p1","findings":[{"rule":"CUS-992.custom.seed-double-period","#,
-    r#""category":"punctuation","start":3,"end":5,"severity":"warning","advisory":false,"#,
-    r#""action":"删去重复的句号，只留一个"}]}"#,
+    r#"{"id":"p1","findings":[{"rule":"C2-002.punctuation.period-run","#,
+    r#""category":"punctuation","start":3,"end":5,"severity":"error","advisory":false}]}"#,
 );
 
 #[test]

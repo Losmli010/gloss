@@ -1,0 +1,70 @@
+id = "C2-037.punctuation.ellipsis-dengdeng"
+version = 2
+name = "省略号后接等等属语义重复"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "……等等"
+
+[[match.context]]
+side = "after"
+accept_pattern = '[。！？]|\z|\n'
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录A A.9.2"
+quote = '''省略号和“等”“等等”“什么的”等词语不能同时使用。
+在需要读出来的地方用“等”“等等”“什么的”等词语，不用省略号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.11.1–4.11.2"
+quote = '''标号的一种，标示语段中某些内容的省略及意义的断续等。（4.11.1 定义）
+省略号的形式是“……”。（4.11.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "未设“省略号与等等连用”专条（4.11 章内）"
+quote = '''标准省略号条款（4.11）只设定义、形式与基本用法（4.11.3.1–4.11.3.7
+各子项为“标示引文的省略／列举或重复词语的省略／语意未尽／说话时
+断断续续／对话中的沉默不语／特定成分缺损／诗行列省略可连用”的
+用法清单），4.11 章内没有“省略号之后不得接等等”的条文。
+'''
+
+[[tests]]
+name = "正例·列举收尾的冗余等等"
+input = "他买了苹果、香蕉、橙子……等等。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·语段收尾的冗余等等"
+input = "预案有两套……等等。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·没有省略号的等等是正当列举收尾"
+input = "他买了苹果、香蕉等等。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规"
+input = "预案有两套……后面还有第三套。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·等等是口语插入语（最易误伤处）"
+input = "我想想……等等，钥匙呢。"
+expect_no_change = true

@@ -1,0 +1,66 @@
+id = "C5-022.mixed.article-subtitle-colon"
+version = 3
+name = "英文文章副标题误用冒号应改英文破折号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '“(?P<t>[^”\n\u4e00-\u9fff]*[：:][^”\n\u4e00-\u9fff]*)”'
+guard = "article-subtitle-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "10.3"
+quote = '''中文句子内夹有的英文书名中带有的副书名用冒号标示；夹有英文的文章副标题，
+用英文破折号标示。
+'''
+
+[[tests]]
+name = "正例·规范检出形态的镜像"
+input = "他把 “The Waste Land: what the thunder said” 读完了。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·全角冒号形态"
+input = "篇目卡印着 “The Waste Land：A Suite” 一行。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·合规破折号形态（本条的产出目标）"
+input = "他把 “The Waste Land—A Suite” 读完了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·裸冒号形态（书名副书名的正确形态，保守边界）"
+input = "推荐书目收录 Self Regained: A Journey 一书。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·句形含功能词的全角冒号（句形守卫）"
+input = "报告称“Summary：all systems go”这一句是结论。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号内无冒号（词与词组读法）"
+input = "“money talks”挂在嘴边。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·汉字混排题名"
+input = "专栏题为 “数字出版：现状与趋势” 的文章获奖。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例串 `“The Waste Land: A Suite”` 原样保留。"
+expect_no_change = true

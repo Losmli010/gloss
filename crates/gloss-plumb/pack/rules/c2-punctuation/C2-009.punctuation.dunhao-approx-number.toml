@@ -1,0 +1,62 @@
+id = "C2-009.punctuation.dunhao-approx-number"
+version = 2
+name = "概数之间的顿号应删去"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?P<d1>[一二三四五六七八九十])、(?P<d2>[一二三四五六七八九十])"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[第、]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "[个人次件条位名台张只页句段步声杯批份项棵颗粒块册匹头间辆架艘道处套场回遍番双群滴封篇幅幕桶罐瓶壶包袋盒箱盏座捆束串对堆轮倍趟招桩秒百千万]"
+
+[emit]
+replacement = "{d1}{d2}"
+
+[constraints]
+avoids = ["refs_span"]
+max_span = 3
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.3.4 顿号"
+quote = '''相邻或相近两数字连用表示概数通常不用顿号。若相邻两数字连用为缩略
+形式，宜用顿号。
+'''
+
+[[tests]]
+name = "正例·概数"
+input = "会议分三、四个阶段。"
+expect = "会议分三四个阶段。"
+
+[[tests]]
+name = "正例·概数为人之量"
+input = "来了五、六个人。"
+expect = "来了五六个人。"
+
+[[tests]]
+name = "反例·列举中项"
+input = "三、四、五个人参加。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·歧义转诊断"
+input = "三、四天就到。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·缩略语永不动手"
+input = "推动二、三产业融合发展。"
+expect_no_change = true

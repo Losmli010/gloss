@@ -1,0 +1,62 @@
+id = "C2-035.punctuation.dash-comma"
+version = 2
+name = "破折号后加逗号应删"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 97
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "——，"
+
+[emit]
+replacement = "——"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.10.1–4.10.2"
+quote = '''标号的一种，标示语段中某些成分的注释、补充说明或语音、意义的变化。
+（4.10.1 定义）
+破折号的形式是“——”。（4.10.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.4"
+quote = '''破折号标在相应项目之间，占两个字位置，上下居中，
+不能中间断开分处上行之末和下行之首。
+'''
+
+[[tests]]
+name = "正例·破折号后紧跟逗号"
+input = "他说——，然后就走了。"
+expect = "他说——然后就走了。"
+
+[[tests]]
+name = "正例·插入语后的逗号"
+input = "他忽然停住——，似乎想起了什么。"
+expect = "他忽然停住——似乎想起了什么。"
+
+[[tests]]
+name = "反例·已合规"
+input = "他说——然后就走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·半角逗号"
+input = "他说——, 然后就走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·破折号在行末、逗号悬挂行首"
+input = '''他说——
+，然后就走了。'''
+expect_no_change = true

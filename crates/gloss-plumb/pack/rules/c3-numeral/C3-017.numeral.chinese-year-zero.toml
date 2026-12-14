@@ -1,0 +1,62 @@
+id = "C3-017.numeral.chinese-year-zero"
+version = 1
+name = "汉字年份的零应写作〇"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "零"
+
+[[match.context]]
+side = "before"
+accept_pattern = "[一二三四五六七八九〇零]"
+
+[[match.context]]
+side = "after"
+accept_pattern = "[一二三四五六七八九〇零]{0,3}年"
+
+[emit]
+replacement = "〇"
+
+[constraints]
+avoids = ["code_span"]
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.2.5"
+quote = '''阿拉伯数字“0”有“零”和“〇”两种汉字书写形式。一个数字用作计量时，其中“0”的汉字书写形式为“零”，
+用作编号时，“0”的汉字书写形式为“〇”。
+示例：“3052（个）”的汉字数字形式为“三千零五十二”（不写为“三千〇五十二”）
+'''
+
+[[tests]]
+name = "正例·单零"
+input = "二零二六年春，项目启动。"
+expect = "二〇二六年春，项目启动。"
+
+[[tests]]
+name = "正例·双零"
+input = "他生于二零零八年。"
+expect = "他生于二〇〇八年。"
+
+[[tests]]
+name = "反例·已合规"
+input = "二〇二六年春，项目启动。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·计量用零"
+input = "这棵古树已有一百零五年历史。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·非年份语境"
+input = "这批零件共有三百个。"
+expect_no_change = true

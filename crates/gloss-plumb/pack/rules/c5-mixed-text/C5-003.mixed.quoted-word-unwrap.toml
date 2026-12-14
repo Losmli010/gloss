@@ -1,0 +1,141 @@
+id = "C5-003.mixed.quoted-word-unwrap"
+version = 3
+name = "夹用的英文单词或词组不应加引号"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "“(?P<w>[A-Za-z][A-Za-z-]*[A-Za-z](?: [A-Za-z][A-Za-z-]*[A-Za-z])*)”"
+guard = "quoted-word-gate"
+
+[emit]
+replacement = "{w}"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+forbids = ["C2-025.punctuation.quote-nesting", "C2-006.punctuation.dunhao-between-quotes"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.1"
+quote = '''中文句子内夹用英文单词或词组时，夹用的英文单词和词组不用引号标示。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.8.2.2 / 4.2"
+quote = '''中文句子内夹用英文句子时，该英文句子用中文引号标示，全句句末应使用中文标点。
+夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.8"
+quote = '''标号的一种，标示语段中直接引用的内容或需要特别指出的成分。
+引号的形式有双引号““””和单引号“‘’”两种。左侧的为前引号，右侧的为后引号。
+'''
+
+[[tests]]
+name = "正例·单词引号对（标准缺陷形态）"
+input = "他说“as”很好。"
+expect = "他说as很好。"
+
+[[tests]]
+name = "正例·词组引号对"
+input = "他读“Design Patterns”这本书。"
+expect = "他读Design Patterns这本书。"
+
+[[tests]]
+name = "正例·并列两对一轮同收"
+input = "他说“as”、“of”很好。"
+expect = "他说as、of很好。"
+
+[[tests]]
+name = "正例·混合文本只动该动的对"
+input = "他读“Design Patterns”的第 3 章“as”一节。"
+expect = "他读Design Patterns的第 3 章as一节。"
+
+[[tests]]
+name = "正例·前邻隔一个空格（夹用邻接守卫·前邻第二支）"
+input = "他说 “as” 很好。"
+expect = "他说 as 很好。"
+
+[[tests]]
+name = "正例·句首引号词靠后邻进检出面（夹用邻接守卫·后邻支）"
+input = "“Machine learning” 是热门领域。"
+expect = "Machine learning 是热门领域。"
+
+[[tests]]
+name = "反例·中文引号内容（合规形态）"
+input = "他说“好的”的时候。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·完整英文句引号"
+input = "他说“How old are you?”是不恰当的。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·英文句内逗号形态"
+input = "他说“It depends, really”很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号内侧空格"
+input = "他说“ as ”很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·直引号形态"
+input = '他说"as"很好。'
+expect_no_change = true
+
+[[tests]]
+name = "反例·未闭合引号（配对栈辖区）"
+input = "他说“as 很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·方向反的引号（配对栈辖区，接力）"
+input = "他说”as“很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·书名号不是引号"
+input = "《Design Patterns》是好书。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·单字母引号（标示特别成分的合规用法）"
+input = "他说“A”很好。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯英文段落中的合法引号词（夹用邻接守卫，评审实证面）"
+input = "Artificial intelligence includes “machine learning” and deep learning."
+expect_no_change = true
+
+[[tests]]
+name = "反例·括注内的英文注释（真实语料形态）"
+input = "可作为“现成的”异体细胞治疗（“off-the-shelf” allogeneic cell therapy）等优势。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·后邻隔换行才是汉字（宁漏不误）"
+input = '''He called it “as is”.
+很好用。
+'''
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "执行 `“as”` 输出。"
+expect_no_change = true

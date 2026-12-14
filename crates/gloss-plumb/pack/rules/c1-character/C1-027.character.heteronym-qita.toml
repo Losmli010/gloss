@@ -1,0 +1,56 @@
+id = "C1-027.character.heteronym-qita"
+version = 1
+name = "“其它”宜写作“其他”"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "C"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "terms"
+terms = ["其它"]
+
+[emit]
+[emit.replacement_map]
+"其它" = "其他"
+
+[constraints]
+group = "heteronym.other"
+
+[[basis]]
+standard = "现代汉语词典（第 7 版）"
+clause = "“其他／其它”条"
+quote = '''【其他】别的：今天的劳动，除了老王，～人都来了。
+词典将“其它”处理为“其他”的异体写法，指人指物均推荐用“其他”。
+'''
+
+[[basis]]
+standard = "GF 1001—2001 第一批异形词整理表"
+clause = "未收录本组"
+quote = '''该表共整理 338 组异形词（不含附录 44 组），未收录“其他／其它”。
+故本规则不具备国标效力，仅作推荐。
+'''
+
+[[tests]]
+name = "正例·普通句"
+input = "其它事项另行通知。"
+expect = "其他事项另行通知。"
+
+[[tests]]
+name = "正例·指物"
+input = "其它设备已全部到位。"
+expect = "其他设备已全部到位。"
+
+[[tests]]
+name = "反例·已合规"
+input = "其他事项另行通知。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·用户保护"
+input = "其它事项另行通知。"
+expect = "其他事项另行通知。"

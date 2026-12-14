@@ -1,0 +1,77 @@
+id = "C3-014.numeral.date-incomplete"
+version = 1
+name = "年月日不完整时不得使用扩展格式"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<y>\d{4})-(?P<m>\d{1,2})'
+
+[[match.context]]
+side = "before"
+reject_pattern = '[\d\-]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '[\d\-]'
+
+[emit]
+replacement = "{y}年{m}月"
+
+[emit.normalize]
+m = "strip_leading_zero"
+
+[constraints]
+forbids = ["C2-039.punctuation.connector-numeric-range", "C2-044.punctuation.connector-year-range"]
+max_span = 8
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "5.1.4 年月日"
+quote = '''年月日的表达顺序应按照口语中年月日的自然顺序书写。
+“年”“月”可按照GB/T 7408—2005的5.2.1.1中的扩展格式，
+用“-”替代，但年月日不完整时不能替代。
+示例2：2008-8-8 1997-7-1 8月8日（不写为8-8） 2008年8月（不写为2008-8）
+'''
+
+[[tests]]
+name = "正例·年-月"
+input = "统计截至2008-8。"
+expect = "统计截至2008年8月。"
+
+[[tests]]
+name = "正例·补零形式"
+input = "统计截至2008-08。"
+expect = "统计截至2008年8月。"
+
+[[tests]]
+name = "正例·两位数月份"
+input = "统计截至2008-12。"
+expect = "统计截至2008年12月。"
+
+[[tests]]
+name = "反例·完整日期"
+input = "签署于2008-8-8。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已是汉字格式"
+input = "统计截至2008年8月。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·标准编号中的年份"
+input = "依据GB/T 15835-2011执行。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值范围伪装"
+input = "库存2008-2010件。"
+expect_no_change = true

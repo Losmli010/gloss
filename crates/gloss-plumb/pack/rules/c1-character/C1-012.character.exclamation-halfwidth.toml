@@ -1,0 +1,84 @@
+id = "C1-012.character.exclamation-halfwidth"
+version = 3
+name = "中文语境中的半角叹号应为全角"
+category = "character"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "!"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[?？!！]"
+
+[[match.context]]
+side = "after"
+reject_pattern = '\['
+
+[[match.context]]
+side = "after"
+reject_pattern = "[?？!！]"
+
+[emit]
+replacement = "！"
+
+[constraints]
+group = "punctuation.halfwidth.exclamation"
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.3.1–4.3.2"
+quote = '''句末点号的一种，主要表示句子的感叹语气。（4.3.1 定义）
+叹号的形式是“！”（4.3.2 形式）
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "5.1.2"
+quote = '''问号、叹号均置于相应文字之后，占一个字位置，居左，不出现在一行之首。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·中文感叹句末"
+input = "太好了!我们赢了。"
+expect = "太好了！我们赢了。"
+
+[[tests]]
+name = "正例·片段边界上的叹号归中文管"
+input = '他喊"Go"!大家就跑。'
+expect = '他喊"Go"！大家就跑。'
+
+[[tests]]
+name = "反例·英文感叹句内部"
+input = "他喊\"Don't run!\"就冲了出去。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规"
+input = "太好了！我们赢了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·图片标注语法（最易误伤处）"
+input = "他把头像换成了![默认头像](avatar.png)。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·连用串归另一条"
+input = "太好了!!!我们赢了。"
+expect_no_change = true

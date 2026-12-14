@@ -1,0 +1,80 @@
+id = "C3-001.numeral.measure-arabic"
+version = 1
+name = "计量数值的汉字数字应采用阿拉伯数字"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "(?P<num>(?:(?:(?:[一二两三四五六七八九]千(?:[一二三四五六七八九]百)?|[一二两三四五六七八九]百(?:[一二三四五六七八九]十)?|[一二三四五六七八九]十[一二三四五六七八九]?|[一二两三四五六七八九]|十[一二三四五六七八九]?)万)(?:[一二两三四五六七八九]千)?(?:[一二两三四五六七八九]百)?(?:零(?:[一二三四五六七八九]百(?:[一二三四五六七八九]十[一二三四五六七八九]?)?))?|[一二两三四五六七八九]千(?:[一二两三四五六七八九]百)?|[一二两三四五六七八九]百)(?:零(?:[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九]))?(?:[一二三四五六七八九]?十[一二三四五六七八九]?)?)"
+
+[[match.context]]
+side = "before"
+reject_pattern = '[一二两三四五六七八九十百千零万亿几\d第俩]'
+
+[[match.context]]
+side = "after"
+accept_pattern = "(?:公斤|公里|公顷|厘米|毫升|毫克|[人元吨台件辆架艘匹头只页册份项批次名位字米升克瓦])"
+
+[emit]
+replacement = "{num}"
+
+[emit.normalize]
+num = "from_chinese_numeral"
+
+[constraints]
+max_span = 18
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.1.1 用于计量的数字"
+quote = '''在使用数字进行计量的场合，为达到醒目、易于辨识的效果，应采用阿拉伯数字。
+当数值伴随有计量单位时，如：长度、容积、面积、体积、质量、温度、经纬度、
+音量、频率等等，特别是当计量单位以字母表达时，应采用阿拉伯数字。
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "全区三百二十人参加植树。"
+expect = "全区320人参加植树。"
+
+[[tests]]
+name = "正例·小计量单位"
+input = "每日配水约五百毫升。"
+expect = "每日配水约500毫升。"
+
+[[tests]]
+name = "正例·独立五千万段（复合量级修复不回退）"
+input = "全场五千万吨。"
+expect = "全场50000000吨。"
+
+[[tests]]
+name = "反例·复合量级不腰斩（本条最恶性的事故面）"
+input = "工程耗资三万五千万元。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·亿头复合静默"
+input = "今年的支出为两亿三千万元。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·惯用语"
+input = "两地生活水平相差十万八千里。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·文学引用"
+input = "正如“白发三千丈”一句所写。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·固定语与书名（本条最值钱的反例）"
+input = "《唐诗三百首》收诗三百一十篇。"
+expect_no_change = true

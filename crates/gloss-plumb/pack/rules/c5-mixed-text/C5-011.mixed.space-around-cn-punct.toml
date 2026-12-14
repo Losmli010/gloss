@@ -1,0 +1,96 @@
+id = "C5-011.mixed.space-around-cn-punct"
+version = 3
+name = "英文部分与中文标点之间不应有空格"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[ \t]+'
+guard = "cn-punct-space-side"
+
+[emit]
+replacement = ""
+
+[constraints]
+group = "punct.space.cn_punct"
+avoids = ["code_span", "refs_span"]
+max_span = 8
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "8.2"
+quote = '''如英文部分之前或之后有中文标点符号，则英文部分与中文标点之间
+不设空格。
+'''
+
+[[tests]]
+name = "反例·摘位空格紧邻弯引号（收窄，词间空隙不删）"
+input = "他说 ‘why’ and how。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·支一同款（字母、空格、弯引号）"
+input = "他读完了 and ‘how’ 两段。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·英文在标点之前（破折号）"
+input = "他竟被称作 nuisance ——讨厌鬼！"
+expect = "他竟被称作 nuisance——讨厌鬼！"
+
+[[tests]]
+name = "正例·英文在标点之后（破折号）"
+input = "他说—— OK 时大家都笑了。"
+expect = "他说——OK 时大家都笑了。"
+
+[[tests]]
+name = "正例·省略号后接英文（支二）"
+input = "他说…… OK 之类的话。"
+expect = "他说……OK 之类的话。"
+
+[[tests]]
+name = "正例·英文在括号外壳之前与之后"
+input = "自助（ Do It Yourself ）旅行很流行。"
+expect = "自助（Do It Yourself）旅行很流行。"
+
+[[tests]]
+name = "正例·英文与省略号"
+input = "他说 OK …… 然后走了。"
+expect = "他说 OK…… 然后走了。"
+
+[[tests]]
+name = "反例·七点号的空隙是空格族辖区"
+input = "词义如此： OK。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·标点与汉字之间的空隙不在条文文面"
+input = "读完《Old Man》 之后他睡了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·三明治形态（桥接判据挂起的空格族）"
+input = "输入 as …… as 试试。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·中英文之间的体例空隙"
+input = "使用 Python 编写。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数字侧的连接号空隙（按侧别分家）"
+input = "页码范围 10 —— 20 有误。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "命令 `x —— y` 保持原样。"
+expect_no_change = true

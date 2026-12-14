@@ -32,6 +32,7 @@ pub enum RegionKind {
     Path,
     Unit,
     LatinSpan,
+    LatinBridge,
     LatinGap,
     QuotePair,
     BracketPair,
@@ -40,7 +41,7 @@ pub enum RegionKind {
 }
 
 impl RegionKind {
-    pub const COUNT: usize = 13;
+    pub const COUNT: usize = 14;
     pub const ALL: [RegionKind; Self::COUNT] = [
         RegionKind::Word,
         RegionKind::Abbr,
@@ -50,6 +51,7 @@ impl RegionKind {
         RegionKind::Path,
         RegionKind::Unit,
         RegionKind::LatinSpan,
+        RegionKind::LatinBridge,
         RegionKind::LatinGap,
         RegionKind::QuotePair,
         RegionKind::BracketPair,
@@ -67,11 +69,12 @@ impl RegionKind {
             RegionKind::Path => 5,
             RegionKind::Unit => 6,
             RegionKind::LatinSpan => 7,
-            RegionKind::LatinGap => 8,
-            RegionKind::QuotePair => 9,
-            RegionKind::BracketPair => 10,
-            RegionKind::Range => 11,
-            RegionKind::External => 12,
+            RegionKind::LatinBridge => 8,
+            RegionKind::LatinGap => 9,
+            RegionKind::QuotePair => 10,
+            RegionKind::BracketPair => 11,
+            RegionKind::Range => 12,
+            RegionKind::External => 13,
         }
     }
 }
@@ -273,7 +276,15 @@ fn regions_of(
         .collect();
     for item in latin::spans(chars, sheets).map_err(StructureError::Coverage)? {
         push_to(&mut entries, kind_of(item.kind()), item.span());
-        push_to(&mut entries, RegionKind::LatinSpan, item.span());
+        push_to(
+            &mut entries,
+            if item.bridged() {
+                RegionKind::LatinBridge
+            } else {
+                RegionKind::LatinSpan
+            },
+            item.span(),
+        );
     }
     for span in latin::gaps(chars).map_err(StructureError::Coverage)? {
         push_to(&mut entries, RegionKind::LatinGap, span);

@@ -1,0 +1,58 @@
+id = "C2-021.punctuation.exclamation-run"
+version = 2
+name = "叹号连用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "[!！]*![!！]+"
+
+[emit]
+replacement = "！"
+
+[constraints]
+avoids = ["latin_span", "code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.3.3.3"
+quote = '''表示声音巨大或声音不断加大时，可叠用叹号；表达强烈语气时，也可叠用
+叹号，最多叠用三个叹号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "4.3.2"
+quote = "叹号的形式是“！”"
+
+[[tests]]
+name = "正例·半角叹号连用"
+input = "太好了!!!我们赢了。"
+expect = "太好了！我们赢了。"
+
+[[tests]]
+name = "正例·混合宽度连用"
+input = "完了!!这都没赶上。"
+expect = "完了！这都没赶上。"
+
+[[tests]]
+name = "反例·已合规"
+input = "太好了！我们赢了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·全角叠用是许可形式"
+input = "我要以死抗争！！！"
+expect_no_change = true
+
+[[tests]]
+name = "反例·英文感叹句内部"
+input = "他喊\"Don't run!!!\"就冲了出去。"
+expect_no_change = true

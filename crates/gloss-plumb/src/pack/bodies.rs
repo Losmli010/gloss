@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::context::{CharSheet, Predicate, PredicateSpec, Side};
 use crate::r#match::Matcher;
+use crate::r#match::guard::GuardBody;
 use crate::r#match::lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 use crate::r#match::named::{GuardId, GuardRegistry};
 use crate::r#match::pattern::{PatternBody, PatternError};
@@ -38,6 +39,7 @@ pub(super) fn compile_body(
         MatchKindName::Text => text_body(file),
         MatchKindName::Pairing => pairing_body(file),
         MatchKindName::Range => range_body(file),
+        MatchKindName::Guard => guard_body(file),
     }
 }
 
@@ -56,7 +58,13 @@ fn terms_body(
     facts: &[super::parse::FactFile],
 ) -> Result<Matcher, PackError> {
     let (keys, _map) = term_keys(file, facts)?;
-    let body = TermsBody::try_new(&keys).map_err(|error| lexicon_error(file, error))?;
+    let registry = built_in_guards(file)?;
+    let guard = match &file.source.r#match.guard {
+        Some(name) => Some(guard_id(file, name)?),
+        None => None,
+    };
+    let body =
+        TermsBody::try_new(&keys, guard, &registry).map_err(|error| lexicon_error(file, error))?;
     Ok(Matcher::Terms(body))
 }
 
@@ -66,11 +74,59 @@ fn pattern_body(file: &super::parse::RuleFile) -> Result<Matcher, PackError> {
         Some(name) => Some(guard_id(file, name)?),
         None => None,
     };
-    let registry = GuardRegistry::default();
+    let registry = built_in_guards(file)?;
     let pattern = file.source.r#match.pattern.as_deref().unwrap_or_default();
     let body = PatternBody::try_new(pattern, predicates, guard, &registry)
         .map_err(|error: PatternError| matcher_error(file, "match.pattern", error.to_string()))?;
     Ok(Matcher::Pattern(body))
+}
+
+fn built_in_guards(file: &super::parse::RuleFile) -> Result<GuardRegistry, PackError> {
+    crate::r#match::guards::builtin()
+        .map_err(|error| matcher_error(file, "match.guard", error.to_string()))
+}
+
+fn guard_body(file: &super::parse::RuleFile) -> Result<Matcher, PackError> {
+    let registry = built_in_guards(file)?;
+    let mut parts = Vec::new();
+    let source = &file.source.r#match;
+    if let Some(pattern) = source.pattern.as_deref().filter(|p| !p.trim().is_empty()) {
+        let predicates = compile_predicates(file)?;
+        parts.push(
+            PatternBody::try_new(pattern, predicates, None, &registry)
+                .map_err(|error| matcher_error(file, "match.pattern", error.to_string()))?,
+        );
+    }
+    for (index, exemption) in source.exemptions.iter().flatten().enumerate() {
+        let field = format!("match.exemptions[{index}]");
+        let predicates = compile_predicates_of(file, exemption.context.as_ref())?;
+        parts.push(
+            PatternBody::try_new(&exemption.pattern, predicates, None, &registry)
+                .map_err(|error| matcher_error(file, &field, error.to_string()))?,
+        );
+    }
+    let body = GuardBody::try_new(parts)
+        .map_err(|error| matcher_error(file, "match", error.to_string()))?;
+    Ok(Matcher::Guard(body))
+}
+
+fn compile_predicates_of(
+    file: &super::parse::RuleFile,
+    entries: Option<&Vec<super::rule_source::PredicateSource>>,
+) -> Result<Vec<Predicate>, PackError> {
+    let mut out = Vec::new();
+    for (index, entry) in entries.into_iter().flatten().enumerate() {
+        let field = format!("match.context[{index}]");
+        let side = match entry.side {
+            super::rule_source::SideName::Before => Side::Before,
+            super::rule_source::SideName::After => Side::After,
+        };
+        let spec = predicate_spec(entry);
+        let predicate = Predicate::try_new(side, spec)
+            .map_err(|error| matcher_error(file, &field, error.to_string()))?;
+        out.push(predicate);
+    }
+    Ok(out)
 }
 
 fn text_body(file: &super::parse::RuleFile) -> Result<Matcher, PackError> {

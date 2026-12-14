@@ -1,0 +1,60 @@
+id = "C3-007.numeral.lia-redundant-ge"
+version = 1
+name = "“俩”后不能再接量词“个”"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "C"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "俩"
+
+[[match.context]]
+side = "before"
+reject_pattern = "伎"
+
+[[match.context]]
+side = "after"
+accept_pattern = "个"
+
+[emit]
+replacement = "两"
+
+[constraints]
+max_span = 1
+
+[[basis]]
+standard = "现代汉语词典（第 7 版）"
+clause = "“俩”字条·注意"
+quote = '''注意：“俩”后面不再接“个”字或其他量词。
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "他们俩个人商量了一下。"
+expect = "他们两个人商量了一下。"
+
+[[tests]]
+name = "正例·同族错形"
+input = "锅里就剩俩个馒头了。"
+expect = "锅里就剩两个馒头了。"
+
+[[tests]]
+name = "反例·已合规"
+input = "就咱俩知道这件事。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·正确搭配不误伤"
+input = "集合时俩人一前一后进了门。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·跨词边界（本条最值钱的反例）"
+input = "这种伎俩个人认为并不高明。"
+expect_no_change = true

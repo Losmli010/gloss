@@ -1,0 +1,64 @@
+id = "C3-003.numeral.idiom-hanzi"
+version = 1
+name = "成语惯用语中的数字应采用汉字数字"
+category = "numeral"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 98
+auto_fixable = true
+
+[match]
+kind = "terms"
+terms = ["10全10美", "1举2得", "2全其美", "3长2短", "3心2意", "4平8稳", "7上8下", "1石2鸟", "1言9鼎", "9牛1毛"]
+
+[emit]
+[emit.replacement_map]
+"10全10美" = "十全十美"
+"1举2得" = "一举两得"
+"2全其美" = "两全其美"
+"3长2短" = "三长两短"
+"3心2意" = "三心二意"
+"4平8稳" = "四平八稳"
+"7上8下" = "七上八下"
+"1石2鸟" = "一石二鸟"
+"1言9鼎" = "一言九鼎"
+"9牛1毛" = "九牛一毛"
+
+[constraints]
+group = "numeral.idiom_hanzi"
+
+[[basis]]
+standard = "GB/T 15835—2011"
+clause = "4.2.3 已定型的含汉字数字的词语"
+quote = '''汉语中长期使用已经稳定下来的包含汉字数字形式的词语，应采用汉字数字。
+示例：万一　一律　一旦　三叶虫　四书五经　星期五　四氧化三铁
+八国联军　七上八下　一心一意　不管三七二十一　一方面　二百五
+'''
+
+[[tests]]
+name = "正例·清单示例形态"
+input = "这套方案他做得10全10美。"
+expect = "这套方案他做得十全十美。"
+
+[[tests]]
+name = "正例·同表第二键"
+input = "消息传来，他心里7上8下的。"
+expect = "消息传来，他心里七上八下的。"
+
+[[tests]]
+name = "反例·已合规"
+input = "这套方案他做得十全十美。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数字记账不误伤"
+input = "他的进步是一年前的3倍。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已定型的含阿拉伯数字词语（本条最值钱的反例）"
+input = "他买了瓶维生素B12和97号汽油。"
+expect_no_change = true

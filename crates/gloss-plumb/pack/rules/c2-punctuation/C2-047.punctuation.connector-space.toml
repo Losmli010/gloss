@@ -1,0 +1,60 @@
+id = "C2-047.punctuation.connector-space"
+version = 2
+name = "连接号前后不应留空格"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<pre>\d)[ \t\u3000]*(?P<sep>[~～—])[ \t\u3000]*(?P<post>\d)'
+
+[emit]
+replacement = "{pre}{sep}{post}"
+
+[constraints]
+group = "connector.space"
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "5.1.6 连接号"
+quote = '''连接号中的短横线比汉字“一”略短，占半个字位置；一字线比汉字“一”
+略长，占一个字位置；浪纹线占一个字位置。连接号上下居中，
+不出现在一行之首。
+'''
+
+[[tests]]
+name = "正例·两侧空格"
+input = "参数在3 ～ 5之间。"
+expect = "参数在3～5之间。"
+
+[[tests]]
+name = "正例·单侧空格加一字线"
+input = "时长10 —20分钟。"
+expect = "时长10—20分钟。"
+
+[[tests]]
+name = "反例·无空格已合规"
+input = "参数在3～5之间。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·带空格的减号（最易误伤处）"
+input = "算式3 - 5的结果是负数。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·数值与单位间的空格"
+input = "样品重5 kg。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "表格里写`3 ～ 5`原样保留。"
+expect_no_change = true

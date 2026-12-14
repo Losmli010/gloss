@@ -29,6 +29,7 @@ pub enum Status {
 pub enum AvoidName {
     LatinSpan,
     LatinGap,
+    Sentence,
     Url,
     Ratio,
     LatinBridge,
@@ -41,7 +42,12 @@ pub enum AvoidName {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NormalizeName {
+    StripLeadingZero,
     ToHalfwidth,
+    ToChineseNumeral,
+    FromChineseNumeral,
+    CommasToDunhao,
+    CapitalizeFirst,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -64,6 +70,7 @@ pub struct CompiledRule {
     pub emit: CompiledEmit,
     pub constraints: CompiledConstraints,
     pub guide: Option<Guide>,
+    pub protects: Vec<RuleId>,
     pub cases: Vec<RuleCase>,
 }
 
@@ -95,6 +102,7 @@ pub enum CompiledEmit {
 pub struct CompiledConstraints {
     pub group: Option<String>,
     pub avoids: Vec<AvoidName>,
+    pub within: Vec<AvoidName>,
     pub forbids: Vec<RuleId>,
     pub max_span: Option<usize>,
 }
@@ -104,6 +112,7 @@ impl CompiledConstraints {
         Self {
             group: None,
             avoids: Vec::new(),
+            within: Vec::new(),
             forbids: Vec::new(),
             max_span: None,
         }
@@ -131,6 +140,7 @@ pub struct RuleCase {
     pub input: String,
     pub expect: Option<String>,
     pub expect_no_change: bool,
+    pub target_variant: Option<String>,
 }
 
 #[derive(Debug, Clone)]

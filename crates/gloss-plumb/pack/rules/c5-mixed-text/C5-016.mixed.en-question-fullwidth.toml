@@ -1,0 +1,90 @@
+id = "C5-016.mixed.en-question-fullwidth"
+version = 1
+name = "引号内英文疑问句的问号应保留半角形态"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 93
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?P<in>[!-~ \t]+)？'
+guard = "en-question-gate"
+
+[[match.context]]
+side = "before"
+accept_pattern = "“"
+
+[[match.context]]
+side = "after"
+accept_pattern = "”"
+
+[emit]
+replacement = "{in}?"
+
+[emit.normalize]
+in = "to_halfwidth"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.2.2.2"
+quote = '''中文陈述句中夹用英文疑问句，该句应以中文句号结尾。夹用的英文疑问句用中文引号标示，
+英文疑问句末尾使用英文问号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.2.2.3"
+quote = '''中文疑问句中夹用英文疑问句，该句应以中文问号结尾。夹用的英文疑问句用中文引号标示，
+英文疑问句末尾使用英文问号。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.4.2.1 / 4.2"
+quote = '''中文句子内夹用英文句子，所夹用的英文句子内部如有逗号，应使用英文逗号。除此以外使用中文逗号。
+夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英文内容内部，
+应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·陈述句夹疑问句原例的污染形态"
+input = "“Why shall I follow you？”是他提出的第一个问题。"
+expect = "“Why shall I follow you?”是他提出的第一个问题。"
+
+[[tests]]
+name = "正例·双标点形态的内层"
+input = "作者为什么突然问“Does money really talk？”？"
+expect = "作者为什么突然问“Does money really talk?”？"
+
+[[tests]]
+name = "反例·英文单词用中文标点收尾"
+input = "他说“OK？”就走了。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·版本号与词名（无功能词）"
+input = "他说“Python 3.11？”这种版本号要念全。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·引号内是中文"
+input = "他问“真的吗？”"
+expect_no_change = true
+
+[[tests]]
+name = "反例·已合规的半角形态"
+input = "“Are you serious?”他反问。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例串 `“Does it work？”` 原样保留。"
+expect_no_change = true

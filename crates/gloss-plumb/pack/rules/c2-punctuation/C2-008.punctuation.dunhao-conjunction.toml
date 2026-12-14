@@ -1,0 +1,98 @@
+id = "C2-008.punctuation.dunhao-conjunction"
+version = 2
+name = "顿号与并列连词不并用"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 96
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "、(?P<conj>[和及或])"
+guard = "dunhao-conjunction-word"
+
+[emit]
+default_variant = "drop_dunhao"
+
+[[emit.variants]]
+id = "drop_dunhao"
+replacement = "{conj}"
+
+[[emit.variants]]
+id = "keep_dunhao"
+replacement = "、"
+
+[constraints]
+group = "punctuation.enumeration.conjunction"
+avoids = ["refs_span"]
+max_span = 2
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.1 顿号·定义"
+quote = '''句内点号的一种，表示语段中并列词语之间或某些序次语之后的停顿。
+'''
+
+[[tests]]
+name = "正例·三项并列"
+input = "苹果、香蕉、和梨。"
+expect = "苹果、香蕉和梨。"
+
+[[tests]]
+name = "正例·连词为或"
+input = "需提交身份证、或户口本。"
+expect = "需提交身份证或户口本。"
+
+[[tests]]
+name = "正例·连词为及"
+input = "合同、及附件一并归档。"
+expect = "合同及附件一并归档。"
+
+[[tests]]
+name = "正例·清单体例切换"
+input = "提交材料：身份证、和户口本。"
+expect = "提交材料：身份证和户口本。"
+
+[[tests]]
+name = "反例·已合规"
+input = "苹果、香蕉和梨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号后非连词"
+input = "苹果、香蕉、梨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·连词属下一词"
+input = "会议讨论了甲、和风细雨式的沟通方法。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号后是和睦"
+input = "信教公民和不信教公民相互尊重、和睦相处。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号后是和平"
+input = "教义中爱国、和平、团结等思想。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号后是及时"
+input = "做到发现、及时处置。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·顿号后是或者"
+input = "可选择书面、或者口头方式。"
+expect = "可选择书面或者口头方式。"
+
+[[tests]]
+name = "正例·连词之后多出的顿号"
+input = "做好风险防控和、及时总结经验。"
+expect = "做好风险防控和及时总结经验。"

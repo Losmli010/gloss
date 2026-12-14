@@ -1,0 +1,79 @@
+id = "C5-015.mixed.proper-noun-degraded"
+version = 2
+name = "专名被写成小写应提示恢复规范形态"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "(?:javascript|iphone|github|python|macos|ipad|java|dna|rna|ios)"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z]"
+
+[constraints]
+avoids = ["code_span", "url", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "7.2"
+quote = '''中文句子内夹用的英文单词或词组属于首字母必须大写的专名，该单词或词组应保留其首字母大写形式。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "7.1"
+quote = '''中文句子内夹用普通英文单词或词组，无论其位于中文句子的开头、中间还是末尾，
+首字母一律小写。
+'''
+
+[[tests]]
+name = "正例·科学缩写降级"
+input = "这个 dna 样本很纯。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·商标名降级"
+input = "他用 iphone 打电话。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·编程语言名降级（词头关系不腰斩）"
+input = "团队在 github 上托管 javascript 项目。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·规范形态不动（大小写敏感分家）"
+input = "DNA 检测显示正常。他用 iPhone 打电话。团队在 GitHub 上托管代码。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·网址成分（区域丢弃）"
+input = "参考 https://github.com/plumb 与官网。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "检测 `dna` 样本。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·子串包含（字母边界断言）"
+input = "mrna 与 rna 两个词并列时只报后者。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·普通词小写（合规面）"
+input = "paper 可以构成合成词。"
+expect_no_change = true

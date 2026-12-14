@@ -1,0 +1,86 @@
+id = "C5-031.mixed.paren-annotation-dup"
+version = 1
+name = "括注内与头词重复的汉字段应删去"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 95
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "（(?P<en>[A-Za-z][A-Za-z0-9 ./&+-]{0,50}?) (?P<dup>[一-鿿]{1,8})）"
+guard = "paren-dup-gate"
+
+[emit]
+replacement = "（{en}）"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "5.9.2.1"
+quote = '''中文句子内夹用了用以注释、补充或说明的英文句子或语段，该英文句子或语
+段用中文圆括号标示。
+'''
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "4.2"
+quote = '''夹用英文的中文出版物整体的编辑方式应体现中文的特点，对夹于中文内的英
+文内容内部，应采用英文的编辑方式。
+'''
+
+[[tests]]
+name = "正例·整词重复（方案 exact）"
+input = "深度学习（deep learning 深度学习）发展迅速。"
+expect = "深度学习（deep learning）发展迅速。"
+
+[[tests]]
+name = "正例·整词重复第二形态（方案 exact 绑定）"
+input = "学习率（learning rate 学习率）默认为 0.001。"
+expect = "学习率（learning rate）默认为 0.001。"
+
+[[tests]]
+name = "正例·尾段重复（方案 suffix）"
+input = "传输控制协议（TCP 协议）负责可靠传输。"
+expect = "传输控制协议（TCP）负责可靠传输。"
+
+[[tests]]
+name = "正例·尾段重复第二形态（方案 suffix 绑定）"
+input = "卷积神经网络（CNN 网络）擅长图像类任务。"
+expect = "卷积神经网络（CNN）擅长图像类任务。"
+
+[[tests]]
+name = "正例·头词前带修饰语（方案 suffix 绑定）"
+input = "我在补深度学习（deep learning 深度学习）的课。"
+expect = "我在补深度学习（deep learning）的课。"
+
+[[tests]]
+name = "反例·括注内是说明不是重复"
+input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·拉丁头词（场景二的另一面）"
+input = "使用 LSTM（Long Short-Term Memory 长短期记忆网络）建模。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·逗号分隔的重复形态"
+input = "传输控制协议（TCP，传输控制协议）是基础。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·括注正形已合规（幂等）"
+input = "深度学习（deep learning）是热门方向。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "示例 `深度学习（deep learning 深度学习）` 原样保留。"
+expect_no_change = true

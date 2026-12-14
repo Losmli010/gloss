@@ -1,0 +1,58 @@
+id = "C2-001.punctuation.figure-caption-period"
+version = 2
+name = "图表说明文字末尾句号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 90
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '(?m:^(?P<lead>[ \t]*)(?P<cap>(?:图|表)\d+(?:[-－—]\d+)*[ \t]+[^\n]*?)。(?P<trail>[ \t]*\r?\n|[ \t]*(?:\n?\z)))'
+
+[emit]
+replacement = "{lead}{cap}{trail}"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 60
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录A A.1（规范性附录）"
+quote = '''图或表的短语式说明文字，中间可用逗号，但末尾不用句号。
+即使有时说明文字较长，前面的语段已出现句号，最后结尾处仍不用句号。
+'''
+
+[[tests]]
+name = "正例·图题末句号"
+input = "图2-1 全国人口数量变化趋势。"
+expect = "图2-1 全国人口数量变化趋势"
+
+[[tests]]
+name = "正例·长说明中已出现句号"
+input = '''如图2-1所示。
+图2-1 经过治理，本市市容市貌焕然一新。这是某区街道一景。
+'''
+expect = '''如图2-1所示。
+图2-1 经过治理，本市市容市貌焕然一新。这是某区街道一景
+'''
+
+[[tests]]
+name = "反例·已合规"
+input = "图2-1 全国人口数量变化趋势"
+expect_no_change = true
+
+[[tests]]
+name = "反例·表号与数字间有空格的正文行"
+input = "表 4-2 中的数据来自统计年鉴。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·图号紧贴动词的正文行"
+input = "图2-1显示了人口增长趋缓。"
+expect_no_change = true

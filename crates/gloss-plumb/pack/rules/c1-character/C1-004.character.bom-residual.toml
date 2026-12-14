@@ -1,0 +1,78 @@
+id = "C1-004.character.bom-residual"
+version = 1
+name = "正文中非文件首的字节序标记残留应删除"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '\ufeff'
+
+[[match.context]]
+side = "before"
+accept_pattern = "(?s)."
+
+[emit]
+replacement = ""
+
+[[basis]]
+standard = "Unicode 官方 FAQ《UTF-8, UTF-16, UTF-32 & BOM》（unicode.org 发布）"
+clause = "What is a BOM?"
+quote = '''A byte order mark (BOM) consists of the character code U+FEFF at the
+beginning of a data stream, where it can be used as a signature
+defining the byte order and encoding form, primarily of unmarked
+plain text files.
+'''
+
+[[basis]]
+standard = "Unicode 官方 FAQ《UTF-8, UTF-16, UTF-32 & BOM》（unicode.org 发布）"
+clause = "What should I do with U+FEFF in the middle of a file?"
+quote = '''In the absence of a protocol supporting its use as a BOM and when not
+at the beginning of a text stream, U+FEFF should normally not occur.
+For backwards compatibility it should be treated as ZERO WIDTH
+NON-BREAKING SPACE (ZWNBSP), and is then part of the content of the
+file or string.
+'''
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
+clause = "U+FEFF ZERO WIDTH NO-BREAK SPACE 字符注记"
+quote = '''FEFF	ZERO WIDTH NO-BREAK SPACE
+	% BYTE ORDER MARK
+	= BOM, ZWNBSP
+	* may be used to detect byte order by contrast with the noncharacter code point FFFE
+	* use as an indication of non-breaking is deprecated; see 2060 instead
+'''
+
+[[tests]]
+name = "正例·正文中的标记"
+input = "第一段﻿第二段。"
+expect = "第一段第二段。"
+
+[[tests]]
+name = "正例·行首的标记（非文件首）"
+input = '''第一行
+﻿第二行。'''
+expect = '''第一行
+第二行。'''
+
+[[tests]]
+name = "反例·已合规"
+input = "第一段第二段。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·文件首的合法签名"
+input = "﻿第一段正文。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·连续两个标记只删后一个"
+input = "﻿﻿第一段正文。"
+expect = "﻿第一段正文。"

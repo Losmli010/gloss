@@ -1,0 +1,65 @@
+id = "C5-019.mixed.en-book-title-marks"
+version = 2
+name = "英文书名误用书名号应改斜体"
+category = "mixed"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "D"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = '《(?P<t>[^《》\n\u4e00-\u9fff]*[A-Za-z][^《》\n\u4e00-\u9fff]*)》'
+guard = "en-book-title-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+
+[[basis]]
+standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
+clause = "10.1"
+quote = '''中文句子内夹有英文书籍名、报刊名时，不应借用中文书名号，应以英文斜体表示。
+'''
+
+[[tests]]
+name = "正例·规范原例"
+input = "《Self Regained》一书。"
+expect_no_change = true
+
+[[tests]]
+name = "正例·单词书名（只有书名读法）"
+input = "《Python》入门。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·汉字混排题名（中文出版物的规范用法）"
+input = "依据《GB/T 15834—2011 标点符号用法》执行。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·裸标准编号形态"
+input = "编号见《GB/T 15834—2011》附录。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·纯数字书名（无字母词形证据）"
+input = "他在读《1984》。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·汉字书名"
+input = "各单位对照《工作要点》开展自查。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·无线索裸英文（保守边界）"
+input = "读了 Self Regained 一书。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·代码片段"
+input = "文档示例写作 `《Self Regained》` 即可。"
+expect_no_change = true

@@ -1,0 +1,79 @@
+id = "C1-006.character.bidi-controls"
+version = 1
+name = "正文中的双向控制符应删除"
+category = "character"
+targets = ["zh", "en"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "D"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '[\u202a-\u202e\u2066-\u2069]'
+
+[emit]
+replacement = ""
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
+clause = "U+202A..U+202E 与 U+2066..U+2069 字符注记"
+quote = '''202A	LEFT-TO-RIGHT EMBEDDING
+	* commonly abbreviated LRE
+202B	RIGHT-TO-LEFT EMBEDDING
+	* commonly abbreviated RLE
+202C	POP DIRECTIONAL FORMATTING
+	* commonly abbreviated PDF
+202D	LEFT-TO-RIGHT OVERRIDE
+	* commonly abbreviated LRO
+202E	RIGHT-TO-LEFT OVERRIDE
+	* commonly abbreviated RLO
+2066	LEFT-TO-RIGHT ISOLATE
+	* commonly abbreviated LRI
+2067	RIGHT-TO-LEFT ISOLATE
+	* commonly abbreviated RLI
+2068	FIRST STRONG ISOLATE
+	* commonly abbreviated FSI
+2069	POP DIRECTIONAL ISOLATE
+	* commonly abbreviated PDI
+'''
+
+[[basis]]
+standard = "Unicode 字符数据库 UCD DerivedCoreProperties.txt（Unicode 15.0，unicode.org 发布）"
+clause = "Default_Ignorable_Code_Point（U+202A..202E 行与 U+2066..206F 行）"
+quote = '''202A..202E    ; Default_Ignorable_Code_Point # Cf   [5] LEFT-TO-RIGHT EMBEDDING..RIGHT-TO-LEFT OVERRIDE
+2066..206F    ; Default_Ignorable_Code_Point # Cf  [10] LEFT-TO-RIGHT ISOLATE..NOMINAL DIGIT SHAPES
+'''
+
+[[basis]]
+standard = "UTR #36 Unicode Security Considerations（unicode.org 发布）"
+clause = "2.5 Bidirectional Text Spoofing"
+quote = '''Never allow bidi override characters.
+'''
+
+[[tests]]
+name = "正例·覆盖符翻转残留"
+input = "文件名‮gnp‬回显异常。"
+expect = "文件名gnp回显异常。"
+
+[[tests]]
+name = "正例·隔离符残留"
+input = "⁧rtl⁩片段与中文混排。"
+expect = "rtl片段与中文混排。"
+
+[[tests]]
+name = "反例·已合规"
+input = "文件名回显正常。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·双向标记不在区间内"
+input = "中文‎English‏混排。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·两段区间之间的空当"
+input = "增长 5 ‰，后接⁠占位符。"
+expect_no_change = true

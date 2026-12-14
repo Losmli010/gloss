@@ -1,0 +1,68 @@
+id = "C2-031.punctuation.bracket-sentence-period"
+version = 2
+name = "句内括号行文末尾通常不用句号"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 92
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = '（(?P<content>[^\n（）]{1,}?[^。！？…])。）'
+
+[[match.context]]
+side = "before"
+accept_pattern = '[^。！？…\n]'
+
+[emit]
+replacement = "（{content}）"
+
+[constraints]
+avoids = ["code_span", "refs_span"]
+max_span = 40
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录B B.2.2"
+quote = '''括号内行文末尾需要时可用问号、叹号和省略号。除此之外，句内括号
+行文末尾通常不用标点符号。句外括号行文末尾是否用句号由括号内的
+语段结构决定：若语段较长、内容复杂，应用句号。
+'''
+
+[[basis]]
+standard = "GB/T 15834—2011 标点符号用法"
+clause = "附录A A.8"
+quote = '''括号可分为句内括号和句外括号。句内括号用于注释句子里的某些词语，
+即本身就是句子的一部分，应紧跟在被注释的词语之后。句外括号则用于
+注释句子、句群或段落，即本身结构独立，不属于前面的句子、句群或
+段落，应位于所注释语段的句末点号之后。
+'''
+
+[[tests]]
+name = "正例·括注在句中"
+input = "科技协作合同（包括科研、试制、成果推广等。）根据上级主管部门或有关部门的计划签订。"
+expect = "科技协作合同（包括科研、试制、成果推广等）根据上级主管部门或有关部门的计划签订。"
+
+[[tests]]
+name = "正例·括注紧邻被注释词语"
+input = "我校拥有特级教师（含退休的。）17人。"
+expect = "我校拥有特级教师（含退休的）17人。"
+
+[[tests]]
+name = "反例·已合规"
+input = "科技协作合同（包括科研、试制、成果推广等）根据上级主管部门或有关部门的计划签订。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·段首独立括注"
+input = "（全文完。）"
+expect_no_change = true
+
+[[tests]]
+name = "反例·句外括号内的句号是合法的"
+input = "应把夏朝看作原始公社向奴隶制国家过渡时期。（龙山文化遗址里，也有俯身葬。俯身者很可能就是奴隶。）"
+expect_no_change = true

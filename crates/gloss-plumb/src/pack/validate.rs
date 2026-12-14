@@ -38,6 +38,7 @@ pub fn validate(parsed: ParsedPack) -> Result<ValidatedPack, PackError> {
     for rule in &parsed.rules {
         face_reference(rule, &fact_index, &parsed.facts)?;
         forbidden_peers(rule, &rule_index)?;
+        protected_peers(rule, &rule_index)?;
     }
     for profile in &parsed.profiles {
         named_rules(profile, &rule_index, &parsed.rules)?;
@@ -181,6 +182,24 @@ fn forbidden_peers(rule: &RuleFile, rule_index: &BTreeMap<String, usize>) -> Res
             return Err(PackError {
                 file: rule.path.clone(),
                 field: "constraints.forbids".to_owned(),
+                failure: PackFailure::DanglingRule {
+                    reference: peer.clone(),
+                },
+            });
+        }
+    }
+    Ok(())
+}
+
+fn protected_peers(rule: &RuleFile, rule_index: &BTreeMap<String, usize>) -> Result<(), PackError> {
+    let Some(protects) = rule.source.r#match.protects.as_ref() else {
+        return Ok(());
+    };
+    for peer in protects {
+        if !rule_index.contains_key(peer) {
+            return Err(PackError {
+                file: rule.path.clone(),
+                field: "match.protects".to_owned(),
                 failure: PackFailure::DanglingRule {
                     reference: peer.clone(),
                 },

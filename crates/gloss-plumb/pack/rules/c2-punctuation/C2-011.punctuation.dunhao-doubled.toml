@@ -1,0 +1,56 @@
+id = "C2-011.punctuation.dunhao-doubled"
+version = 2
+name = "顿号叠用应只保留一个"
+category = "punctuation"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "B"
+confidence = 99
+auto_fixable = true
+
+[match]
+kind = "pattern"
+pattern = "、{2,}"
+
+[emit]
+replacement = "、"
+
+[constraints]
+avoids = ["refs_span"]
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.1 顿号·定义"
+quote = "句内点号的一种，表示语段中并列词语之间或某些序次语之后的停顿。"
+
+[[basis]]
+standard = "GB/T 15834—2011"
+clause = "4.5.2 顿号·形式"
+quote = "顿号的形式是“、”。"
+
+[[tests]]
+name = "正例·双顿号"
+input = "苹果、、香蕉、梨。"
+expect = "苹果、香蕉、梨。"
+
+[[tests]]
+name = "正例·三连顿号一次归一"
+input = "议程是参观、、、座谈与总结。"
+expect = "议程是参观、座谈与总结。"
+
+[[tests]]
+name = "反例·已合规"
+input = "苹果、香蕉、梨。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号与逗号混用不归本条"
+input = "苹果，、香蕉。"
+expect_no_change = true
+
+[[tests]]
+name = "反例·顿号之间隔空格不归本条"
+input = "收件人为甲、 、乙。"
+expect_no_change = true
