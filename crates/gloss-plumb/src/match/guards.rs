@@ -44,10 +44,10 @@ const AUX_PERIOD_BEFORE: [char; 14] = [
     '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
 ];
 
-const AUX_PERIOD_AFTER: [char; 45] = [
-    '的', '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再',
-    '另', '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和',
-    '向', '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
+const AUX_PERIOD_AFTER: [char; 44] = [
+    '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
+    '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
+    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 fn in_set(set: &[char], ch: char) -> bool {
@@ -375,24 +375,47 @@ mod tests {
     fn builtin_registry_resolves_every_named_guard() {
         let registry = builtin().unwrap_or_else(|error| panic!("built-in registry: {error}"));
         for name in [
+            "amount-scale-gate",
+            "latin-stray-gate",
+            "paren-dup-gate",
+            "paren-strip-gate",
+            "term-annotate-gate",
             "approx-amb-gate",
             "approx-suffix-gate",
-            "amount-scale-gate",
+            "article-subtitle-gate",
+            "bare-sentence-gate",
             "bracket-space-side",
             "cn-en-dash-boundary",
+            "cn-punct-space-side",
             "dash-length",
             "dash-year-pair",
             "dunhao-conjunction-word",
+            "ellipsis-lone-gate",
+            "en-book-title-gate",
+            "en-question-gate",
             "foreign-name-period-gate",
             "geo-range-suffix",
             "hanzi-name-dot-gate",
             "mixed-run-context",
             "month-day-name-gate",
+            "parallel-comma-gate",
+            "paren-dup-gate",
+            "paren-strip-gate",
             "period-cn-context",
+            "prefix-case-gate",
+            "bare-sentence-gate",
+            "quoted-word-gate",
+            "en-question-gate",
             "range-symbol-mix-gate",
+            "sentence-start-capital-gate",
+            "shell-colon-gate",
+            "shell-period-gate",
+            "statement-question-gate",
+            "subtitle-dash-gate",
             "time-dot-context",
             "time-form-gate",
             "unit-a-gate",
+            "unit-symbol-tail-gate",
         ] {
             let id = GuardId::parse(name).unwrap_or_else(|error| panic!("fixture: {error}"));
             assert!(registry.resolve(&id).is_some(), "{name} must be registered");

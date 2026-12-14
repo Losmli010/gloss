@@ -227,10 +227,10 @@ const FOREIGN_STOP_BEFORE: [char; 15] = [
     '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '道', '问', '答',
 ];
 
-const FOREIGN_STOP_AFTER: [char; 45] = [
-    '的', '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再',
-    '另', '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和',
-    '向', '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
+const FOREIGN_STOP_AFTER: [char; 44] = [
+    '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
+    '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
+    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 pub fn foreign_name_period_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -344,8 +344,9 @@ pub fn statement_question_gate(input: &super::named::GuardInput<'_>) -> bool {
 
 fn starts_with_any_str(tail: &[char], words: &[&str]) -> bool {
     words.iter().any(|word| {
-        let units: Vec<char> = word.chars().collect();
-        tail.len() >= units.len() && tail.get(..units.len()) == Some(units.as_slice())
+        word.chars()
+            .enumerate()
+            .all(|(at, expected)| tail.get(at) == Some(&expected))
     })
 }
 
