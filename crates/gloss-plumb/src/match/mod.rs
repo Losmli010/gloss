@@ -10,6 +10,7 @@
 
 pub(crate) mod annotate_guards;
 pub(crate) mod complement;
+pub(crate) mod container_gates;
 pub(crate) mod custom_guards;
 pub(crate) mod firstset;
 pub(crate) mod guard;

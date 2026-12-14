@@ -1,17 +1,22 @@
 //! 自有组守卫：从现行判定器与仓库判定模块译来的判据面——盘古豁免（设计已
-//! 定的豁免面：日期、时刻、序次、量级、概数后缀与计量单位名）、容器混语
-//! （目标语言与外文并见）、注记括号锚点（悬空、虚词粘着与单字粘着）、锚连
-//! 贯（塞英文退化形态的提示级启发式）与英文行无汉字守卫。一个名字对一个纯
-//! 函数，有名字、有单元测试；判据与被替代的原判定一一对应（对照关系登记在
-//! 各规则的迁移记录里）；字符表以常量收口并与事实表登记面互指：注记括号
-//! 锚点判定面的虚词面与例外词表、数字附随面的分秒号计量成员，改面先改表
-//! 再同步此处。守卫收候选前后的字符、跨度与事实表，返回放行与否，不做输
-//! 入输出、不读时钟、不取随机数、不写日志。
+//! 定的豁免面：日期、时刻、序次、量级、概数后缀与计量单位名）、注记括号
+//! 锚点（悬空、虚词粘着与单字粘着）、锚连贯（塞英文退化形态的提示级启发
+//! 式）与英文行无汉字守卫；容器面两具（混语与汉字豁免）住容器守卫件。一
+//! 个名字对一个纯函数，有名字、有单元测试；判据与被替代的原判定一一对应
+//! （对照关系登记在各规则的迁移记录里）；字符表以常量收口并与事实表登记
+//! 面互指：汉字区段三区间（扩展甲区加基本区加兼容区，与登记表镜像互指）、
+//! 注记括号锚点判定面的虚词面与例外词表、数字附随面的分秒号计量成员，改
+//! 面先改表再同步此处。守卫收候选前后的字符、跨度与事实表，返回
+//! 放行与否，不做输入输出、不读时钟、不取随机数、不写日志。
 
+use super::container_gates::{ScriptClass, body_of, body_script_runs};
 use super::named::{GuardFn, GuardId};
 
 fn is_han(ch: char) -> bool {
-    ('\u{4E00}'..='\u{9FFF}').contains(&ch)
+    let code = ch as u32;
+    (0x3400..=0x4DBF).contains(&code)
+        || (0x4E00..=0x9FFF).contains(&code)
+        || (0xF900..=0xFAFF).contains(&code)
 }
 
 fn char_before(chars: &[char], start: usize) -> Option<char> {
@@ -145,69 +150,6 @@ fn segment_letter_runs_lone(segment: &[char]) -> bool {
     lone
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ScriptClass {
-    Han,
-    Other,
-}
-
-fn body_script_runs(body: &[char]) -> Vec<(ScriptClass, usize)> {
-    let class_of = |ch: char| {
-        if is_han(ch) {
-            ScriptClass::Han
-        } else {
-            ScriptClass::Other
-        }
-    };
-    let mut runs = Vec::new();
-    let mut index = 0usize;
-    while index < body.len() {
-        let Some(&ch) = body.get(index) else {
-            break;
-        };
-        if !ch.is_alphabetic() {
-            index += 1;
-            continue;
-        }
-        let class = class_of(ch);
-        let head = index;
-        while index < body.len()
-            && body
-                .get(index)
-                .copied()
-                .is_some_and(|ch| ch.is_alphabetic() && class_of(ch) == class)
-        {
-            index += 1;
-        }
-        runs.push((class, index - head));
-    }
-    runs
-}
-
-fn body_of(chars: &[char], span: (usize, usize)) -> &[char] {
-    chars.get(span.0 + 1..span.1 - 1).unwrap_or(&[])
-}
-
-pub fn container_mixing_gate(input: &super::named::GuardInput<'_>) -> bool {
-    let (start, end) = (input.span.start(), input.span.end());
-    if end - start < 2 {
-        return false;
-    }
-    let mut has_target = false;
-    let mut has_foreign = false;
-    for (class, length) in body_script_runs(body_of(input.chars, (start, end))) {
-        if length < 2 {
-            continue;
-        }
-        if class == ScriptClass::Han {
-            has_target = true;
-        } else {
-            has_foreign = true;
-        }
-    }
-    has_target && has_foreign
-}
-
 pub fn gloss_anchor_gate(input: &super::named::GuardInput<'_>) -> bool {
     let (start, end) = (input.span.start(), input.span.end());
     if end - start < 2 {
@@ -319,10 +261,6 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
             pangu_pair_gate as GuardFn,
         ),
         (
-            GuardId::parse("container-mixing-gate").expect("built-in id must parse"),
-            container_mixing_gate as GuardFn,
-        ),
-        (
             GuardId::parse("gloss-anchor-gate").expect("built-in id must parse"),
             gloss_anchor_gate as GuardFn,
         ),
@@ -421,17 +359,6 @@ mod tests {
     }
 
     #[test]
-    fn container_mixing_gate_flags_mixed_bodies_and_passes_pure_ones() {
-        assert!(judge("（Neural 神经网）络", 0, 12, container_mixing_gate));
-        assert!(!judge("（transformer）架构", 0, 13, container_mixing_gate));
-        assert!(!judge("（模拟人脑的模型）", 0, 9, container_mixing_gate));
-        assert!(
-            !judge("（x 神经）网络", 0, 7, container_mixing_gate),
-            "single-character runs stay below the two-char threshold"
-        );
-    }
-
-    #[test]
     fn gloss_anchor_gate_flags_dangling_function_and_single_han_anchors() {
         assert!(
             judge("开会了。（pipeline）工具", 4, 14, gloss_anchor_gate),
@@ -481,6 +408,22 @@ mod tests {
         assert!(
             !judge("（深度学习 pipeline）工具", 0, 13, gloss_coherence_gate),
             "a mixed body is the mixing rule's face"
+        );
+    }
+
+    #[test]
+    fn guards_read_the_registered_han_face_beyond_the_basic_block() {
+        assert!(
+            !judge("㐀㐁（pipeline）形", 2, 12, gloss_anchor_gate),
+            "a two-glyph compatibility-range run anchors the bracket"
+        );
+        assert!(
+            judge("，5㐀", 1, 2, pangu_pair_gate),
+            "a digit beside an extension block glyph is judged"
+        );
+        assert!(
+            !judge("数值豈,done", 3, 4, line_han_free_gate),
+            "a compatibility range glyph silences the han-free line gate"
         );
     }
 

@@ -226,13 +226,22 @@
 | complement_refuses_empty_faces_and_the_bare_mode | 补集面的构造拒收面 | 给定双缺、空面与空附随面的构造入参，当构造补集体，则各交回类型化错误且消息可读 | 2026-12-15 |
 | complement_triggers_everywhere_for_the_prescreen | 补集触发表全域 | 给定场景补集体，当读首字符集，则全域触发——补集没有可枚举首字符集，预筛恒在场 | 2026-12-15 |
 
+### `crates/gloss-plumb/src/match/container_gates.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| container_mixing_gate_flags_mixed_bodies_and_passes_pure_ones | 容器混语守卫的判定面 | 给定混排、纯外文、纯中文与单字不成段四类括注，当守卫判定，则两字符阈值上并见者判罚、其余放行 | 2026-12-15 |
+| container_mixing_gate_reads_the_registered_han_face | 混语守卫读登记汉字区段全三区间 | 给定扩展甲区两字形与外文并见的括注，当守卫判定，则登记区段内的文字段并见判罚 | 2026-12-15 |
+| han_outside_container_gate_exempts_han_inside_each_container_shape | 汉字容器豁免的四类容器形态 | 给定弯引号、全角括注、半角括注与直引号四类容器内的汉字命中加容器外对照，当守卫判定，则容器内豁免、容器外照判 | 2026-12-15 |
+| han_outside_container_gate_keeps_unpaired_and_partial_shapes_judged | 未闭合容器不豁免 | 给定未闭合弯引号与未闭合括注内的汉字命中，当守卫判定，则无成对跨度即不豁免照判 | 2026-12-15 |
+
 ### `crates/gloss-plumb/src/match/custom_guards.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | pangu_gate_judges_plain_adjacency_and_exempts_the_decided_faces | 盘古守卫的判罚面与已定豁免面 | 给定版本号、日期时刻、序次引导、量级概数与汉字前邻各形态的单字符命中，当守卫判定，则普通相邻与豁免面外照判、已定六族与序次引导放行 | 2026-12-15 |
 | pangu_gate_splits_registered_terms_from_unregistered_letter_runs | 盘古守卫的字母侧分流 | 给定登记词两端相邻、未登记两字母段与孤立单字母的命中，当守卫判定，则登记词与孤立字母判罚、未登记字母段否决归外文 | 2026-12-15 |
-| container_mixing_gate_flags_mixed_bodies_and_passes_pure_ones | 容器混语守卫的判定面 | 给定混排、纯外文、纯中文与单字不成段四类括注，当守卫判定，则两字符阈值上并见者判罚、其余放行 | 2026-12-15 |
+| guards_read_the_registered_han_face_beyond_the_basic_block | 守卫读登记汉字区段全三区间 | 给定扩展甲区与兼容区字形上的锚点、盘古与行无汉字各一处命中，当守卫判定，则按登记区段判罚与放行，基本区外的汉字不再漏判误判 | 2026-12-15 |
 | gloss_anchor_gate_flags_dangling_function_and_single_han_anchors | 注记括号锚点守卫的三判据 | 给定悬空、虚词粘着、单字粘着、双字锚定、例外词表与纯中文括注六类，当守卫判定，则前三类判罚、后三类放行，判据次序一致 | 2026-12-15 |
 | gloss_coherence_gate_flags_phrase_like_and_overlong_glosses | 锚连贯守卫的启发式 | 给定含虚词短语、超长从句、短术语与混语括注四类，当守卫判定，则前两类出候选、短术语与混语面不出 | 2026-12-15 |
 | line_han_free_gate_silences_lines_carrying_han | 英文行无汉字守卫 | 给定纯英文行、含汉字行与换行后英文行各一处命中，当守卫判定，则汉字行沉默、换行界隔离两行 | 2026-12-15 |

@@ -13,9 +13,10 @@ auto_fixable = false
 [match]
 kind = "pattern"
 pattern = '[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]{2,}'
+guard = "han-outside-container-gate"
 
 [constraints]
-avoids = ["code_span", "refs_span"]
+avoids = ["code_span", "refs_span", "quote_annot", "paren_annot"]
 
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
@@ -38,5 +39,23 @@ expect_diagnostics = 0
 [[tests]]
 name = "反例·单字不成段"
 input = "the 道 way home."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·译文括注跟随的引语豁免"
+input = "the “deep learning”（深度学习） example stays."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引语容器里的汉字原文豁免"
+input = "he said “再见再见” and left."
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括注容器里的汉字原文豁免"
+input = "the Dao（道德） way of thinking."
 expect_no_change = true
 expect_diagnostics = 0
