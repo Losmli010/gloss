@@ -1,5 +1,5 @@
 id = "C1-008.character.period-halfwidth"
-version = 5
+version = 6
 name = "中文语境句末的半角句点应为全角句号"
 category = "character"
 targets = ["zh"]
@@ -33,7 +33,7 @@ reject_pattern = '\d'
 
 [[match.context]]
 side = "after"
-accept_pattern = '[^\d\s一二三四五六七八九十〇]|$'
+reject_pattern = "[A-Za-z]"
 
 [emit]
 replacement = "。"
@@ -97,6 +97,24 @@ expect_diagnostics = 0
 [[tests]]
 name = "反例·疑似外国人名分隔（让路）"
 input = "马克思.恩格斯合写了《宣言》。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·点开头的文件名"
+input = "写进 .env 文件再提交。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·点开头的产品名"
+input = ".NET 运行时需要安装。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·紧贴下脚点的仓库名"
+input = "配置在 .gitignore 里列出来了。"
 expect_no_change = true
 expect_diagnostics = 0
 

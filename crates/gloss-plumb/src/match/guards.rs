@@ -44,10 +44,10 @@ const AUX_PERIOD_BEFORE: [char; 14] = [
     '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
 ];
 
-const AUX_PERIOD_AFTER: [char; 39] = [
+const AUX_PERIOD_AFTER: [char; 44] = [
     '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
     '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
-    '从', '将', '把', '被', '以', '为', '之',
+    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 fn in_set(set: &[char], ch: char) -> bool {
@@ -117,12 +117,15 @@ pub fn ordinal_list_before(chars: &[char], start: usize) -> bool {
             .is_some_and(|ch| matches!(ch, '\n' | '：' | '，' | '。' | '；' | '、' | '！' | '？'))
 }
 
-const COMPOUND_AFTER_HE: [char; 27] = [
+const COMPOUND_AFTER_HE: [char; 33] = [
     '睦', '平', '谐', '风', '声', '气', '善', '煦', '约', '谈', '服', '面', '尚', '亲', '缓', '解',
-    '好', '局', '数', '弦', '衣', '悦', '颜', '顺', '议', '棋', '美',
+    '好', '局', '数', '弦', '衣', '悦', '颜', '顺', '议', '棋', '美', '鸣', '洽', '衷', '暖', '乐',
+    '诗',
 ];
 
 const COMPOUND_AFTER_JI: [char; 9] = ['时', '格', '早', '第', '龄', '物', '至', '冠', '笄'];
+
+const SEPARATOR_SLASH: [char; 2] = ['/', '／'];
 
 pub fn dunhao_conjunction_word(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
@@ -130,6 +133,9 @@ pub fn dunhao_conjunction_word(input: &super::named::GuardInput<'_>) -> bool {
     let Some(conj) = chars.get(end - 1).copied() else {
         return true;
     };
+    if char_after(chars, end, 0).is_some_and(|ch| in_set(&SEPARATOR_SLASH, ch)) {
+        return false;
+    }
     let compound = match conj {
         '和' => char_after(chars, end, 0).is_some_and(|ch| in_set(&COMPOUND_AFTER_HE, ch)),
         '及' => char_after(chars, end, 0).is_some_and(|ch| in_set(&COMPOUND_AFTER_JI, ch)),
@@ -179,7 +185,7 @@ pub fn dash_length_guard(input: &super::named::GuardInput<'_>) -> bool {
         return false;
     }
     if before.is_some_and(|ch| ch.is_ascii_alphanumeric())
-        || after.is_some_and(|ch| ch.is_ascii_alphanumeric())
+        && after.is_some_and(|ch| ch.is_ascii_alphanumeric())
     {
         return false;
     }
@@ -255,7 +261,7 @@ fn han_chain_after(chars: &[char], end: usize) -> bool {
 }
 
 fn dash_prefix_or_right_aux(chars: &[char], start: usize, end: usize) -> bool {
-    let prefix = (1..=11).any(|distance| {
+    let prefix = (0..=11).any(|distance| {
         let head = start.checked_sub(distance + 1);
         head.is_some_and(|head| {
             chars
@@ -298,9 +304,10 @@ pub fn dash_year_pair_guard(input: &super::named::GuardInput<'_>) -> bool {
 pub fn cn_en_dash_boundary_guard(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
     let (start, end) = (input.span.start(), input.span.end());
-    let head = chars.get(start).copied();
-    match head {
-        Some(ch) if ch.is_ascii_alphabetic() => !(1..=3).any(|run| {
+    let before = char_before(chars, start, 0);
+    let after = char_after(chars, end, 0);
+    match (before, after) {
+        (Some(ch), Some(a)) if ch.is_ascii_alphabetic() && is_han(a) => !(1..=3).any(|run| {
             chars.get(end..end + run + 1).is_some_and(|slice| {
                 all_han(slice.get(..run).unwrap_or(&[]))
                     && slice
@@ -308,10 +315,9 @@ pub fn cn_en_dash_boundary_guard(input: &super::named::GuardInput<'_>) -> bool {
                         .is_some_and(|ch| in_set(&AUX_DASH_RIGHT, *ch))
             })
         }),
-        Some(ch) if is_han(ch) => {
-            let dash = start + 1;
+        (Some(ch), Some(a)) if is_han(ch) && a.is_ascii_alphabetic() => {
             let mut count = 0usize;
-            let mut at = dash;
+            let mut at = start;
             while count < 11 && at > 0 && chars.get(at - 1).copied().is_some_and(is_han) {
                 if chars
                     .get(at - 1)
@@ -324,7 +330,7 @@ pub fn cn_en_dash_boundary_guard(input: &super::named::GuardInput<'_>) -> bool {
             }
             true
         }
-        _ => true,
+        _ => false,
     }
 }
 
@@ -369,22 +375,47 @@ mod tests {
     fn builtin_registry_resolves_every_named_guard() {
         let registry = builtin().unwrap_or_else(|error| panic!("built-in registry: {error}"));
         for name in [
+            "amount-scale-gate",
+            "latin-stray-gate",
+            "paren-dup-gate",
+            "paren-strip-gate",
+            "term-annotate-gate",
             "approx-amb-gate",
             "approx-suffix-gate",
-            "amount-scale-gate",
+            "article-subtitle-gate",
+            "bare-sentence-gate",
             "bracket-space-side",
             "cn-en-dash-boundary",
+            "cn-punct-space-side",
             "dash-length",
             "dash-year-pair",
             "dunhao-conjunction-word",
+            "ellipsis-lone-gate",
+            "en-book-title-gate",
+            "en-question-gate",
             "foreign-name-period-gate",
             "geo-range-suffix",
             "hanzi-name-dot-gate",
             "mixed-run-context",
+            "month-day-name-gate",
+            "parallel-comma-gate",
+            "paren-dup-gate",
+            "paren-strip-gate",
             "period-cn-context",
+            "prefix-case-gate",
+            "bare-sentence-gate",
+            "quoted-word-gate",
+            "en-question-gate",
             "range-symbol-mix-gate",
+            "sentence-start-capital-gate",
+            "shell-colon-gate",
+            "shell-period-gate",
+            "statement-question-gate",
+            "subtitle-dash-gate",
             "time-dot-context",
             "time-form-gate",
+            "unit-a-gate",
+            "unit-symbol-tail-gate",
         ] {
             let id = GuardId::parse(name).unwrap_or_else(|error| panic!("fixture: {error}"));
             assert!(registry.resolve(&id).is_some(), "{name} must be registered");
@@ -441,6 +472,101 @@ mod tests {
         assert!(
             judge(" workforce 25:30 秒", 11, 16, guard),
             "out-of-range hour passes"
+        );
+    }
+
+    #[test]
+    fn foreign_name_period_gate_vetoes_the_aux_after_the_dot() {
+        let guard = crate::r#match::text_guards::foreign_name_period_gate as GuardFn;
+        assert!(
+            !judge("马克.了恩格斯合了《宣言》。", 0, 7, guard),
+            "an aux right after the dot vetoes"
+        );
+        assert!(
+            judge("马克思.恩格斯合写了《宣言》。", 0, 8, guard),
+            "a plain name dot passes"
+        );
+        assert!(
+            !judge("他离开了.然后再没回来。", 0, 9, guard),
+            "an aux before the dot vetoes"
+        );
+    }
+
+    #[test]
+    fn geo_range_suffix_scans_every_position_of_the_far_side() {
+        let guard = crate::r#match::text_guards::geo_range_suffix as GuardFn;
+        assert!(
+            !judge("吐鲁番-哈盆地的风力资源丰富。", 0, 7, guard),
+            "a terrain suffix inside the far side vetoes"
+        );
+        assert!(
+            judge("杭州-厦门的航班开通了。", 0, 5, guard),
+            "a plain city pair passes"
+        );
+        assert!(
+            !judge("航线是杭州-厦门盆地一线。", 4, 9, guard),
+            "a terrain suffix right after the span vetoes"
+        );
+    }
+
+    #[test]
+    fn mixed_run_context_vetoes_the_run_shapes_both_sides() {
+        let guard = crate::r#match::text_guards::mixed_run_context as GuardFn;
+        assert!(
+            !judge("怎么办：？、你先说。", 4, 5, guard),
+            "a dunhao behind a punct-plus-exclamation run vetoes"
+        );
+        assert!(
+            judge("会议推迟了，。他说不定就成。", 5, 6, guard),
+            "a comma before a stray period passes"
+        );
+        assert!(
+            judge("会议如下：。现在开始。", 4, 5, guard),
+            "a colon before a stray period passes"
+        );
+        assert!(
+            judge("真灵！。怎么这么慢。", 3, 4, guard),
+            "a period after an exclamation run passes"
+        );
+    }
+
+    #[test]
+    fn unit_a_gate_vetoes_grade_shapes_after_the_bare_letter() {
+        let guard = crate::r#match::text_guards::unit_a_gate as GuardFn;
+        assert!(judge("版号4A、合格。", 2, 4, guard), "a plain A passes");
+        assert!(
+            !judge("晋升5A级景区。", 2, 4, guard),
+            "a grade suffix right after A vetoes"
+        );
+        assert!(
+            !judge("对标4A、5A级两家标杆。", 2, 4, guard),
+            "the enumeration-then-grade shape vetoes"
+        );
+        assert!(judge("电流3A输入。", 2, 4, guard), "an A before han passes");
+        assert!(
+            judge("对标4A、A级两家标杆。", 2, 4, guard),
+            "a slash enumeration without digits before A passes"
+        );
+    }
+
+    #[test]
+    fn month_day_name_gate_vetoes_the_live_word_names() {
+        let guard = crate::r#match::text_guards::month_day_name_gate as GuardFn;
+        assert!(
+            !judge("工时按12.5工日折算。", 4, 8, guard),
+            "a workday name vetoes"
+        );
+        assert!(
+            !judge("他的12.5生日过得开心。", 4, 8, guard),
+            "a birthday name vetoes"
+        );
+        assert!(
+            judge("每年3.8妇女节都有活动。", 2, 6, guard),
+            "a festival name passes"
+        );
+        assert!(
+            judge("工期12天。", 0, 2, guard),
+            "a non-digit structure passes"
         );
     }
 
@@ -505,6 +631,18 @@ mod tests {
             "connective escape passes"
         );
         assert!(judge("香蕉、和梨", 2, 4, guard), "plain conjunction passes");
+        assert!(
+            !judge("读/写、和/或", 3, 5, guard),
+            "a conjunction before a slash separator vetoes"
+        );
+        assert!(
+            !judge("开/关、或/待机", 3, 5, guard),
+            "或 before a slash separator vetoes"
+        );
+        assert!(
+            !judge("商户谐龄、和诗条例公布。", 4, 6, guard),
+            "the full compound table (和诗) vetoes"
+        );
     }
 
     #[test]
@@ -543,6 +681,14 @@ mod tests {
             !judge("商鞅（前390年—前338年）时期变法。", 9, 10, guard),
             "year adjacency vetoes"
         );
+        assert!(
+            judge("他的回答只有—headhunter。", 6, 7, guard),
+            "han-to-latin single side passes; only lettered both sides veto"
+        );
+        assert!(
+            !judge("代号 network—gateway 沿用。", 8, 9, guard),
+            "lettered both sides veto"
+        );
     }
 
     #[test]
@@ -559,16 +705,24 @@ mod tests {
     fn cn_en_boundary_guard_vetoes_aux_windows_and_passes_plain_borders() {
         let guard = cn_en_dash_boundary_guard as GuardFn;
         assert!(
-            !judge("有人叫他 nuisance—讨厌鬼呀。", 12, 15, guard),
+            !judge("有人叫他 nuisance—讨厌鬼呀。", 13, 14, guard),
             "aux window after the border vetoes"
         );
         assert!(
-            !judge("讨厌的—nuisance 这个说法。", 2, 5, guard),
+            !judge("讨厌的—nuisance 这个说法。", 3, 4, guard),
             "aux run before the border vetoes"
         );
         assert!(
             judge("版本迭代—refactor 的做法反复出现。", 4, 5, guard),
             "plain han-to-latin border passes"
+        );
+        assert!(
+            !judge("架构调整——重构——再迭代。", 4, 5, guard),
+            "a dash inside a pair or between han runs stays silent"
+        );
+        assert!(
+            !judge("范围是10—20米。", 4, 5, guard),
+            "a numeric range dash stays silent"
         );
     }
 }

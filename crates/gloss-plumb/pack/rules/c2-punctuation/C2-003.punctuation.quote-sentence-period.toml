@@ -1,5 +1,5 @@
 id = "C2-003.punctuation.quote-sentence-period"
-version = 2
+version = 3
 name = "整句引用句号位置"
 category = "punctuation"
 targets = ["zh"]
@@ -12,7 +12,7 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '(?P<lead>[\u4e00-\u9fff]{0,6}(?:说道|写道|问道|答道|喊道|念道|读到|表示|指出|强调|解释|补充|提醒|感叹|回答|宣布|声明|追问|反问|说|道|问|答|写|喊|念|读)：)“(?P<content>[^”“‘’\n]{1,}?[^。！？…])”。'
+pattern = '(?P<lead>[\u4e00-\u9fff]{0,6}(?:说道|写道|问道|答道|喊道|念道|读到|表示|指出|强调|解释|补充|提醒|感叹|回答|宣布|声明|追问|反问|说|道|问|答|写|喊|念|读)：)“(?P<content>[^”“‘’\n]{1,}?[^。！？…”“‘’\n])”。'
 
 [[match.context]]
 side = "after"

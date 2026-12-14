@@ -1,5 +1,5 @@
 id = "C3-038.numeral.amount-unit-scale"
-version = 1
+version = 2
 name = "金额满亿仍写万元单位"
 category = "numeral"
 targets = ["zh"]
@@ -12,7 +12,7 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '(?P<pre>[1-9]\d*?)(?P<f>[0-9][1-9]|[1-9])0{2,3}万元'
+pattern = '(?P<pre>[1-9]\d*)(?P<f4>\d{4})万元'
 guard = "amount-scale-gate"
 
 [[match.context]]
@@ -20,7 +20,10 @@ side = "before"
 reject_pattern = '[\d.]'
 
 [emit]
-replacement = "{pre}.{f}亿元"
+replacement = "{pre}.{f4}亿元"
+
+[emit.normalize]
+f4 = "strip_trailing_zero"
 
 [constraints]
 avoids = ["code_span"]

@@ -1,5 +1,5 @@
 id = "C5-034.mixed.bare-latin-annotate"
-version = 1
+version = 2
 name = "正文括注外夹用英文应换中文并括注（只报不改）"
 category = "mixed"
 targets = ["zh"]
@@ -16,7 +16,7 @@ pattern = "(?P<t>[A-Za-z][A-Za-z0-9]*(?:[-._/@+ ][A-Za-z0-9]+)*)"
 guard = "latin-stray-gate"
 
 [constraints]
-avoids = ["code_span", "refs_span", "paren_annot", "quote_annot"]
+avoids = ["code_span", "refs_span", "paren_annot", "quote_annot", "single_letter"]
 
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"

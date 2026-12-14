@@ -275,6 +275,7 @@ fn avoid_kinds(name: AvoidName) -> &'static [RegionKind] {
         AvoidName::RefsSpan => &[RegionKind::External],
         AvoidName::ParenAnnot => &[RegionKind::ParenAnnot],
         AvoidName::QuoteAnnot => &[RegionKind::QuoteAnnot],
+        AvoidName::SingleLetter => &[RegionKind::SingleLetter],
     }
 }
 

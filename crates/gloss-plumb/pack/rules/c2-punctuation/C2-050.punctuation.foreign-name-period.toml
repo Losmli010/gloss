@@ -1,5 +1,5 @@
 id = "C2-050.punctuation.foreign-name-period"
-version = 2
+version = 3
 name = "外国人名内部的半角句点疑似间隔号误用"
 category = "punctuation"
 targets = ["zh"]

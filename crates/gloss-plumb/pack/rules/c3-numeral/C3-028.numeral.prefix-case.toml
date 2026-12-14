@@ -1,5 +1,5 @@
 id = "C3-028.numeral.prefix-case"
-version = 1
+version = 2
 name = "词头符号的大小写应与规范形式一致"
 category = "numeral"
 targets = ["zh"]
@@ -13,6 +13,7 @@ auto_fixable = true
 [match]
 kind = "terms"
 terms = ["KWH", "KWh", "KwH", "Kwh", "kWH", "kwH", "kwh", "MHZ", "MhZ", "Mhz", "mHZ", "mhZ", "mhz", "MIN", "MIn", "MiN", "Min", "mIN", "mIn", "miN", "MOL", "MOl", "MoL", "Mol", "mOL", "mOl", "moL", "KG", "Kg", "kG", "KM", "Km", "kM", "KW", "Kw", "kw", "MG", "CM", "Cm", "cM", "MM", "Ml", "ml", "HZ", "hZ", "hz", "pa"]
+guard = "prefix-case-gate"
 
 [emit]
 [emit.replacement_map]

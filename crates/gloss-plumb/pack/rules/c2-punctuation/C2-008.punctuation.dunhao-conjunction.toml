@@ -1,5 +1,5 @@
 id = "C2-008.punctuation.dunhao-conjunction"
-version = 2
+version = 3
 name = "顿号与并列连词不并用"
 category = "punctuation"
 targets = ["zh"]
@@ -76,6 +76,12 @@ expect_diagnostics = 0
 [[tests]]
 name = "反例·连词属下一词"
 input = "会议讨论了甲、和风细雨式的沟通方法。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·并列项以和／或起头"
+input = "权限分读/写、和/或两组下发。"
 expect_no_change = true
 expect_diagnostics = 0
 

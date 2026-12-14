@@ -42,11 +42,14 @@ pub fn mixed_run_context(input: &super::named::GuardInput<'_>) -> bool {
     let is_in = |ch: Option<char>, set: &[char]| ch.is_some_and(|c| set.contains(&c));
     let exclam_before = before.is_some_and(|ch| matches!(ch, '！' | '？'));
     let period_before = before == Some('。');
-    let run_before = is_in(before, &MIX_STOP) && is_in(before2, &['！', '？']);
+    let run_before_exclam = is_in(before2, &MIX_STOP) && exclam_before;
+    let run_before_period = is_in(before2, &MIX_STOP) && period_before;
     let b1_punct: [char; 5] = ['，', '、', '；', '：', '。'];
     let b2_punct: [char; 4] = ['，', '、', '；', '：'];
-    let b1 = exclam_before && !run_before && is_in(here, &b1_punct) && !is_in(after, &MIX_STOP);
-    let b2 = period_before && !run_before && is_in(here, &b2_punct) && !is_in(after, &MIX_STOP);
+    let b1 =
+        exclam_before && !run_before_exclam && is_in(here, &b1_punct) && !is_in(after, &MIX_STOP);
+    let b2 =
+        period_before && !run_before_period && is_in(here, &b2_punct) && !is_in(after, &MIX_STOP);
     let b3 = !is_in(before, &MIX_STOP)
         && is_in(here, &b2_punct)
         && after.is_some_and(|ch| matches!(ch, '。' | '？' | '！'))
@@ -110,7 +113,15 @@ const GEO_TERRAIN: [&str; 13] = [
 ];
 
 pub fn geo_range_suffix(input: &super::named::GuardInput<'_>) -> bool {
-    !text_starts_with_any(input.chars, input.span.end(), &GEO_TERRAIN)
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    let Some(separator) = (start..end)
+        .find(|at| matches!(chars.get(*at), Some('-' | '－' | '–')))
+        .map(|at| at + 1)
+    else {
+        return true;
+    };
+    !(separator..=end).any(|at| text_starts_with_any(chars, at, &GEO_TERRAIN))
 }
 
 pub fn amount_scale_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -216,10 +227,10 @@ const FOREIGN_STOP_BEFORE: [char; 15] = [
     '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '道', '问', '答',
 ];
 
-const FOREIGN_STOP_AFTER: [char; 39] = [
+const FOREIGN_STOP_AFTER: [char; 44] = [
     '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
     '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
-    '从', '将', '把', '被', '以', '为', '之',
+    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 pub fn foreign_name_period_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -311,55 +322,148 @@ pub fn range_symbol_mix_gate(input: &super::named::GuardInput<'_>) -> bool {
     first != second
 }
 
+const GRADE_CHARS: [char; 3] = ['级', '档', '类'];
+
+pub fn statement_question_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    if chars.get(start) != Some(&'请') {
+        return true;
+    }
+    let han = |ch: char| ('\u{4E00}'..='\u{9FFF}').contains(&ch);
+    if start > 0 && chars.get(start - 1).is_some_and(|ch| han(*ch)) {
+        return false;
+    }
+    let mut at = end;
+    while matches!(chars.get(at), Some(' ') | Some('\t')) {
+        at += 1;
+    }
+    let tail = chars.get(at..).unwrap_or(&[]);
+    !starts_with_any_str(tail, &["还是", "或是", "或者"])
+}
+
+fn starts_with_any_str(tail: &[char], words: &[&str]) -> bool {
+    words.iter().any(|word| {
+        word.chars()
+            .enumerate()
+            .all(|(at, expected)| tail.get(at) == Some(&expected))
+    })
+}
+
+pub fn unit_a_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let end = input.span.end();
+    if char_before(chars, end, 0) != Some('A') {
+        return true;
+    }
+    if char_after(chars, end, 0).is_some_and(|ch| GRADE_CHARS.contains(&ch)) {
+        return false;
+    }
+    if !matches!(char_after(chars, end, 0), Some('、') | Some('，')) {
+        return true;
+    }
+    let mut at = end + 1;
+    let mut digits = 0usize;
+    while char_after(chars, at, 0).is_some_and(|ch| ch.is_ascii_digit()) {
+        at += 1;
+        digits += 1;
+    }
+    if digits == 0 {
+        return true;
+    }
+    if char_after(chars, at, 0) == Some('A')
+        && char_after(chars, at + 1, 0).is_some_and(|ch| GRADE_CHARS.contains(&ch))
+    {
+        return false;
+    }
+    true
+}
+
+pub fn month_day_name_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    let mut at = start;
+    while at < end && chars.get(at).is_some_and(|ch| ch.is_ascii_digit()) {
+        at += 1;
+    }
+    if chars.get(at) != Some(&'.') {
+        return true;
+    }
+    at += 1;
+    while at < end && chars.get(at).is_some_and(|ch| ch.is_ascii_digit()) {
+        at += 1;
+    }
+    !matches!(
+        (chars.get(at), chars.get(at + 1)),
+        (Some('工'), Some('日')) | (Some('生'), Some('日'))
+    )
+}
+
+pub fn prefix_case_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    let digit_before = matches!(char_before(chars, start, 0), Some(ch) if ch.is_ascii_digit())
+        || (matches!(char_before(chars, start, 1), Some(ch) if ch.is_ascii_digit())
+            && matches!(char_before(chars, start, 0), Some(' ') | Some('\u{3000}')));
+    let after_letter = char_after(chars, end, 0).is_some_and(|ch| ch.is_ascii_alphabetic());
+    digit_before && !after_letter
+}
+
+pub fn ellipsis_lone_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    if end - start > 1 {
+        return true;
+    }
+    let neighbor_blocked =
+        char_before(chars, start, 0).is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '…');
+    let after_blocked = char_after(chars, end, 0) == Some('…');
+    !neighbor_blocked && !after_blocked
+}
+
+pub fn unit_symbol_tail_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let tail = char_before(chars, input.span.end(), 0);
+    match tail {
+        Some(ch) if ch.is_ascii_alphabetic() => {
+            !char_after(chars, input.span.end(), 0).is_some_and(|c| c.is_ascii_alphabetic())
+        }
+        _ => true,
+    }
+}
+
 #[allow(
     clippy::expect_used,
     reason = "名册条目的守卫号是本文件常量字面量，解析不可能失败"
 )]
 pub fn entries() -> Vec<(GuardId, GuardFn)> {
-    vec![
+    const ROSTER: [(&str, GuardFn); 17] = [
+        ("amount-scale-gate", amount_scale_gate as GuardFn),
+        ("approx-amb-gate", approx_amb_gate as GuardFn),
+        ("approx-suffix-gate", approx_suffix_gate as GuardFn),
+        ("bracket-space-side", bracket_space_side as GuardFn),
+        ("ellipsis-lone-gate", ellipsis_lone_gate as GuardFn),
         (
-            GuardId::parse("amount-scale-gate").expect("built-in id must parse"),
-            amount_scale_gate as GuardFn,
-        ),
-        (
-            GuardId::parse("approx-amb-gate").expect("built-in id must parse"),
-            approx_amb_gate as GuardFn,
-        ),
-        (
-            GuardId::parse("approx-suffix-gate").expect("built-in id must parse"),
-            approx_suffix_gate as GuardFn,
-        ),
-        (
-            GuardId::parse("bracket-space-side").expect("built-in id must parse"),
-            bracket_space_side as GuardFn,
-        ),
-        (
-            GuardId::parse("foreign-name-period-gate").expect("built-in id must parse"),
+            "foreign-name-period-gate",
             foreign_name_period_gate as GuardFn,
         ),
+        ("geo-range-suffix", geo_range_suffix as GuardFn),
+        ("hanzi-name-dot-gate", hanzi_name_dot_gate as GuardFn),
+        ("mixed-run-context", mixed_run_context as GuardFn),
+        ("month-day-name-gate", month_day_name_gate as GuardFn),
+        ("prefix-case-gate", prefix_case_gate as GuardFn),
+        ("range-symbol-mix-gate", range_symbol_mix_gate as GuardFn),
         (
-            GuardId::parse("geo-range-suffix").expect("built-in id must parse"),
-            geo_range_suffix as GuardFn,
+            "statement-question-gate",
+            statement_question_gate as GuardFn,
         ),
-        (
-            GuardId::parse("hanzi-name-dot-gate").expect("built-in id must parse"),
-            hanzi_name_dot_gate as GuardFn,
-        ),
-        (
-            GuardId::parse("mixed-run-context").expect("built-in id must parse"),
-            mixed_run_context as GuardFn,
-        ),
-        (
-            GuardId::parse("range-symbol-mix-gate").expect("built-in id must parse"),
-            range_symbol_mix_gate as GuardFn,
-        ),
-        (
-            GuardId::parse("time-dot-context").expect("built-in id must parse"),
-            time_dot_context as GuardFn,
-        ),
-        (
-            GuardId::parse("time-form-gate").expect("built-in id must parse"),
-            time_form_gate as GuardFn,
-        ),
-    ]
+        ("time-dot-context", time_dot_context as GuardFn),
+        ("time-form-gate", time_form_gate as GuardFn),
+        ("unit-symbol-tail-gate", unit_symbol_tail_gate as GuardFn),
+        ("unit-a-gate", unit_a_gate as GuardFn),
+    ];
+    ROSTER
+        .iter()
+        .map(|(name, func)| (GuardId::parse(name).expect("built-in id must parse"), *func))
+        .collect()
 }

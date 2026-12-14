@@ -103,7 +103,7 @@ pub fn bare_sentence_gate(input: &super::named::GuardInput<'_>) -> bool {
 
 const PARALLEL_LEAD: [char; 20] = [
     '。', '、', '，', '；', '：', '？', '！', '…', '—', '―', '·', '”', '’', '》', '〉', '」', '』',
-    '】', '〗', '）',
+    '】', '〕', '）',
 ];
 
 pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -126,9 +126,9 @@ pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
     lead(2).is_some_and(han) && gap(0) && gap(1)
 }
 
-const BRACE_SET: [char; 20] = [
-    '—', '–', '…', '·', '“', '”', '‘', '’', '〈', '〉', '《', '》', '「', '」', '『', '』', '【',
-    '】', '（', '）',
+const BRACE_SET: [char; 22] = [
+    '—', '―', '…', '·', '“', '”', '‘', '’', '〈', '〉', '《', '》', '「', '」', '『', '』', '【',
+    '】', '〔', '〕', '（', '）',
 ];
 
 pub fn cn_punct_space_side(input: &super::named::GuardInput<'_>) -> bool {
@@ -149,21 +149,35 @@ pub fn cn_punct_space_side(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 fn sandwiched_brace_run(chars: &[char], start: usize) -> bool {
-    let mut at = start;
-    let mut braces = 0usize;
-    while at > 0 && chars.get(at - 1).is_some_and(|ch| BRACE_SET.contains(ch)) {
-        at -= 1;
-        braces += 1;
-    }
-    if braces == 0 {
-        return false;
-    }
-    let mut spaces = 0usize;
-    while at > 0 && spaces < 4 && matches!(chars.get(at - 1), Some(' ') | Some('\t')) {
-        at -= 1;
-        spaces += 1;
-    }
-    at > 0 && chars.get(at - 1).is_some_and(|ch| ch.is_ascii_alphabetic())
+    let brace_at = |mut cursor: usize, count: usize| -> bool {
+        for _ in 0..count {
+            match cursor.checked_sub(1).and_then(|index| chars.get(index)) {
+                Some(ch) if BRACE_SET.contains(ch) => cursor -= 1,
+                _ => return false,
+            }
+        }
+        true
+    };
+    let space_at = |mut cursor: usize, count: usize| -> bool {
+        for _ in 0..count {
+            match cursor.checked_sub(1).and_then(|index| chars.get(index)) {
+                Some(' ') | Some('\t') => cursor -= 1,
+                _ => return false,
+            }
+        }
+        true
+    };
+    (1..=3).any(|braces| {
+        (1..=2).any(|spaces| {
+            let head = start.saturating_sub(braces + spaces);
+            brace_at(start, braces)
+                && space_at(start - braces, spaces)
+                && head > 0
+                && chars
+                    .get(head - 1)
+                    .is_some_and(|ch| ch.is_ascii_alphabetic())
+        })
+    })
 }
 
 fn resumes_with_word(chars: &[char], from: usize) -> bool {

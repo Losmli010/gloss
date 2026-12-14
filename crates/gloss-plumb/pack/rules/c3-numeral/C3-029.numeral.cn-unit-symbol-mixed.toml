@@ -1,5 +1,5 @@
 id = "C3-029.numeral.cn-unit-symbol-mixed"
-version = 1
+version = 3
 name = "中文单位名称与单位符号不得混写"
 category = "numeral"
 targets = ["zh"]
@@ -12,7 +12,8 @@ auto_fixable = false
 
 [match]
 kind = "pattern"
-pattern = '(?P<lhs>\d+(?:\.\d+)?)(?:千克|公里|千米|毫克|千克米|平方米|立方米|立方米每秒|小时|分钟|秒钟|米|克|吨|升|毫升|瓦|千瓦|秒|分)\s*/\s*(?:kg|km|cm|mm|mg|ml|mL|kWh|kw|kW|kPa|MPa|GHz|MHz|kHz|Pa|kPa|mol|min|ms|nm|dB|t|L|W|J|N|h|s|g|m|Hz(?:[^A-Za-z]|$))|(?P<rhs>\d+(?:\.\d+)?)(?:kg|km|cm|mm|mg|ml|mL|kWh|kw|kW|kPa|MPa|GHz|MHz|kHz|Pa|kPa|mol|min|ms|nm|dB|t|L|W|J|N|h|s|g|m|Hz(?:[^A-Za-z]|$))\s*/\s*(?:千克|公里|千米|毫克|小时|分钟|秒钟|米|克|吨|升|毫升|瓦|千瓦|秒|分)'
+guard = "unit-symbol-tail-gate"
+pattern = '(?P<lhs>\d+(?:\.\d+)?)(?:千克|公里|千米|毫克|千克米|平方米|立方米|立方米每秒|小时|分钟|秒钟|米|克|吨|升|毫升|瓦|千瓦|秒|分)\s*/\s*(?:kg|km|cm|mm|mg|ml|mL|kWh|kw|kW|kPa|MPa|GHz|MHz|kHz|Pa|kPa|mol|min|ms|nm|dB|t|L|W|J|N|h|s|g|m|Hz)|(?P<rhs>\d+(?:\.\d+)?)(?:kg|km|cm|mm|mg|ml|mL|kWh|kw|kW|kPa|MPa|GHz|MHz|kHz|Pa|kPa|mol|min|ms|nm|dB|t|L|W|J|N|h|s|g|m|Hz)\s*/\s*(?:千克|公里|千米|毫克|小时|分钟|秒钟|米|克|吨|升|毫升|瓦|千瓦|秒|分)'
 
 [[match.context]]
 side = "before"

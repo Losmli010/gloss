@@ -1,5 +1,5 @@
 id = "C3-023.numeral.unit-space-excess"
-version = 1
+version = 2
 name = "数值与单位符号之间不留多余空隙"
 category = "numeral"
 targets = ["zh"]
@@ -12,7 +12,8 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '(?P<num>\d+(?:\.\d+)?)[\u3000 ]{2,}(?P<unit>kWh|MHz|min|mol|kg|km|kW|mg|mL|cm|mm|ms|Pa|Hz|h|s|g|m|A(?:[^级档类，、]|$)|V|W|N|J|L)'
+pattern = '(?P<num>\d+(?:\.\d+)?)[\u3000 ]{2,}(?P<unit>kWh|MHz|min|mol|kg|km|kW|mg|mL|cm|mm|ms|Pa|Hz|h|s|g|m|A|V|W|N|J|L)'
+guard = "unit-a-gate"
 
 [[match.context]]
 side = "after"
