@@ -1,5 +1,5 @@
 id = "C3-030.numeral.unit-plural"
-version = 1
+version = 2
 name = "单位符号不加复数形式"
 category = "numeral"
 targets = ["zh"]
@@ -13,6 +13,7 @@ auto_fixable = true
 [match]
 kind = "terms"
 terms = ["kWhs", "kgs", "mgs", "mls", "mins", "mols"]
+guard = "prefix-case-gate"
 
 [emit]
 [emit.replacement_map]

@@ -1,6 +1,6 @@
 id = "C1-026.character.traditional-chars"
-version = 1
-name = "简体语境中的繁体字只诊断不代改"
+version = 2
+name = "简体语境中的繁体独有字形统一为简体字形"
 category = "character"
 targets = ["zh"]
 scope = "field"
@@ -8,11 +8,11 @@ status = "active"
 severity = "warning"
 authority = "C"
 confidence = 95
-auto_fixable = false
+auto_fixable = true
 
 [match]
-kind = "terms"
-terms = ["頭", "長", "髮", "發", "這", "學", "國", "時", "間", "門", "開", "關", "東", "車", "馬", "鳥", "書", "畫", "風", "雲", "電", "機", "業", "產", "經", "濟", "錢", "買", "賣", "廣", "樂", "龜", "幹", "麵", "氣", "隻", "萬", "歲", "豐", "禮", "欄"]
+kind = "chars"
+table = "simplified_pairs"
 
 [constraints]
 avoids = ["code_span"]
@@ -34,14 +34,14 @@ quote = '''干〔乾(3)、幹〕
 [[tests]]
 name = "正例·高频繁体"
 input = "他的頭髮很長。"
-expect_no_change = true
-expect_diagnostics = 3
+expect = "他的头发很长。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·书画语境"
 input = "這位畫家擅長畫鳥。"
-expect_no_change = true
-expect_diagnostics = 5
+expect = "这位画家擅长画鸟。"
+expect_diagnostics = 0
 
 [[tests]]
 name = "反例·已是简体"
@@ -50,13 +50,19 @@ expect_no_change = true
 expect_diagnostics = 0
 
 [[tests]]
-name = "反例·异体字辖区不双报"
+name = "正例·异体专表同映射的繁体字形"
 input = "他把说明书放在抽屉裏面。"
-expect_no_change = true
+expect = "他把说明书放在抽屉里面。"
 expect_diagnostics = 0
 
 [[tests]]
 name = "反例·多字共管的活字不碰"
 input = "故宫博物院收藏着乾隆御笔。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·简体同形字不碰"
+input = "他藉着这几天熟悉了规矩。"
 expect_no_change = true
 expect_diagnostics = 0

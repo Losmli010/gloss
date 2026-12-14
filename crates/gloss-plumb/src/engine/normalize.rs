@@ -1,4 +1,4 @@
-//! 归一变换：产出模板变量取值前的值域变换，封闭六函数。变换不可用时原样
+//! 归一变换：产出模板变量取值前的值域变换，封闭七函数。变换不可用时原样
 //! 返回——替换前后相同，候选被运行入口丢弃，规则不至于把正文改坏；形态
 //! 异常的输入属于将来放宽模式者的责任，不做第二道文法警。汉字数字双向
 //! 转换只认计量读法（零到九千九百九十九），编号用字与亿位以上刻意不收，
@@ -11,6 +11,7 @@ use super::rule::NormalizeName;
 pub fn apply(name: NormalizeName, value: &str) -> String {
     match name {
         NormalizeName::StripLeadingZero => strip_leading_zero(value),
+        NormalizeName::StripTrailingZero => strip_trailing_zero(value),
         NormalizeName::ToHalfwidth => to_halfwidth(value),
         NormalizeName::ToChineseNumeral => to_chinese_numeral(value),
         NormalizeName::FromChineseNumeral => from_chinese_numeral(value),
@@ -21,6 +22,15 @@ pub fn apply(name: NormalizeName, value: &str) -> String {
 
 fn strip_leading_zero(value: &str) -> String {
     let stripped = value.trim_start_matches('0');
+    if stripped.is_empty() {
+        "0".to_owned()
+    } else {
+        stripped.to_owned()
+    }
+}
+
+fn strip_trailing_zero(value: &str) -> String {
+    let stripped = value.trim_end_matches('0');
     if stripped.is_empty() {
         "0".to_owned()
     } else {

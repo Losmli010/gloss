@@ -1,5 +1,5 @@
 id = "C2-049.punctuation.month-day-interpunct"
-version = 2
+version = 3
 name = "含月日的专名应用间隔号并加引号"
 category = "punctuation"
 targets = ["zh"]
@@ -12,7 +12,8 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '(?P<m>1[0-2]|0?[1-9])\.(?P<d>3[01]|[12]\d|0?[1-9])(?P<name>[^工生][\u4e00-\u9fff]{0,8}(?:日|节))'
+pattern = '(?P<m>1[0-2]|0?[1-9])\.(?P<d>3[01]|[12]\d|0?[1-9])(?P<name>[\u4e00-\u9fff]{1,9}(?:日|节))'
+guard = "month-day-name-gate"
 
 [[match.context]]
 side = "before"

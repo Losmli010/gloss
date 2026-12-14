@@ -1,5 +1,5 @@
 id = "C5-012.mixed.cn-en-dash"
-version = 2
+version = 3
 name = "中英文之间的破折号应为中文破折号（——）"
 category = "mixed"
 targets = ["zh"]
@@ -12,7 +12,7 @@ auto_fixable = false
 
 [match]
 kind = "pattern"
-pattern = '[A-Za-z]—[\u4e00-\u9fff]|[\u4e00-\u9fff]—[A-Za-z]'
+pattern = "—"
 guard = "cn-en-dash-boundary"
 
 [constraints]

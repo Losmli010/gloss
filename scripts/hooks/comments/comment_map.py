@@ -198,6 +198,8 @@ FREE_STANDING_RECORDS = frozenset(
         "refactor-core-llm-app-layering",
         "refactor_test_coupling",
         "kani_selective_proofs",
+        "lookahead_rewrite_ledger",
+        "norm_divergence_ledger",
     }
 )
 

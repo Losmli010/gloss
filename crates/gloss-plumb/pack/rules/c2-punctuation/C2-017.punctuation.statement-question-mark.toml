@@ -1,5 +1,5 @@
 id = "C2-017.punctuation.statement-question-mark"
-version = 2
+version = 3
 name = "陈述句含疑问词误用问号"
 category = "punctuation"
 targets = ["zh"]
@@ -12,15 +12,8 @@ auto_fixable = false
 
 [match]
 kind = "pattern"
-pattern = '(?:(?:\A|[^一-龥])请[^问教][^。；，、：?!？!\n]{0,29}(?:是否|能否|可否|如何|怎样|怎么|什么时候|何时|多少|几时)[^。；，、：?!？!\n]{0,30}[?？])|(?:我|你|他|她|它|咱)(?:们)?不知道[^。；，、：?!？!\n]{1,25}(?:为什么|什么时候|为何|何时|什么|怎么|怎样|如何|是否|能否|可否|多少|吗)[^。；，、：?!？!\n]{0,25}[?？]'
-
-[[match.context]]
-side = "after"
-reject_pattern = '[ \t]*(?:还是|或是|或者)'
-
-[[match.context]]
-side = "before"
-reject_pattern = "[一-龥]"
+pattern = '请(?:(?:[^。；，、：?!？!\n问教][^。；，、：?!？!\n]{0,29})?)(?:是否|能否|可否|如何|怎样|怎么|什么时候|何时|多少|几时)[^。；，、：?!？!\n]{0,30}[?？]|(?:我|你|他|她|它|咱)(?:们)?不知道[^。；，、：?!？!\n]{1,25}(?:为什么|什么时候|为何|何时|什么|怎么|怎样|如何|是否|能否|可否|多少|吗)[^。；，、：?!？!\n]{0,25}[?？]'
+guard = "statement-question-gate"
 
 [constraints]
 avoids = ["code_span", "refs_span"]

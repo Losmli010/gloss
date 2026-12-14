@@ -39,10 +39,11 @@ pub enum RegionKind {
     ParenAnnot,
     Range,
     External,
+    SingleLetter,
 }
 
 impl RegionKind {
-    pub const COUNT: usize = 14;
+    pub const COUNT: usize = 15;
     pub const ALL: [RegionKind; Self::COUNT] = [
         RegionKind::Word,
         RegionKind::Abbr,
@@ -58,6 +59,7 @@ impl RegionKind {
         RegionKind::ParenAnnot,
         RegionKind::Range,
         RegionKind::External,
+        RegionKind::SingleLetter,
     ];
 
     fn index(self) -> usize {
@@ -76,6 +78,7 @@ impl RegionKind {
             RegionKind::ParenAnnot => 11,
             RegionKind::Range => 12,
             RegionKind::External => 13,
+            RegionKind::SingleLetter => 14,
         }
     }
 }

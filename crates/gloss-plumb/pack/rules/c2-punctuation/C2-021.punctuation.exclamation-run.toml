@@ -1,5 +1,5 @@
 id = "C2-021.punctuation.exclamation-run"
-version = 2
+version = 3
 name = "叹号连用"
 category = "punctuation"
 targets = ["zh"]
@@ -12,7 +12,11 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = "[!！]*![!！]+"
+pattern = "(?:![!！]|[!！]+!)[!！]*"
+
+[[match.context]]
+side = "after"
+reject_pattern = '\['
 
 [emit]
 replacement = "！"

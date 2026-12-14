@@ -1,5 +1,5 @@
 id = "C3-037.numeral.thousands-dunhao"
-version = 1
+version = 2
 name = "千分位不得用顿号分节"
 category = "numeral"
 targets = ["zh"]
@@ -17,6 +17,10 @@ pattern = '(?P<a>\d{1,3})、(?P<b>\d{3})(?P<amb>、\d{3})?'
 [[match.context]]
 side = "before"
 reject_pattern = '[、\d.]'
+
+[[match.context]]
+side = "after"
+reject_pattern = '(?:\d|[、]\d{1,2}(?:[^\d]|$))'
 
 [emit]
 default_variant = "space_form"

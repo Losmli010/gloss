@@ -1,5 +1,5 @@
 id = "C2-019.punctuation.question-run"
-version = 2
+version = 3
 name = "问号连用"
 category = "punctuation"
 targets = ["zh"]
@@ -12,7 +12,7 @@ auto_fixable = true
 
 [match]
 kind = "pattern"
-pattern = '[?？]*\?[?？]+'
+pattern = '(?:\?[?？]|[?？]+\?)[?？]*'
 
 [emit]
 replacement = "？"

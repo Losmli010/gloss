@@ -183,7 +183,7 @@
 | --- | --- | --- | --- |
 | builtin_registry_resolves_every_named_guard | 名册解析每个守卫名 | 给定首批守卫名，当查名册，则各自可解析 | 2026-12-14 |
 | period_guard_passes_sentence_end_and_vetoes_decimals_and_lists | 句末点号门正反两侧 | 给定句末点、序次语加点、小数点、虚词邻接点与双汉字夹点，当守卫，则句末与虚词放行、其余让开 | 2026-12-14 |
-| conjunction_guard_vetoes_compounds_and_escapes_the_patched_form | 顿号连词门否决与逃逸 | 给定和睦及时一类合成词形与连词加顿号补写形态、普通并列，当守卫，则合成词形让开（补写形态逃逸）、普通并列放行 | 2026-12-14 |
+| conjunction_guard_vetoes_compounds_and_escapes_the_patched_form | 顿号连词门否决与逃逸 | 给定和睦及时一类合成词形、连词后接分隔号的斜杠对（读/写、和/或）、连词加顿号补写形态与普通并列，当守卫，则合成词形与后接分隔号让开（补写形态逃逸）、普通并列放行 | 2026-12-14 |
 | dash_length_guard_mirrors_the_original_verdicts | 破折号补长门复刻原判定 | 给定真破折号、数值范围、地名对、链式、助词窗与年月日邻接，当守卫，则判定与原式逐条一致 | 2026-12-14 |
 | year_pair_guard_vetoes_the_four_digit_form_only | 年份对门只拦四位形 | 给定四位年份起止与页码起止，当守卫，则年份对让开、页码照常 | 2026-12-14 |
 | cn_en_boundary_guard_vetoes_aux_windows_and_passes_plain_borders | 中西边界门判虚词窗 | 给定拉丁到汉字与汉字到拉丁的边界、左右虚词窗与普通边界，当守卫，则虚词窗让开、普通放行 | 2026-12-14 |
@@ -192,6 +192,11 @@
 | foreign_name_period_gate_vetoes_the_virtual_word_pivot | 外国人名句点门拦虚词轴 | 给定名点形态与虚词收尾的句读形态，当守卫，则名点放行、虚词轴让开 | 2026-12-14 |
 | range_symbol_mix_gate_requires_two_distinct_separators | 连接号异形门要两枚互异 | 给定异形对、同形对、异形全角对与单枚分隔号的跨度，当守卫，则互异放行、同形与单枚让开 | 2026-12-14 |
 | time_form_gate_vetoes_the_clock_shape_only | 时刻形态门只拦钟点 | 给定两位钟点、一位钟点、比分与越界小时形态，当守卫，则钟点让开、比分与越界放行 | 2026-12-14 |
+| foreign_name_period_gate_vetoes_the_aux_after_the_dot | 外国人名句点门点后虚词 | 给定专名点、点后虚词与点前虚词形态，当守卫，则专名点放行、两侧虚词邻接让开 | 2026-12-14 |
+| geo_range_suffix_scans_every_position_of_the_far_side | 地貌后缀门扫远端整段 | 给定远端含地貌后缀的城市对、普通城市对与跨度末位外接后缀形态，当守卫，则含后缀与外接后缀让开、普通城市对放行 | 2026-12-14 |
+| mixed_run_context_vetoes_the_run_shapes_both_sides | 标点混排门拦连打让单枚 | 给定顿号后接问叹连打、逗号后接散落句号、冒号后接散落句号与叹号后接散落句号形态，当守卫，则连打垫底的让开、其余放行 | 2026-12-14 |
+| unit_a_gate_vetoes_grade_shapes_after_the_bare_letter | 裸字母单位门拦等级形态 | 给定裸字母单位、字母后随等级字、顿号加数字加字母加等级字与字母前贴汉字形态，当守卫，则等级与列举加等级让开、其余放行 | 2026-12-14 |
+| month_day_name_gate_vetoes_the_live_word_names | 月日专名门拦活字名 | 给定工日名、生日名、节日名与无句点形态，当守卫，则工日与生日让开、节日与其他放行 | 2026-12-14 |
 
 ### `crates/gloss-plumb/src/match/prose_guards.rs`
 
@@ -449,6 +454,16 @@
 | scheduling_is_optimal_against_every_disjoint_subset | 性质·调度最优 | 给定八条以内任意区间与权重，当穷举全部子集对拍，则选中集自身互不相交且总权重恰等于最大不相交子集 | 2026-12-13 |
 
 ## 集成测试
+
+### `crates/gloss-plumb/tests/char_map_property.rs`
+
+`L1` 进程内集成测试：逐字符归一性质（设计 8.3）的宿主。性质判据本身写在本
+测试，缘由是层次约束——闭环层不得引用装载边界，引擎行允许面不含装载边界
+一层，嵌入包从测试目标进，与规则自带用例同址。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| char_map_rules_change_only_mapped_positions | 性质·逐字符归一 | 给定任意偏置混合文本（汉字序数字母数字标点空白加任意统一码字符与高频繁体字形），当嵌入包内产出面为字符表的每条规则单规则闭环，则终稿与原文等长且逐位按表换字或保持原字（期望沿映射链取不动点），表外字符位不动 | 2026-12-14 |
 
 文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
 

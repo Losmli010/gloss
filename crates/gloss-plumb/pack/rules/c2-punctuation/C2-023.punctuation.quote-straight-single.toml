@@ -1,5 +1,5 @@
 id = "C2-023.punctuation.quote-straight-single"
-version = 2
+version = 3
 name = "直单引号应为中文弯单引号且方向正确"
 category = "punctuation"
 targets = ["zh"]
@@ -68,5 +68,11 @@ expect_diagnostics = 1
 [[tests]]
 name = "反例·英文撇号紧贴汉字"
 input = "歌词里唱着It's My Life。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·英文嵌套弯单引号里的词内撇号"
+input = "这篇书评引了‘I won't.’一句。"
 expect_no_change = true
 expect_diagnostics = 0

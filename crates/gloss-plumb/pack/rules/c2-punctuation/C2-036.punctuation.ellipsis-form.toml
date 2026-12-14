@@ -1,5 +1,5 @@
 id = "C2-036.punctuation.ellipsis-form"
-version = 2
+version = 3
 name = "省略号形式应写作六点两字位"
 category = "punctuation"
 targets = ["zh"]
@@ -13,14 +13,7 @@ auto_fixable = true
 [match]
 kind = "pattern"
 pattern = "。{3,}|…{3,}|…"
-
-[[match.context]]
-side = "before"
-reject_pattern = "[A-Za-z0-9…]"
-
-[[match.context]]
-side = "after"
-reject_pattern = "…"
+guard = "ellipsis-lone-gate"
 
 [emit]
 replacement = "……"
