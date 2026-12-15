@@ -84,6 +84,11 @@ plumb-corpus:
     {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
     {{py}} scripts/plumb/corpus_validate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
 
+# 语料差分预言（迁移期配方，工作包 3.7）：构建住规范工作区的全集差分驱动，语料成品五集取期望只涉已迁规则的样本，按等价档案跑闭环并比对终稿与诊断集合；验收是差异清零或全部归因（归因清单在库，叙述随差异归因记录）；规范工作区缺席按用法错退出
+plumb-diff:
+    cargo build --release --manifest-path "${PLUMB_WORKSPACE:?PLUMB_WORKSPACE 未设置}/wp-3-7-diff/diff_driver/Cargo.toml"
+    {{py}} scripts/plumb/corpus_diff.py --driver "${PLUMB_WORKSPACE}/wp-3-7-diff/diff_driver/target/release/diff_driver"
+
 # 克隆后一键环境初始化：工具链校验加可选工具清点加仓库钩子安装（幂等）
 setup:
     {{py}} scripts/dev/setup_dev.py
@@ -330,12 +335,16 @@ gen-manifest tag artifacts-dir:
 
 # ---- 纯文本快速检查（提交前门禁同款，秒级；持续集成的钩子工作流也跑）----
 
-# 纯文本门禁组合：七条纯文本门禁并轨单进程执行，评审结果模板核对，再跑七条工具格式检查；本语言格式化只解析不编译，归文本层
+# 纯文本门禁组合：八条纯文本门禁并轨单进程执行，评审结果模板核对，再跑七条工具格式检查；本语言格式化只解析不编译，归文本层
 text-gates: text-gates-merged review-template fmt fmt-py lint-py fmt-toml lint-toml fmt-md lint-md
 
-# 七条纯文本门禁（密钥、文档引用、行为清单、约束、文案、注释、克隆）的并轨入口：单进程依序执行，任一违规整体非零且报告保持完整
+# 八条纯文本门禁（密钥、文档引用、行为清单、约束、文案、依据记录核对、注释、克隆）的并轨入口：单进程依序执行，任一违规整体非零且报告保持完整
 text-gates-merged:
     {{py}} scripts/hooks/run_text_gates.py
+
+# 依据记录核对单条门禁：规则依据与核验记录、标准登记表三方核对，四个条件任一不过即红；全量核验走全量旗标配方
+basis-check:
+    {{py}} scripts/hooks/check_basis.py
 
 # 硬编码密钥扫描（命中即失败）
 secrets:

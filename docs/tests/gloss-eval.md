@@ -74,7 +74,8 @@
 | gate_reply_parsing_accepts_json_verdict_only | 评委复核回复解析 | 给定合法裁决（JSON）、越界类别与非（JSON）回复，当 `parse_gate_reply`，则合法者出裁决与类别、其余为 `None` | 2026-10-28 |
 | gate_metrics_compute_precision_and_recall | 门禁指标算式对账 | 给定确定的命中、漏报（引文繁体豁免是内生漏报）与放行三类条目，当 `run_gate`，则条目级精确率与召回率按算式得出、类别级对账区分期望与命中 | 2026-10-28 |
 | gate_loader_rejects_bad_expect_duplicate_ids_and_category_mismatch | 门禁数据集加载期校验 | 给定合法条目、非法期望值、重复标识、违约无类别、放行带类别与坏形状行，当 `load_gate_cases`，则合法者载入、其余带行号报错 | 2026-10-28 |
-| gate_dataset_agrees_with_the_gate_offline | 门禁数据集与判定器离线全一致 | 给定内嵌门禁数据集（违约与放行各一批），当 `run_gate`，则条目级精确率与召回率均为 1、各类别期望与命中对账相等、标点类判定数钉在已知过报（1，3）——未来加码过报先红（数据集是受控工件，规则演进须同步改判例） | 2026-11-01 |
+| gate_loader_demands_rule_registration_symmetric_with_expect | 规则级期望登记对称校验 | 给定带规则登记面的合法放行与违约条目、缺登记键行、违约无登记行、放行带登记行与空规则号行，当 `load_gate_cases`，则合法者载入、其余报错——登记键必填且与期望对称 | 2026-12-15 |
+| gate_dataset_agrees_with_the_gate_offline | 门禁数据集与判定器离线全一致 | 给定内嵌门禁数据集（违约与放行各一批），当 `run_gate`，则条目级精确率与召回率均为 1、各类别期望与命中对账相等、标点类判定数钉在已知过报（4，6）——未来加码过报先红（数据集是受控工件，规则演进须同步改判例；2026-12-15 英文判例与登记面入库随钉走新数） | 2026-12-15 |
 
 ### `crates/gloss-eval/src/gold.rs`
 

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""纯文本门禁并轨入口：一个进程依序执行七条纯文本门禁（密钥、文档引用、
-行为清单、约束、文案、注释、克隆），门禁顺序与组合配方的清单序一致，聚合输出即
-七条门禁各自单跑输出的拼接，任一门禁违规时整体退出非零且后续门禁照常执
-行、报告保持完整。七门禁共享一次版本库跟踪清单的枚举结果与两层（字节、
+"""纯文本门禁并轨入口：一个进程依序执行八条纯文本门禁（密钥、文档引用、
+行为清单、约束、文案、依据记录核对、注释、克隆），门禁顺序与组合配方的清
+单序一致，聚合输出即
+八条门禁各自单跑输出的拼接，任一门禁违规时整体退出非零且后续门禁照常执
+行、报告保持完整。八门禁共享一次版本库跟踪清单的枚举结果与两层（字节、
 解码）惰性内容缓存：跟踪清单与约束门禁的工作区清单各只枚举一次、文件内
 容只读一次，经缓存读取的解码
 容错口径与通用换行翻译逐点对齐各门禁自行打开文件的语义。克隆门禁经子进
 程调检测引擎（jscpd）出克隆清单，引擎缺席按无法判定处置，判罚口径收在
-其自身脚本。各门禁的运行入
+其自身脚本；依据记录核对门禁只读仓内规则、登记表与核验记录，不下载不读
+原件，原件缺席不影响判定。各门禁的运行入
 口带可选内容装入器参数，缺省自行读取，单条配方与既有单测行为不变。取舍
 见记录文件。
 
@@ -25,6 +27,7 @@ from typing import Any
 _HOOKS = os.path.dirname(os.path.abspath(__file__))
 
 import check_agents_doc  # noqa: E402
+import check_basis  # noqa: E402
 import check_duplication  # noqa: E402
 import check_secrets  # noqa: E402
 import check_test_bdd  # noqa: E402
@@ -41,6 +44,7 @@ GATES = (
     ("test-bdd", check_test_bdd),
     ("constraints", constraints),
     ("i18n", i18n),
+    ("basis", check_basis),
     ("comments", check_comments),
     ("duplicates", check_duplication),
 )

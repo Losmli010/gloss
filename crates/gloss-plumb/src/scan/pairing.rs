@@ -185,9 +185,14 @@ fn by_direction(chars: &[char], spots: &[Spot], family: &Family) -> Result<Pairi
     } else {
         Balance::Unclosed
     };
+    let unclosed = if balance == Balance::Paired {
+        Vec::new()
+    } else {
+        stack
+    };
     Ok(Pairing {
         pairs,
-        unclosed: stack,
+        unclosed,
         balance,
     })
 }
@@ -348,9 +353,34 @@ mod tests {
     fn multi_paragraph_quotes_leave_line_initial_opens_unreported() {
         let family = Family::double_quotes(('“', '”'));
         let text = "他这样谈幸福：\n“幸福是知道自己喜欢什么。……\n“幸福是知道自己擅长什么。……”";
-        assert_eq!(pairing_of(text, &family, true, &[]).1, Balance::Paired);
+        let (pairs, balance) = pairing_of(text, &family, true, &[]);
+        assert_eq!(balance, Balance::Paired);
+        assert!(
+            pairs.len() == 1,
+            "the last complete pair still resolves, got {pairs:?}"
+        );
         let broken = "段首开了引号\n“这一段后面忘了闭合。再写一行。";
         assert_eq!(pairing_of(broken, &family, true, &[]).1, Balance::Unclosed);
+    }
+
+    #[test]
+    fn paired_balance_carries_no_unclosed_positions() {
+        let family = Family::double_quotes(('“', '”'));
+        let text = "他在报告中写道：\n“第一段内容。……\n“第二段内容。……”";
+        let chars = chars_of(text);
+        let convention = Convention {
+            family: &family,
+            skip_english: true,
+            skip: &[],
+            sheets: &Sheets::minimal(),
+        };
+        let pairing = resolve(&chars, &convention).expect("fixture pairing must build");
+        assert_eq!(pairing.balance(), Balance::Paired);
+        assert!(
+            pairing.unclosed().is_empty(),
+            "a paired balance reports no unclosed marks, got {:?}",
+            pairing.unclosed()
+        );
     }
 
     #[test]

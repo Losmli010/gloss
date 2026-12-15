@@ -11,3 +11,5 @@
 - `term_annotate_gate_vetoes_paren_inner_and_word_fragments`：术语注记门的前置
   否决无条件执行的锁定——括号内壁隔空格的英文段与字母邻接的词片段让开
   （幂等支柱与词边界），汉字前窗与句首后窗照常放行；评审一轮的回归测试。
+- `quoted_proper_noun_yield_gate_vetoes_candidates_containing_registered_forms`（2026-12-15，工作包 3.7）：引号句候选携带在册专名形态（大小写不敏感、整词界）时整句让位——语料差分抓到 iPhone 起头的引文句被机械抬成 IPhone（原式的白名单交集让位在迁移中丢失），守卫恢复让位面，词面与降级判定条的正则面同源。
+- `proper_noun_forms_match_the_degraded_rule_pattern_face`（2026-12-15，评审一轮补）：让位守卫的十字常量与降级判定条的正则交替面是两份手工同步的副本，差异归因记录声称同源而无门禁锁定会静默漂移——编译期内嵌读规则文件拆词排序比对，漂移即红。

@@ -13,6 +13,7 @@ auto_fixable = true
 [match]
 kind = "pattern"
 pattern = '“(?P<lead>[a-z])(?P<rest>[^“”\n\u4e00-\u9fff]{0,59}[.?!])”'
+guard = "quoted-proper-noun-yield-gate"
 
 [emit]
 replacement = "“{lead}{rest}”"
@@ -50,8 +51,20 @@ expect_diagnostics = 0
 
 [[tests]]
 name = "正例·句身含既有大写形态（只抬首字符）"
-input = "他说“money talks to RNA.”然后走了。"
-expect = "他说“Money talks to RNA.”然后走了。"
+input = "他说“money talks to NASA.”然后走了。"
+expect = "他说“Money talks to NASA.”然后走了。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·专名起头的引号句整句让位"
+input = "他说“iPhone changed everything.”之后走了。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·句内含专名的引号句整句让位"
+input = "她写下“the rna world hypothesis.”作注。"
+expect_no_change = true
 expect_diagnostics = 0
 
 [[tests]]

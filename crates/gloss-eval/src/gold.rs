@@ -636,7 +636,7 @@ mod tests {
             "the committed golden must match the current judge: {}",
             report.render_mismatch()
         );
-        assert_eq!(report.compared.get(GROUP_GATE), Some(&35));
+        assert_eq!(report.compared.get(GROUP_GATE), Some(&43));
         assert_eq!(report.compared.get(GROUP_REMEDY), Some(&8));
         assert_eq!(
             report.skipped_rows, 2393,

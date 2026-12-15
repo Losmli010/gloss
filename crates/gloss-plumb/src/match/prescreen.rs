@@ -24,29 +24,36 @@ impl TriggerTable {
                 continue;
             }
             for &(start, end) in first.ranges() {
-                spans.push((start, end, index));
+                spans.push((start, end.saturating_add(1), index));
             }
         }
+        spans.sort_unstable_by_key(|&(start, end, index)| (start, end, index));
         let mut bounds: Vec<u32> = spans
             .iter()
-            .flat_map(|&(start, end, _)| [start, end.saturating_add(1)])
+            .flat_map(|&(start, end, _)| [start, end])
             .collect();
         bounds.sort_unstable();
         bounds.dedup();
         let mut intervals: Vec<(u32, u32, Vec<usize>)> = Vec::new();
+        let mut active: Vec<(u32, usize)> = Vec::new();
+        let mut next = 0usize;
         for window in bounds.windows(2) {
             if let [low, high] = window {
-                let probe = *low;
-                let mut members: Vec<usize> = spans
-                    .iter()
-                    .filter(|&&(start, end, _)| start <= probe && probe <= end)
-                    .map(|&(_, _, index)| index)
-                    .collect();
+                while let Some(&(start, end, index)) = spans.get(next) {
+                    if start > *low {
+                        break;
+                    }
+                    active.push((end, index));
+                    next += 1;
+                }
+                active.retain(|&(end, _)| end > *low);
+                if active.is_empty() {
+                    continue;
+                }
+                let mut members: Vec<usize> = active.iter().map(|&(_, index)| index).collect();
                 members.sort_unstable();
                 members.dedup();
-                if !members.is_empty() {
-                    intervals.push((*low, high.saturating_sub(1), members));
-                }
+                intervals.push((*low, high.saturating_sub(1), members));
             }
         }
         Self {
@@ -106,6 +113,67 @@ mod tests {
             .filter(|(_, mark)| **mark)
             .map(|(index, _)| index)
             .collect()
+    }
+
+    fn per_window_reference(firsts: &[&FirstSet]) -> Vec<(u32, u32, Vec<usize>)> {
+        let mut spans: Vec<(u32, u32, usize)> = Vec::new();
+        for (index, first) in firsts.iter().enumerate() {
+            for &(start, end) in first.ranges() {
+                spans.push((start, end.saturating_add(1), index));
+            }
+        }
+        let mut bounds: Vec<u32> = spans
+            .iter()
+            .flat_map(|&(start, end, _)| [start, end])
+            .collect();
+        bounds.sort_unstable();
+        bounds.dedup();
+        let mut expected: Vec<(u32, u32, Vec<usize>)> = Vec::new();
+        for window in bounds.windows(2) {
+            if let [low, high] = window {
+                let mut members: Vec<usize> = spans
+                    .iter()
+                    .filter(|&&(start, end, _)| start <= *low && *low < end)
+                    .map(|&(_, _, index)| index)
+                    .collect();
+                members.sort_unstable();
+                members.dedup();
+                if !members.is_empty() {
+                    expected.push((*low, high.saturating_sub(1), members));
+                }
+            }
+        }
+        expected
+    }
+
+    #[test]
+    fn swept_build_matches_the_per_window_reference_on_wide_scattered_ranges() {
+        let wide: Vec<char> = (0..400u32)
+            .flat_map(|step| {
+                [
+                    0x4E00 + step * 5,
+                    0x4E00 + step * 5 + 1,
+                    0x4E00 + step * 5 + 2,
+                ]
+            })
+            .filter_map(char::from_u32)
+            .collect();
+        let first_wide = FirstSet::from_chars(wide.iter().copied());
+        let wide_ranges = first_wide.ranges().len();
+        assert!(
+            wide_ranges >= 200,
+            "the fixture must be a wide scattered set, got {wide_ranges} ranges"
+        );
+        let first_sparse = set("[\u{4E00}\u{4E10}\u{9FFF}]");
+        let first_latin = set("[a-z]");
+        let firsts = vec![&first_wide, &first_sparse, &first_latin];
+        let swept = TriggerTable::build(firsts.as_slice());
+        assert_eq!(swept.intervals, per_window_reference(firsts.as_slice()));
+        assert_eq!(
+            marked(&swept, "a\u{4E05}b\u{9FFF}"),
+            vec![0, 1, 2],
+            "the swept table marks the same rules on probe text"
+        );
     }
 
     #[test]

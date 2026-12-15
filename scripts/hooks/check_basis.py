@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """依据核验记录核对门禁：规则依据与核验记录、标准登记表三方核对，引文改了
-一个字或标准换了版本，记录立刻失效。核对四条件：每条依据都有记录（含陈旧
-多出的记录）；记录里的引文摘要值等于规则文件里当前的引文（按引文字符串的
-原样编码字节计算摘要）；记录里的原件摘要值等于登记表里当前的版本；自标照
-录的依据必须机器核过（逐字或字形命中）或对上登记表渲染核对台账里的人工核
-对记录。另核引用不悬空：依据所引标准必须落在登记表的原件条目或非标准来源
-登记里，两头都认不出即罚。
+一个字或标准换了版本，记录立刻失效。核对四条件：每条依据都有记录；记录里
+的引文摘要值等于规则文件里当前的引文（按引文字符串的原样编码字节计算摘
+要）；记录里的原件摘要值等于登记表里当前的版本；自标照录的依据必须机器核
+过（逐字或字形命中）或对上登记表渲染核对台账里的人工核对记录。另核引用不
+悬空：依据所引标准必须落在登记表的原件条目或非标准来源登记里，两头都认不
+出即罚。记录侧只进不出：规则未落盘批次的既有核验行与不迁规则的核验历史
+按陈旧行计数报告，不判罚，规则落盘后同键记录自动转为受检（设计 7.8 的四
+条件只对仓内在场依据设界）。
 
-规则文件的受检形态是规范分包的规则目录（每批三起落盘后接入纯文本门禁组
-合）；本批只有登记表与核验记录两份数据，规则目录缺席按无法完成判定退出，
-不静默放行。全量核验走全量旗标：需要规范工作区（环境变量给出路径）在册，
-其自带的核验脚本对着原件跑出记录、经导出脚本转成仓内格式后写回登记目录，
-随后对本仓记录做无规则侧的完整性复核（方式取值、原件指纹对表、渲染台账
-覆盖）；工作区或导出脚本缺席按无法完成判定退出，缺原件由导出脚本报出缺
-哪几份。违规报告经统一诊断出口打印，退出码按全脚本统一约定；用法与旗标
+规则文件的受检形态是规范分包的规则目录（字段族落盘后随工作包 3.7 接进纯
+文本门禁组合）；规则目录缺席按无法完成判定退出，不静默放行。全量旗标：
+需要规范工作区（环境变量给出路径）在册，
+其自带的核验脚本对着原件跑出记录、经导出脚本转成仓内格式后写回登记目录
+（仓内规则目录随行传给导出脚本，新立规则的依据按同文同源机器核验行派
+生），随后对本仓记录做无规则侧的完整性复核（方式取值、原件指纹对表、渲染
+台账覆盖）；工作区或导出脚本缺席按无法完成判定退出，缺原件由导出脚本报出
+缺哪几份。违规报告经统一诊断出口打印，退出码按全脚本统一约定；用法与旗标
 看命令帮助，规则目录与登记目录都可显式传入，缺省取规范分包的约定位置。
 """
 
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import os
 import re
 import subprocess
@@ -28,6 +32,7 @@ import sys
 from typing import Any
 
 import gate_report
+import tomllib
 
 _HOOKS = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(_HOOKS, "..", ".."))
@@ -79,14 +84,18 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def load_toml(path: str) -> dict[str, Any]:
-    import tomllib
+def load_toml(path: str, loader: Any = None) -> dict[str, Any]:
+    """表格数据装载：经并轨装入器读字节（缓存共享），缺席自行打开；
+    解析失败原样抛出，由调用方按失败关闭处置。"""
+    if loader is not None:
+        data = loader.read_bytes(path)
+    else:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    return tomllib.load(io.BytesIO(data))
 
-    with open(path, "rb") as fh:
-        return tomllib.load(fh)
 
-
-def load_rules(rules_dir: str) -> dict[str, tuple[str, list[dict[str, Any]]]]:
+def load_rules(rules_dir: str, loader: Any = None) -> dict[str, tuple[str, list[dict[str, Any]]]]:
     """规则目录到“规则号到（文件，依据清单）”的映射：递归收集，解析失败失败关闭。"""
     out: dict[str, tuple[str, list[dict[str, Any]]]] = {}
     if not os.path.isdir(rules_dir):
@@ -96,7 +105,7 @@ def load_rules(rules_dir: str) -> dict[str, tuple[str, list[dict[str, Any]]]]:
             if not name.endswith(".toml"):
                 continue
             path = os.path.join(base, name)
-            data = load_toml(path)
+            data = load_toml(path, loader)
             rule_id = str(data.get("id") or "")
             if not rule_id:
                 raise ValueError("rule file without id: %s" % path)
@@ -193,12 +202,10 @@ def check(
         rows[key] = row
     editions = edition_rows(registry)
     covers = ledger_covers(registry)
-    seen: set[tuple[str, int]] = set()
     for rule_id in sorted(rules):
         rule_path, bases = rules[rule_id]
         for idx, basis in enumerate(bases):
             key = (rule_id, idx)
-            seen.add(key)
             where = rule_path
             row = rows.get(key)
             if resolve_standard(str(basis.get("standard") or ""), registry) is None:
@@ -274,18 +281,25 @@ def check(
                             remedy=NOT_VERIFIED_REMEDY,
                         )
                     )
-    for key in sorted(rows):
-        if key not in seen:
-            findings.append(
-                gate_report.Finding(
-                    rule=RULE_BASIS_RECORD_MISSING,
-                    path="verification.toml",
-                    line=0,
-                    message="record row without a rule basis (%s #%d)" % key,
-                    remedy=RECORD_MISSING_REMEDY,
-                )
-            )
     return findings
+
+
+def stale_record_rows(
+    rules: dict[str, tuple[str, list[dict[str, Any]]]], record: dict[str, Any]
+) -> list[tuple[str, int]]:
+    """陈旧记录行：记录在册而仓内规则缺席的（规则号，序号）——未落盘批次的
+    既有核验与不迁规则（按已定立场弃迁的那几条）的核验历史，计数报告，
+    不判罚；规则落盘后同键记录自动转为受检。"""
+    seen: set[tuple[str, int]] = set()
+    for rule_id, (_path, bases) in rules.items():
+        for idx in range(len(bases)):
+            seen.add((rule_id, idx))
+    out: list[tuple[str, int]] = []
+    for row in record.get("basis") or []:
+        key = (str(row.get("rule") or ""), int(row.get("basis", -1)))
+        if key not in seen:
+            out.append(key)
+    return sorted(set(out))
 
 
 def check_record_shape(
@@ -349,9 +363,10 @@ def check_record_shape(
     return findings
 
 
-def run_full(standards_dir: str, workspace: str) -> int:
-    """迁移期全量核验：规范工作区的核验脚本对着原件跑出记录并写回登记目录，
-    随后做无规则侧的完整性复核；工作区与导出脚本缺席按无法完成判定退出。"""
+def run_full(standards_dir: str, workspace: str, rules_dir: str) -> int:
+    """迁移期全量核验：规范工作区的核验脚本对着原件跑出记录并写回登记目录
+    （仓内规则目录随行传给导出脚本，新立规则按同文同源派生记录行），随后做
+    无规则侧的完整性复核；工作区与导出脚本缺席按无法完成判定退出。"""
     converter = os.path.join(workspace, CONVERTER_REL)
     registry_path = os.path.join(standards_dir, "registry.toml")
     record_path = os.path.join(standards_dir, "verification.toml")
@@ -369,7 +384,16 @@ def run_full(standards_dir: str, workspace: str) -> int:
         )
         return gate_report.EXIT_INFRA
     proc = subprocess.run(
-        [sys.executable, converter, "--output", record_path, "--registry", registry_path]
+        [
+            sys.executable,
+            converter,
+            "--output",
+            record_path,
+            "--registry",
+            registry_path,
+            "--rules",
+            rules_dir,
+        ]
     )
     if proc.returncode != 0:
         return proc.returncode
@@ -391,7 +415,7 @@ def run_full(standards_dir: str, workspace: str) -> int:
     return gate_report.EXIT_PASS
 
 
-def main() -> int:
+def main(loader: Any = None) -> int:
     parser = argparse.ArgumentParser(add_help=True)
     parser.add_argument("--full", action="store_true", help="跑迁移期全量核验并写回核验记录")
     parser.add_argument("--rules", default=DEFAULT_RULES_DIR, help="规则目录（仓内规则落盘后生效）")
@@ -404,8 +428,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.full:
-        return run_full(args.standards, args.plumb_workspace)
-
+        return run_full(args.standards, args.plumb_workspace, args.rules)
     standards_dir = args.standards
     registry_path = os.path.join(standards_dir, "registry.toml")
     record_path = os.path.join(standards_dir, "verification.toml")
@@ -414,17 +437,17 @@ def main() -> int:
             gate_report.fail(gate_report.infra_failure("standards data not found: %s" % path))
             return gate_report.EXIT_INFRA
     try:
-        rules = load_rules(args.rules)
-    except (OSError, ValueError) as exc:
+        rules = load_rules(args.rules, loader)
+        registry = load_toml(registry_path, loader)
+        record = load_toml(record_path, loader)
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
         gate_report.fail(
             gate_report.infra_failure(
-                "rules directory unavailable (%s): the rule files land with the"
-                " migration batches; the record check needs them on disk" % exc
+                "basis check data unreadable (%s): rules, registry and record"
+                " must parse for the record check to judge" % exc
             )
         )
         return gate_report.EXIT_INFRA
-    registry = load_toml(registry_path)
-    record = load_toml(record_path)
     findings = check(rules, registry, record)
     for finding in findings:
         gate_report.fail(finding)
@@ -432,9 +455,15 @@ def main() -> int:
         gate_report.finish(findings)
         return gate_report.EXIT_VIOLATION
     entries = sum(len(bases) for _path, bases in rules.values())
+    stale = stale_record_rows(rules, record)
+    stale_note = (
+        ", %d record rows for rules not on disk yet (counted, not judged)" % len(stale)
+        if stale
+        else ""
+    )
     print(
-        "basis record check: %d rules, %d basis entries, all conditions hold"
-        % (len(rules), entries)
+        "basis record check: %d rules, %d basis entries, all conditions hold%s"
+        % (len(rules), entries, stale_note)
     )
     return gate_report.EXIT_PASS
 

@@ -208,6 +208,8 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | quoted_word_gate_reads_the_three_lead_windows | 引号裹词门前窗三支 | 给定汉字邻接与拉丁邻接的引号词，当守卫，则汉字窗放行、拉丁窗让开 | 2026-12-14 |
+| quoted_proper_noun_yield_gate_vetoes_candidates_containing_registered_forms | 引号句专名让位守卫 | 给定携带在册专名形态（品牌名大小写两态、长词覆盖形）与洁净小写句的引号句候选，当过让位守卫，则带专名者整句否决、洁净句保持修复路径——大小写不敏感整词界扫描 | 2026-12-15 |
+| proper_noun_forms_match_the_degraded_rule_pattern_face | 让位词面与降级条正则面同源 | 给定降级判定条规则文件的正则交替面（编译期内嵌读取），当拆词排序与守卫常量比对，则两份词面逐词一致——词面单源靠测试锁定，漂移即红 | 2026-12-15 |
 | book_title_gate_vetoes_the_number_dash_form | 题名门拦编号形态 | 给定纯西文题名与夹数字加连接号的编号名段，当守卫，则题名放行、编号让开 | 2026-12-14 |
 | paren_strip_gate_vetoes_the_function_word_head | 剥除门拦虚词头词 | 给定虚词收尾头词与普通头词的括注，当守卫，则虚词让开、普通放行 | 2026-12-14 |
 | paren_dup_gate_detects_the_repeated_han_tail | 重复注记门认尾段重复 | 给定带重复汉字段的括注与普通括注，当守卫，则重复放行、普通静默 | 2026-12-14 |
@@ -308,6 +310,7 @@
 | trigger_table_marks_rules_by_first_char_intervals | 触发表按位标记 | 给定三类键面互异的规则与混排文本，当扫触发表，则命中位上各规则标记、区段外文本零标记、空文本零标记 | 2026-12-13 |
 | anywhere_rules_stay_marked_on_every_text | 全域规则恒在场 | 给定全域触发规则与汉字键规则，当扫任意文本（含空），则全域规则恒被标记、键面规则只认自己的键 | 2026-12-13 |
 | overlapping_first_chars_share_one_interval | 共享首字符并入同段 | 给定首字符共享的三条规则，当编触发表，则共享字符并入同段并携带双方、独立字符各自成段——扫线区段互不相交 | 2026-12-13 |
+| swept_build_matches_the_per_window_reference_on_wide_scattered_ranges | 扫线建表与逐窗参照等价 | 给定宽散区段首集（大字符表面形态）与稀疏、拉丁首集并立，当扫线建表，则区间表与逐窗全量参照逐区间一致、探针文本标记逐位一致 | 2026-12-15 |
 
 ### `crates/gloss-plumb/src/match/structure.rs`
 
@@ -440,7 +443,8 @@
 | --- | --- | --- | --- |
 | straight_quotes_pair_by_alternation_and_report_unclosed | 无方向家族的交替配平 | 给定一枚落单、闭多于开与恰成一对的直引号文本，当配平，则落单与闭多于开报失衡、成对者交出一对 | 2026-12-13 |
 | curly_quotes_pair_by_direction_and_flip_when_the_convention_reverses | 方向栈与全篇约定翻转 | 给定正常配对、整段反向与同家族嵌套三段文本，当配平，则按字符方向配对、首闭翻转成交替、嵌套出内外两对 | 2026-12-13 |
-| multi_paragraph_quotes_leave_line_initial_opens_unreported | 多段引文的行首判据 | 给定每段开头仅前引号末段收后引号的合法形态与段首开了后面忘了闭的残缺形态，当配平，则前者放行、后者报失衡 | 2026-12-13 |
+| multi_paragraph_quotes_leave_line_initial_opens_unreported | 多段引文的行首判据 | 给定每段开头仅前引号末段收后引号的合法形态与段首开了后面忘了闭的残缺形态，当配平，则前者放行且末段完整配对仍解出、后者报失衡 | 2026-12-15 |
+| paired_balance_carries_no_unclosed_positions | 配对即无未闭合位不变量 | 给定多段引文形态（每段开头仅前引号、末段收后引号），当解算配对，则余额判定为配对时未闭合位为空——引擎按未闭合位出报，带位会把豁免形态报成失衡（语料差分抓到的回归） | 2026-12-15 |
 | english_adjacent_and_skipped_positions_stay_off_the_stack | 英文邻接与跳过跨度 | 给定词内撇号文本与代码片段内的落单引号，当配平，则两者都不进栈、不误报失衡 | 2026-12-13 |
 | brackets_pair_by_direction_when_english_adjacency_is_off | 括号家族的方向栈 | 给定紧贴英文的配平括注、真失衡、孤儿闭括号与同形嵌套四段文本，当配平（英文邻接关），则配平者交出对、失衡者报失衡、嵌套出内外两对 | 2026-12-13 |
 
