@@ -1,11 +1,14 @@
 //! 验收判据：修复前后的两次审计投影与两份文本到三档结论的纯判定。清零：点
-//! 名的诊断在修复后的审计里全部消失，且诊断无增、未点名文本未动、外部区域
-//! 未动；改善：诊断只减不增，未点名文本与外部区域未动——采纳为新的底座继
-//! 续修；劣化：其余情形，这一轮丢弃，底座不动。诊断有增、未点名文本有变或
-//! 外部区域有变时既不判清零也不判改善。缘由（改后仍带着的诊断）只带规则号
-//! 与位置，不带任何文本；未点名段的对齐按前缀锚、后缀锚加最左可行匹配，替
-//! 换文与相邻原文偶然重合时判从严（交回劣化），不判从宽；同输入两次判定逐
-//! 位相同。
+//! 名的规则在修复后的审计里零诊断，且诊断无增、未点名文本未动、外部区域未
+//! 动；改善：诊断只减不增，未点名文本与外部区域未动——采纳为新的底座继续
+//! 修；劣化：其余情形，这一轮丢弃，底座不动。点名消失按规则计，不按跨度相
+//! 交判——修复轮会改变长度、后续点名位置随之漂移，按旧坐标比对会漏判残余
+//! 违约；规则级消除对漂移免疫。诊断有增、未点名文本有变或外部区域有变时既
+//! 不判清零也不判改善。缘由（改后仍带着的诊断）只带规则号与位置，不带任何
+//! 文本。未点名段的对齐是文本层面的包含判据——点名跨度之外的字面段按前缀
+//! 锚、后缀锚加最左可行匹配保序出现，不追踪编辑本身：中段最左匹配在构造型
+//! 输入上两个方向都可能出错，替换文偶然复写相邻原文时可误放行，字面自重叠
+//! 时可误拒收，两个方向都不承诺；同输入两次判定逐位相同。
 
 use std::collections::BTreeMap;
 
@@ -59,11 +62,10 @@ pub fn accept(a: &Assessment<'_>) -> Acceptance {
     );
     let growth = counts_grew(a.before, a.after);
     let shrunk = a.after.len() < a.before.len();
-    let named_gone = a.named.iter().all(|entry| {
-        !a.after
-            .iter()
-            .any(|left| left.rule == entry.rule && left.span.intersects(&entry.span))
-    });
+    let named_gone = a
+        .named
+        .iter()
+        .all(|entry| a.after.iter().all(|left| left.rule != entry.rule));
     let outcome = if named_gone && !growth && untouched && external {
         Outcome::Cleared
     } else if !growth && shrunk && untouched && external {
@@ -228,6 +230,27 @@ mod tests {
     }
 
     #[test]
+    fn improved_when_a_named_spot_survives_shifted_by_an_earlier_fix() {
+        let named = vec![spot(SPACING, 1, 2), spot(SPACING, 3, 4)];
+        let before = named.clone();
+        let after = vec![spot(SPACING, 2, 3)];
+        let verdict = judged(
+            &named,
+            &before,
+            &after,
+            &chars("甲　乙　丙"),
+            &chars("甲乙　丙"),
+        );
+        assert_eq!(
+            verdict.outcome,
+            Outcome::Improved,
+            "the surviving spot drifted left out of its old span; clearing here would \
+             adopt a half-repaired reply"
+        );
+        assert_eq!(verdict.remaining, after);
+    }
+
+    #[test]
     fn improved_adopts_a_round_that_only_edits_named_spans() {
         let named = vec![spot(SPACING, 1, 2), spot(FOREIGN, 3, 4)];
         let before = named.clone();
@@ -256,6 +279,45 @@ mod tests {
             verdict.outcome,
             Outcome::Worse,
             "the head char moved though nothing named covers it"
+        );
+    }
+
+    #[test]
+    fn improved_survives_length_changes_inside_the_named_spans() {
+        let named = vec![spot(SPACING, 1, 2)];
+        let before = vec![spot(SPACING, 1, 2), spot(SPACING, 3, 4)];
+        let after = vec![spot(SPACING, 4, 5)];
+        let verdict = judged(
+            &named,
+            &before,
+            &after,
+            &chars("甲　乙　丙"),
+            &chars("甲某某乙　丙"),
+        );
+        assert_eq!(
+            verdict.outcome,
+            Outcome::Improved,
+            "the zone grew by one char, the tail anchor still finds the surviving spot"
+        );
+        assert_eq!(verdict.remaining, after);
+    }
+
+    #[test]
+    fn untouched_frame_reads_as_textual_containment_not_edit_tracking() {
+        let named = vec![spot(SPACING, 1, 2), spot(SPACING, 3, 4)];
+        let before = named.clone();
+        let verdict = judged(
+            &named,
+            &before,
+            &[],
+            &chars("甲　好　丙"),
+            &chars("甲某好丙"),
+        );
+        assert_eq!(
+            verdict.outcome,
+            Outcome::Cleared,
+            "outside chars survive in order (the mid literal matched inside the zone \
+             replacement); the frame is a textual containment check, not edit tracking"
         );
     }
 
@@ -405,10 +467,12 @@ mod prop {
             let verdict = judged(&input);
             if verdict.outcome == Outcome::Cleared {
                 for entry in &input.2 {
-                    let gone = !input.4.iter().any(|left| {
-                        left.rule == entry.rule && left.span.intersects(&entry.span)
-                    });
-                    prop_assert!(gone, "a named diagnostic survived a cleared verdict");
+                    let gone = input.4.iter().all(|left| left.rule != entry.rule);
+                    prop_assert!(
+                        gone,
+                        "a named rule still reports diagnostics after a cleared verdict, \
+                         wherever they drifted"
+                    );
                 }
             }
         }
