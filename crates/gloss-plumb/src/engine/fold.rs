@@ -331,7 +331,7 @@ pub(super) fn external_shift(external: &[Span], changes: &[NetChange]) -> Vec<Sp
     out
 }
 
-pub(super) fn merge_spans(mut spans: Vec<Span>) -> Vec<Span> {
+pub(crate) fn merge_spans(mut spans: Vec<Span>) -> Vec<Span> {
     spans.sort_by_key(|span| (span.start(), span.end()));
     let mut merged: Vec<Span> = Vec::with_capacity(spans.len());
     for span in spans {

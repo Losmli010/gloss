@@ -127,6 +127,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 应用界面上下文件与规范分包上下文谓词件撞名：家族前缀消歧
     "crates/gloss-app/src/ui/context.rs": "ui_context",
     "crates/gloss-plumb/src/context.rs": "plumb_context",
+    # 规范分包修复件的引导表与装载边界的引导覆盖夹具撞名：修复件侧带家族前缀
+    "crates/gloss-plumb/src/repair/guide.rs": "repair_guide",
     "crates/gloss-plumb/src/core/text.rs": "plumb_text",
     # 领域防护与规范引擎裁决层的约束分流撞名：规范侧带分包前缀
     "crates/gloss-plumb/src/solve/guard.rs": "plumb_guard",

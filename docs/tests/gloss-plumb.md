@@ -388,6 +388,45 @@
 | a_targetless_profile_still_refuses_names_outside_its_scopes | 不限目标的点名仍受作用面约束 | 给定不声明目标语言但只收文档面的档案点名一条字段面规则，当走装载链，则交回作用面不符的点名拒绝——不限目标不免除作用面核对 | 2026-12-15 |
 | a_rule_naming_an_unknown_guard_is_refused_until_the_roster_carries_it | 命名守卫的名册封闭 | 给定模式规则引用名册外的守卫名，当走装载链，则交回匹配体错误并点名空名册——名册是引擎侧封闭代码面，装载入口不带名册参数，登记随工作包 3.3 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/repair/accept.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| improved_when_a_named_spot_survives_shifted_by_an_earlier_fix | 漂移残余不清零 | 给定点名两处、修复只删第一处且残余违约漂出旧跨度（甲　乙　丙改甲乙　丙），当验收，则判改善并带残余缘由——按旧坐标相交比对会漏判半修文本（评审 1 轮实证的回归测试） | 2026-12-16 |
+| improved_survives_length_changes_inside_the_named_spans | 点名段内长度变化不伤判据 | 给定点名段被拉长一字符、尾段锚仍对上且另一违约原位仍在，当验收，则判改善并带残余缘由——未点名段包含不因段内长度变化误判 | 2026-12-16 |
+| untouched_frame_reads_as_textual_containment_not_edit_tracking | 未点名段是文本包含判据 | 给定段内替换文复写相邻原文而原文被删的构造型输入（甲　好　丙改甲某好丙），当验收，则判清零——文本上看不出点名段外字符序列有变，判据不追踪编辑，语义在此钉明 | 2026-12-16 |
+| cleared_when_every_named_spot_is_fixed_and_nothing_else_moves | 清零的分档边界 | 给定点名一处且修复只动该处的文本，当验收，则判清零且缘由为空——点名修净而四周未动 | 2026-12-16 |
+| improved_adopts_a_round_that_only_edits_named_spans | 改善的分档边界 | 给定点名两处且修复只落其中一处、其余未动，当验收，则判改善且缘由恰为余下的点名诊断——采纳为新的底座 | 2026-12-16 |
+| worse_when_the_edit_lands_outside_the_named_spans | 未点名未动的判据 | 给定改动落在点名跨度之外（头字符被换），当验收，则判劣化——未点名文本有变不得判清零或改善 | 2026-12-16 |
+| worse_when_an_external_region_is_rewritten | 外部区域未动的判据 | 给定修复前后文本同一处外部区域内容被换，当验收，则判劣化——外部区域有变不得判清零或改善 | 2026-12-16 |
+| worse_while_named_diagnostics_persist | 点名仍在即不收工 | 给定全等轮次（诊断与文本俱未动），当验收，则判劣化——点名未消且一无减少 | 2026-12-16 |
+| cleared_keeps_the_unnamed_leftovers_in_the_reasons | 清零带未点名存量 | 给定点名清单只覆盖当轮一部分且其余诊断原样仍在，当验收，则判清零且缘由恰为未点名存量——缘由只带规则号与位置 | 2026-12-16 |
+| cleared_verdicts_only_when_named_diagnostics_are_gone | 性质·清零必真 | 给定任意输入（两份文本、三次审计投影、两组外部区域），当判为清零，则每条点名规则在修复后审计里零诊断——按规则计不按跨度相交，位置漂移免疫 | 2026-12-16 |
+| identical_rounds_clear_only_when_nothing_was_named | 性质·全等轮次不清零 | 给定全等轮次（文本、诊断与外部区域俱未动）且点名取全部诊断，当验收，则点名非空判劣化、点名真空判清零 | 2026-12-16 |
+| grown_diagnostics_are_never_accepted | 性质·增员不放行 | 给定一条规则增员而总数仍降的修复例（三诊断换两诊断同规则），当验收，则判劣化——逐规则只减不增，不看总数 | 2026-12-16 |
+| edits_outside_named_spans_are_never_accepted | 性质·越点名不放行 | 给定修复后文本在点名跨度之外改动一字符的样本，当验收，则判劣化——未点名文本有变不得判清零或改善 | 2026-12-16 |
+| changed_external_regions_are_never_accepted | 性质·区域有变不放行 | 给定修复后外部区域多重集多出一员的样本，当验收，则判劣化——外部区域有变不得判清零或改善 | 2026-12-16 |
+| verdicts_repeat_on_identical_assessments | 性质·判定确定 | 给定任意输入两次验收，则结论与缘由逐位相同——纯函数无隐藏状态 | 2026-12-16 |
+
+### `crates/gloss-plumb/src/repair/guide.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| guide_table_hands_each_language_its_own_wording | 引导表的双册查找 | 给定带引导段的已编译规则，当按目标语言查动作措辞，则中英两册逐字读回各自措辞，引导结构整体可达 | 2026-12-16 |
+| guide_table_leaves_guideless_and_unknown_rules_uncovered | 引导表的缺档面 | 给定缺引导段与表外规则号，当查动作措辞与引导结构，则一律交回空——兜底归宿主，本件不代行 | 2026-12-16 |
+
+### `crates/gloss-plumb/src/repair/request.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| same_field_same_rule_hits_merge_into_one_row_with_ascending_positions | 同字段同规则并成一行 | 给定同字段同规则多处命中（含重复跨度）与其他字段、其他规则的命中，当构造请求，则前者并成一行且位置升序去重、后者各留一行 | 2026-12-16 |
+| rows_sort_by_severity_desc_then_first_position_then_field_then_rule | 行序按严重度先于位置 | 给定不同严重度与位置交错的命中集，当构造请求，则错误先于警示先于提示、首位位置升序、同级同位按字段序与规则号兜底全序 | 2026-12-16 |
+| capped_request_flags_truncation_and_drops_the_off_budget_rows | 封顶附截断标记 | 给定三行命中集与行预算二，当构造请求，则保留排序在前两行、置截断标记、预算外行不静默溢出 | 2026-12-16 |
+| request_within_the_cap_carries_no_truncation_flag | 预算内不置截断 | 给定两行命中集与行预算二，当构造请求，则全部保留且截断标记为假 | 2026-12-16 |
+| empty_items_build_an_empty_untruncated_request | 空清单的平凡请求 | 给定空命中清单，当构造请求，则行清单为空且不置截断标记 | 2026-12-16 |
+| finding_projection_carries_field_rule_span_severity_and_action | 发现到请求项的投影 | 给定带引导的发现，当按字段投影为请求项，则字段序号、规则号、跨度、严重度与动作措辞逐项读回 | 2026-12-16 |
+| named_positions_flatten_rows_into_rule_position_pairs | 行清单到点名清单的展开 | 给定含多位置行的请求，当展开点名清单，则每行每个位置折成一条规则号加位置对——验收判据的交接面 | 2026-12-16 |
+
 ### `crates/gloss-plumb/src/scan/code.rs`
 
 | 名称 | 目标 | 场景与结果 | 更新日期 |
