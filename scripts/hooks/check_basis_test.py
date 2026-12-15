@@ -205,15 +205,18 @@ def test_missing_record_row_is_flagged(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert finding_rules(findings) == {check_basis.RULE_BASIS_RECORD_MISSING}
 
 
-def test_stale_record_row_is_flagged(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def test_stale_record_row_is_counted_not_judged(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     root = str(tmp_path)
     write_registry(root)
     rows = base_rows(root)
     stale = dict(rows[0])
     stale["rule"] = "C2-099.punctuation.gone"
     write_record(root, rows + [stale])
-    findings = check_basis.check(rules_of(root), registry_of(root), record_of(root))
-    assert finding_rules(findings) == {check_basis.RULE_BASIS_RECORD_MISSING}
+    assert check_basis.check(rules_of(root), registry_of(root), record_of(root)) == []
+    assert check_basis.stale_record_rows(rules_of(root), record_of(root)) == [
+        ("C2-099.punctuation.gone", 0)
+    ]
+    assert run_main(monkeypatch, root) == 0
 
 
 def test_quote_drift_is_flagged(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:

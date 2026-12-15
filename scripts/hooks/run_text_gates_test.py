@@ -81,6 +81,7 @@ def test_gate_registry_order() -> None:
         "test-bdd",
         "constraints",
         "i18n",
+        "basis",
         "comments",
         "duplicates",
     ]

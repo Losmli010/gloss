@@ -60,6 +60,29 @@ fn contains_word(text: &[char], word: &str) -> bool {
     false
 }
 
+const PROPER_NOUN_FORMS: [&str; 10] = [
+    "javascript",
+    "iphone",
+    "github",
+    "python",
+    "macos",
+    "ipad",
+    "java",
+    "dna",
+    "rna",
+    "ios",
+];
+
+pub fn quoted_proper_noun_yield_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let span = input
+        .chars
+        .get(input.span.start()..input.span.end())
+        .unwrap_or(&[]);
+    !PROPER_NOUN_FORMS
+        .iter()
+        .any(|form| contains_word(span, form))
+}
+
 pub fn quoted_word_gate(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
     let (start, end) = (input.span.start(), input.span.end());
@@ -325,7 +348,8 @@ pub fn shell_period_gate(input: &super::named::GuardInput<'_>) -> bool {
 
 #[allow(
     clippy::expect_used,
-    reason = "名册条目的守卫号是本文件常量字面量，解析不可能失败"
+    clippy::too_many_lines,
+    reason = "名册是一张纯表：条目一个名字一个函数，行数随守卫数线性增长，拆表只会伤可读"
 )]
 pub fn entries() -> Vec<(GuardId, GuardFn)> {
     let mut entries = vec![
@@ -352,6 +376,10 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
         (
             GuardId::parse("parallel-comma-gate").expect("built-in id must parse"),
             parallel_comma_gate as GuardFn,
+        ),
+        (
+            GuardId::parse("quoted-proper-noun-yield-gate").expect("built-in id must parse"),
+            quoted_proper_noun_yield_gate as GuardFn,
         ),
         (
             GuardId::parse("quoted-word-gate").expect("built-in id must parse"),
@@ -382,6 +410,48 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
 mod tests {
     use super::super::guard_test_kit::judge;
     use super::*;
+
+    #[test]
+    fn proper_noun_forms_match_the_degraded_rule_pattern_face() {
+        let source =
+            include_str!("../../pack/rules/c5-mixed-text/C5-015.mixed.proper-noun-degraded.toml");
+        let line = source
+            .lines()
+            .find_map(|line| line.strip_prefix("pattern = \"(?:"))
+            .expect("the degraded rule carries its alternation face on one line");
+        let face = line
+            .strip_suffix(r#")""#)
+            .expect("the alternation face closes on the same line");
+        let mut from_rule: Vec<&str> = face.split('|').collect();
+        from_rule.sort_unstable();
+        let mut from_guard = PROPER_NOUN_FORMS.to_vec();
+        from_guard.sort_unstable();
+        assert_eq!(
+            from_guard, from_rule,
+            "the guard constant and the rule pattern are one list"
+        );
+    }
+
+    #[test]
+    fn quoted_proper_noun_yield_gate_vetoes_candidates_containing_registered_forms() {
+        let guard = quoted_proper_noun_yield_gate as GuardFn;
+        assert!(
+            !judge("他说“iPhone changed everything.”之后走了。", 1, 31, guard),
+            "a candidate carrying a registered brand vetoes the whole-sentence repair"
+        );
+        assert!(
+            !judge("他说“IPHONE changed everything.”之后走了。", 1, 31, guard),
+            "the scan is case-insensitive like the provider face"
+        );
+        assert!(
+            judge("他说“money talks.”然后走了。", 1, 13, guard),
+            "a lowercase sentence without brands keeps its repair path"
+        );
+        assert!(
+            judge("他说“the ipados review.”然后走了。", 1, 22, guard),
+            "longer words over a registered form are not the registered form"
+        );
+    }
 
     #[test]
     fn quoted_word_gate_reads_the_three_lead_windows() {

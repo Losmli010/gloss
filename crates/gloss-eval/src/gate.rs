@@ -24,6 +24,7 @@ pub struct GateCase {
     pub structured: OutcomeStructured,
     pub expect_violate: bool,
     pub categories: Vec<LangCategory>,
+    pub rules: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -37,6 +38,7 @@ struct RawGateCase {
     expect: String,
     #[serde(default)]
     categories: Vec<LangCategory>,
+    rules: Vec<String>,
 }
 
 pub fn load_gate_cases(jsonl: &str) -> Result<Vec<GateCase>, String> {
@@ -67,27 +69,54 @@ pub fn load_gate_cases(jsonl: &str) -> Result<Vec<GateCase>, String> {
             structured: raw.structured,
             expect_violate,
             categories: raw.categories,
+            rules: raw.rules,
         });
     }
     let mut seen = std::collections::BTreeSet::new();
     for case in &cases {
-        if !seen.insert(case.id.as_str()) {
-            return Err(format!("duplicate gate case id {}", case.id));
-        }
-        if case.expect_violate && case.categories.is_empty() {
-            return Err(format!(
-                "gate case {} expects a violation but lists no categories",
-                case.id
-            ));
-        }
-        if !case.expect_violate && !case.categories.is_empty() {
-            return Err(format!(
-                "gate case {} expects a pass but lists categories",
-                case.id
-            ));
-        }
+        validate_case(case, &mut seen)?;
     }
     Ok(cases)
+}
+
+fn validate_case<'a>(
+    case: &'a GateCase,
+    seen: &mut std::collections::BTreeSet<&'a str>,
+) -> Result<(), String> {
+    if !seen.insert(case.id.as_str()) {
+        return Err(format!("duplicate gate case id {}", case.id));
+    }
+    if case.expect_violate && case.categories.is_empty() {
+        return Err(format!(
+            "gate case {} expects a violation but lists no categories",
+            case.id
+        ));
+    }
+    if !case.expect_violate && !case.categories.is_empty() {
+        return Err(format!(
+            "gate case {} expects a pass but lists categories",
+            case.id
+        ));
+    }
+    if case.expect_violate && case.rules.is_empty() {
+        return Err(format!(
+            "gate case {} expects a violation but registers no rule numbers",
+            case.id
+        ));
+    }
+    if !case.expect_violate && !case.rules.is_empty() {
+        return Err(format!(
+            "gate case {} expects a pass but registers rule numbers",
+            case.id
+        ));
+    }
+    if case.rules.iter().any(|rule| rule.is_empty()) {
+        return Err(format!(
+            "gate case {} registers an empty rule number",
+            case.id
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -446,6 +475,11 @@ mod tests {
             },
             expect_violate,
             categories: categories.to_vec(),
+            rules: if expect_violate {
+                vec!["C1-026.character.traditional-chars".to_owned()]
+            } else {
+                Vec::new()
+            },
         }
     }
 
@@ -513,7 +547,7 @@ mod tests {
 
     #[test]
     fn gate_loader_rejects_bad_expect_duplicate_ids_and_category_mismatch() {
-        let good = r#"{"id":"a","kind":"TranslateWord","target":"Zh","text":"gloss","note":"义释。","structured":{"WordCard":{"phonetic":null,"examples":[]}},"expect":"pass","categories":[]}"#;
+        let good = r#"{"id":"a","kind":"TranslateWord","target":"Zh","text":"gloss","note":"义释。","structured":{"WordCard":{"phonetic":null,"examples":[]}},"expect":"pass","categories":[],"rules":[]}"#;
         assert_eq!(
             load_gate_cases(good)
                 .expect("a well-formed case loads")
@@ -528,7 +562,7 @@ mod tests {
         assert!(load_gate_cases(&duplicated).is_err());
 
         let violate_without_categories = good.replace(
-            r#""expect":"pass","categories":[]"#,
+            r#""expect":"pass","categories":[],"rules":[]"#,
             r#""expect":"violate","categories":[]"#,
         );
         assert!(load_gate_cases(&violate_without_categories).is_err());
@@ -539,6 +573,52 @@ mod tests {
 
         let broken = good.replace("structured", "structure");
         assert!(load_gate_cases(&broken).is_err());
+    }
+
+    #[test]
+    fn gate_loader_demands_rule_registration_symmetric_with_expect() {
+        let pass = r#"{"id":"a","kind":"TranslateWord","target":"Zh","text":"gloss","note":"义释。","structured":{"WordCard":{"phonetic":null,"examples":[]}},"expect":"pass","categories":[],"rules":[]}"#;
+        assert_eq!(
+            load_gate_cases(pass)
+                .expect("pass with empty rules loads")
+                .len(),
+            1
+        );
+
+        let violate = pass
+            .replace(r#""expect":"pass""#, r#""expect":"violate""#)
+            .replace(r#""categories":[]"#, r#""categories":["TraditionalChar"]"#)
+            .replace(
+                r#""rules":[]"#,
+                r#""rules":["C1-026.character.traditional-chars"]"#,
+            );
+        assert_eq!(
+            load_gate_cases(&violate)
+                .expect("violate with rule registration loads")
+                .len(),
+            1
+        );
+
+        let missing_key = pass.replace(r#","rules":[]"#, "");
+        assert!(
+            load_gate_cases(&missing_key).is_err(),
+            "the rule-registration key is required on every row"
+        );
+
+        let violate_without_rules = violate.replace(
+            r#""rules":["C1-026.character.traditional-chars"]"#,
+            r#""rules":[]"#,
+        );
+        assert!(load_gate_cases(&violate_without_rules).is_err());
+
+        let pass_with_rules = pass.replace(
+            r#""rules":[]"#,
+            r#""rules":["C1-026.character.traditional-chars"]"#,
+        );
+        assert!(load_gate_cases(&pass_with_rules).is_err());
+
+        let empty_rule_name = violate.replace("C1-026.character.traditional-chars", "");
+        assert!(load_gate_cases(&empty_rule_name).is_err());
     }
 
     #[test]
@@ -572,7 +652,7 @@ mod tests {
             .expect("the punctuation category is tallied");
         assert_eq!(
             (punctuation.expected, punctuation.predicted),
-            (1, 3),
+            (4, 6),
             "known over-report: punctuation is flagged inside entries already \
              failing other categories; moving the count needs an explicit call",
         );

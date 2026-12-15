@@ -2393,6 +2393,14 @@
 {"group":"corpus-multi","key":"ffe7ef4d281de332d96872e63874b876ad34046530a00300e7b84f472ecc7a10","categories":["MissingSpace","PunctuationMismatch"]}
 {"group":"gate","key":"gate-code-pass-markdown-full","categories":[]}
 {"group":"gate","key":"gate-code-violate-unclosed-fence","categories":["UnclosedContainer"]}
+{"group":"gate","key":"gate-en-word-pass-curly-quote","categories":[]}
+{"group":"gate","key":"gate-en-word-pass-plain-prose","categories":[]}
+{"group":"gate","key":"gate-en-word-violate-cn-punct-residue","categories":["PunctuationMismatch"]}
+{"group":"gate","key":"gate-en-word-violate-corner-quote","categories":["PunctuationMismatch"]}
+{"group":"gate","key":"gate-en-word-violate-emoji","categories":["EmojiForbidden","PunctuationMismatch"]}
+{"group":"gate","key":"gate-en-word-violate-fullwidth-letters","categories":["ForeignRun"]}
+{"group":"gate","key":"gate-en-word-violate-hanzi-residue","categories":["ForeignRun"]}
+{"group":"gate","key":"gate-en-word-violate-unclosed-paren","categories":["UnclosedContainer"]}
 {"group":"gate","key":"gate-general-pass-markdown-link","categories":[]}
 {"group":"gate","key":"gate-sentence-pass-phrase-paren","categories":[]}
 {"group":"gate","key":"gate-sentence-pass-quote-original","categories":[]}
