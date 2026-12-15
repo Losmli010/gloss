@@ -19,6 +19,10 @@ family = "circle"
 open = "（"
 close = "）"
 
+[guide]
+action_zh = '''先逐个清点开括号与闭括号再下结论：确实配平而诊断仍报的，保留原样不改文本；配不平（多出半个括号、闭先于开）或清点不确定的，停手交人，禁止代改。'''
+action_en = '''Count every opening and closing bracket before concluding: keep the text unchanged when they balance yet the finding still fires; stop and hand over to a human when they do not balance (an extra half bracket, a close before an open) or the count is uncertain.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.9.1"

@@ -25,6 +25,10 @@ reject_pattern = '\d'
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''标准编号的年份连接号用一字线：把短横线改为一字线（GB/T 15834—2011 一类）。'''
+action_en = '''The year connector inside a standard number is the one-em dash: rewrite the hyphen as a dash (GB/T 15834—2011 style).'''
+
 [[basis]]
 standard = "GB/T 15834—2011"
 clause = "4.13.2 连接号"

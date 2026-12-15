@@ -17,6 +17,10 @@ pattern = '\u200b'
 [emit]
 replacement = ""
 
+[guide]
+action_zh = '''删除这个不可见的零宽空格：它不占字位，留在正文只会污染复制、检索与统计。'''
+action_en = '''Delete the zero-width space: it occupies no cell and only pollutes copying, search and counting.'''
+
 [[basis]]
 standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
 clause = "U+200B ZERO WIDTH SPACE 字符注记"

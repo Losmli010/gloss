@@ -19,6 +19,10 @@ family = "paren"
 open = "("
 close = ")"
 
+[guide]
+action_zh = '''这对半角圆括号没有闭合：逐个清点定出缺哪一侧并补上；补哪一侧判不准就停手交人。'''
+action_en = '''This pair of halfwidth parentheses never closes: count them, work out which side is missing and supply it; stop and hand over when the side cannot be determined.'''
+
 [[tests]]
 name = "正例·前括号未闭合"
 input = "see the note (below"

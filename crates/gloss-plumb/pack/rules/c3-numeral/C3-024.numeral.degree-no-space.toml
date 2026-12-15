@@ -28,6 +28,10 @@ replacement = ""
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''删去度类符号（°、′、″）与数值之间的空隙：符号紧贴数值。'''
+action_en = '''Drop the gap between the degree-family mark (°, ′, ″) and the numeral; the mark hugs the value.'''
+
 [[basis]]
 standard = "GB 3101—1993"
 clause = "3.4 量的表示法"

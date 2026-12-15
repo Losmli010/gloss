@@ -21,6 +21,10 @@ accept_pattern = '\s|(?:\n?\z)'
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''这是局部引用（引文只是句子的成分），句末句号应在引号外：把句号移到后引号之后；若全句都是引文则句号在引号内，先确认引用范围再改。'''
+action_en = '''This is a partial quotation (the quoted matter is only a sentence component), so the closing period sits outside the quotes: move it after the closing mark; when the whole sentence is quoted the period stays inside, so confirm the quoted span first.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "B.2.1"

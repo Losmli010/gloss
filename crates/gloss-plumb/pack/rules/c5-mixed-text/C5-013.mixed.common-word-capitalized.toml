@@ -22,6 +22,10 @@ accept_pattern = '[ \t]?[\u4e00-\u9fff]'
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''中文句首的英文普通词首字母应小写：确认它是普通词而非专名后改为小写。'''
+action_en = '''A common English word opening a Chinese sentence takes a lowercase initial: lowercase it after confirming it is not a proper noun.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "7.1"

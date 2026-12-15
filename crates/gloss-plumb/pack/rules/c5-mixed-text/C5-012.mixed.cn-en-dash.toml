@@ -18,6 +18,10 @@ guard = "cn-en-dash-boundary"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''中英文之间的破折号用中文破折号：换形为两字位的一字线——。'''
+action_en = '''The dash between Chinese and English becomes the Chinese dash: the two-cell one-em line ——.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.10.2.1"

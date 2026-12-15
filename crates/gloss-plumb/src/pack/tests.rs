@@ -16,11 +16,11 @@ const FACT_TERMS: &str = "kind = \"terms\"\n\n[meta]\nname = \"bare_terms\"\ntit
 
 const FACT_COMPAT: &str = "kind = \"chars\"\n\n[meta]\nname = \"compat_chars\"\ntitle = \"兼容汉字\"\n\n[mappings]\n\"\\uF91D\" = \"欄\"\n";
 
-const RULE_CHARS: &str = "id = \"C1-001.character.compat-zero\"\nversion = 1\nname = \"兼容码位归一\"\ncategory = \"character\"\ntargets = [\"zh\"]\nscope = \"field\"\nstatus = \"active\"\nseverity = \"error\"\nauthority = \"B\"\nconfidence = 98\nauto_fixable = true\n\n[match]\nkind = \"chars\"\ntable = \"compat_chars\"\n";
+pub(super) const RULE_CHARS: &str = "id = \"C1-001.character.compat-zero\"\nversion = 1\nname = \"兼容码位归一\"\ncategory = \"character\"\ntargets = [\"zh\"]\nscope = \"field\"\nstatus = \"active\"\nseverity = \"error\"\nauthority = \"B\"\nconfidence = 98\nauto_fixable = true\n\n[match]\nkind = \"chars\"\ntable = \"compat_chars\"\n\n[guide]\naction_zh = \"把这个兼容汉字写作统一汉字区的对应字形。\"\naction_en = \"Write the compatibility ideograph as its unified-ideograph counterpart.\"\n";
 
-const PROFILE_ZH: &str = "id = \"popup_zh_plain\"\ntitle = \"弹窗产物（目标中文，纯文本字段）\"\ntarget = \"zh\"\nscopes = [\"field\"]\nauto_apply_min_authority = \"B\"\n\n[budget]\nmax_rounds = 4\nmax_chars = 65536\n";
+pub(super) const PROFILE_ZH: &str = "id = \"popup_zh_plain\"\ntitle = \"弹窗产物（目标中文，纯文本字段）\"\ntarget = \"zh\"\nscopes = [\"field\"]\nauto_apply_min_authority = \"B\"\n\n[budget]\nmax_rounds = 4\nmax_chars = 65536\n";
 
-fn legal_files() -> Vec<(String, String)> {
+pub(super) fn legal_files() -> Vec<(String, String)> {
     [
         ("facts/han_ranges.toml", FACT_HAN),
         ("facts/curly_pair.toml", FACT_CURLY),

@@ -18,6 +18,10 @@ guard = "statement-question-gate"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''先确认全句是不是疑问：陈述句只是含疑问词成分的，句末问号应改为句号；确认不了就保留并说明。'''
+action_en = '''First confirm whether the sentence is interrogative: in a declarative sentence that merely contains a question word, the final question mark becomes a period; keep it with a note when unsure.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "A.2"

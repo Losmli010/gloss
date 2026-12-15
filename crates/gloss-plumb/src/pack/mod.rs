@@ -41,4 +41,7 @@ pub fn load(raw: RawPack) -> Result<CompiledPack, PackError> {
 }
 
 #[cfg(test)]
+mod guide_tests;
+
+#[cfg(test)]
 mod tests;

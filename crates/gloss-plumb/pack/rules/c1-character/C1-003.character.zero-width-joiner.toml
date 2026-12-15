@@ -25,6 +25,10 @@ reject_pattern = '[\u0900-\u0dff\u2190-\u2bff\u3030\u303d\u3297\u3299\ufe0f\u20e
 [emit]
 replacement = ""
 
+[guide]
+action_zh = '''删除这个不可见的零宽连接符：正文不需要它。'''
+action_en = '''Delete the zero-width joiner: body prose has no use for it.'''
+
 [[basis]]
 standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
 clause = "U+200D ZERO WIDTH JOINER 字符注记"

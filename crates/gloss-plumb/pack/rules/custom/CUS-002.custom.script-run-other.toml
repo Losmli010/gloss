@@ -17,6 +17,10 @@ pattern = '[\u3041-\u30FF\u31F0-\u31FF\uFF66-\uFF9D]{2,}|[\u1100-\u11FF\u3130-\u
 [constraints]
 avoids = ["code_span", "refs_span", "single_letter"]
 
+[guide]
+action_zh = '''出现了既非拉丁又非汉字的文字段（希腊、西里尔等）：确认是否误入，误入的改写为目标语言，确属原文引用的保留并说明。'''
+action_en = '''A run that is neither Latin nor Chinese script appeared (Greek, Cyrillic and the like): rewrite it into the target language when stray; keep it with a note when it is a genuine quotation.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "4.1"

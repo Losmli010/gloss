@@ -26,6 +26,10 @@ pad_after = ["。", "！", "？"]
 "（" = "("
 "）" = ")"
 
+[guide]
+action_zh = '''把纯英文正文里残留的中文标点换成对应的半角英文标点；所在句行含汉字的部分不碰。'''
+action_en = '''Replace residual Chinese punctuation in pure-English prose with the halfwidth English marks; leave any part of the line containing hanzi untouched.'''
+
 [[tests]]
 name = "正例·句末点号换半角并补半角空格"
 input = "Step one。Step two"

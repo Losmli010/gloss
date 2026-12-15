@@ -26,6 +26,10 @@ reject_pattern = "[图表]"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''同一条数字链上连接号符号混用：按语义统一为一种——数值范围用浪纹线～，起止用一字线—。'''
+action_en = '''One numeric chain mixes connector marks: unify per meaning, the wavy ～ for value ranges and the one-em dash — for start-to-end spans.'''
+
 [[basis]]
 standard = "GB/T 15834—2011"
 clause = "4.13.3.2 连接号"

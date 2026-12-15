@@ -18,6 +18,10 @@ guard = "container-mixing-gate"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''括注（容器）里目标语言与外文不并见：统一容器内语言——整段外文原文（译名（English））或整段中文释义，二选一。'''
+action_en = '''The parenthetical mixes the target language with foreign text: unify the language inside, either the foreign original throughout (译名（English）) or the Chinese gloss throughout.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.9.2.1"

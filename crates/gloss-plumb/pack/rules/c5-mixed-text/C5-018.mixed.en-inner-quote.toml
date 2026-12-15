@@ -28,6 +28,10 @@ replacement = "'{inner}'"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''英文句子内部的引号用英文单引号：换形为成对的 ' '。'''
+action_en = '''Quotes inside an English sentence take English single quotes: a matched pair of ' '.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.8.2.3"

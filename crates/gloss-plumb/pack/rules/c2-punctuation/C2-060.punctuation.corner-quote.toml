@@ -23,6 +23,10 @@ kind = "chars"
 avoids = ["code_span", "refs_span"]
 forbids = ["C2-061.punctuation.corner-quote-redundant"]
 
+[guide]
+action_zh = '''把直角引号换成中文弯引号：「是前引号、」是后引号，方向本无歧义，成对换形不改语序。判断依据：与直引号同一处置——按语境确认引文的起讫，起处换前引号“，讫处换后引号”；只出现一侧时先找配对，找不到不成对就不动。'''
+action_en = '''Replace corner quotes with Chinese curly quotes: 「 is the opening mark and 」 the closing one, so direction is unambiguous and the pair swaps shape without touching the order. The basis is the same handling as straight quotes: confirm the span's start and end from context, the start taking “ and the end taking ”; a lone side looks for its mate first and stays put when unpaired.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.8.2"

@@ -22,6 +22,10 @@ avoids = ["code_span", "refs_span"]
 within = ["latin_span"]
 max_span = 8
 
+[guide]
+action_zh = '''把英文片段内连续的多个空格压缩为一个半角空格。'''
+action_en = '''Collapse the consecutive spaces inside the English run to one halfwidth space.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "8.3"

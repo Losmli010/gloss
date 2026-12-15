@@ -23,6 +23,10 @@ reject_pattern = "[A-Za-z]"
 side = "after"
 reject_pattern = "[A-Za-z.]"
 
+[guide]
+action_zh = '''单个字母不构成外文段：保留不动。'''
+action_en = '''A single letter is not a foreign run: leave it unchanged.'''
+
 [[tests]]
 name = "正例·单字母放行（外文规则在区内让开）"
 input = "取值x与y为坐标。"

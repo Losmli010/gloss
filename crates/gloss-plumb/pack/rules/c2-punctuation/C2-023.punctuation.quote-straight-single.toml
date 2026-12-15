@@ -29,6 +29,10 @@ single = { open = "‘", close = "’" }
 group = "quote.style"
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''把直单引号换成中文弯单引号，先按语境判断方向再改：起引一侧用‘，收引一侧用’，逐对判断。判断依据同直引号：起头的是前引号，收尾的是后引号。英文词内撇号（don't、user's 一类缩略与所有格）是正字法，不是引号，不碰。'''
+action_en = '''Replace straight single quotes with Chinese curly single quotes after judging the direction from context: the opening side takes ‘ and the closing side takes ’, judged pair by pair. The basis is the same as for straight quotes: the mark opening the span is the opening quote, the one closing it is the closing quote. An apostrophe inside an English word (don't, user's) is orthography, not a quote, and stays.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.8.2"

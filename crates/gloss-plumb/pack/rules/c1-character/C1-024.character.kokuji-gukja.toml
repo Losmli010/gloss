@@ -17,6 +17,10 @@ terms = ["辻", "込", "峠", "畑", "榊", "働", "桜", "気", "転", "駅", "
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''这个字是日韩自制汉字，没有简繁对应字形：确认是否误用，确认不了就保留并说明。'''
+action_en = '''This is a Japanese- or Korean-made hanzi with no simplified counterpart: confirm whether it is misplaced, and keep it with a note when unsure.'''
+
 [[basis]]
 standard = "国发〔2013〕23号《国务院关于公布〈通用规范汉字表〉的通知》"
 clause = "正文"

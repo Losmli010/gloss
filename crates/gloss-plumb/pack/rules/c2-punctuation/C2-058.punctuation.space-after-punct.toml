@@ -26,6 +26,10 @@ group = "punct.space"
 avoids = ["latin_span", "code_span", "refs_span"]
 max_span = 8
 
+[guide]
+action_zh = '''删去中文标点后的空格。'''
+action_en = '''Drop the space after the Chinese punctuation mark.'''
+
 [[basis]]
 standard = "排版惯例（无标准条款）"
 clause = "标点前后不留空格"

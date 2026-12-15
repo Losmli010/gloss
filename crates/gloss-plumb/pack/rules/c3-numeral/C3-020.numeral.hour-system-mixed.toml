@@ -1,6 +1,6 @@
 id = "C3-020.numeral.hour-system-mixed"
 version = 1
-name = "12与24小时制不得混用"
+name = "12 与 24 小时制不得混用"
 category = "numeral"
 targets = ["zh"]
 scope = "field"
@@ -21,6 +21,10 @@ reject_pattern = "[0-9A-Za-z]"
 [[match.context]]
 side = "after"
 reject_pattern = "[0-9]"
+
+[guide]
+action_zh = '''12 与 24 小时制混用：按上下文统一为一种时刻写法。'''
+action_en = '''The 12-hour and 24-hour notations mix: unify to one time notation per context.'''
 
 [[basis]]
 standard = "GB/T 15835—2011"

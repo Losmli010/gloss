@@ -17,6 +17,10 @@ pattern = '\u00a0'
 [emit]
 replacement = " "
 
+[guide]
+action_zh = '''把这个不间断空格换成普通半角空格。'''
+action_en = '''Replace the no-break space with an ordinary halfwidth space.'''
+
 [[basis]]
 standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
 clause = "U+00A0 NO-BREAK SPACE 字符注记"

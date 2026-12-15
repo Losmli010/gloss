@@ -18,6 +18,10 @@ protects = ["C5-034.mixed.bare-latin-annotate", "CUS-002.custom.script-run-other
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''登记词裸用进入白名单区，不在判定面内：保留不动。'''
+action_en = '''Registered bare terms fall inside the whitelist zone, outside the judging surface: leave them unchanged.'''
+
 [[tests]]
 name = "正例·登记词裸用免外文判罚"
 input = "登记JSON完毕。"

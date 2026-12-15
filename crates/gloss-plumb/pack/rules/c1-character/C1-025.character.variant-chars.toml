@@ -17,6 +17,10 @@ table = "char_variants"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''把这个异体字统一为对应的规范字。'''
+action_en = '''Normalize the variant glyph to its standard counterpart.'''
+
 [[basis]]
 standard = "《第一批异体字整理表》发布联合通知（文化部、中国文字改革委员会，1955）"
 clause = "实施要求"

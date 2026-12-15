@@ -22,6 +22,10 @@ replacement = "{w}"
 avoids = ["code_span", "refs_span"]
 forbids = ["C2-025.punctuation.quote-nesting", "C2-006.punctuation.dunhao-between-quotes"]
 
+[guide]
+action_zh = '''夹用的英文单词或词组不加引号：删去包裹它的引号，词本身保留。'''
+action_en = '''A quoted English word or phrase inside Chinese prose takes no quotation marks: unwrap it and keep the word itself.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.8.2.1"

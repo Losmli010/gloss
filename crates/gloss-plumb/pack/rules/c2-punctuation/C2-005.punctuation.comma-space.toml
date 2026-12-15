@@ -22,6 +22,10 @@ group = "punct.space"
 avoids = ["code_span", "refs_span"]
 max_span = 8
 
+[guide]
+action_zh = '''删去逗号前后的多余空格：逗号紧贴前字，后不留空。'''
+action_en = '''Drop the stray spaces around the comma: it hugs the preceding word with nothing after.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "8.2"

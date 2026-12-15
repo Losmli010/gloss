@@ -17,6 +17,10 @@ pattern = '[\u202a-\u202e\u2066-\u2069]'
 [emit]
 replacement = ""
 
+[guide]
+action_zh = '''删除这个双向控制符：正文的语序由文字本身决定，不需要它。'''
+action_en = '''Delete the bidirectional control: the order of body text is decided by the writing itself.'''
+
 [[basis]]
 standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
 clause = "U+202A..U+202E 与 U+2066..U+2069 字符注记"

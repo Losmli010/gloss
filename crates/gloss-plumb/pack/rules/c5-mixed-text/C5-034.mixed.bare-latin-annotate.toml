@@ -18,6 +18,10 @@ guard = "latin-stray-gate"
 [constraints]
 avoids = ["code_span", "refs_span", "paren_annot", "quote_annot", "single_letter", "bare_terms"]
 
+[guide]
+action_zh = '''按四形态逐形态排查这串括注外的拉丁字符：有通行中文名的术语、机构、概念，换中文全称并括注原文（中文（英文）），首现补括注；通用词、中文有直接对应的，换中文对应词，不括注；无通行中文名的专名、品牌、代码、文件名、网址、邮箱，按上下文判身份（命令、文件、变量、框架、平台、站点），换中文身份概括词并括注原文；拉丁字符仅承担版本、编号、助记语义的，语义并入中文表达（v2.3 改 2.3 版、No.5 改第 5 号一类），删拉丁字符；整句英文引文无译文括注的，补全角括号中文译文或移除引文；四形态都落不了的不可约记号保留原文；仍落不了的停手交人，禁止代改。'''
+action_en = '''Work through the four forms one by one for the Latin string outside the parenthetical: terms, organizations and concepts with an established Chinese name become the Chinese full name with the original in parentheses (Chinese (English)), the parenthetical at first occurrence; common words with a direct Chinese equivalent become that word without a parenthetical; proper nouns, brands, code, file names, URLs and e-mail addresses without an established Chinese name take a Chinese role word (command, file, variable, framework, platform, site) with the original in parentheses; Latin carrying only version, numbering or mnemonic meaning merges into the Chinese wording (v2.3 becomes 2.3 版, No.5 becomes 第 5 号) and the Latin goes; a full English quotation without a Chinese gloss gains a fullwidth-parenthesis Chinese translation or is removed; irreducible marks fitting no form keep the original; stop and hand over to a human when nothing fits.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "4.1"

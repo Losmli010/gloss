@@ -18,6 +18,10 @@ guard = "latin-stray-gate"
 [constraints]
 avoids = ["refs_span"]
 
+[guide]
+action_zh = '''先判断这串拉丁字符有没有可查证、通行、唯一的中文对应写法：有通行译名或中文对应词（术语、命令、界面词、字母词、科学记号、整句引文）的，改写为中文对应写法，改写区覆盖诊断跨度；属不可约记号（法律注册商标、型号牌号、基因符号、公式内部记号）的，保留原文；查证后仍无合格对应又不是硬残余的，停手交人，禁止代改。'''
+action_en = '''First decide whether the Latin string has a verifiable, established, unique Chinese equivalent: rewrite it as the Chinese equivalent when one exists (terms, commands, interface words, letter words, scientific notation, quoted sentences), covering the finding span; keep the original when it is an irreducible mark (registered marks, model numbers, gene symbols, notation inside formulas); stop and hand over to a human when no qualified equivalent can be established and it is not a hard residue.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "4.1"

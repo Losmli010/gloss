@@ -23,6 +23,10 @@ group = "punct.space.cn_punct"
 avoids = ["code_span", "refs_span"]
 max_span = 8
 
+[guide]
+action_zh = '''删去英文部分与中文标点之间的空格。'''
+action_en = '''Drop the space between the English part and the Chinese punctuation.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "8.2"

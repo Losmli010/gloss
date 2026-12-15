@@ -21,6 +21,10 @@ terms = ["其它"]
 [constraints]
 group = "heteronym.other"
 
+[guide]
+action_zh = '''把“其它”写作“其他”。'''
+action_en = '''Write 其他 instead of 其它.'''
+
 [[basis]]
 standard = "现代汉语词典（第 7 版）"
 clause = "“其他／其它”条"

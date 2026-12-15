@@ -17,6 +17,10 @@ table = "simplified_pairs"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''简体语境里把这个繁体独有字形写作对应的简体字形；逐字归一，不整句重排。'''
+action_en = '''In simplified context write this traditional-only glyph as its simplified counterpart, character by character without re-flowing the sentence.'''
+
 [[basis]]
 standard = "国发〔2013〕23号《国务院关于公布〈通用规范汉字表〉的通知》"
 clause = "正文"

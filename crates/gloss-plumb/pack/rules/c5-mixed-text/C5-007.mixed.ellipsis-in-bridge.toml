@@ -22,6 +22,10 @@ group = "punctuation.halfwidth.ellipsis"
 avoids = ["code_span", "refs_span"]
 within = ["latin_bridge"]
 
+[guide]
+action_zh = '''英文片段内的省略号用英文形态：把中文省略号换成三个半角点 ...。'''
+action_en = '''The ellipsis inside an English run takes the English form: the Chinese ellipsis becomes three halfwidth dots ...'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.11.2"

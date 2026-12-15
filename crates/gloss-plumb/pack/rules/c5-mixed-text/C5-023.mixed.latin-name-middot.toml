@@ -28,6 +28,10 @@ replacement = "."
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''英文人名缩略用下脚点：把中圆点·换成半角句点。'''
+action_en = '''English initials take the period: the interpunct becomes a halfwidth dot.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "6.1"

@@ -21,6 +21,10 @@ accept_pattern = '[。\n]|(?:\n?\z)'
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''中文疑问句里夹的英文疑问句要保留双问号：外层中文问号不得省略，确认句式后在句末补上。'''
+action_en = '''A Chinese interrogative framing an English one keeps both question marks: the outer Chinese mark never drops; confirm the frame and supply it at the end.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.2.2.3"

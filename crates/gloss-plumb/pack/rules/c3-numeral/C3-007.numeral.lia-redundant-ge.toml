@@ -28,6 +28,10 @@ replacement = "两"
 [constraints]
 max_span = 1
 
+[guide]
+action_zh = '''“俩”本身已含量词义，后面不再接“个”：写作“两个”。'''
+action_en = '''俩 already carries the measure sense and never takes 个: write 两个.'''
+
 [[basis]]
 standard = "现代汉语词典（第 7 版）"
 clause = "“俩”字条·注意"

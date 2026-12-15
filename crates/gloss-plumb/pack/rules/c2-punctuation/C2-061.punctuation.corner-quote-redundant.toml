@@ -97,6 +97,10 @@ replacement = "{body}"
 avoids = ["code_span", "refs_span"]
 forbids = ["C2-060.punctuation.corner-quote"]
 
+[guide]
+action_zh = '''这对直角引号是冗余标示（内容不需要引号），整对删除，只删一侧会破坏配对；判断依据：删去引号后语义与界限不变的才删，拿不准就不动。'''
+action_en = '''The corner quotes are a redundant marking (the content needs no quoting): remove the pair as a whole, since removing one side breaks the pairing. The basis: remove only when the meaning and the boundaries survive without the marks; leave them when in doubt.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.8.1"

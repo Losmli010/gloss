@@ -19,6 +19,10 @@ guard = "foreign-name-period-gate"
 avoids = ["code_span", "refs_span"]
 forbids = ["C1-008.character.period-halfwidth"]
 
+[guide]
+action_zh = '''外国人名内部的半角句点疑似把间隔号写成了缩略点：中文行文里外文名各部分分界用间隔号·，确认语境后改写；判不准就停手交人。'''
+action_en = '''The period inside a foreign personal name looks like an interpunct written as a period: in Chinese prose the parts of such a name divide with the interpunct ·, so rewrite after confirming the context; stop and hand over when unsure.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.14.3.1"

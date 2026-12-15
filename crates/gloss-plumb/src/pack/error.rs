@@ -49,6 +49,9 @@ pub enum PackFailure {
     EnableNonTrial {
         rule: String,
     },
+    GuideMissing {
+        rule: String,
+    },
     FaceCount {
         face: String,
         count: usize,
@@ -114,6 +117,11 @@ fn cross_file(failure: &PackFailure, f: &mut fmt::Formatter<'_>) -> fmt::Result 
                 "the enable list names rule {rule} which is not in trial status"
             )
         }
+        PackFailure::GuideMissing { rule } => write!(
+            f,
+            "the rule {rule} reaches the popup semantic channel without a guide; \
+             action wordings must be complete in both languages"
+        ),
         PackFailure::FaceCount { face, count } => {
             write!(
                 f,

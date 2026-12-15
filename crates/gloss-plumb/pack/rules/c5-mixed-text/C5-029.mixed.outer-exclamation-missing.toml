@@ -22,6 +22,10 @@ accept_pattern = '[。\n]|(?:\n?\z)'
 group = "punctuation.fullwidth.shell_punct"
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''中文感叹句里夹的英文感叹句缺外层中文叹号：确认句式后在句末补上中文叹号。'''
+action_en = '''A Chinese exclamatory frame quoting an English one lacks the outer Chinese exclamation: confirm the frame and supply the mark at the end.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.3.2.2"

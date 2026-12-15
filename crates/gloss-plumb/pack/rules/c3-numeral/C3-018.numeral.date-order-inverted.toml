@@ -25,6 +25,10 @@ reject_pattern = '\d'
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''日期的月与日疑似颠倒（日在月之前）：按中文写法恢复年月日顺序；原意判不准就停手交人。'''
+action_en = '''The date's month and day look inverted (the day written before the month): restore the Chinese year-month-day order; stop and hand over when the intent cannot be read.'''
+
 [[basis]]
 standard = "GB/T 15835—2011"
 clause = "5.1.4 年月日"

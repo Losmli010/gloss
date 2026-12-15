@@ -19,6 +19,10 @@ guard = "bare-sentence-gate"
 avoids = ["code_span", "refs_span"]
 within = ["sentence"]
 
+[guide]
+action_zh = '''夹用的完整英文句子要用中文引号包裹：给整句补上一对中文弯引号。'''
+action_en = '''A complete English sentence quoted inside Chinese prose takes Chinese curly quotes around it.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.8.2.2"
