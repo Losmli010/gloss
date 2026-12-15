@@ -39,6 +39,10 @@ id = "latin-identifier"
 pattern = "[A-Za-z][0-9A-Za-z]*(?:-[0-9A-Za-z]+)+"
 scope = "拉丁标识符内部的短横线（ISO-8859-1、UTF-16、GB-2312 类记号），字母起头且含至少一段短横线"
 
+[guide]
+action_zh = '''编号、标识符内部的短横线是原样字符，不是连接号：保留不动。'''
+action_en = '''The hyphen inside an identifier or serial number is a literal character, not a connector: leave it unchanged.'''
+
 [[basis]]
 standard = "GB/T 15834—2011"
 clause = "4.13.3.1 连接号"

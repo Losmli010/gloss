@@ -17,6 +17,10 @@ pattern = '\u00ad'
 [emit]
 replacement = ""
 
+[guide]
+action_zh = '''删除这个软连字符：断行位置由排版决定，不靠它。'''
+action_en = '''Delete the soft hyphen: line breaking is the typesetter's decision, not its.'''
+
 [[basis]]
 standard = "Unicode 字符数据库 UCD NamesList.txt（Unicode 15.0，unicode.org 发布）"
 clause = "U+00AD SOFT HYPHEN 字符注记"

@@ -20,6 +20,10 @@ replacement = "“{q}”"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''删去引号内侧的空格，引文紧贴引号。'''
+action_en = '''Drop the space inside the quote marks; the quotation hugs the marks.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "5.1.3"

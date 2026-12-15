@@ -26,6 +26,10 @@ accept_pattern = '[^《》〈〉\n]{0,40}》'
 avoids = ["code_span", "refs_span"]
 max_span = 24
 
+[guide]
+action_zh = '''书名号内部并列的题名之间不用顿号：改为空格分界；确认是并列题名而非书名内成分再改。'''
+action_en = '''Parallel titles inside book-title marks divide with a space, not a dunhao; confirm they are parallel titles rather than parts of one title before rewriting.'''
+
 [[basis]]
 standard = "排版惯例（无标准条款）"
 clause = "书名号内并列停顿用空格标示"

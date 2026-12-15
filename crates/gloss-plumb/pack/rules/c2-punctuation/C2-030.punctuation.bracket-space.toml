@@ -22,6 +22,10 @@ replacement = ""
 avoids = ["code_span", "refs_span"]
 max_span = 8
 
+[guide]
+action_zh = '''删去括号内外侧的空格，括号紧贴它包住的文字。'''
+action_en = '''Drop the stray spaces outside or inside the brackets; a bracket hugs what it encloses.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "5.1.3"

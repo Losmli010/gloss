@@ -21,6 +21,10 @@ accept_pattern = "(?s)."
 [emit]
 replacement = ""
 
+[guide]
+action_zh = '''删除这个残留的字节序标记：它只应出现在文件首，正文出现即残留。'''
+action_en = '''Delete the residual byte-order mark: it belongs only at the head of a file, never in the body.'''
+
 [[basis]]
 standard = "Unicode 官方 FAQ《UTF-8, UTF-16, UTF-32 & BOM》（unicode.org 发布）"
 clause = "What is a BOM?"

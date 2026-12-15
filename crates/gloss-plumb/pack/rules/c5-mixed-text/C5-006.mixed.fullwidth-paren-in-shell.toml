@@ -21,6 +21,10 @@ replacement = "“{pre}({in}){post}”"
 group = "punctuation.fullwidth.parenthesis"
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''引号内英文句子的全角括号应为半角：换形为 ( )。'''
+action_en = '''Fullwidth parentheses inside a quoted English sentence become halfwidth ( ).'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.9.2.2"

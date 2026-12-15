@@ -17,6 +17,10 @@ terms = "heteronyms"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''把异形词写作《第一批异形词整理表》的推荐词形。'''
+action_en = '''Write the variant word as the recommended form listed in the standard variant-word list.'''
+
 [[basis]]
 standard = "GF 1001—2001《第一批异形词整理表》"
 clause = "1 范围"

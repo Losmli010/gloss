@@ -18,6 +18,10 @@ guard = "en-book-title-gate"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''英文文章标题不用书名号：改用英文引号包裹并保持正体。'''
+action_en = '''An English article title takes quotation marks and upright style, not book-title marks.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "10.2"

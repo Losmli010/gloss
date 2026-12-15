@@ -28,6 +28,10 @@ replacement = "{block}"
 [constraints]
 max_span = 60
 
+[guide]
+action_zh = '''删去附件名称末尾的标点符号。'''
+action_en = '''Drop the punctuation after the attachment name.'''
+
 [[basis]]
 standard = "附件编排惯例（无标准条款；原引 GB/T 9704—2012 7.3.4 附件说明——该公文标准随 2026-11-18 公文场景下线批撤出标准库）"
 clause = "附件名称后不加标点"

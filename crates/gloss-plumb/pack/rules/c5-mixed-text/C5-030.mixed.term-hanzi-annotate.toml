@@ -33,6 +33,10 @@ CPU = "中央处理器（CPU）"
 [constraints]
 avoids = ["code_span", "url", "refs_span"]
 
+[guide]
+action_zh = '''正文夹用英文术语应换中文并括注原文：换成中文对应词，首次出现时用中文括注把原文括在译名后。'''
+action_en = '''An English term in body prose becomes its Chinese equivalent with the original held in a Chinese parenthetical right after the translated name at first occurrence.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "4.1"

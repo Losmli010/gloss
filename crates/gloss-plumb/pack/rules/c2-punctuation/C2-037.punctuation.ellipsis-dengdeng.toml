@@ -21,6 +21,10 @@ accept_pattern = '[。！？]|\z|\n'
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''省略号已表达未尽语义，后面的“等等”与之重复：删去“等等”；删后句子不完整的，改写句子再删。'''
+action_en = '''The ellipsis already marks the trailing-off and the following 等等 repeats it: drop the 等等, or rephrase the sentence when dropping it would break the meaning.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "附录A A.9.2"

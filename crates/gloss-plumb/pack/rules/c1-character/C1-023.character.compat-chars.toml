@@ -17,6 +17,10 @@ table = "compat_chars"
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''把这个兼容汉字或部首码点写作统一汉字区的对应字形。'''
+action_en = '''Write the compatibility ideograph or radical codepoint as its unified-ideograph counterpart.'''
+
 [[basis]]
 standard = "国发〔2013〕23号《国务院关于公布〈通用规范汉字表〉的通知》"
 clause = "正文"

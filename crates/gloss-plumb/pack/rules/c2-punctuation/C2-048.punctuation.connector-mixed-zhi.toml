@@ -1,6 +1,6 @@
 id = "C2-048.punctuation.connector-mixed-zhi"
 version = 2
-name = "范围号与“至/到”混用"
+name = "范围号与“至”“到”混用"
 category = "punctuation"
 targets = ["zh"]
 scope = "field"
@@ -16,6 +16,10 @@ pattern = '(?P<a>\d+(?:\.\d+)?)[至到][ \t\u3000]*(?P<b>\d+(?:\.\d+)?)[ \t\u300
 
 [constraints]
 avoids = ["code_span", "refs_span"]
+
+[guide]
+action_zh = '''同一个范围里连接号与“至”“到”混用：统一为其中一种写法，连接号或“至”“到”二选一。'''
+action_en = '''One range mixes a range mark with 至 or 到: unify the wording, keeping either the mark or the word, not both.'''
 
 [[basis]]
 standard = "GB/T 15834—2011"

@@ -17,6 +17,10 @@ pattern = "`"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''反引号不是中文标点：按语境处置——误输入的删去，想引代码的按本任务约定改写；判不出语境就停手交人。'''
+action_en = '''A backtick is not Chinese punctuation: drop it when it is stray input, or rewrite per the task's own code convention; stop and hand over when the context cannot be read.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "3.2"

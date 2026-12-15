@@ -31,6 +31,10 @@ avoids = ["refs_span"]
 forbids = ["C3-022.numeral.unit-spacing"]
 max_span = 8
 
+[guide]
+action_zh = '''删去汉字之间的这个空格。'''
+action_en = '''Remove the space between the two Chinese characters.'''
+
 [[basis]]
 standard = "排版惯例（无标准条款）"
 clause = "汉字之间不留空格"

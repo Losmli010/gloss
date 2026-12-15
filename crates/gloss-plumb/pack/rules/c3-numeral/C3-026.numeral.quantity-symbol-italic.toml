@@ -25,6 +25,10 @@ accept_pattern = '\s*=\s*[-+]?\d'
 [constraints]
 avoids = ["code_span", "url"]
 
+[guide]
+action_zh = '''量符号按规范用斜体、单位符号用正体：先确认命中处确是量符号再改，确认不了就停手交人。'''
+action_en = '''Quantity symbols take italics and unit symbols upright by convention: restyle only after confirming the hit really is a quantity symbol; stop and hand over when unsure.'''
+
 [[basis]]
 standard = "GB 3101—1993"
 clause = "3.1.1 符号"

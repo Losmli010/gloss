@@ -18,6 +18,10 @@ guard = "en-book-title-gate"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''英文书名不用书名号：改用斜体标示；纯文本字段用不了斜体，改写方式归任务契约，此处只报不改。'''
+action_en = '''An English book title takes italics, not book-title marks; a plain-text field cannot carry italics, so the rewrite belongs to the task contract and this finding only reports.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "10.1"

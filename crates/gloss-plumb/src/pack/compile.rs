@@ -247,16 +247,11 @@ fn compile_profile(
     let enables = source.enables.as_ref();
     let disables = source.disables.as_ref();
     let advises = source.advises.as_ref();
+    let popup = source.id.starts_with("popup");
     let mut enabled = Vec::new();
     let mut advised = Vec::new();
     for rule in rules {
-        let id = RuleId::parse(&rule.source.id).map_err(|error| PackError {
-            file: rule.path.clone(),
-            field: "id".to_owned(),
-            failure: PackFailure::Syntax {
-                message: error.to_string(),
-            },
-        })?;
+        let id = rule_id_of(rule)?;
         let in_target = covers_target(rule, target);
         let matches = in_target && source.scopes.contains(&rule.source.scope);
         let named = |list: Option<&BTreeMap<String, String>>| {
@@ -267,6 +262,9 @@ fn compile_profile(
                 || (rule.source.status == Status::Trial && named(enables)));
         if named(disables) || !base {
             continue;
+        }
+        if let Some(error) = guide_refusal(popup, rule, named(advises)) {
+            return Err(error);
         }
         if named(advises) {
             advised.push(id);
@@ -302,6 +300,43 @@ fn covers_target(rule: &super::parse::RuleFile, target: Option<TargetLang>) -> b
             .any(|t| target_of(*t) == profile_target),
         None => true,
     }
+}
+
+fn rule_id_of(rule: &super::parse::RuleFile) -> Result<RuleId, PackError> {
+    RuleId::parse(&rule.source.id).map_err(|error| PackError {
+        file: rule.path.clone(),
+        field: "id".to_owned(),
+        failure: PackFailure::Syntax {
+            message: error.to_string(),
+        },
+    })
+}
+
+fn guide_refusal(popup: bool, rule: &super::parse::RuleFile, advised: bool) -> Option<PackError> {
+    if !(popup && semantic_channel(rule, advised) && rule.source.guide.is_none()) {
+        return None;
+    }
+    Some(PackError {
+        file: rule.path.clone(),
+        field: "guide".to_owned(),
+        failure: PackFailure::GuideMissing {
+            rule: rule.source.id.clone(),
+        },
+    })
+}
+
+fn semantic_channel(rule: &super::parse::RuleFile, advised: bool) -> bool {
+    let source = &rule.source;
+    let mechanical = !advised
+        && source.status == Status::Active
+        && source.auto_fixable
+        && (authority_of(source.authority).points() >= Authority::B.points()
+            || source
+                .emit
+                .as_ref()
+                .and_then(|emit| emit.normalize.as_ref())
+                .is_some_and(|map| !map.is_empty()));
+    !mechanical
 }
 
 fn threshold_of(threshold: AutoApply) -> Option<Authority> {

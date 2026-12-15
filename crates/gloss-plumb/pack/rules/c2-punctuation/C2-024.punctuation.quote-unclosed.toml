@@ -21,6 +21,10 @@ neutral = ['"', "＂", "″"]
 family = "single"
 neutral = ["'", "＇", "′"]
 
+[guide]
+action_zh = '''这对引号没有闭合：逐个清点引号，定出缺哪一侧后补上对应的弯引号；补哪一侧判不准就停手交人。'''
+action_en = '''This pair of quotes never closes: count the quotes, work out which side is missing and supply the matching curly mark; stop and hand over to a human when the side cannot be determined.'''
+
 [[basis]]
 standard = "GB/T 15834—2011 标点符号用法"
 clause = "4.8.2"

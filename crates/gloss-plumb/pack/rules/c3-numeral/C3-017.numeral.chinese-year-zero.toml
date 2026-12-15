@@ -1,6 +1,6 @@
 id = "C3-017.numeral.chinese-year-zero"
 version = 1
-name = "汉字年份的零应写作〇"
+name = "汉字年份的零应换为圆圈零"
 category = "numeral"
 targets = ["zh"]
 scope = "field"

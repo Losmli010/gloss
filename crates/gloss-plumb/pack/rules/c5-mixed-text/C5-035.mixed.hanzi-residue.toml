@@ -18,6 +18,10 @@ guard = "han-outside-container-gate"
 [constraints]
 avoids = ["code_span", "refs_span", "quote_annot", "paren_annot"]
 
+[guide]
+action_zh = '''纯英文正文里出现汉字残留：先判是漏译还是误入——该译的补译成英文，误粘贴的删去；确属专名或引文的保留并说明。'''
+action_en = '''Chinese characters appear in pure-English prose: decide between a missed translation (translate into English) and stray paste (delete); keep genuine proper nouns or quotations with a note.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "4.1"

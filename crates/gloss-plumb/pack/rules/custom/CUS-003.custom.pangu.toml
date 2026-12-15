@@ -18,6 +18,10 @@ guard = "pangu-pair-gate"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''汉字与数字或登记词之间补一个半角空格（盘古之白）；日期、时刻、序次、量级与计量写法豁免，不补。'''
+action_en = '''Insert one halfwidth space between hanzi and a numeral or a registered term (pangu spacing); date, time, ordinal, magnitude and measurement notations are exempt and get none.'''
+
 [[tests]]
 name = "正例·版本3仍判缺空格"
 input = "版本3发布。"

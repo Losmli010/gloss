@@ -21,6 +21,10 @@ replacement = "（{en}）"
 [constraints]
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''括注里与头词重复的汉字段删去：保留括注中的外文原文与增量信息。'''
+action_en = '''The Chinese segment inside the parenthetical that repeats the head word is dropped, keeping the foreign original and the added information.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.9.2.1"

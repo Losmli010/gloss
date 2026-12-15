@@ -30,6 +30,10 @@ replacement = "{in}."
 group = "punctuation.fullwidth.shell_punct"
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''引号内英文句的句号用半角：全角句号换成英文句点。'''
+action_en = '''The period inside a quoted English sentence takes the halfwidth form: the fullwidth period becomes an English dot.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.1.1"

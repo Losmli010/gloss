@@ -32,6 +32,10 @@ replacement = "两"
 [constraints]
 max_span = 1
 
+[guide]
+action_zh = '''量词“个”前的数字 2 应写作汉字“两”。'''
+action_en = '''The digit 2 before the measure word 个 is written as the hanzi 两.'''
+
 [[basis]]
 standard = "现代汉语词典（第 7 版）"
 clause = "“两”字条·用法注意"

@@ -1,11 +1,14 @@
 //! 第一层（L1）进程内集成测试：弹窗五档案（批三·工作包 3.5）的启用面与
-//! 只报面。嵌入包装载后按档案号断言启用面成员，判据是设计 5.7 的口径——
-//! 目标语言与作用面相符的规则默认启用，三段清单只登记场景取舍；引号四条
-//! 在弹窗档案降为只报；试验规则只在点名的档案生效；音标档不声明目标语言，
-//! 两种目标的音标字段共用一份；标记档与纯文本档只差任务契约管得了的取舍。
-//! 判据只看档案的公开读取面，不碰引擎内部状态。
+//! 只报面，加引导覆盖的出货包面（工作包 3.6）。嵌入包装载后按档案号断言启
+//! 用面成员，判据是设计 5.7 的口径——目标语言与作用面相符的规则默认启用，
+//! 三段清单只登记场景取舍；引号四条在弹窗档案降为只报；试验规则只在点名
+//! 的档案生效；音标档不声明目标语言，两种目标的音标字段共用一份；标记档
+//! 与纯文本档只差任务契约管得了的取舍。工作包 3.6 起加一条：四个字段档的
+//! 语义通道并集恰八十条且每条引导中英齐全（机械资格两类除外，判据与装载
+//! 门禁同口径、独立重写互为对照）。判据只看档案与已编译规则的公开读取面，
+//! 不碰引擎内部状态。
 
-use gloss_plumb::engine::{CompiledProfile, TargetLang};
+use gloss_plumb::engine::{CompiledProfile, CompiledRule, TargetLang};
 use gloss_plumb::r#match::Scope;
 use gloss_plumb::pack::{self, CompiledPack};
 
@@ -212,4 +215,97 @@ fn every_shipped_profile_is_one_of_the_five_popup_declarations() {
         ],
         "仓库三份（散文档、英文区、文档档）随第六与第七批落，本批只有弹窗五份"
     );
+}
+
+fn in_semantic_channel(profile: &CompiledProfile, rule: &CompiledRule) -> bool {
+    use gloss_plumb::core::weight::Authority;
+    use gloss_plumb::engine::{CompiledEmit, Status};
+    let advised = profile.advised.contains(rule.rule.id());
+    let normalize = matches!(
+        rule.emit,
+        CompiledEmit::Template { ref normalize, .. } if !normalize.is_empty()
+    );
+    let mechanical = !advised
+        && rule.status == Status::Active
+        && rule.auto_fixable
+        && (rule.authority.points() >= Authority::B.points() || normalize);
+    !mechanical
+}
+
+#[allow(clippy::panic)]
+fn popup_semantic_face() -> Vec<&'static str> {
+    let pack = shipped();
+    let profile_ids = [
+        "popup_zh_plain",
+        "popup_en_plain",
+        "popup_zh_markup",
+        "popup_en_markup",
+    ];
+    let mut face: Vec<&str> = Vec::new();
+    for id in profile_ids {
+        let profile = profile(id);
+        for rule_id in profile.enabled.iter().chain(profile.advised.iter()) {
+            let rule = pack
+                .rule(rule_id)
+                .unwrap_or_else(|| panic!("启用面的规则必须在包内：{}", rule_id.as_str()));
+            if in_semantic_channel(profile, rule) && !face.contains(&rule_id.as_str()) {
+                face.push(rule_id.as_str());
+            }
+        }
+    }
+    face.sort_unstable();
+    face
+}
+
+#[test]
+fn the_popup_semantic_face_is_eighty_rules_and_fully_guided() {
+    use gloss_plumb::engine::Status;
+    let pack = shipped();
+    let face = popup_semantic_face();
+    assert_eq!(
+        face.len(),
+        80,
+        "语义通道 80 条：plumb 71 加自有组 9，机械资格（B 级以上可修复与逐字符归一）除外"
+    );
+    let custom: Vec<&str> = face
+        .iter()
+        .filter(|id| id.starts_with("CUS"))
+        .copied()
+        .collect();
+    assert_eq!(
+        custom,
+        [
+            "CUS-001.custom.allow-complement",
+            "CUS-002.custom.script-run-other",
+            "CUS-003.custom.pangu",
+            "CUS-004.custom.emoji",
+            "CUS-005.custom.container-mixing",
+            "CUS-008.custom.bare-terms",
+            "CUS-010.custom.paren-unclosed-halfwidth",
+            "CUS-011.custom.measure-mark-guard",
+            "CUS-012.custom.single-letter-guard",
+        ],
+        "自有组九条按启用面落定，音标档的试验规则单归音标面"
+    );
+    for id in &face {
+        let rule_id = gloss_plumb::core::ids::RuleId::parse(id)
+            .unwrap_or_else(|error| panic!("语义通道的规则号必须合法：{error}"));
+        let rule = pack
+            .rule(&rule_id)
+            .unwrap_or_else(|| panic!("语义通道的规则必须在包内：{id}"));
+        let guide = rule
+            .guide
+            .as_ref()
+            .unwrap_or_else(|| panic!("语义通道的规则必须带引导：{id}"));
+        assert!(
+            !guide.action_zh.trim().is_empty() && !guide.action_en.trim().is_empty(),
+            "引导必须中英齐全：{id}"
+        );
+    }
+    let mechanical = shipped()
+        .rules()
+        .iter()
+        .filter(|rule| rule.status == Status::Active && rule.auto_fixable)
+        .count();
+    assert!(mechanical > 0, "机械通道的存在是本判据的前提");
 }

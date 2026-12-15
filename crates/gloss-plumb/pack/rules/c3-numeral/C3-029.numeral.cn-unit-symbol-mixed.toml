@@ -19,6 +19,10 @@ pattern = '(?P<lhs>\d+(?:\.\d+)?)(?:千克|公里|千米|毫克|千克米|平方
 side = "before"
 reject_pattern = "[0-9A-Za-z]"
 
+[guide]
+action_zh = '''中文单位名称与单位符号混写：按语境统一——或全用中文单位名，或全用单位符号。'''
+action_en = '''A Chinese unit name mixes with a unit symbol: unify per context, either the Chinese name or the symbol throughout.'''
+
 [[basis]]
 standard = "中华人民共和国法定计量单位使用方法（国家计量局令 1984）"
 clause = "第25条"

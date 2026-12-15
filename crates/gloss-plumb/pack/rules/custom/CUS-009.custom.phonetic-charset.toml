@@ -14,6 +14,10 @@ auto_fixable = false
 kind = "complement"
 face = "phonetic_charset"
 
+[guide]
+action_zh = '''音标字段只收音标字符集内的字符：这个字符不在集内，按字段语义改写或删去；确认是合法音标记号的，保留并在反馈里说明，让规范包扩表。'''
+action_en = '''A phonetic field accepts only the phonetic charset: rewrite or drop the out-of-set mark per the field's meaning; report a legitimate phonetic mark back with a note so the face can grow.'''
+
 [[tests]]
 name = "正例·出界字符"
 input = "ˈθən"

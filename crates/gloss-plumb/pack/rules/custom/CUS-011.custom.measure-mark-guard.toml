@@ -24,6 +24,10 @@ protects = [
 side = "before"
 accept = "digit"
 
+[guide]
+action_zh = '''紧邻数字的分秒号与英寸记号是计量记号不是引号：保留不动。'''
+action_en = '''Prime marks and inch marks hugging a numeral are measurement marks, not quotes: leave them unchanged.'''
+
 [[tests]]
 name = "正例·分秒号不进引号配对栈"
 input = "时长5′30″整段无引号。"

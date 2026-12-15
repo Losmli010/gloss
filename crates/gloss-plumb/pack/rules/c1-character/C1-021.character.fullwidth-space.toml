@@ -31,6 +31,10 @@ avoids = ["refs_span"]
 forbids = ["C3-022.numeral.unit-spacing"]
 max_span = 8
 
+[guide]
+action_zh = '''把这个全角空格换成半角空格。'''
+action_en = '''Replace the fullwidth space with a halfwidth space.'''
+
 [[basis]]
 standard = "排版惯例（无标准条款）"
 clause = "汉字之间不留空格"

@@ -17,6 +17,10 @@ pattern = '[\x{1F000}-\x{1F02B}\x{1F0A0}-\x{1F0FF}\x{1F100}-\x{1F1FF}\x{1F200}-\
 [constraints]
 avoids = ["code_span"]
 
+[guide]
+action_zh = '''正文不用表情符号：删去该表情符号。'''
+action_en = '''Emoji stay out of body prose: remove the emoji.'''
+
 [[tests]]
 name = "正例·表情字符"
 input = "好评👍收到。"

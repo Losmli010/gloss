@@ -63,13 +63,14 @@ const QUOTE_OUTPUT: &str = concat!(
     r#"{"id":"q1","findings":[{"rule":"C1-010.character.colon-halfwidth","#,
     r#""category":"character","start":2,"end":3,"severity":"error","advisory":false},"#,
     r#"{"rule":"C2-022.punctuation.quote-straight","category":"punctuation","start":3,"#,
-    r#""end":8,"severity":"error","advisory":true}]}"#,
+    r#""end":8,"severity":"error","advisory":true,"action":"把直引号换成中文弯引号，先按语境判断方向再改：起引一侧紧贴引文的头，用前引号“；收引一侧紧贴引文的尾，用后引号”；逐对判断，不成对就不动。判断依据：引文起头的那只才是前引号，收尾的那只才是后引号，左右不分时看引号与引文的邻接关系。英文词内撇号（don't、user's 一类缩略与所有格）是正字法，不是引号，不碰。"}]}"#,
 );
 
 const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;
 const SPACE_OUTPUT: &str = concat!(
     r#"{"id":"s1","findings":[{"rule":"C1-021.character.fullwidth-space","#,
-    r#""category":"character","start":2,"end":3,"severity":"warning","advisory":false}]}"#,
+    r#""category":"character","start":2,"end":3,"severity":"warning","advisory":false,"#,
+    r#""action":"把这个全角空格换成半角空格。"}]}"#,
 );
 
 const PERIOD_INPUT: &str = r#"{"id":"p1","text":"写完了。。","target":"zh"}"#;
@@ -101,12 +102,13 @@ fn the_popup_profile_advises_quote_pairs_instead_of_applying_them() {
         stdout,
         concat!(
             r#"{"id":"c1","findings":[{"rule":"C2-060.punctuation.corner-quote","#,
-            r#""category":"punctuation","start":2,"end":3,"severity":"error","advisory":true},"#,
+            r#""category":"punctuation","start":2,"end":3,"severity":"error","advisory":true,"#,
+            r#""action":"把直角引号换成中文弯引号：「是前引号、」是后引号，方向本无歧义，成对换形不改语序。判断依据：与直引号同一处置——按语境确认引文的起讫，起处换前引号“，讫处换后引号”；只出现一侧时先找配对，找不到不成对就不动。"},"#,
             r#"{"rule":"C2-060.punctuation.corner-quote","category":"punctuation","#,
-            r#""start":5,"end":6,"severity":"error","advisory":true}]}"#,
+            r#""start":5,"end":6,"severity":"error","advisory":true,"action":"把直角引号换成中文弯引号：「是前引号、」是后引号，方向本无歧义，成对换形不改语序。判断依据：与直引号同一处置——按语境确认引文的起讫，起处换前引号“，讫处换后引号”；只出现一侧时先找配对，找不到不成对就不动。"}]}"#,
             '\n'
         ),
-        "corner quotes are named for the repair round, never rewritten"
+        "corner quotes carry the context judgment and are never rewritten"
     );
 }
 

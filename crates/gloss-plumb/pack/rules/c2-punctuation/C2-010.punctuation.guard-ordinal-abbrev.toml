@@ -22,6 +22,10 @@ accept_pattern = "[一二三四五六七八九十](?:产业|次产业|号线|线
 [constraints]
 group = "guard.ordinal_abbrev"
 
+[guide]
+action_zh = '''这里的顿号连着数字缩略语（如“二、三产业”“一、二号线”），是合法形态：保留不动，不要并入概数删顿号。'''
+action_en = '''The dunhao here joins numeral abbreviations such as 二、三产业 or 一、二号线, a legal form: leave it unchanged and do not merge it with the approximate-number rule.'''
+
 [[basis]]
 standard = "GB/T 15834—2011"
 clause = "4.5.3.4 顿号"

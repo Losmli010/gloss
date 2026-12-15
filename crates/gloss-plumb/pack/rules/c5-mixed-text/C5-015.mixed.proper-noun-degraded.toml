@@ -25,6 +25,10 @@ reject_pattern = "[A-Za-z]"
 [constraints]
 avoids = ["code_span", "url", "refs_span"]
 
+[guide]
+action_zh = '''专名被写成了小写：恢复其规范的大小写形态；专名身份判不准就停手交人。'''
+action_en = '''A proper noun is written lowercase: restore its canonical casing; stop and hand over when the noun's status cannot be established.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "7.2"

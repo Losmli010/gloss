@@ -337,6 +337,19 @@
 | empty_pack_digests_to_the_format_marker_alone | 空包指纹 | 给定空清单，当计指纹，则交回形态标记的哈希而非零，且与非空包错开 | 2026-12-13 |
 | path_content_boundary_resists_concatenation | 路径与内容的分隔 | 给定路径加内容可拼接成另一份路径的两份清单，当计指纹，则分隔字节挡住拼接撞流 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/pack/guide_tests.rs`
+
+`L1` 链级夹具（工作包 3.6）：引导覆盖门禁的非法样本从合法夹具上裁出，
+判据与编译环的装载判罚同口径；判据只看类型化错误与读回面。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| popup_semantic_channel_refuses_a_rule_without_a_guide | 引导覆盖的装载期拒绝 | 给定弹窗档案与低依据等级的可修复规则缺引导段，当走装载链，则交回点名词段的缺引导错误——进弹窗档案语义通道的规则引导中英齐全由构造成立（工作包 3.6） | 2026-12-15 |
+| popup_mechanical_channel_rules_load_without_a_guide | 机械通道规则免引导 | 给定弹窗档案与依据等级达门槛的可修复规则缺引导段，当走装载链，则照常装载——机械修正不经过模型，以规则名兜底（工作包 3.6） | 2026-12-15 |
+| popup_profiles_demand_guides_from_advised_and_trial_rules_too | 只报点名与试验规则同受引导覆盖 | 给定弹窗档案只报点名或启用点名一条缺引导的规则，当走装载链，则各自交回缺引导错误——引号四条一类只报点名的诊断带引导进修复轮（工作包 3.6） | 2026-12-15 |
+| non_popup_profiles_do_not_demand_guides | 引导覆盖只判弹窗档 | 给定仓库侧档案与缺引导的语义通道规则，当走装载链，则照常装载——覆盖面按设计钉在弹窗档案（工作包 3.6） | 2026-12-15 |
+| a_guide_with_an_empty_action_is_refused | 引导动作的空值拒绝 | 给定引导段动作措辞为空白的规则，当走装载链，则交回点名词段的语法拒绝——引导段在场但为空与缺席同罪 | 2026-12-15 |
+
 ### `crates/gloss-plumb/src/pack/raw.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -509,17 +522,17 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| char_map_rules_change_only_mapped_positions | 性质·逐字符归一 | 给定任意偏置混合文本（汉字序数字母数字标点空白加任意统一码字符与高频繁体字形），当嵌入包内产出面为字符表的每条规则单规则闭环，则终稿与原文等长且逐位按表换字或保持原字（期望沿映射链取不动点），表外字符位不动 | 2026-12-14 |
+| char_map_rules_change_only_mapped_positions | 性质·逐字符归一 | 给定任意偏置混合文本（汉字序数字母数字标点空白加任意统一码字符与高频繁体字形含反引号），当嵌入包内产出面为字符表的每条规则单规则闭环，则终稿与原文等长且逐位保持原字或按表换字（保持支含规则声明避让的区，如码片区；换字支沿映射链取不动点），表外字符位不动 | 2026-12-15 |
 
 文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、缺省字段省略逐字节符合 | 2026-12-15 |
+| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、语义通道规则的引导动作随行下发、缺引导的机械规则不带动作字段逐字节符合 | 2026-12-15 |
 | check_masks_findings_inside_opaque_regions | 外部区域随行压制发现 | 给定命中完全被外部区域覆盖的输入行，当喂进程，则发现行空——诊断不在外部区域里报 | 2026-12-14 |
 | check_rejects_unknown_profiles_with_the_usage_exit | 档案不在包内归用法错 | 给定包内不存在的档案号，当喂进程，则退出码六十四、标准错误点名档案 | 2026-12-14 |
 | check_rejects_malformed_input_lines_with_the_usage_exit | 行形态问题归用法错 | 给定缺字段、目标语言表外、外部区域倒置与越界四类输入行，当喂进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-14 |
-| the_popup_profile_advises_quote_pairs_instead_of_applying_them | 弹窗档引号只报不落地 | 给定含直角引号对的中文字段行（弹窗纯文本档），当喂进程，则引号条按只报点名给出发现、只报标记为真、正文零改动——引号处置走修复轮不走机械替换 | 2026-12-15 |
+| the_popup_profile_advises_quote_pairs_instead_of_applying_them | 弹窗档引号只报不落地 | 给定含直角引号对的中文字段行（弹窗纯文本档），当喂进程，则引号条按只报点名给出发现、只报标记为真、引导动作带语境判断依据、正文零改动——引号处置走修复轮不走机械替换 | 2026-12-15 |
 | the_phonetic_profile_serves_both_target_languages_without_declaring_one | 音标档不限目标共用一份 | 给定同段音标行携带中英两种目标语言（音标档），当喂进程，则两种目标各得一行、出界字符同位同判——目标语言缺席即不限由协议面验证 | 2026-12-15 |
 | the_english_profile_takes_the_curly_quotes_into_its_allowed_face | 英文档弯引号入允许表 | 给定弯引号与直引号加汉字残留两类英文行（弹窗纯文本档），当喂进程，则弯引号行零发现、直引号行得只报点名加汉字残留——补集对正确形态静默 | 2026-12-15 |
 | fingerprint_prints_a_stable_sixteen_digit_digest | 指纹行稳定且十六位 | 给定连续两次指纹命令，当比对，则退出码零、两次摘要逐位相同、十六位十六进制 | 2026-12-14 |
@@ -546,7 +559,8 @@
 
 `L1` 进程内集成测试：弹窗五档案（批三·工作包 3.5）经嵌入装载链求启用面与
 只报面，判据是设计 5.7 的口径——目标语言与作用面相符者默认启用，三段清单
-只登记场景取舍；仓库三份随第六与第七批落，本批只有弹窗五份。
+只登记场景取舍；仓库三份随第六与第七批落，本批只有弹窗五份。工作包 3.6 起
+加引导覆盖的出货包面：语义通道 80 条——`gloss-plumb` 规则七十一条加自有组九条——引导中英齐全。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
@@ -556,6 +570,7 @@
 | the_two_english_popup_profiles_share_one_face | 英文两档共面 | 给定弹窗英文纯文本档与标记档，当比对启用面与只报面，则逐位相同——英文侧取舍尚未分化 | 2026-12-15 |
 | the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets | 音标档只认音标面 | 给定弹窗音标档，当读面与声明，则启用面恰为音标字符集一条、只报面空、目标读回空、作用面恰为音标面 | 2026-12-15 |
 | every_shipped_profile_is_one_of_the_five_popup_declarations | 出厂档案恰为弹窗五份 | 给定当前嵌入包，当列档案号，则恰为弹窗五份按字典序——没有消费方的档案不入库 | 2026-12-15 |
+| the_popup_semantic_face_is_eighty_rules_and_fully_guided | 语义通道恰为八十条且引导齐全 | 给定当前嵌入包与弹窗四个字段档，当求语义通道并集（机械资格两类除外），则恰八十条——`gloss-plumb` 规则七十一条加自有组九条，音标档的试验规则单归音标面——且每条引导中英非空，计划上限与覆盖由出货包锁定（工作包 3.6） | 2026-12-15 |
 
 ### `crates/gloss-plumb/tests/rule_cases.rs`
 

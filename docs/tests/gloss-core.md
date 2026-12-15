@@ -299,7 +299,8 @@
 | registry_covers_every_format_key_with_worded_rows | 注册表格式区键全覆盖 | 给定四类违约级键与五个细节键的双 `locale` 全组合，当查格式区，则键齐且位置与动作措辞非空 | 2026-10-29 |
 | registry_covers_every_language_action_and_classify_definition | 注册表语言动作与分类定义全覆盖 | 给定十一个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则动作、规则名（界面语短名）与定义全部在场且非空 | 2026-10-30 |
 | registry_keys_match_the_enums_exactly_in_both_directions | 注册表键与枚举双向集合相等 | 给定注册表三个枚举键区加规则名区，当把每键反解回枚举变体并对账键数，则无多键无缺键（键空间锁死，扩枚举须同步两份表数据） | 2026-10-30 |
-| registry_carries_identical_key_sets_across_locales | 注册表键集中英对齐 | 给定中英两份注册表，当对比各区键集合（含规则名区），则逐键一致（措辞随语言分表，键空间不分语言） | 2026-10-30 |
+| registry_carries_identical_key_sets_across_locales | 注册表键集中英对齐 | 给定中英两份注册表，当对比各区键集合（含规则名区与规则名册的组号头），则逐键一致（措辞随语言分表，键空间不分语言） | 2026-12-15 |
+| the_rule_name_covers_every_popup_reachable_rule_in_both_locales | 规则名册恰为弹窗可达面 | 给定中英两份注册表，当按键变换（小写、点号转下划线）折算弹窗可达规则清单并与规则名册对账，则恰为一百七十一条双向集合相等、值全部非空——英文规则名随工作包 3.6 补齐，跨包一致性核对随第四批适配器接入落位 | 2026-12-15 |
 | missing_keys_and_broken_sources_degrade_to_none_with_a_trace | 注册表缺键与坏源有痕降级 | 给定未登记键（含规则名区）与非法（TOML）源，当查键与装载，则返回空且警告留痕（无 `panic` 路径，组合层据此回落固定措辞或泛化文案） | 2026-10-30 |
 
 ### `crates/gloss-core/tests/stubs_behavior.rs`

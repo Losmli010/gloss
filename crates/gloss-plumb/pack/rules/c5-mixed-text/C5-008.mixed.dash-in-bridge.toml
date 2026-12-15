@@ -22,6 +22,10 @@ group = "punctuation.halfwidth.hyphen"
 avoids = ["code_span", "refs_span"]
 within = ["latin_bridge"]
 
+[guide]
+action_zh = '''英文片段内的连接号用英文连字符：把中文破折号或浪纹线换成半角连字符 -。'''
+action_en = '''The connector inside an English run becomes the English hyphen: the Chinese dash or wavy mark becomes a halfwidth hyphen -.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.12.2"

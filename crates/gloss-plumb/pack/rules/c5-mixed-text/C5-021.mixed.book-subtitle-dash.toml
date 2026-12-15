@@ -18,6 +18,10 @@ guard = "subtitle-dash-gate"
 [constraints]
 avoids = ["code_span", "latin_bridge", "refs_span"]
 
+[guide]
+action_zh = '''英文书名的副书名不用破折号：改用英文冒号分隔主副书名。'''
+action_en = '''An English book subtitle takes an English colon to split it from the main title, not a dash.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "10.3"

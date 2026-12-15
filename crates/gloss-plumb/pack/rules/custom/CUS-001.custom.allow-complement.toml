@@ -17,6 +17,10 @@ kind = "complement"
 [constraints]
 avoids = ["measure_mark"]
 
+[guide]
+action_zh = '''出现了目标标点集之外的字符：按语境判断它是误入（删去或改写）还是规范包未立规则的合法记号（保留并在反馈里说明）。'''
+action_en = '''A character outside the target punctuation set appeared: judge per context whether it is stray input (drop or rewrite) or a legitimate mark the pack does not yet cover (keep and report it back).'''
+
 [[tests]]
 name = "正例·字符串味（规范包未立规则的残余面）"
 input = "写〖要点〗完毕。"

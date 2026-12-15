@@ -30,6 +30,10 @@ replacement = "{in}!"
 group = "punctuation.fullwidth.shell_punct"
 avoids = ["code_span", "refs_span"]
 
+[guide]
+action_zh = '''引号内英文感叹句的叹号用半角：全角叹号换成英文叹号。'''
+action_en = '''The exclamation inside a quoted English sentence takes the halfwidth form: the fullwidth mark becomes an English exclamation point.'''
+
 [[basis]]
 standard = "CY/T 154—2017 中文出版物夹用英文的编辑规范"
 clause = "5.3.1"
