@@ -49,6 +49,10 @@ impl Finding {
         &self.rule
     }
 
+    pub fn span(&self) -> Span {
+        self.span
+    }
+
     pub fn start(&self) -> usize {
         self.span.start()
     }
