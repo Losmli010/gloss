@@ -7,7 +7,7 @@
 //! 加载期一次校验形状（标识唯一、期望类别与期望一致），坏行带行号
 //! 报错。判定消费与生产同一入口，评测数字度量的才是生产行为。
 
-use gloss_core::lang_gate::{self, LangCategory, LangViolation};
+use gloss_core::lang_gate::{LangCategory, LangViolation};
 use gloss_core::model::Lang;
 use gloss_core::ports::{AiEngine, EngineRequest, ThinkingMode};
 use gloss_core::prompt::ChatMessage;
@@ -304,7 +304,7 @@ pub(crate) fn violations_for(
     structured: &OutcomeStructured,
 ) -> Vec<LangViolation> {
     violations_with(
-        lang_gate::legacy_check,
+        gloss_core::lang_gate::check,
         kind,
         target,
         text,
@@ -325,17 +325,28 @@ pub(crate) fn violations_with(
     note: &str,
     structured: &OutcomeStructured,
 ) -> Vec<LangViolation> {
-    let input = TaskInput::Text {
-        text: text.to_owned(),
-    };
-    let outcome = TaskOutcome {
-        kind,
-        note: note.to_owned(),
-        structured: structured.clone(),
-        degraded: false,
-        lang_violations: Vec::new(),
-    };
+    let (input, outcome) = case_payload(kind, text, note, structured);
     judge(kind, &target, &input, &outcome)
+}
+
+pub(crate) fn case_payload(
+    kind: TaskKind,
+    text: &str,
+    note: &str,
+    structured: &OutcomeStructured,
+) -> (TaskInput, TaskOutcome) {
+    (
+        TaskInput::Text {
+            text: text.to_owned(),
+        },
+        TaskOutcome {
+            kind,
+            note: note.to_owned(),
+            structured: structured.clone(),
+            degraded: false,
+            lang_violations: Vec::new(),
+        },
+    )
 }
 
 pub const GATE_JUDGE_PROMPT: &str = include_str!("../prompts/gate_judge.md");
@@ -674,9 +685,14 @@ mod tests {
             .expect("the punctuation category is tallied");
         assert_eq!(
             (punctuation.expected, punctuation.predicted),
-            (4, 6),
-            "known over-report: punctuation is flagged inside entries already \
-             failing other categories; moving the count needs an explicit call",
+            (3, 4),
+            "the legacy double-flags are gone under the production gate (the \
+             complement rule yields where a specific rule reports, ledger 6.3; \
+             the emoji rows re-registered with the 4.5 revision); the one \
+             un-expected prediction is n-abbrev, whose category registration \
+             names only ForeignRun while its registered complement-rule finding \
+             (CUS-001) maps to the punctuation category — case-level precision \
+             stays 1.0",
         );
     }
 }

@@ -332,38 +332,54 @@ mod tests {
                 ("sentence.md", templates.sentence),
             ] {
                 match (locale, name) {
-                    (Locale::Zh, "sentence.md") | (Locale::En, "sentence.md") => {
-                        let marker = match locale {
-                            Locale::Zh => "栏目标记",
-                            Locale::En => "no labels such as",
-                        };
-                        assert!(
-                            text.contains(marker),
-                            "{locale:?}/{name}: the prose ban on example labels must stay: {marker:?}"
-                        );
-                    }
-                    (Locale::Zh, _) => {
-                        assert!(
-                            text.contains("<出处>：“<引文原文>”（<译文>） <简评>"),
-                            "{locale:?}/{name}: the slot skeleton must mark every slot name with angle brackets"
-                        );
-                        assert!(
-                            text.contains("槽位名不进输出"),
-                            "{locale:?}/{name}: the explicit ban on slot-name leakage must stay"
-                        );
-                    }
-                    (Locale::En, _) => {
-                        assert!(
-                            text.contains("`<source>`: \"<quote>\" (`<translation>`) `<remark>`"),
-                            "{locale:?}/{name}: the slot skeleton must mark every slot name with backticked angle brackets"
-                        );
-                        assert!(
-                            text.contains("slot names never enter the output"),
-                            "{locale:?}/{name}: the explicit ban on slot-name leakage must stay"
-                        );
-                    }
+                    (_, "sentence.md") => assert_example_labels_are_banned(locale, name, text),
+                    (Locale::Zh, _) => assert_zh_slot_skeleton(locale, name, text),
+                    (Locale::En, _) => assert_en_slot_skeleton(locale, name, text),
                 }
             }
         }
+    }
+
+    fn assert_example_labels_are_banned(locale: Locale, name: &str, text: &str) {
+        let marker = match locale {
+            Locale::Zh => "栏目标记",
+            Locale::En => "no labels such as",
+        };
+        assert!(
+            text.contains(marker),
+            "{locale:?}/{name}: the prose ban on example labels must stay: {marker:?}"
+        );
+    }
+
+    fn assert_zh_slot_skeleton(locale: Locale, name: &str, text: &str) {
+        assert!(
+            text.contains("<出处>：“<引文原文>”（<译文>）<简评>"),
+            "{locale:?}/{name}: the slot skeleton must mark every slot name with angle brackets"
+        );
+        assert!(
+            !text.contains("） <简评>"),
+            "{locale:?}/{name}: the skeleton keeps no space outside the annotation \
+             parentheses (C2-030)"
+        );
+        assert!(
+            text.contains("槽位名不进输出"),
+            "{locale:?}/{name}: the explicit ban on slot-name leakage must stay"
+        );
+    }
+
+    fn assert_en_slot_skeleton(locale: Locale, name: &str, text: &str) {
+        assert!(
+            text.contains("`<source>`: \"<quote>\" (`<translation>`)`<remark>`"),
+            "{locale:?}/{name}: the slot skeleton must mark every slot name with backticked angle brackets"
+        );
+        assert!(
+            !text.contains(") `<remark>`"),
+            "{locale:?}/{name}: the skeleton keeps no space outside the annotation \
+             parentheses (C2-030)"
+        );
+        assert!(
+            text.contains("slot names never enter the output"),
+            "{locale:?}/{name}: the explicit ban on slot-name leakage must stay"
+        );
     }
 }

@@ -50,6 +50,24 @@ pub fn check(
     audit::audit_reply(kind, target, input, outcome).violations
 }
 
+pub fn check_rule_ids(
+    kind: TaskKind,
+    target: &Lang,
+    input: &TaskInput,
+    outcome: &TaskOutcome,
+) -> Vec<String> {
+    let audit = audit::audit_reply(kind, target, input, outcome);
+    let mut ids: Vec<String> = audit
+        .fields
+        .iter()
+        .flat_map(|field| field.findings.iter())
+        .map(|finding| finding.rule.as_str().to_owned())
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
 fn engine() -> Option<&'static Engine<'static>> {
     static ENGINE: OnceLock<Option<Engine<'static>>> = OnceLock::new();
     ENGINE

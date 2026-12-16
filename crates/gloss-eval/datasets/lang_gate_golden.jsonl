@@ -2416,7 +2416,6 @@
 {"group":"gate","key":"gate-word-pass-phonetic-pinyin","categories":[]}
 {"group":"gate","key":"gate-word-pass-quote-original","categories":[]}
 {"group":"gate","key":"gate-word-pass-slash-separator","categories":[]}
-{"group":"gate","key":"gate-word-pass-straight-quote-container","categories":[]}
 {"group":"gate","key":"gate-word-pass-term-in-parens","categories":[]}
 {"group":"gate","key":"gate-word-pass-traditional-in-quote","categories":[]}
 {"group":"gate","key":"gate-word-violate-adjacent-latin","categories":["ForeignRun"]}
@@ -2441,4 +2440,5 @@
 {"group":"remedy","key":"remedy-missing-space-digit","categories":["MissingSpace"]}
 {"group":"remedy","key":"remedy-missing-space-single-letter","categories":["MissingSpace"]}
 {"group":"remedy","key":"remedy-punctuation-attached-detached","categories":["PunctuationMismatch"]}
+{"group":"remedy","key":"remedy-straight-quote-container","categories":[]}
 {"group":"remedy","key":"remedy-unclosed-container","categories":["UnclosedContainer"]}

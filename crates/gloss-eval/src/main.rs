@@ -68,7 +68,8 @@ fn usage() -> &'static str {
                          evaluation run)
   gate [--judge] [--limit N] [--gold-out | --gold-check | --gold-compare-new]
                          offline language-gate verdicts over the gate dataset (precision/recall)
-                         plus the remedy convergence table (violation → mechanical repair →
+                         plus the rule-level diff (registered rule sets vs the production gate)
+                         and the remedy convergence table (violation → mechanical repair →
                          re-check); --judge additionally samples cases for an LLM second opinion
                          (needs GLOSS_LIVE_* credentials); writes eval-state/gate.md;
                          --gold-out pins the current judge's verdicts for every gate and
@@ -228,6 +229,7 @@ fn run_gate_cli(args: &[String]) -> Result<(), String> {
     let cases = gloss_eval::gate::load_gate_cases(gloss_eval::assets::LANG_GATE_DATASET)
         .map_err(|error| format!("load gate dataset: {error}"))?;
     let mut markdown = gloss_eval::gate::run_gate(&cases).render_markdown();
+    markdown.push_str(&gloss_eval::rule_diff::run_rule_diff(&cases).render_markdown());
     let remedy_cases =
         gloss_eval::remedy::load_remedy_cases(gloss_eval::assets::LANG_GATE_REMEDY_DATASET)
             .map_err(|error| format!("load remedy dataset: {error}"))?;
