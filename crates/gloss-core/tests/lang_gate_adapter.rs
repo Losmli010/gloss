@@ -150,6 +150,25 @@ fn assert_family(note: &str, structured: OutcomeStructured, category: LangCatego
 }
 
 #[test]
+fn footnote_definition_lines_stay_out_of_punctuation_judgment() {
+    let violations = categories(
+        TaskKind::ExplainCode,
+        Lang::Zh,
+        "fn main() {}",
+        "结论见正文。[^1]\n\n[^1]: 参见手册（2024 版）。",
+        OutcomeStructured::Code {
+            examples: Vec::new(),
+            code_language: None,
+        },
+    );
+    assert!(
+        !has(&violations, LangCategory::PunctuationMismatch)
+            && !has(&violations, LangCategory::NormRule),
+        "the definition line's halfwidth colon rides an external region: {violations:?}"
+    );
+}
+
+#[test]
 fn rule_families_map_back_to_registered_categories() {
     assert_family(
         "中文正文里的,英文逗号。",

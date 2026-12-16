@@ -211,6 +211,10 @@
 | fenced_blocks_region_from_opening_line_to_closing | 围栏整块成区 | 给定成对围栏注，当产引擎输入，则自开栏行至闭栏整块成单区 | 2026-12-16 |
 | image_syntax_is_a_region_but_alt_text_stays_visible | 图片语法成区替换文本照留 | 给定图片语法注，当产引擎输入，则惊叹号括号与目的地成区、替换文本不成区 | 2026-12-16 |
 | table_separator_rows_become_regions | 表格分隔行成区 | 给定含分隔行的表格注，当产引擎输入，则分隔行整行成区（解析器默认选项不解析表格，行形态扫描补齐） | 2026-12-16 |
+| footnote_regions_cover_definitions_and_inline_markers_on_markup_tasks | 脚注定义行与行内标记成区 | 给定含行内脚注引用与定义行的注，当产引擎输入，则行内标记与定义行各自成区（解析器默认选项不解析脚注，行首标记与行内标记扫描补齐） | 2026-12-16 |
+| footnote_definitions_stay_judged_on_plain_tasks | 纯文本任务脚注行照判 | 给定同样含脚注定义行的纯文本任务注，当产引擎输入，则定义行不成区（区域类只作用于标记任务，纯文本照旧按字符判定） | 2026-12-16 |
+| footnote_inline_markers_become_regions_without_definitions | 行内脚注标记单独成区 | 给定只有行内脚注引用没有定义行的注，当产引擎输入，则标记本身成区 | 2026-12-16 |
+| non_definition_bracket_lines_stay_visible | 非脚注方括号行照判 | 给定无尖角号的方括号行与无定义冒号的注，当产引擎输入，则零区域（只有脚注标记形态成区） | 2026-12-16 |
 | reference_blocks_region_from_the_marker_line_to_the_end | 参考文献块成区 | 给定带参考文献标记行的注，当产引擎输入，则块区域与规范包帮助函数逐位一致且非空（规范分包裸跑不送，生产路径送入） | 2026-12-16 |
 | markdown_forbidden_flags_track_the_task_switch | 禁标记旗标随任务开关 | 给定允许与禁止标记任务各含着重号的注及纯正文注，当产引擎输入，则前者旗标假、中者旗标真、后者旗标假 | 2026-12-16 |
 | atomic_structure_events_flag_the_plain_task_too | 原子事件旗标不丢 | 给定禁标记任务含行内码的注，当产引擎输入，则旗标真且行内码整段成区（原子事件与结构标签同判旗标） | 2026-12-16 |
@@ -346,6 +350,7 @@
 | math_regions_exempt_delimited_content_and_stray_dollars | 公式区与落单定界符豁免 | 给定成对公式含外文与孤立美元符注，当判定，则零相关违约 | 2026-12-16 |
 | source_language_quotes_and_annotations_stay_whole_regions | 原文引语与译注整段成区 | 给定弯引号原文加译注与直引号原文注，当判定，则零违约 | 2026-12-16 |
 | table_separator_rows_and_reference_blocks_stay_out_of_judgment | 分隔行与参考文献块成区 | 给定分隔行与参考文献块注，当判定，则零违约（送区不判不判改） | 2026-12-16 |
+| footnote_definition_lines_stay_out_of_punctuation_judgment | 脚注定义行的半角冒号不判 | 给定含行内脚注引用与定义行的标记任务注，当判定，则零标点与规范类违约（评审第一轮补齐的区域类，定义不再失效） | 2026-12-16 |
 | han_quotes_yield_only_the_traditional_glyph_rule | 引语繁体只让繁体条 | 给定引语古籍繁体与正文繁体，当判定，则前者零繁体判罚、后者照判 | 2026-12-16 |
 | rule_families_map_back_to_registered_categories | 规则族映射回在册类别 | 给定六族规则各自的触发注，当判定，则类别映射与数据集在册配对逐条一致 | 2026-12-16 |
 | numeral_and_norm_findings_carry_the_generic_category | 数字组发现携通用类别 | 给定数字组触发注，当判定，则发现挂 `NormRule` | 2026-12-16 |

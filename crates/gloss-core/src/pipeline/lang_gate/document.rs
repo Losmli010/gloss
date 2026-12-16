@@ -3,13 +3,15 @@
 //! 区域里。区域逐类落实（设计 5.11 的表）：行内码、围栏、网页标记语言（HTML）
 //! 的事件流、链接目标（普通链接与图片只收括号与目的地，可见文本照判；自
 //! 动链接整段）、标记符号（标题、清单、着重号的记号字符，文本照判）、表格
-//! 分隔行（解析器默认选项不解析表格，按行形态扫描补齐）、公式定界区（同
-//! 节点内配对，跨节点不拼装；落单与货币定界符单独成区，定界符本身沿现行
-//! 口径不判标点）、装原文的引语（引语体没有目标语言文字时整段成区；直引
-//! 号按出现次数两两配对，弯引号按字形配对；引语开关关闭的任务不成区）、
-//! 参考文献块（检出帮助函数与规则避让同源，规范分包裸跑不送，生产路径由
-//! 适配器送入）。结构出现在禁标记任务上记违规标志。解析器用默认选项，与
-//! 旧判定器的解析口径逐位一致；旧判定器的剥离式流随旧判定器住旧判定模块。
+//! 分隔行（解析器默认选项不解析表格，按行形态扫描补齐）、脚注定义行与
+//! 行内引用标记（解析器默认选项同样不解析脚注，按行首标记形态与行内标记
+//! 扫描补齐，只作用于标记任务；纯文本任务的脚注标记照旧按字符判定）、公式定界区（同节点内配对，跨
+//! 节点不拼装；落单与货币定界符单独成区，定界符本身沿现行口径不判标点）、
+//! 装原文的引语（引语体没有目标语言文字时整段成区；直引号按出现次数两两
+//! 配对，弯引号按字形配对；引语开关关闭的任务不成区）、参考文献块（检出
+//! 帮助函数与规则避让同源，规范分包裸跑不送，生产路径由适配器送入）。结
+//! 构出现在禁标记任务上记违规标志。解析器用默认选项，与旧判定器的解析口
+//! 径逐位一致；旧判定器的剥离式流随旧判定器住旧判定模块。
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
@@ -50,6 +52,9 @@ pub(crate) fn parse_field(
     external.extend(math.iter().copied());
     external.extend(unpaired_dollars(&chars, &math, &mask));
     external.extend(separator_rows(&chars, &mask));
+    if markdown_allowed {
+        external.extend(footnote_regions(&chars, &mask));
+    }
     external.extend(source_quotes(&chars, &mask, quote_container, target));
     external.extend(gloss_plumb::engine::field::reference_block_spans(&chars));
     FieldDocument {
@@ -228,6 +233,53 @@ fn separator_rows(chars: &[char], mask: &[bool]) -> Vec<(usize, usize)> {
         line_start = index + 1;
     }
     out
+}
+
+fn footnote_regions(chars: &[char], mask: &[bool]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut line_start = 0usize;
+    for index in 0..=chars.len() {
+        if index < chars.len() && chars.get(index).is_some_and(|&c| c != '\n') {
+            continue;
+        }
+        if is_footnote_definition(chars, line_start, index) && !masked(mask, line_start, index) {
+            out.push((line_start, index));
+        }
+        line_start = index + 1;
+    }
+    let mut at = 0usize;
+    while at < chars.len() {
+        if chars.get(at) != Some(&'[') || chars.get(at + 1) != Some(&'^') {
+            at += 1;
+            continue;
+        }
+        let mut close = at + 2;
+        while close < chars.len() && chars.get(close).is_some_and(|&c| c != ']' && c != '[') {
+            close += 1;
+        }
+        if chars.get(close) == Some(&']') && close > at + 2 && !masked(mask, at, close + 1) {
+            out.push((at, close + 1));
+            at = close + 1;
+            continue;
+        }
+        at += 1;
+    }
+    out
+}
+
+fn is_footnote_definition(chars: &[char], start: usize, end: usize) -> bool {
+    let mut head = start;
+    while head < end && chars.get(head).is_some_and(|&c| c == ' ' || c == '\t') {
+        head += 1;
+    }
+    if chars.get(head) != Some(&'[') || chars.get(head + 1) != Some(&'^') {
+        return false;
+    }
+    let mut close = head + 2;
+    while close < end && chars.get(close).is_some_and(|&c| c != ']') {
+        close += 1;
+    }
+    close > head + 2 && chars.get(close) == Some(&']') && chars.get(close + 1) == Some(&':')
 }
 
 fn is_separator_row(chars: &[char], start: usize, end: usize) -> bool {
@@ -481,6 +533,51 @@ mod tests {
         let raw = "| 甲 | 乙 |\n|---|---|\n| 一 | 二 |";
         let found = plain(raw);
         assert!(found.contains(&(10, 19)), "{found:?}");
+    }
+
+    #[test]
+    fn footnote_regions_cover_definitions_and_inline_markers_on_markup_tasks() {
+        let raw = "结论见正文。[^1]\n\n[^1]: 参见手册（2024 版）。";
+        let found = plain(raw);
+        assert!(
+            found.contains(&(6, 10)),
+            "the inline marker is syntax: {found:?}"
+        );
+        assert!(
+            found.contains(&(12, 31)),
+            "the definition line rides a region: {found:?}"
+        );
+    }
+
+    #[test]
+    fn footnote_inline_markers_become_regions_without_definitions() {
+        assert_eq!(plain("见 [^注1] 说明。"), vec![(2, 7)]);
+    }
+
+    #[test]
+    fn footnote_definitions_stay_judged_on_plain_tasks() {
+        let document = parse_field(
+            false,
+            true,
+            &Lang::Zh,
+            "结论见正文。[^1]\n\n[^1]: 参见手册（2024 版）。",
+        );
+        assert!(
+            !document.external.contains(&(16, 32)),
+            "a plain task keeps the definition line judged like the legacy parse"
+        );
+    }
+
+    #[test]
+    fn non_definition_bracket_lines_stay_visible() {
+        assert!(
+            plain("正文中 [注] 这样的标记。").is_empty(),
+            "a plain bracket line is no footnote definition"
+        );
+        assert!(
+            plain("正文中 [注2] 一节。").is_empty(),
+            "plain brackets without the caret stay visible"
+        );
     }
 
     #[test]
