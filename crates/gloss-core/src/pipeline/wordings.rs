@@ -1,17 +1,17 @@
 //! 措辞注册表：修复轮三段、分类类别段、目标语言名与组装片段的措杂数
 //! 据。注册表按提示词语言各一份、配置格式（TOML）、编译期嵌入。分区与
-//! 键空间：修复骨架一区，收三段共用的头、行、尾、截断注与回指句；格式
-//! 违约一区，按违约或细节标识收措辞行（位置加动作）；语言违约一区，按
-//! 规则标识收动作；聚合一区，收例句序号连接符（修复轮行清单与降级批注
-//! 行共用）；例句位置一区，收单复数两条模板（占位符（{{joined}}））；规则
-//! 名一区，按规则标识收界面语短名（降级批注行与语言违约区同册——模型
-//! 修什么、用户看什么，同键可对）；分类定义一区，按类别标识收定义，分
-//! 类段头一区收类别节的标题词与分隔符；目标语言名一区收两变体的显示
-//! 名；规则名册一区（rule.name），按规范包规则号收弹窗档案触得到的规则
-//! 的界面名，中英两表同键——英文侧是本工作包新补的（规范包规则名只有
-//! 中文），单表平键、键由规则号小写加点号转下划线派生（规则号段内不含
-//! 下划线，映射单射），完整性测试与弹窗可达清单双向集合相等。键与变体
-//! 的双向集合相等由完整性测试锁定。
+//! 键空间：修复骨架一区，收三段共用的头、模型行、批注行、尾、截断注与
+//! 回指句；格式违约一区，按违约或细节标识收措辞行（位置加动作）；聚合
+//! 一区，收例句序号连接符（修复轮行清单与降级批注行共用）；例句位置一
+//! 区，收单复数两条模板（占位符（{{joined}}））；规则名一区，按规则标识
+//! 收界面语短名（降级批注行用——模型修什么、用户看什么，同键可对）；
+//! 分类定义一区，按类别标识收定义，分类段头一区收类别节的标题词与分隔
+//! 符；目标语言名一区收两变体的显示名；规则名册一区（rule.name），按规
+//! 范包规则号收弹窗档案触得到的规则的界面名，中英两表同键——英文侧是
+//! 新补的（规范包规则名只有中文），单表平键、键由规则号小写加点号转下
+//! 划线派生（规则号段内不含下划线，映射单射），完整性测试与弹窗可达清
+//! 单双向集合相等。语言段修复行的动作措辞单源在规范包规则文件的引导段，
+//! 注册表不再按类别收动作。键与变体的双向集合相等由完整性测试锁定。
 //!
 //! 嵌入数据合法性由完整性测试前置锁定（解析成功、键与枚举变体双向
 //! 集合相等）；运行时缺键是有痕降级——装载失败整表缺席、查键未中
@@ -33,7 +33,6 @@ pub(super) struct Registry {
     pub(super) repair: RepairSection,
     pub(super) classify: ClassifySection,
     pub(super) violation: ViolationSection,
-    #[allow(dead_code)]
     pub(super) rule: RuleSection,
     pub(super) target_lang: TargetLangSection,
 }
@@ -42,8 +41,6 @@ pub(super) struct Registry {
 pub(super) struct RepairSection {
     pub(super) frame: FrameWording,
     pub(super) format: BTreeMap<String, RowWording>,
-    pub(super) lang: BTreeMap<String, ActionWording>,
-    pub(super) aggregate: AggregateWording,
     pub(super) example_position: ExamplePositionWording,
 }
 
@@ -51,6 +48,7 @@ pub(super) struct RepairSection {
 pub(super) struct FrameWording {
     pub(super) header: String,
     pub(super) row: String,
+    pub(super) brief_row: String,
     pub(super) closing: String,
     pub(super) truncated_note: String,
     pub(super) back_reference: String,
@@ -60,16 +58,6 @@ pub(super) struct FrameWording {
 pub(super) struct RowWording {
     pub(super) position: String,
     pub(super) action: String,
-}
-
-#[derive(Debug, serde::Deserialize)]
-pub(super) struct ActionWording {
-    pub(super) action: String,
-}
-
-#[derive(Debug, serde::Deserialize)]
-pub(super) struct AggregateWording {
-    pub(super) joiner: String,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -169,16 +157,16 @@ pub(super) fn format_row(locale: Locale, key: &str) -> Option<&'static RowWordin
     }
 }
 
-pub(super) fn lang_action(locale: Locale, rule_id: &str) -> Option<&'static str> {
+pub(super) fn rule_name(locale: Locale, key: &str) -> Option<&'static str> {
     let registry = registry(locale)?;
-    match registry.repair.lang.get(rule_id) {
-        Some(wording) => Some(&wording.action),
+    match registry.rule.name.get(key) {
+        Some(name) => Some(name.as_str()),
         None => {
             warn!(
                 thread = thread::TOKIO,
-                key = rule_id,
-                "language action key missing in the prompt registry, falling back to \
-                 the position and rule id line"
+                key = key,
+                "rule name key missing in the prompt registry, falling back to the \
+                 category or rule id wording"
             );
             None
         }
@@ -215,10 +203,6 @@ pub(super) fn violation_name(locale: Locale, rule_id: &str) -> Option<&'static s
             None
         }
     }
-}
-
-pub(super) fn aggregate_joiner(locale: Locale) -> Option<&'static str> {
-    registry(locale).map(|registry| registry.repair.aggregate.joiner.as_str())
 }
 
 pub(super) fn example_position(locale: Locale) -> Option<&'static ExamplePositionWording> {
@@ -446,16 +430,13 @@ mod tests {
             for field in [
                 &frame.header,
                 &frame.row,
+                &frame.brief_row,
                 &frame.closing,
                 &frame.truncated_note,
                 &frame.back_reference,
             ] {
                 assert!(!field.trim().is_empty(), "{locale:?}: empty frame wording");
             }
-            assert!(
-                !registry.repair.aggregate.joiner.trim().is_empty(),
-                "{locale:?}: empty aggregate joiner"
-            );
             for position in [
                 &registry.repair.example_position.single,
                 &registry.repair.example_position.plural,
@@ -521,18 +502,11 @@ mod tests {
     }
 
     #[test]
-    fn registry_covers_every_language_action_and_classify_definition() {
+    fn registry_covers_every_violation_name_and_classify_definition() {
         for locale in [Locale::Zh, Locale::En] {
             let registry = registry_of(locale);
             for category in LANG_CATEGORIES {
                 let rule_id = category.rule_id();
-                let wording = registry.repair.lang.get(rule_id).unwrap_or_else(|| {
-                    panic!("{locale:?}: the language action {rule_id} is missing")
-                });
-                assert!(
-                    !wording.action.trim().is_empty(),
-                    "{locale:?}: empty action for {rule_id}"
-                );
                 let name = registry.violation.name.get(rule_id).unwrap_or_else(|| {
                     panic!("{locale:?}: the violation name {rule_id} is missing")
                 });
@@ -553,10 +527,10 @@ mod tests {
         }
     }
 
-    fn assert_category_partition<V>(
+    fn assert_category_partition(
         locale: Locale,
         label: &str,
-        partition: &std::collections::BTreeMap<String, V>,
+        partition: &std::collections::BTreeMap<String, NameWording>,
     ) {
         assert_eq!(
             partition.len(),
@@ -592,7 +566,6 @@ mod tests {
                      variant"
                 );
             }
-            assert_category_partition(locale, "lang", &registry.repair.lang);
             assert_category_partition(locale, "violation-name", &registry.violation.name);
             assert_eq!(
                 registry.classify.category.len(),
@@ -616,11 +589,6 @@ mod tests {
             key_set(zh.repair.format.keys()),
             key_set(en.repair.format.keys()),
             "the format partition keys must line up across locales"
-        );
-        assert_eq!(
-            key_set(zh.repair.lang.keys()),
-            key_set(en.repair.lang.keys()),
-            "the lang partition keys must line up across locales"
         );
         assert_eq!(
             key_set(zh.violation.name.keys()),
@@ -668,7 +636,7 @@ mod tests {
         let _serial = crate::log::test_support::lock_dispatchers();
         let logs = crate::log::capture(|| {
             assert!(format_row(Locale::Zh, "NoSuchKey").is_none());
-            assert!(lang_action(Locale::Zh, "NoSuchRule").is_none());
+            assert!(rule_name(Locale::Zh, "no_such_rule").is_none());
             assert!(classify_definition(Locale::Zh, "NoSuchCategory").is_none());
             assert!(violation_name(Locale::Zh, "NoSuchRule").is_none());
         });

@@ -1,6 +1,7 @@
 [repair.frame]
 header = "输出不符合要求，违约清单如下："
 row = "{{position}}：{{rule}}——{{action}}"
+brief_row = "{{position}}：{{rule}}"
 closing = "请逐条修正后，重新输出完整 JSON 对象：保持字段结构不变，只修正清单所列问题，不要改写其余内容。"
 truncated_note = "其余为同类违约，一并修正。"
 back_reference = "你在上一条回复中的输出即反例。"
@@ -40,45 +41,6 @@ action = "补上 `note` 键与非空内容"
 [repair.format.note_not_string]
 position = "`note` 不是非空字符串"
 action = "把 `note` 改为非空字符串"
-
-[repair.lang.ForeignRun]
-action = "将外文词移入括号并补目标语译名，或直接译出"
-
-[repair.lang.TraditionalChar]
-action = "转为简体字"
-
-[repair.lang.PunctuationMismatch]
-action = "换成目标语言的标点；只在紧邻数字时合法的符号（如 %、℃、￥）脱附时，去空格贴回数字"
-
-[repair.lang.MissingSpace]
-action = "在中文与西文、数字之间补一个半角空格"
-
-[repair.lang.EmojiForbidden]
-action = "删除表情符号"
-
-[repair.lang.MarkdownForbidden]
-action = "去掉（markdown）记号，改为平实文字"
-
-[repair.lang.UnclosedContainer]
-action = "补全配对"
-
-[repair.lang.ContainerMixing]
-action = "容器内只保留单一语言，译文移入内层括号"
-
-[repair.lang.SentenceInParens]
-action = "译出后括号内只留短语级原文"
-
-[repair.lang.SourceOverlap]
-action = "该段未翻译，重译为目标语言"
-
-[repair.lang.PhoneticCharset]
-action = "音标改用拉丁字母与国际音标符号"
-
-[repair.lang.NormRule]
-action = "按规范包对应规则的引导修正该处写法"
-
-[repair.aggregate]
-joiner = "、"
 
 [repair.example_position]
 single = "第 {{joined}} 条"

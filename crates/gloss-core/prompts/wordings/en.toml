@@ -1,6 +1,7 @@
 [repair.frame]
 header = "The output does not meet the requirements. Violations:"
 row = "{{position}}: {{rule}} — {{action}}"
+brief_row = "{{position}}: {{rule}}"
 closing = "Fix each item, then output the complete JSON object again: keep the field structure unchanged, correct only the listed problems, and do not rewrite anything else."
 truncated_note = "The rest are violations of the same kind; fix them as well."
 back_reference = "The output in your previous reply is the counterexample."
@@ -40,45 +41,6 @@ action = "Add the `note` key with non-empty content"
 [repair.format.note_not_string]
 position = "`note` is not a non-empty string"
 action = "Change `note` to a non-empty string"
-
-[repair.lang.ForeignRun]
-action = "Move the foreign words into parentheses with a target-language gloss, or translate them outright"
-
-[repair.lang.TraditionalChar]
-action = "Convert to simplified characters"
-
-[repair.lang.PunctuationMismatch]
-action = "Replace with the target language's punctuation; when a symbol that is only legal right next to a digit gets detached, remove the space and reattach it to the digit"
-
-[repair.lang.MissingSpace]
-action = "Insert a half-width space between Chinese and Latin words or digits"
-
-[repair.lang.EmojiForbidden]
-action = "Delete the emoji"
-
-[repair.lang.MarkdownForbidden]
-action = "Remove the markdown markers and use plain text"
-
-[repair.lang.UnclosedContainer]
-action = "Complete the pairing"
-
-[repair.lang.ContainerMixing]
-action = "Keep a single language inside the container; move the translation into an inner parenthesis"
-
-[repair.lang.SentenceInParens]
-action = "Translate it and keep only a phrase-level quotation inside the parentheses"
-
-[repair.lang.SourceOverlap]
-action = "This passage is untranslated; retranslate it into the target language"
-
-[repair.lang.PhoneticCharset]
-action = "Rewrite the phonetics with Latin letters and IPA symbols"
-
-[repair.lang.NormRule]
-action = "Fix the marked position per that norm rule's guidance"
-
-[repair.aggregate]
-joiner = ", "
 
 [repair.example_position]
 single = "item {{joined}}"

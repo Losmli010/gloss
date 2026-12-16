@@ -159,7 +159,7 @@
 | classify_request_failure_falls_back_without_retrying | 分类请求失败内部消化后任务照跑（`engine`） | 给定分类调用失败（一次性错误）与契约任务脚本，当 `service.run`，则分类不重试、内部消化落 `CLASSIFY_FALLBACK(General)`、引擎共 2 次调用（分类加任务）、`fallback` `warn` 不含选区原文 | 2026-10-12 |
 | raw_text_is_returned_verbatim | 原始文本原样返回 | 给定两段（JSON）流式脚本，当 `run`，则 `RunOutput.raw` 为未解析的原始拼接文本 | 2026-10-04 |
 | run_fixed_task_hands_out_round_texts_and_returns_the_production_output | 评测门面交出逐轮原文并返回生产交付值 | 给定“违约散文 → 契约（JSON）”脚本队列与已定 `kind` 的任务，当 `run_fixed_task`，则逐轮原文按轮序经回调交出（违约轮在前）、`RunOutput` 为生产交付值（`kind` 不变、`repairs` 为 1、`raw` 为末轮原文）、引擎恰 2 次调用（无分类调用在前） | 2026-11-17 |
-| run_fixed_task_hands_out_language_repair_round_texts | 评测门面交出语言修复轮原文 | 给定“语言违约但契约合格 → 语言修复轮契约合格”脚本队列，当 `run_fixed_task`，则两轮原文按轮序交出（语言修复轮也在内）、任务 `repairs` 为 0、`lang_degraded` 为假 | 2026-11-17 |
+| run_fixed_task_hands_out_language_repair_round_texts | 评测门面交出语言修复轮原文 | 给定“语言违约但契约合格 → 修复轮点名修净（只动点名跨度）”脚本队列，当 `run_fixed_task`，则两轮原文按轮序交出（语言修复轮也在内）、任务 `repairs` 为 0、`lang_degraded` 为假 | 2026-12-16 |
 | run_fixed_task_blank_model_fails_before_the_engine | 评测门面空白模型先于引擎拒绝 | 给定 `model` 为空白的任务，当 `run_fixed_task`，则 `Config` 错误且引擎 0 调用（模型非空检查只在编排层） | 2026-11-17 |
 | run_task_rounds_executes_a_fixed_kind_stream_without_classification | 任务段循环以给定 `kind` 直达执行 | 给定“违约散文 → 契约（JSON）”脚本队列与预渲染的任务底座，当直接调 `run_task_rounds`，则 `kind` 恒为调用方给定值（不分类）、`repairs` 为 1、`raw` 为末轮原文、引擎恰 2 次调用（无分类调用在前） | 2026-10-12 |
 | run_output_carries_the_server_finish_reason | `RunOutput` 携带服务端结束原因 | 给定声明 `stop` 与 `length` 结束的两个脚本流，当 `run`，则 `finish_reason` 原文随 `RunOutput` 返回、`raw` 不受影响、契约合回复 `repairs` 为 0（`length` 只在违约修复时进指令，`content_filter` 直接失败卡） | 2026-10-12 |
@@ -177,10 +177,17 @@
 | a_length_finish_repairs_without_a_truncation_hint | `length` 结束按普通违约修复 | 给定“`length` 截断的违约流 → 契约流”脚本队列，当 `run`，则修复指令不含截断提示（修复模板已无该维度）、修复后以新结束原因收口、`repairs` 为 1 | 2026-10-20 |
 | a_fenced_reply_repairs_like_any_other_violation | 围栏任务回复同权违约进修复 | 给定 `json` 围栏的任务回复与契约修复流脚本队列，当 `run`，则围栏按 `NotJson` 违约进修复轮（严格裸 `JSON` 契约）、`repairs` 为 1 | 2026-10-12 |
 | cancellation_cuts_through_the_repair_round | 取消打断修复轮 | 给定慢流脚本队列（首轮违约、修复轮慢流），当修复轮回调到达即从 `select!` 竞速取消，则取消分支获胜（修复轮是 `run` `future` 内 `await` 点，竞速天然覆盖） | 2026-10-12 |
-| language_violations_repair_with_a_row_list_instruction | 语言违约进行式清单修复轮 | 给定语言违约但契约合格的回复与契约修复流脚本队列，当 `run`，则任务段零修复、语言段 1 轮、指令行含每条规则标识与字段位置、不含回复原文、对话形态 `[system][user][assistant][user]`、`lang_degraded` 为假 | 2026-10-28 |
-| language_repairs_exhaust_and_deliver_the_reply_degraded | 语言修复预算耗尽带降级交付 | 给定连续两条契约合格但语言违约的回复，当 `run`，则恰 1 轮语言修复（`LANG_REPAIRS`）后 `lang_degraded` 为真、`raw` 为末条契约合格回复、已判得的违约清单（含 `ForeignRun`）随 `RunOutput` 交付、不报 `Err` | 2026-10-30 |
+| language_violations_repair_with_a_row_list_instruction | 语言违约行清单修复轮（修复件聚合） | 给定语言违约但契约合格的回复与“只动点名跨度”修复流脚本队列，当 `run`，则任务段零修复、语言段 1 轮、指令行含规范包规则号与字段位置、不含回复原文、对话形态 `[system][user][assistant][user]`、`lang_degraded` 为假 | 2026-12-16 |
+| language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded | 语言修复预算耗尽交付最优底稿 | 给定四处置违约回复与三轮“各修一处（只动点名跨度）”脚本队列，当 `run`，则恰用满 3 轮语言修复预算（引擎共 4 次调用）后 `lang_degraded` 为真、`raw` 为末轮已采纳回复、余量违约清单（含 `ForeignRun`）随 `RunOutput` 交付、不报 `Err` | 2026-12-16 |
+| an_advisory_only_violation_still_triggers_the_language_repair_round | 只报判据同样触发修复轮 | 给定直引号回复（档案只报点名 `C2-022`）与弯引号修复流，当 `run`，则修复轮照开（引擎 2 次调用）、修复行带 `C2-022` 规则号与引导、修净交付不降级——语义通道诊断全部触发，不按严重度分档 | 2026-12-16 |
+| a_language_round_fixing_only_named_spots_clears_in_one_round | 点名修净一轮收工 | 给定单处置违约回复与“只动点名跨度”修复流，当 `run`，则验收判清零即收工：`lang_violations` 空清单、`lang_degraded` 为假、引擎 2 次调用 | 2026-12-16 |
+| a_partially_fixing_round_is_adopted_and_the_next_round_clears | 部分修好采纳为新底座续修 | 给定两处置违约回复与“首轮修一处、次轮修余量”脚本队列，当 `run`，则首轮判改善被采纳（底稿替换）、次轮点名余量判清零收工、引擎 3 次调用、最终零降级 | 2026-12-16 |
+| a_round_that_grows_diagnostics_is_discarded_and_stops_on_the_base | 越修越糟丢弃劣化轮 | 给定单处置违约回复与“新增一处置”的劣化修复流，当 `run`，则劣化轮被丢弃（底稿原文交付、劣化回文永不露面）、`lang_degraded` 为真且清单在场、零改善即停只花一轮（引擎 2 次调用） | 2026-12-16 |
+| a_worse_but_shrinking_round_is_discarded_and_the_loop_continues | 判劣化但减员的轮次丢弃后继续 | 给定两处置违约回复与“修净一处但越界改尾字”的修复流，当 `run`，则该轮判劣化被丢弃（回文永不露面）而诊断减员故不即停、循环以原底稿续修，次轮点名修净判清零交付（引擎 3 次调用、零降级零清单） | 2026-12-16 |
+| a_round_without_progress_keeps_the_base_and_degrades_early | 一轮没减少停在这一轮 | 给定单处置违约回复与“改写但数量不减”修复流，当 `run`，则底稿原文保留并降级、循环在首轮后即停（引擎 2 次调用，余下预算不再花） | 2026-12-16 |
+| a_worse_third_round_keeps_the_first_two_rounds_gains | 第三轮劣化保留前两轮成果 | 给定三处置违约回复与“两轮改善、第三轮回添一处”脚本队列，当 `run`，则前两轮判改善逐轮采纳、第三轮判劣化被弃，交付第二轮回文并降级带余量清单、引擎 4 次调用（预算三轮） | 2026-12-16 |
 | contract_invalid_direct_degrade_delivers_an_empty_violation_list | 契约无效直降带空清单 | 给定语言段入口处契约已失效的回复（直调 `run_lang_rounds`），当降级交付，则 `lang_degraded` 为真而违约清单为空（契约无效直降路径与预算耗尽路径分开赋值，原文原样上交） | 2026-10-30 |
-| a_contract_broken_language_repair_keeps_the_last_valid_reply | 修复轮契约退化保末份合格回复 | 给定契约合格的语言违约回复与修复轮散文（契约坏回复），当 `run`，则坏回复不被采纳、`raw` 保持末份契约合格回复且 `lang_degraded` 为真 | 2026-10-28 |
+| a_contract_broken_language_repair_keeps_the_last_valid_reply | 修复轮契约退化保底稿即停 | 给定契约合格的语言违约回复与修复轮散文（契约坏回复），当 `run`，则坏回复不被采纳（契约失效按零改善即停）、`raw` 保持底稿且 `lang_degraded` 为真、引擎共 2 次调用 | 2026-12-16 |
 
 ### `crates/gloss-core/src/pipeline/lang_gate.rs`
 
@@ -304,15 +311,18 @@
 | --- | --- | --- | --- |
 | repair_instruction_renders_without_leftover_placeholders | `repair` 指令渲染无残留占位符（完整性门禁） | 给定 `locale` 双语、四类违约与无细节加五个细节的全组合，当 `render_repair`，则渲染产物不含 `{{`、非空且含 `json` 字样（注册表骨架的键归注册表完整性测试管，不进本白名单） | 2026-10-29 |
 | repair_conversation_replays_the_history_with_the_bad_reply | 修复对话以历史形态重拼 | 给定首轮 `[system][user]` 与坏回复，当 `repair_conversation`，则拼成 `[system][user][assistant][user]`（首两条逐字保留；`EmptyReply` 不经本函数，原样重发归 `next_round`） | 2026-10-20 |
-| language_repair_instruction_carries_the_row_list_only | 语言修复指令只帧行式清单 | 给定两条违约条目与中英两语言，当 `render_language_repair`，则指令以回指句起头（只指称上一条回复的身份）、无残留占位符、行含规则标识与字段位置、不含回复原文、提及 `JSON`（端点 `JSON` 模式门读取） | 2026-10-29 |
+| language_repair_instruction_carries_the_row_list_only | 语言修复指令只帧行式清单 | 给定审计夹具加两条修复件行（规则号加位置加动作）与双语，当 `render_language_repair`，则指令以回指句起头（只指称上一条回复的身份）、无残留占位符、行含规范包规则号与字段位置（位置升序在前）、不含回复原文、提及 `JSON`（端点 `JSON` 模式门读取） | 2026-12-16 |
 | repair_instruction_composes_the_detail_wording_onto_the_skeleton | 细节措辞上修复指令 | 给定双 `locale` 与五个细节的全组合，当 `render_repair` 带细节，则指令行含细节位置与动作措辞、带违约规则标识、骨架（头、行、尾）齐备，且只携带结构事实（不含回复内容标记） | 2026-10-29 |
 | repair_instruction_without_detail_rides_the_violation_level_row | 无细节回落违约级行 | 给定散文类 `NotJson` 与无细节违约（`EmptyReply`、`KindNotAllowed`），当 `render_repair` 不带细节，则指令行为违约级措辞行（位置、规则标识、动作），无残留占位符、不带契约行 | 2026-10-29 |
 | repair_row_falls_back_to_the_display_wording_when_the_registry_is_missing | 注册表缺席回落固定措辞 | 给定骨架缺席或查键未中的组合，当渲染违约行，则整行回落违约固定措辞（`Display`），警告已在查找层留痕 | 2026-10-29 |
-| language_repair_aggregates_same_field_and_category_and_sorts_by_field_order | 语言清单聚合并按字段序排序 | 给定乱序跨字段同类违约（注、音标、例句），当 `render_language_repair`，则同字段同类并一行（例句序号升序合并，如“第 2、5、7 条”），行序按产物字段序（注 → 音标 → 例句），中英位置单复数形态各自成立 | 2026-10-29 |
+| language_repair_merges_same_field_and_rule_into_one_row | 同字段同规则并一行 | 给定同字段同规则的多处命中（含重复位置）与另一规则，当经 `build_request` 渲染，则前者和成一行（位置并列升序去重）、另一规则独立成行——聚合的单一事实源在修复件 | 2026-12-16 |
+| language_repair_sorts_rows_by_severity_then_first_position | 行按严重度与首位位置排序 | 给定同字段的警告行（位置在后）与错误行（位置居中），当渲染，则错误行在前、警告行在后（修复件排序契约经渲染面锁定） | 2026-12-16 |
+| language_repair_falls_back_to_rule_names_then_category_names | 动作兜底链引导到规则名到类别名 | 给定带引导与缺引导两条规则的行，当渲染，则前者动作逐字上指令、后者落注册表规则名册且无残留占位符（按类别动作区已删，动作单源归规则文件引导段） | 2026-12-16 |
+| language_repair_rows_cover_the_legacy_rendering_item_by_item | 新旧行清单逐条对拍（迁移期一次性） | 给定跨四字段的发现夹具，当渲染新行清单并与旧渲染（类别级聚合、字段序）逐条对拍，则旧行的每对（位置词、类别）在新清单里按规则号映射回类别后逐一被覆盖，且每行都解析出非空动作段（引导、规则名或类别名） | 2026-12-16 |
 | language_repair_caps_rows_and_appends_the_truncated_note | 语言清单封顶并附截断注 | 给定聚合后 13 组违约，当渲染，则清单恰 12 行、截断注一行在场、第 13 组丢弃不溢出 | 2026-10-29 |
 | language_repair_within_the_cap_carries_no_truncated_note | 清单未超限无截断注 | 给定聚合后 12 组违约，当渲染，则无截断注（清单不挤占修复轮上下文的口径只在超限时生效） | 2026-10-29 |
-| language_repair_degrades_to_position_and_rule_id_lines_without_the_registry | 注册表缺席降级为位置与规则标识行 | 给定骨架缺席的语言清单，当聚合渲染，则每组回落为字段键、半角冒号加规则标识的行（语言中立，警告留痕） | 2026-10-29 |
-| violation_briefs_render_human_position_and_rule_names_on_the_shared_row | 降级批注行人读词同构行式 | 给定两条违约（注缺空格、例句夹外文两条聚合）与注入的人读位置词，当 `violation_briefs`（双语），则行式与修复轮同构（位置、规则名、动作三段），例句占位符按聚合组序号填充、动作措辞逐字复用注册表、同字段同类并一行、未超限无截断注 | 2026-10-30 |
+| language_repair_degrades_to_position_and_rule_lines_without_the_registry | 注册表缺席降级为位置与规则标识行 | 给定骨架缺席的修复件行清单，当渲染，则每行回落为位置词、半角冒号加规则标识的行（语言中立） | 2026-12-16 |
+| violation_briefs_render_human_position_and_rule_names_on_the_shared_row | 降级批注行人读词批注行模板 | 给定三条违约（注缺空格、例句夹外文两条）与注入的人读位置词，当 `violation_briefs`（双语），则一行一违约（位置、规则名两段批注行模板），规则槽取注册表类别名册短名、例句占位符按序号填充、未超限无截断注 | 2026-12-16 |
 | violation_briefs_carry_structural_facts_only_without_leftover_placeholders | 降级批注行只载结构事实 | 给定注、音标、例句三字段违约与双语全组合，当渲染批注行，则无残留占位符、不含回复内容标记（批注只描述字段位置与规则，不引回复原文） | 2026-10-30 |
 | violation_briefs_cap_rows_and_append_the_truncated_note | 降级批注行封顶附截断注 | 给定聚合后十二组违约与上限五，当渲染，则恰五行加注册表截断注一行（“其余为同类违约”）、被封顶组丢弃不溢出；上限十二时逐行齐出且无截断注 | 2026-10-30 |
 | violation_briefs_of_an_empty_list_stay_empty_without_a_truncated_note | 空清单批注行恒空 | 给定空违约清单，当渲染批注行，则行清单为空且无截断注（界面据此回落泛化文案） | 2026-10-30 |
@@ -334,13 +344,13 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| registry_frame_wording_is_present_for_both_locales | 注册表骨架词两语言齐备 | 给定中英两份注册表，当装骨架区与新增四区，则头、行、尾、截断注与回指句全部非空，连接符非空、例句位置两键携带 {{joined}} 且可渲染、分类段头与分隔符非空、目标语言名两变体非空（嵌入数据可解析由各测试的装载入口前置锁定） | 2026-10-30 |
+| registry_frame_wording_is_present_for_both_locales | 注册表骨架词两语言齐备 | 给定中英两份注册表，当装骨架区与例句位置区，则头、模型行、批注行、尾、截断注与回指句全部非空，例句位置两键携带 {{joined}} 且可渲染、分类段头与分隔符非空、目标语言名两变体非空（嵌入数据可解析由各测试的装载入口前置锁定） | 2026-12-16 |
 | registry_covers_every_format_key_with_worded_rows | 注册表格式区键全覆盖 | 给定四类违约级键与五个细节键的双 `locale` 全组合，当查格式区，则键齐且位置与动作措辞非空 | 2026-10-29 |
-| registry_covers_every_language_action_and_classify_definition | 注册表语言动作与分类定义全覆盖 | 给定十二个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则动作、规则名（界面语短名）与定义全部在场且非空 | 2026-10-30 |
+| registry_covers_every_violation_name_and_classify_definition | 注册表类别名与分类定义全覆盖 | 给定十二个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则规则名（界面语短名）与定义全部在场且非空 | 2026-12-16 |
 | registry_keys_match_the_enums_exactly_in_both_directions | 注册表键与枚举双向集合相等 | 给定注册表三个枚举键区加规则名区，当把每键反解回枚举变体并对账键数，则无多键无缺键（键空间锁死，扩枚举须同步两份表数据） | 2026-10-30 |
 | registry_carries_identical_key_sets_across_locales | 注册表键集中英对齐 | 给定中英两份注册表，当对比各区键集合（含规则名区与规则名册的组号头），则逐键一致（措辞随语言分表，键空间不分语言） | 2026-12-15 |
 | the_rule_name_covers_every_popup_reachable_rule_in_both_locales | 规则名册恰为弹窗可达面 | 给定中英两份注册表，当按键变换（小写、点号转下划线）折算弹窗可达规则清单并与规则名册对账，则恰为一百七十一条双向集合相等、值全部非空——英文规则名随工作包 3.6 补齐，跨包一致性核对随第四批适配器接入落位 | 2026-12-15 |
-| missing_keys_and_broken_sources_degrade_to_none_with_a_trace | 注册表缺键与坏源有痕降级 | 给定未登记键（含规则名区）与非法（TOML）源，当查键与装载，则返回空且警告留痕（无 `panic` 路径，组合层据此回落固定措辞或泛化文案） | 2026-10-30 |
+| missing_keys_and_broken_sources_degrade_to_none_with_a_trace | 注册表缺键与坏源有痕降级 | 给定未登记键（格式区、规则名册、类别名册、分类定义）与非法（TOML）源，当查键与装载，则返回空且警告留痕（无 `panic` 路径，组合层据此回落固定措辞或泛化文案） | 2026-12-16 |
 
 ### `crates/gloss-core/tests/lang_gate_adapter.rs`
 

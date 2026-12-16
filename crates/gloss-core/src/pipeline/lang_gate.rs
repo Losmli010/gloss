@@ -8,8 +8,11 @@
 //! 嵌入包损坏或引擎运行失败整体让位（不判不改）并留警告（设计 6.2 失败模
 //! 式表）；违约进语言修复轮，预算耗尽落降级标识。判定器是纯函数：不读配
 //! 置、不碰网络、不识别源语言，只消费任务输入做重合比对。旧判定器住旧判定
-//! 模块（legacy），由金样旗标与差分运行器调用，本批不删。
+//! 模块（legacy），由金样旗标与差分运行器调用，本批不删。逐字段的审计记录
+//! （发现、跨度、外部区域、拼接视图）住审计模块，判定入口与修复轮共用一次
+//! 审计的两样产出。
 
+mod audit;
 mod body;
 mod char_map;
 mod containers;
@@ -26,15 +29,17 @@ mod tests_fixtures;
 pub use legacy::legacy_check;
 pub use violation::{LangCategory, LangField, LangViolation};
 
+#[cfg(test)]
+pub(crate) use audit::FieldAudit;
+pub(crate) use audit::{ReplyAudit, audit_reply};
+
 use std::sync::OnceLock;
 
-use gloss_plumb::engine::{Engine, Field, Selection, TargetLang};
+use gloss_plumb::engine::{Engine, TargetLang};
 
 use crate::log::{thread, warn};
 use crate::model::Lang;
-use crate::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
-
-use tables::{LangPolicy, TaskPolicy};
+use crate::task::{TaskInput, TaskKind, TaskOutcome};
 
 pub fn check(
     kind: TaskKind,
@@ -42,157 +47,7 @@ pub fn check(
     input: &TaskInput,
     outcome: &TaskOutcome,
 ) -> Vec<LangViolation> {
-    let mut violations = Vec::new();
-    let mut bodies: Vec<(LangField, String)> = Vec::new();
-    let lang = tables::lang_policy(target);
-    let task = tables::task_policy(kind);
-    scan_field(
-        kind,
-        target,
-        &lang,
-        &task,
-        LangField::Note,
-        &outcome.note,
-        &mut violations,
-        &mut bodies,
-    );
-    for (index, example) in outcome.structured.examples().iter().enumerate() {
-        scan_field(
-            kind,
-            target,
-            &lang,
-            &task,
-            LangField::Example(index),
-            example,
-            &mut violations,
-            &mut bodies,
-        );
-    }
-    if let OutcomeStructured::WordCard {
-        phonetic: Some(phonetic),
-        ..
-    } = &outcome.structured
-    {
-        check_phonetic(target, phonetic, &mut violations);
-    }
-    if let TaskInput::Text { text } = input {
-        overlap::check_overlap(text, &bodies, &mut violations);
-    }
-    violations.sort_unstable();
-    violations.dedup();
-    violations
-}
-
-#[allow(clippy::too_many_arguments)]
-fn scan_field(
-    kind: TaskKind,
-    target: &Lang,
-    lang: &LangPolicy,
-    task: &TaskPolicy,
-    field: LangField,
-    raw: &str,
-    violations: &mut Vec<LangViolation>,
-    bodies: &mut Vec<(LangField, String)>,
-) {
-    let document = document::parse_field(task.markdown_allowed, task.quote_container, target, raw);
-    let chars: Vec<char> = raw.chars().collect();
-    if document.markdown_forbidden {
-        violations.push(LangViolation::new(field, LangCategory::MarkdownForbidden));
-    }
-    if document::odd_markdown_pairs(task.markdown_allowed, raw) {
-        violations.push(LangViolation::new(field, LangCategory::UnclosedContainer));
-    }
-    audit_field(field, kind, target, raw, &document, violations);
-    let scan = container_scan(lang, task, &chars, &document);
-    let contents: Vec<(usize, usize)> = scan
-        .containers
-        .iter()
-        .map(|container| (container.open + 1, container.close - 1))
-        .collect();
-    if kind == TaskKind::TranslateSentence {
-        sentence_parens(field, &chars, &scan, &document, violations);
-    }
-    bodies.push((
-        field,
-        overlap_body(lang, task, &chars, &document, &contents),
-    ));
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "适配层的字段审计面：字段位、任务、目标语言、原文、区域收集与产物一次交齐"
-)]
-fn audit_field(
-    field: LangField,
-    kind: TaskKind,
-    target: &Lang,
-    raw: &str,
-    document: &document::FieldDocument,
-    violations: &mut Vec<LangViolation>,
-) {
-    let Some(engine) = engine() else {
-        return;
-    };
-    let profile_id = tables::profile_id(kind, target);
-    let Some(profile) = engine.profile(profile_id) else {
-        warn!(
-            thread = thread::TOKIO,
-            profile = profile_id,
-            "language gate profile is missing from the embedded pack, the field yields"
-        );
-        return;
-    };
-    let field_view = Field::with_opaque(raw, &document.external).unwrap_or_else(|error| {
-        warn!(
-            thread = thread::TOKIO,
-            error = %error,
-            "language gate regions are ill-formed, the field yields"
-        );
-        Field::plain(raw)
-    });
-    let sel = Selection::field(target_lang(target), &profile.enabled, &profile.advised);
-    match engine.audit(&field_view, &sel) {
-        Ok(findings) => {
-            for finding in findings {
-                violations.push(LangViolation::new(
-                    field,
-                    category_of(finding.rule().as_str()),
-                ));
-            }
-        }
-        Err(error) => warn!(
-            thread = thread::TOKIO,
-            error = %error,
-            "language gate engine audit failed, the field yields without judgments"
-        ),
-    }
-}
-
-fn check_phonetic(target: &Lang, phonetic: &str, violations: &mut Vec<LangViolation>) {
-    let Some(engine) = engine() else {
-        return;
-    };
-    let Some(profile) = engine.profile(tables::PHONETIC_PROFILE) else {
-        warn!(
-            thread = thread::TOKIO,
-            profile = tables::PHONETIC_PROFILE,
-            "language gate phonetic profile is missing from the embedded pack, the field yields"
-        );
-        return;
-    };
-    let sel = Selection::field(target_lang(target), &profile.enabled, &profile.advised);
-    match engine.audit(&Field::plain(phonetic), &sel) {
-        Ok(findings) if !findings.is_empty() => violations.push(LangViolation::new(
-            LangField::Phonetic,
-            LangCategory::PhoneticCharset,
-        )),
-        Ok(_) => {}
-        Err(error) => warn!(
-            thread = thread::TOKIO,
-            error = %error,
-            "language gate phonetic audit failed, the field yields without judgments"
-        ),
-    }
+    audit::audit_reply(kind, target, input, outcome).violations
 }
 
 fn engine() -> Option<&'static Engine<'static>> {
@@ -220,64 +75,13 @@ fn target_lang(target: &Lang) -> TargetLang {
     }
 }
 
-fn sentence_parens(
-    field: LangField,
-    chars: &[char],
-    scan: &containers::Scan,
-    document: &document::FieldDocument,
-    violations: &mut Vec<LangViolation>,
-) {
-    for container in scan.containers.iter().filter(|c| !c.is_quote) {
-        let direct = containers::subtract_math(
-            &containers::direct_ranges(&scan.containers, container),
-            &document.math,
-        );
-        containers::check_sentence_parens(field, chars, &direct, violations);
-    }
-}
-
-fn overlap_body(
-    lang: &LangPolicy,
-    task: &TaskPolicy,
-    chars: &[char],
-    document: &document::FieldDocument,
-    contents: &[(usize, usize)],
-) -> String {
-    let mut masked: Vec<(usize, usize)> = contents.to_vec();
-    masked.extend(document.external.iter().copied());
-    let ranges = body::body_ranges(chars.len(), &document.math, &masked);
-    let body = body::BodyCheck {
-        lang,
-        task,
-        field: LangField::Note,
-        chars,
-        ranges: &ranges,
-    };
-    let mut out = String::new();
-    for &(start, end) in &ranges {
-        for &c in chars.iter().take(end).skip(start) {
-            if body.is_delimiter(c) {
-                continue;
-            }
-            out.push(c);
-        }
-    }
-    out
-}
-
-fn container_scan(
-    lang: &LangPolicy,
-    task: &TaskPolicy,
-    chars: &[char],
-    document: &document::FieldDocument,
-) -> containers::Scan {
-    let mask = document::mask_of(chars.len(), &document.external);
-    containers::scan_containers(chars, &mask, lang, task.quote_container)
-}
-
-fn category_of(rule: &str) -> LangCategory {
+pub(crate) fn category_of(rule: &str) -> LangCategory {
     let family = rule.split('.').next().unwrap_or(rule);
     match family {
+        "CUS-901" => LangCategory::MarkdownForbidden,
+        "CUS-902" => LangCategory::SentenceInParens,
+        "CUS-903" => LangCategory::SourceOverlap,
+        "CUS-904" => LangCategory::UnclosedContainer,
         "C1-014" | "C1-015" | "C5-030" | "C5-034" | "C5-035" | "CUS-002" => {
             LangCategory::ForeignRun
         }
@@ -309,6 +113,7 @@ fn category_of(rule: &str) -> LangCategory {
 mod tests {
     use super::*;
     use crate::model::Lang;
+    use crate::task::OutcomeStructured;
 
     use super::tests_fixtures::{has, outcome, plain, text_input, word_card};
 
