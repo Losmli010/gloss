@@ -186,6 +186,45 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
+| bare_latin_flags_and_source_regions_hold_originals | 裸外文判罚与原文容器送区 | 给定裸用外文词的注、全角括注、引语加译注与直引号原文四种形态，当判定，则裸用 `ForeignRun`，其余整段成外部区域零违约 | 2026-12-16 |
+| registered_terms_and_pangu_follow_the_legacy_face | 登记词与盘古面沿旧判据 | 给定登记词带盘古空格与汉字直连两种注，当判定，则前者零违约、后者 `MissingSpace`（判据沿现行判定器逐位对应） | 2026-12-16 |
+| traditional_flags_outside_and_yields_inside_han_quotes | 繁体判罚与引语让开 | 给定正文繁体与引语内古籍繁体两种注，当判定，则前者 `TraditionalChar`、后者引语守卫让开零判 | 2026-12-16 |
+| math_regions_exempt_their_content_and_punctuation | 公式定界区送区豁免 | 给定成对公式内含外文与记号、括注内公式、孤立美元符与货币金额各一注，当判定，则公式区与落单定界符都不判 | 2026-12-16 |
+| markdown_and_code_regions_follow_the_task_policy | 结构区域随任务政策 | 给定禁标记任务的着重号加外文注与代码任务的成对围栏加行内码注，当判定，则前者 `MarkdownForbidden` 加 `ForeignRun`、后者零违约 | 2026-12-16 |
+| sentence_parens_still_flag_on_the_raw_reply | 括注成句对修正前回复判 | 给定句译任务整句进括号与短语级括注两注，当判定，则前者 `SentenceInParens`、后者放行（任务契约在本件判） | 2026-12-16 |
+| task_contract_violations_judge_the_prenormalization_reply | 任务契约判修正前回复 | 给定同时触发动机条可修复删改与契约判罚的句译注，当判定，则契约违约在场——机械通道开启（工作包 5.1）后本序不得颠倒，测试先锁 | 2026-12-16 |
+| source_overlap_uses_the_region_stripped_body | 原文重合用送区后正文 | 给定整段照抄注与括注术语回标注，当判定，则前者 `SourceOverlap`、后者放行（区域与容器内容先剔除再比） | 2026-12-16 |
+| phonetic_field_checks_the_charset_only（lang_gate） | 音标字段只查字符集 | 给定越界汉字与合法国际音标的音标字段，当判定，则前者 `PhoneticCharset`、后者放行（音标档只启字符集一条规则） | 2026-12-16 |
+| rule_families_map_back_to_the_legacy_categories | 规则族映射回现行类别 | 给定半角逗号、直角引号、表情符号、括注混语、盘古直连与非目标文字段各注，当判定，则逐条映射到 `PunctuationMismatch`、`EmojiForbidden`、`ContainerMixing`、`MissingSpace`、`ForeignRun` | 2026-12-16 |
+| numeral_and_norm_rules_fall_into_the_generic_category | 数字组落通用类别 | 给定年序缩写的注，当判定，则数字组发现携带 `NormRule`（映射不进现行类别的规则新增通用类别承接） | 2026-12-16 |
+| unknown_rules_degrade_to_the_generic_category | 映射表缺省落通用类别 | 给定数字组、试验态锚点与不在册规则号的类别映射，当查映射，则前两者与缺省都落 `NormRule`、在册未闭合条落 `UnclosedContainer` | 2026-12-16 |
+
+### `crates/gloss-core/src/pipeline/lang_gate/document.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| math_and_stray_dollars_become_regions | 公式与落单定界符成区 | 给定成对公式、货币金额、孤立美元符与跨段落单定界符各一注，当产引擎输入，则公式区整体成区、落单定界符各自单字符成区（跨段不配对） | 2026-12-16 |
+| math_wrapping_a_soft_break_still_pairs | 段内软换行公式仍配对 | 给定公式跨软换行的注，当产引擎输入，则整段公式成单区（软换行不拆配对） | 2026-12-16 |
+| source_content_quotes_become_whole_regions_and_target_quotes_do_not | 原文引语整段成区 | 给定引语装外文、直引号装外文与引语装目标语言三种注，当产引擎输入，则前两者整段成区、后者不成区 | 2026-12-16 |
+| code_tasks_do_not_region_quotes | 代码任务引语不成区 | 给定关闭引语开关任务的原文引语注，当产引擎输入，则零区域（引语开关关闭的任务引语照判） | 2026-12-16 |
+| markdown_structure_regions_cover_code_fences_links_and_html | 结构区域逐类落实 | 给定行内码、链接、自动链接、行内标记语言与着重号各注，当产引擎输入，则括号与目的地成区、可见文本照留、着重号记号成区 | 2026-12-16 |
+| fenced_blocks_region_from_opening_line_to_closing | 围栏整块成区 | 给定成对围栏注，当产引擎输入，则自开栏行至闭栏整块成单区 | 2026-12-16 |
+| image_syntax_is_a_region_but_alt_text_stays_visible | 图片语法成区替换文本照留 | 给定图片语法注，当产引擎输入，则惊叹号括号与目的地成区、替换文本不成区 | 2026-12-16 |
+| table_separator_rows_become_regions | 表格分隔行成区 | 给定含分隔行的表格注，当产引擎输入，则分隔行整行成区（解析器默认选项不解析表格，行形态扫描补齐） | 2026-12-16 |
+| footnote_regions_cover_definitions_and_inline_markers_on_markup_tasks | 脚注定义行与行内标记成区 | 给定含行内脚注引用与定义行的注，当产引擎输入，则行内标记与定义行各自成区（解析器默认选项不解析脚注，行首标记与行内标记扫描补齐） | 2026-12-16 |
+| footnote_definitions_stay_judged_on_plain_tasks | 纯文本任务脚注行照判 | 给定同样含脚注定义行的纯文本任务注，当产引擎输入，则定义行不成区（区域类只作用于标记任务，纯文本照旧按字符判定） | 2026-12-16 |
+| footnote_inline_markers_become_regions_without_definitions | 行内脚注标记单独成区 | 给定只有行内脚注引用没有定义行的注，当产引擎输入，则标记本身成区 | 2026-12-16 |
+| non_definition_bracket_lines_stay_visible | 非脚注方括号行照判 | 给定无尖角号的方括号行与无定义冒号的注，当产引擎输入，则零区域（只有脚注标记形态成区） | 2026-12-16 |
+| reference_blocks_region_from_the_marker_line_to_the_end | 参考文献块成区 | 给定带参考文献标记行的注，当产引擎输入，则块区域与规范包帮助函数逐位一致且非空（规范分包裸跑不送，生产路径送入） | 2026-12-16 |
+| markdown_forbidden_flags_track_the_task_switch | 禁标记旗标随任务开关 | 给定允许与禁止标记任务各含着重号的注及纯正文注，当产引擎输入，则前者旗标假、中者旗标真、后者旗标假 | 2026-12-16 |
+| atomic_structure_events_flag_the_plain_task_too | 原子事件旗标不丢 | 给定禁标记任务含行内码的注，当产引擎输入，则旗标真且行内码整段成区（原子事件与结构标签同判旗标） | 2026-12-16 |
+| odd_markdown_pairs_judge_fences_and_backticks_on_markup_tasks | 围栏反引号奇偶归适配器 | 给定未闭合围栏、成对围栏与落单反引号，当按任务开关查奇偶，则标记任务上前两者真与假各得其所、纯文本任务恒假 | 2026-12-16 |
+| english_target_quotes_region_bodies_without_latin | 英文目标引语按缺拉丁成区 | 给定英文目标装汉字引语与中文目标装外文直引号注，当产引擎输入，则前者成区、后者成区（目标语言文字在体即不成区） | 2026-12-16 |
+
+### `crates/gloss-core/src/pipeline/lang_gate/legacy.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
 | foreign_runs_flag_bare_latin_and_kana_but_parenthesized_terms_pass | 外文段抓裸用放括注 | 给定中文目标与裸用外文词、`API`、`iPhone`、日语残段的注，当判定，则逐条 `ForeignRun`；括号内的外文术语（容器内容）不判 | 2026-10-28 |
 | registered_bare_terms_pass_bare_and_flag_missing_space_without_spaces | 登记词裸用放行缺空格走盘古 | 给定登记词 `JSON` 带盘古空格与汉字直连两种注，当判定，则前者放行、后者只判 `MissingSpace` 不出 `ForeignRun`（登记面整词精确匹配放行，两侧同源，盘古空格随行） | 2026-11-02 |
 | registry_match_is_case_sensitive_and_whole_word | 登记匹配大小写敏感整词 | 给定小写 `json`、带后缀 `JSON5` 与多字母 `JSONS` 三种注，当判定，则逐条 `ForeignRun`（表外零豁免，拼错与带后缀的词形不落登记词） | 2026-11-02 |
@@ -297,11 +336,27 @@
 | --- | --- | --- | --- |
 | registry_frame_wording_is_present_for_both_locales | 注册表骨架词两语言齐备 | 给定中英两份注册表，当装骨架区与新增四区，则头、行、尾、截断注与回指句全部非空，连接符非空、例句位置两键携带 {{joined}} 且可渲染、分类段头与分隔符非空、目标语言名两变体非空（嵌入数据可解析由各测试的装载入口前置锁定） | 2026-10-30 |
 | registry_covers_every_format_key_with_worded_rows | 注册表格式区键全覆盖 | 给定四类违约级键与五个细节键的双 `locale` 全组合，当查格式区，则键齐且位置与动作措辞非空 | 2026-10-29 |
-| registry_covers_every_language_action_and_classify_definition | 注册表语言动作与分类定义全覆盖 | 给定十一个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则动作、规则名（界面语短名）与定义全部在场且非空 | 2026-10-30 |
+| registry_covers_every_language_action_and_classify_definition | 注册表语言动作与分类定义全覆盖 | 给定十二个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则动作、规则名（界面语短名）与定义全部在场且非空 | 2026-10-30 |
 | registry_keys_match_the_enums_exactly_in_both_directions | 注册表键与枚举双向集合相等 | 给定注册表三个枚举键区加规则名区，当把每键反解回枚举变体并对账键数，则无多键无缺键（键空间锁死，扩枚举须同步两份表数据） | 2026-10-30 |
 | registry_carries_identical_key_sets_across_locales | 注册表键集中英对齐 | 给定中英两份注册表，当对比各区键集合（含规则名区与规则名册的组号头），则逐键一致（措辞随语言分表，键空间不分语言） | 2026-12-15 |
 | the_rule_name_covers_every_popup_reachable_rule_in_both_locales | 规则名册恰为弹窗可达面 | 给定中英两份注册表，当按键变换（小写、点号转下划线）折算弹窗可达规则清单并与规则名册对账，则恰为一百七十一条双向集合相等、值全部非空——英文规则名随工作包 3.6 补齐，跨包一致性核对随第四批适配器接入落位 | 2026-12-15 |
 | missing_keys_and_broken_sources_degrade_to_none_with_a_trace | 注册表缺键与坏源有痕降级 | 给定未登记键（含规则名区）与非法（TOML）源，当查键与装载，则返回空且警告留痕（无 `panic` 路径，组合层据此回落固定措辞或泛化文案） | 2026-10-30 |
+
+### `crates/gloss-core/tests/lang_gate_adapter.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| markdown_regions_keep_code_fences_and_links_out_of_prose_judgment | 围栏行内码与链接目的地不进正文判定 | 给定代码任务的成对围栏、行内码与链接注，当从公共判定入口驱动，则零违约（区域逐类送入） | 2026-12-16 |
+| math_regions_exempt_delimited_content_and_stray_dollars | 公式区与落单定界符豁免 | 给定成对公式含外文与孤立美元符注，当判定，则零相关违约 | 2026-12-16 |
+| source_language_quotes_and_annotations_stay_whole_regions | 原文引语与译注整段成区 | 给定弯引号原文加译注与直引号原文注，当判定，则零违约 | 2026-12-16 |
+| table_separator_rows_and_reference_blocks_stay_out_of_judgment | 分隔行与参考文献块成区 | 给定分隔行与参考文献块注，当判定，则零违约（送区不判不判改） | 2026-12-16 |
+| footnote_definition_lines_stay_out_of_punctuation_judgment | 脚注定义行的半角冒号不判 | 给定含行内脚注引用与定义行的标记任务注，当判定，则零标点与规范类违约（评审第一轮补齐的区域类，定义不再失效） | 2026-12-16 |
+| han_quotes_yield_only_the_traditional_glyph_rule | 引语繁体只让繁体条 | 给定引语古籍繁体与正文繁体，当判定，则前者零繁体判罚、后者照判 | 2026-12-16 |
+| rule_families_map_back_to_registered_categories | 规则族映射回在册类别 | 给定六族规则各自的触发注，当判定，则类别映射与数据集在册配对逐条一致 | 2026-12-16 |
+| numeral_and_norm_findings_carry_the_generic_category | 数字组发现携通用类别 | 给定数字组触发注，当判定，则发现挂 `NormRule` | 2026-12-16 |
+| phonetic_field_checks_the_charset_only（lang_gate_adapter） | 音标字段字符集单判 | 给定越界与合法音标，当判定，则逐条与 `PhoneticCharset` 对应 | 2026-12-16 |
+| field_positions_survive_the_adapter_dispatch | 字段位置随分派保留 | 给定干净注与含外文段例句，当判定，则违约落在例句字段、注保持干净 | 2026-12-16 |
+| legacy_judge_stays_callable_as_the_diff_reference | 旧判定器可调作对拍参照 | 给定外文段注，当调 `legacy_check`，则旧判定器照常出 `ForeignRun`（金样旗标与差分运行器的调用面） | 2026-12-16 |
 
 ### `crates/gloss-core/tests/stubs_behavior.rs`
 

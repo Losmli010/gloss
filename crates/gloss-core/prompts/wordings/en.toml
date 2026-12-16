@@ -74,6 +74,9 @@ action = "This passage is untranslated; retranslate it into the target language"
 [repair.lang.PhoneticCharset]
 action = "Rewrite the phonetics with Latin letters and IPA symbols"
 
+[repair.lang.NormRule]
+action = "Fix the marked position per that norm rule's guidance"
+
 [repair.aggregate]
 joiner = ", "
 
@@ -107,6 +110,9 @@ name = "mixed bracket"
 
 [violation.name.SentenceInParens]
 name = "sentence in parens"
+
+[violation.name.NormRule]
+name = "Norm rule"
 
 [violation.name.SourceOverlap]
 name = "untranslated"

@@ -74,6 +74,9 @@ action = "该段未翻译，重译为目标语言"
 [repair.lang.PhoneticCharset]
 action = "音标改用拉丁字母与国际音标符号"
 
+[repair.lang.NormRule]
+action = "按规范包对应规则的引导修正该处写法"
+
 [repair.aggregate]
 joiner = "、"
 
@@ -107,6 +110,9 @@ name = "括注混语"
 
 [violation.name.SentenceInParens]
 name = "括注成句"
+
+[violation.name.NormRule]
+name = "写法规范"
 
 [violation.name.SourceOverlap]
 name = "整段未译"

@@ -295,9 +295,9 @@ audit:
 deny:
     cargo deny check
 
-# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库与传输分包的纯逻辑层（确需异步运行时的测试组跳过；性质组在解释执行下逐样例放大约三个量级，同口径跳过）；规范分包暂不在册，缘由随记录文件同源；持续集成（CI）必跑，本地按需
+# 内存未定义行为检测（Miri）：每夜工具链，覆盖核心库与传输分包的纯逻辑层（确需异步运行时的测试组跳过；性质组在解释执行下逐样例放大约三个量级，同口径跳过；驱动规范引擎的语言门适配层测试组跳过——引擎在解释执行下不可承受，与规范分包不在册同一边界）；规范分包暂不在册，缘由随记录文件同源；持续集成（CI）必跑，本地按需
 miri:
-    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file --skip schema::prop:: --skip guard::prop::
+    MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-core --all-features --lib -- --skip engine::tests:: --skip lang_gate::tests:: --skip classify::tests:: --skip file_writer_persists_lines_into_daily_file --skip schema::prop:: --skip guard::prop::
     MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p gloss-llm --lib -- openai::sse::tests
 
 # 完整质量门禁：提交前门禁加检查器单测与全量测试

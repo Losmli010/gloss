@@ -303,6 +303,28 @@ pub(crate) fn violations_for(
     note: &str,
     structured: &OutcomeStructured,
 ) -> Vec<LangViolation> {
+    violations_with(
+        lang_gate::legacy_check,
+        kind,
+        target,
+        text,
+        note,
+        structured,
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "判定入口的参数化形态：判定器与样本五元组一次交齐，金样与对拍共用"
+)]
+pub(crate) fn violations_with(
+    judge: impl Fn(TaskKind, &Lang, &TaskInput, &TaskOutcome) -> Vec<LangViolation>,
+    kind: TaskKind,
+    target: Lang,
+    text: &str,
+    note: &str,
+    structured: &OutcomeStructured,
+) -> Vec<LangViolation> {
     let input = TaskInput::Text {
         text: text.to_owned(),
     };
@@ -313,7 +335,7 @@ pub(crate) fn violations_for(
         degraded: false,
         lang_violations: Vec::new(),
     };
-    lang_gate::check(kind, &target, &input, &outcome)
+    judge(kind, &target, &input, &outcome)
 }
 
 pub const GATE_JUDGE_PROMPT: &str = include_str!("../prompts/gate_judge.md");

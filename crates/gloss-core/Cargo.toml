@@ -10,6 +10,9 @@ license.workspace = true
 arc-swap = { version = "1", default-features = false }
 # 任务流的流式最小集；流工具留给使用方自选。
 futures-core = { version = "0.3", default-features = false }
+# 语言规范引擎（规范分包）：语言门新判定器的宿主；适配层只消费运行入口与
+# 编译期嵌入包，依赖方向由工作区约束门禁在册（核心库允许依赖规范分包）。
+gloss-plumb = { path = "../gloss-plumb" }
 # 输出语言体例门禁的结构节点判定：纯解析形态，关闭默认特性。
 pulldown-cmark = { version = "0.13", default-features = false }
 # 任务模型的序列化（配置落盘、未来跨进程）；引用计数特性供图像字节按内部

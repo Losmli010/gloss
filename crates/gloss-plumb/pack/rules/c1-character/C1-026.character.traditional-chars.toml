@@ -1,5 +1,5 @@
 id = "C1-026.character.traditional-chars"
-version = 2
+version = 3
 name = "简体语境中的繁体独有字形统一为简体字形"
 category = "character"
 targets = ["zh"]
@@ -13,6 +13,7 @@ auto_fixable = true
 [match]
 kind = "chars"
 table = "simplified_pairs"
+guard = "han-quote-yield-gate"
 
 [constraints]
 avoids = ["code_span"]
@@ -45,6 +46,12 @@ expect_diagnostics = 0
 name = "正例·书画语境"
 input = "這位畫家擅長畫鳥。"
 expect = "这位画家擅长画鸟。"
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·引语繁体让开"
+input = "疏证引“這是古籍原文”为据。"
+expect_no_change = true
 expect_diagnostics = 0
 
 [[tests]]

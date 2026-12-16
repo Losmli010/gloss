@@ -79,6 +79,18 @@ pub(crate) fn task_policy(kind: TaskKind) -> TaskPolicy {
     }
 }
 
+pub(crate) fn profile_id(kind: TaskKind, target: &Lang) -> &'static str {
+    let markup = matches!(kind, TaskKind::ExplainCode | TaskKind::General);
+    match (target, markup) {
+        (Lang::Zh, true) => "popup_zh_markup",
+        (Lang::Zh, false) => "popup_zh_plain",
+        (Lang::En, true) => "popup_en_markup",
+        (Lang::En, false) => "popup_en_plain",
+    }
+}
+
+pub(crate) const PHONETIC_PROFILE: &str = "popup_phonetic";
+
 pub(crate) fn is_phonetic_char(c: char) -> bool {
     matches!(
         c as u32,

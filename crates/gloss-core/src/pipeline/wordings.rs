@@ -239,7 +239,7 @@ mod tests {
     use crate::lang_gate::LangCategory;
     use crate::schema::{CLASSIFY_CATEGORY_NAMES, FormatDetail, Violation};
 
-    const LANG_CATEGORIES: [LangCategory; 11] = [
+    const LANG_CATEGORIES: [LangCategory; 12] = [
         LangCategory::ForeignRun,
         LangCategory::TraditionalChar,
         LangCategory::PunctuationMismatch,
@@ -251,6 +251,7 @@ mod tests {
         LangCategory::SentenceInParens,
         LangCategory::SourceOverlap,
         LangCategory::PhoneticCharset,
+        LangCategory::NormRule,
     ];
 
     const POPUP_RULE_NAME_KEYS: [&str; 171] = [

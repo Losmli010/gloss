@@ -1,5 +1,5 @@
 id = "C5-034.mixed.bare-latin-annotate"
-version = 2
+version = 3
 name = "正文括注外夹用英文应换中文并括注（只报不改）"
 category = "mixed"
 targets = ["zh"]
@@ -13,7 +13,7 @@ auto_fixable = false
 [match]
 kind = "pattern"
 pattern = "(?P<t>[A-Za-z][A-Za-z0-9]*(?:[-._/@+ ][A-Za-z0-9]+)*)"
-guard = "latin-stray-gate"
+guard = "bare-latin-annotate-gate"
 
 [constraints]
 avoids = ["code_span", "refs_span", "paren_annot", "quote_annot", "single_letter", "bare_terms"]
@@ -66,10 +66,10 @@ expect_no_change = true
 expect_diagnostics = 1
 
 [[tests]]
-name = "正例·混排括注内的英文段"
+name = "反例·混排括注内让开"
 input = "神经网络（Neural Network 一种模拟人脑的模型）用途广泛。"
 expect_no_change = true
-expect_diagnostics = 1
+expect_diagnostics = 0
 
 [[tests]]
 name = "正例·无译文括注的整句引文"

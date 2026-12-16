@@ -141,6 +141,8 @@
 | --- | --- | --- | --- |
 | audit_folds_fixable_hits_into_findings_on_input_coordinates | 审计把可修命中折成发现 | 给定字符表规则与含命中字段的文本，当单轮审计，则发现带规则号、跨度落在输入坐标系、非只报、引导措辞随行 | 2026-12-14 |
 | audit_marks_advised_hits_as_advisory | 只报点名命中降为只报 | 给定档案只报点名的规则命中，当审计，则发现带只报标记、不产候选且按既报出登记索赔——兜底规则对同一字符位让开，不重复报 | 2026-12-15 |
+| advised_identity_pairs_stay_silent | 只报恒等候选静默 | 给定只报点名的引号条与方向正确的弯引号对，当审计，则零发现（恒等改法无候选，诊断按候选跨度逐个转出） | 2026-12-16 |
+| advised_straight_pairs_report_per_candidate | 只报直引号对逐候选报出 | 给定只报点名的引号条与平衡直引号对，当审计，则逐候选出建议性发现（设计 5.7 的只报语义字面落位） | 2026-12-16 |
 | audit_skips_hits_inside_external_regions | 外部区域里的命中整条跳过 | 给定命中完全落在外部区域内的字段，当审计，则发现为空——诊断不在外部区域里报 | 2026-12-14 |
 | normalize_converges_through_several_rounds_and_delivers_the_final_text | 闭环多轮收敛交付终稿 | 给定句号连用文本与缺省轮数预算，当闭环，则逐轮删重至收敛、终稿为删净文本、发现为空 | 2026-12-14 |
 | normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts | 耗尽作废退回原文重审 | 给定轮数不足以走完收敛的文本，当闭环，则终止态为耗尽、文本退回原文、发现对原文重出且坐标对齐 | 2026-12-14 |
@@ -228,6 +230,13 @@
 | complement_refuses_empty_faces_and_the_bare_mode | 补集面的构造拒收面 | 给定双缺、空面与空附随面的构造入参，当构造补集体，则各交回类型化错误且消息可读 | 2026-12-15 |
 | complement_triggers_everywhere_for_the_prescreen | 补集触发表全域 | 给定场景补集体，当读首字符集，则全域触发——补集没有可枚举首字符集，预筛恒在场 | 2026-12-15 |
 
+### `crates/gloss-plumb/src/match/annotate_guards.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| mixed_paren_yield_gate_yields_only_inside_mixed_fullwidth_parens | 混排括注让开的判定面 | 给定混排括注内的命中、纯外文括注、单字不成段与括注外命中，当守卫判定，则仅混排全角括注内让开，其余照判 | 2026-12-16 |
+| bare_latin_annotate_gate_needs_both_halves_to_pass | 表外拉丁合成守卫取合 | 给定括注外命中与混排括注内命中，当守卫判定，则前者两半放行、后者让开半否决（规则单守卫名双判据） | 2026-12-16 |
+
 ### `crates/gloss-plumb/src/match/container_gates.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -236,6 +245,7 @@
 | container_mixing_gate_reads_the_registered_han_face | 混语守卫读登记汉字区段全三区间 | 给定扩展甲区两字形与外文并见的括注，当守卫判定，则登记区段内的文字段并见判罚 | 2026-12-15 |
 | han_outside_container_gate_exempts_han_inside_each_container_shape | 汉字容器豁免的四类容器形态 | 给定弯引号、全角括注、半角括注与直引号四类容器内的汉字命中加容器外对照，当守卫判定，则容器内豁免、容器外照判 | 2026-12-15 |
 | han_outside_container_gate_keeps_unpaired_and_partial_shapes_judged | 未闭合容器不豁免 | 给定未闭合弯引号与未闭合括注内的汉字命中，当守卫判定，则无成对跨度即不豁免照判 | 2026-12-15 |
+| han_quote_yield_gate_yields_only_inside_han_quote_bodies | 引语繁体让开的判定面 | 给定引语内汉字命中、引语外繁体、无汉字引语与未闭合引语四类，当守卫判定，则仅装汉字的成对引语内让开，其余照判 | 2026-12-16 |
 
 ### `crates/gloss-plumb/src/match/custom_guards.rs`
 

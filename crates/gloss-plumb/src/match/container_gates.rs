@@ -1,12 +1,13 @@
 //! 容器判定守卫：括注与引语两类容器之上的自有规范判据——容器混语（容器里
-//! 目标语言文字段与外文段并见）与汉字容器豁免（容器里的汉字原文不判残
+//! 目标语言文字段与外文段并见）、汉字容器豁免（容器里的汉字原文不判残
 //! 留，豁免形态沿现行判定器的容器模型，设计 5.9：英文正文里合法的汉字只在
-//! 引语容器与括注容器两处）。文字段机器按汉字与非汉字两类归类，判据沿生
-//! 产判定器的文字段检查，两字符阈值同口径。容器跨度复用结构层配对栈的既
-//! 定判据（方向、交替、英文邻接关）——豁免用途下英文邻接关断开，紧贴字母
-//! 的引语照常成对。一个名字对一个纯函数，有名字、有单元测试；守卫收候选
-//! 前后的字符、跨度与事实表，返回放行与否，不做输入输出、不读时钟、不取
-//! 随机数、不写日志。
+//! 引语容器与括注容器两处）与引语繁体让开（装汉字的引语里繁体字形是体例
+//! 正确，繁体字形一条让开，内容其余判定照常，设计 5.11）。文字段机器按汉
+//! 字与非汉字两类归类，判据沿生产判定器的文字段检查，两字符阈值同口径。
+//! 容器跨度复用结构层配对栈的既定判据（方向、交替、英文邻接关）——豁免用
+//! 途下英文邻接关断开，紧贴字母的引语照常成对。一个名字对一个纯函数，有
+//! 名字、有单元测试；守卫收候选前后的字符、跨度与事实表，返回放行与否，
+//! 不做输入输出、不读时钟、不取随机数、不写日志。
 
 use super::named::{GuardFn, GuardId};
 use crate::core::span::Span;
@@ -116,6 +117,44 @@ pub fn han_outside_container_gate(input: &super::named::GuardInput<'_>) -> bool 
     true
 }
 
+pub fn han_quote_yield_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let (start, end) = (input.span.start(), input.span.end());
+    if end <= start {
+        return false;
+    }
+    let hit = match Span::new(start, end) {
+        Ok(hit) => hit,
+        Err(_) => return false,
+    };
+    let chars = input.chars;
+    let curly = Family::double_quotes(input.sheets.curly());
+    let straight = Family {
+        open: None,
+        close: None,
+        neutral: vec!['"'],
+    };
+    for family in [&curly, &straight] {
+        let convention = pairing::Convention {
+            family,
+            skip_english: false,
+            skip: &[],
+            sheets: input.sheets,
+        };
+        let Ok(resolved) = pairing::resolve(chars, &convention) else {
+            continue;
+        };
+        for pair in resolved.pairs() {
+            if pair.contains_span(&hit) {
+                let body = body_of(chars, (pair.start(), pair.end()));
+                if body.iter().copied().any(is_han) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
 #[allow(
     clippy::expect_used,
     reason = "名册条目的守卫号是本文件常量字面量，解析不可能失败"
@@ -129,6 +168,10 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
         (
             GuardId::parse("han-outside-container-gate").expect("built-in id must parse"),
             han_outside_container_gate as GuardFn,
+        ),
+        (
+            GuardId::parse("han-quote-yield-gate").expect("built-in id must parse"),
+            han_quote_yield_gate as GuardFn,
         ),
     ]
 }
@@ -230,6 +273,34 @@ mod tests {
                 han_outside_container_gate
             ),
             "an unclosed paren exempts nothing"
+        );
+    }
+
+    #[test]
+    fn han_quote_yield_gate_yields_only_inside_han_quote_bodies() {
+        assert!(
+            !judge("疏证引“這是古籍原文”为据。", 4, 5, han_quote_yield_gate),
+            "a traditional glyph inside a han quote yields"
+        );
+        assert!(
+            !judge("他引了“楚辞”一句。", 4, 5, han_quote_yield_gate),
+            "any glyph inside a han quote yields, not only traditional ones"
+        );
+        assert!(
+            !judge("直引号引“古籍原文”同理。", 6, 7, han_quote_yield_gate),
+            "a straight quote pair with han body yields too"
+        );
+        assert!(
+            judge("這是繁體字。", 0, 1, han_quote_yield_gate),
+            "a traditional glyph outside quotes stays judged"
+        );
+        assert!(
+            judge("引语“serendipity”不装汉字。", 3, 4, han_quote_yield_gate),
+            "a quote without han body never yields"
+        );
+        assert!(
+            judge("他说“再见再见 further on.", 3, 4, han_quote_yield_gate),
+            "an unclosed quote exempts nothing"
         );
     }
 }
