@@ -28,7 +28,9 @@
 //! 自然收尾。
 //!
 //! 状态机侧另有显示用的流式累积，与这里的完成态解析并存：“完成态以
-//! 任务完成事件的产物注字段为权威源”（接收端用它整卡覆盖）。
+//! 任务完成事件的产物注字段为权威源”（接收端用它整卡覆盖）。完成态解
+//! 析入口不变，桥侧优先取运行产出携带的规范化回复文本（语言段机械通道
+//! 的产物，工作包 5.1）；没有规范形时照旧解析原始回复。
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -195,6 +197,13 @@ fn prewarm_secret(bridge: &TaskBridge, keychain_id: String) {
     });
 }
 
+fn settle(
+    kind: gloss_core::task::TaskKind,
+    output: &gloss_core::engine::RunOutput,
+) -> gloss_core::task::TaskOutcome {
+    complete(kind, output.normalized.as_deref().unwrap_or(&output.raw))
+}
+
 async fn run_task(
     bridge: &TaskBridge,
     generation: u64,
@@ -237,7 +246,7 @@ async fn run_task(
         "task completed, repair counts logged without reply text"
     );
 
-    let mut outcome = complete(output.kind, &output.raw);
+    let mut outcome = settle(output.kind, &output);
     if output.lang_degraded {
         outcome.degraded = true;
         outcome.lang_violations = output.lang_violations;

@@ -88,6 +88,37 @@ pub(super) fn order(findings: Vec<Finding>) -> Vec<Finding> {
     out
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunOutcome {
+    pub(super) termination: Termination,
+    pub(super) rounds: u32,
+    pub(super) text: Vec<char>,
+    pub(super) external: Vec<Span>,
+    pub(super) findings: Vec<Finding>,
+}
+
+impl RunOutcome {
+    pub fn termination(&self) -> Termination {
+        self.termination
+    }
+
+    pub fn rounds(&self) -> u32 {
+        self.rounds
+    }
+
+    pub fn text(&self) -> &[char] {
+        &self.text
+    }
+
+    pub fn external(&self) -> &[Span] {
+        &self.external
+    }
+
+    pub fn findings(&self) -> &[Finding] {
+        &self.findings
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Termination {
     Converged,

@@ -685,14 +685,16 @@ mod tests {
             .expect("the punctuation category is tallied");
         assert_eq!(
             (punctuation.expected, punctuation.predicted),
-            (3, 4),
+            (2, 3),
             "the legacy double-flags are gone under the production gate (the \
              complement rule yields where a specific rule reports, ledger 6.3; \
-             the emoji rows re-registered with the 4.5 revision); the one \
-             un-expected prediction is n-abbrev, whose category registration \
-             names only ForeignRun while its registered complement-rule finding \
-             (CUS-001) maps to the punctuation category — case-level precision \
-             stays 1.0",
+             the emoji rows re-registered with the 4.5 revision); the halfwidth \
+             comma row became a pass row when the mechanical channel opened \
+             (5.1), leaving the en punctuation rows as the two registrations; \
+             the one un-expected prediction is n-abbrev, whose category \
+             registration names only ForeignRun while its registered \
+             complement-rule finding (CUS-001) maps to the punctuation \
+             category — case-level precision stays 1.0",
         );
     }
 }

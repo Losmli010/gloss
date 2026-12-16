@@ -14,16 +14,18 @@ use std::sync::OnceLock;
 use gloss_plumb::core::ids::RuleId;
 use gloss_plumb::core::span::Span;
 use gloss_plumb::core::weight::Severity;
+use gloss_plumb::engine::CompiledProfile;
 use gloss_plumb::engine::report::Finding;
-use gloss_plumb::engine::{Field, Selection};
 use gloss_plumb::repair::{NamedDiagnostic, RepairRow, RequestItem};
 
 use crate::log::{thread, warn};
 use crate::model::Lang;
-use crate::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
+use crate::task::{TaskInput, TaskKind, TaskOutcome};
 
 use super::containers;
 use super::document;
+use super::engine;
+use super::mechanical;
 use super::overlap;
 use super::tables::{self, LangPolicy, TaskPolicy};
 use super::violation::{LangCategory, LangField, LangViolation};
@@ -42,7 +44,7 @@ pub(crate) struct AuditFinding {
 }
 
 impl AuditFinding {
-    fn of_engine(finding: &Finding) -> Self {
+    pub(crate) fn of_engine(finding: &Finding) -> Self {
         Self {
             rule: finding.rule().clone(),
             span: finding.span(),
@@ -73,11 +75,13 @@ pub(crate) struct FieldAudit {
     pub(crate) external: Vec<Span>,
     pub(crate) findings: Vec<AuditFinding>,
     pub(crate) body: String,
+    pub(crate) fixed: Option<String>,
 }
 
 pub(crate) struct ReplyAudit {
     pub(crate) fields: Vec<FieldAudit>,
     pub(crate) violations: Vec<LangViolation>,
+    pub(crate) normalized: Option<String>,
     task_contract: Vec<(LangField, LangCategory)>,
 }
 
@@ -87,6 +91,7 @@ impl ReplyAudit {
         Self {
             fields,
             violations: Vec::new(),
+            normalized: None,
             task_contract: Vec::new(),
         }
     }
@@ -248,6 +253,8 @@ struct ScanCtx<'a> {
     target: &'a Lang,
     lang: LangPolicy,
     task: TaskPolicy,
+    profile: Option<&'static CompiledProfile>,
+    judge_only: bool,
 }
 
 pub(crate) fn audit_reply(
@@ -256,24 +263,48 @@ pub(crate) fn audit_reply(
     input: &TaskInput,
     outcome: &TaskOutcome,
 ) -> ReplyAudit {
+    let mut audit = audit_once(kind, target, input, outcome, false);
+    if let Some(text) = audit.normalized.clone()
+        && !mechanical::passes_contract(kind, &text)
+    {
+        warn!(
+            thread = thread::TOKIO,
+            "normalized reply failed the output contract, discarding the normalization"
+        );
+        audit = audit_once(kind, target, input, outcome, true);
+        audit.normalized = None;
+    }
+    audit
+}
+
+fn audit_once(
+    kind: TaskKind,
+    target: &Lang,
+    input: &TaskInput,
+    outcome: &TaskOutcome,
+    judge_only: bool,
+) -> ReplyAudit {
     let ctx = ScanCtx {
         kind,
         target,
         lang: tables::lang_policy(target),
         task: tables::task_policy(kind),
+        profile: engine().and_then(|engine| engine.profile(tables::profile_id(kind, target))),
+        judge_only,
     };
     let mut audit = ReplyAudit {
         fields: Vec::new(),
         violations: Vec::new(),
+        normalized: None,
         task_contract: Vec::new(),
     };
     scan_field(&ctx, LangField::Note, &outcome.note, &mut audit);
-    if let OutcomeStructured::WordCard {
+    if let crate::task::OutcomeStructured::WordCard {
         phonetic: Some(phonetic),
         ..
     } = &outcome.structured
     {
-        scan_phonetic(target, phonetic, &mut audit);
+        scan_phonetic(&ctx, phonetic, &mut audit);
     }
     for (index, example) in outcome.structured.examples().iter().enumerate() {
         scan_field(&ctx, LangField::Example(index), example, &mut audit);
@@ -292,9 +323,24 @@ pub(crate) fn audit_reply(
         }
     }
     audit.name_task_contract_findings();
+    attach_normalized(&mut audit, outcome);
     audit.violations.sort();
     audit.violations.dedup();
     audit
+}
+
+fn attach_normalized(audit: &mut ReplyAudit, outcome: &TaskOutcome) {
+    let fixes: Vec<mechanical::FieldFix> = audit
+        .fields
+        .iter()
+        .filter_map(|field| {
+            field.fixed.clone().map(|text| mechanical::FieldFix {
+                field: field.field,
+                text,
+            })
+        })
+        .collect();
+    audit.normalized = mechanical::rebuilt_reply(outcome, &fixes);
 }
 
 fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyAudit) {
@@ -313,7 +359,19 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
             .violations
             .push(LangViolation::new(field, LangCategory::UnclosedContainer));
     }
-    let mut findings = audit_engine_field(ctx, field, raw, &document, audit);
+    let channel = mechanical::FieldChannel {
+        profile: ctx.profile,
+        external: &document.external,
+        target,
+        force_audit: ctx.judge_only,
+    };
+    let verdict = mechanical::judge_field(engine(), raw, &channel);
+    for finding in &verdict.findings {
+        audit.violations.push(LangViolation::new(
+            field,
+            super::category_of(finding.rule.as_str()),
+        ));
+    }
     let mask = document::mask_of(chars.len(), &document.external);
     let scan = containers::scan_containers(&chars, &mask, lang, task.quote_container);
     let contents: Vec<(usize, usize)> = scan
@@ -327,14 +385,11 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
     let body = overlap_body(lang, task, &chars, &document, &contents);
     audit.fields.push(FieldAudit {
         field,
-        external: document
-            .external
-            .iter()
-            .filter_map(|&(start, end)| Span::new(start, end).ok())
-            .collect(),
-        findings: std::mem::take(&mut findings),
-        chars,
+        external: verdict.external,
+        findings: verdict.findings,
+        chars: verdict.chars,
         body,
+        fixed: verdict.fixed,
     });
 }
 
@@ -358,97 +413,30 @@ fn sentence_parens(
     }
 }
 
-fn audit_engine_field(
-    ctx: &ScanCtx<'_>,
-    field: LangField,
-    raw: &str,
-    document: &document::FieldDocument,
-    audit: &mut ReplyAudit,
-) -> Vec<AuditFinding> {
-    let Some(engine) = super::engine() else {
-        return Vec::new();
+fn scan_phonetic(ctx: &ScanCtx<'_>, phonetic: &str, audit: &mut ReplyAudit) {
+    let profile = engine().and_then(|engine| engine.profile(tables::PHONETIC_PROFILE));
+    let channel = mechanical::FieldChannel {
+        profile,
+        external: &[],
+        target: ctx.target,
+        force_audit: ctx.judge_only,
     };
-    let profile_id = tables::profile_id(ctx.kind, ctx.target);
-    let Some(profile) = engine.profile(profile_id) else {
-        warn!(
-            thread = thread::TOKIO,
-            profile = profile_id,
-            "language gate profile is missing from the embedded pack, the field yields"
-        );
-        return Vec::new();
-    };
-    let field_view = Field::with_opaque(raw, &document.external).unwrap_or_else(|error| {
-        warn!(
-            thread = thread::TOKIO,
-            error = %error,
-            "language gate regions are ill-formed, the field yields"
-        );
-        Field::plain(raw)
+    let verdict = mechanical::judge_field(engine(), phonetic, &channel);
+    if verdict.findings.is_empty() {
+        return;
+    }
+    audit.violations.push(LangViolation::new(
+        LangField::Phonetic,
+        LangCategory::PhoneticCharset,
+    ));
+    audit.fields.push(FieldAudit {
+        field: LangField::Phonetic,
+        chars: verdict.chars,
+        external: verdict.external,
+        findings: verdict.findings,
+        body: String::new(),
+        fixed: verdict.fixed,
     });
-    let sel = Selection::field(
-        super::target_lang(ctx.target),
-        &profile.enabled,
-        &profile.advised,
-    );
-    match engine.audit(&field_view, &sel) {
-        Ok(findings) => {
-            for finding in &findings {
-                audit.violations.push(LangViolation::new(
-                    field,
-                    super::category_of(finding.rule().as_str()),
-                ));
-            }
-            findings.iter().map(AuditFinding::of_engine).collect()
-        }
-        Err(error) => {
-            warn!(
-                thread = thread::TOKIO,
-                error = %error,
-                "language gate engine audit failed, the field yields without judgments"
-            );
-            Vec::new()
-        }
-    }
-}
-
-fn scan_phonetic(target: &Lang, phonetic: &str, audit: &mut ReplyAudit) {
-    let Some(engine) = super::engine() else {
-        return;
-    };
-    let Some(profile) = engine.profile(tables::PHONETIC_PROFILE) else {
-        warn!(
-            thread = thread::TOKIO,
-            profile = tables::PHONETIC_PROFILE,
-            "language gate phonetic profile is missing from the embedded pack, the field yields"
-        );
-        return;
-    };
-    let sel = Selection::field(
-        super::target_lang(target),
-        &profile.enabled,
-        &profile.advised,
-    );
-    match engine.audit(&Field::plain(phonetic), &sel) {
-        Ok(findings) if !findings.is_empty() => {
-            audit.violations.push(LangViolation::new(
-                LangField::Phonetic,
-                LangCategory::PhoneticCharset,
-            ));
-            audit.fields.push(FieldAudit {
-                field: LangField::Phonetic,
-                chars: phonetic.chars().collect(),
-                external: Vec::new(),
-                findings: findings.iter().map(AuditFinding::of_engine).collect(),
-                body: String::new(),
-            });
-        }
-        Ok(_) => {}
-        Err(error) => warn!(
-            thread = thread::TOKIO,
-            error = %error,
-            "language gate phonetic audit failed, the field yields without judgments"
-        ),
-    }
 }
 
 fn overlap_body(

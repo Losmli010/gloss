@@ -13,11 +13,11 @@ use std::collections::HashMap;
 use super::apply::{self, ApplyError};
 use super::field::Field;
 use super::fold::{constraint_of, convert, external_shift, merge_spans};
-use super::report::{Finding, Termination, order};
+use super::report::{Finding, RunOutcome, Termination, order};
 use super::rule::{Budget, CompiledEmit, CompiledProfile, CompiledRule, Status};
 use crate::core::ids::RuleId;
 use crate::core::span::Span;
-use crate::core::weight::{Bias, WeightError};
+use crate::core::weight::{Authority, Bias, WeightError};
 use crate::r#match::{Entry, EntryKind, HitPayload, Matcher, TargetLang};
 use crate::scan::class::Sheets;
 use crate::scan::{StructureError, structure};
@@ -31,41 +31,22 @@ pub struct Selection<'a> {
     pub lang: TargetLang,
     pub enabled: &'a [RuleId],
     pub advised: &'a [RuleId],
+    pub threshold: Option<Authority>,
 }
 
 impl<'a> Selection<'a> {
-    pub fn field(lang: TargetLang, enabled: &'a [RuleId], advised: &'a [RuleId]) -> Self {
+    pub fn field(
+        lang: TargetLang,
+        enabled: &'a [RuleId],
+        advised: &'a [RuleId],
+        threshold: Option<Authority>,
+    ) -> Self {
         Self {
             lang,
             enabled,
             advised,
+            threshold,
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RunOutcome {
-    termination: Termination,
-    rounds: u32,
-    text: Vec<char>,
-    findings: Vec<Finding>,
-}
-
-impl RunOutcome {
-    pub fn termination(&self) -> Termination {
-        self.termination
-    }
-
-    pub fn rounds(&self) -> u32 {
-        self.rounds
-    }
-
-    pub fn text(&self) -> &[char] {
-        &self.text
-    }
-
-    pub fn findings(&self) -> &[Finding] {
-        &self.findings
     }
 }
 
@@ -173,6 +154,7 @@ impl<'a> Engine<'a> {
                     termination: Termination::Converged,
                     rounds,
                     text: chars,
+                    external,
                     findings: order(round.findings),
                 });
             }
@@ -192,6 +174,7 @@ impl<'a> Engine<'a> {
             termination: stalled_outcome(stalled),
             rounds,
             text: field.chars().to_vec(),
+            external: field.external().to_vec(),
             findings: order(
                 self.round(field.chars(), field.external(), sel, variant)?
                     .findings,
@@ -204,6 +187,7 @@ impl<'a> Engine<'a> {
             termination: Termination::Converged,
             rounds: 1,
             text: field.chars().to_vec(),
+            external: field.external().to_vec(),
             findings: self.audit(field, sel)?,
         })
     }
@@ -412,7 +396,9 @@ impl<'a> Engine<'a> {
                 .push(Finding::report(compiled, hit.span, sel.lang, true));
             return Ok(None);
         }
-        let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
+        let only_report = sel.advised.contains(&hit.rule)
+            || compiled.status == Status::Trial
+            || (sel.threshold.is_some() && !compiled.mechanically_admissible(sel.threshold));
         if only_report {
             self.report_only_hit(compiled, hit, hits, sel, variant, folded);
             return Ok(None);
@@ -577,7 +563,7 @@ mod tests {
     }
 
     fn selection<'a>(enabled: &'a [RuleId], advised: &'a [RuleId]) -> Selection<'a> {
-        Selection::field(TargetLang::Zh, enabled, advised)
+        Selection::field(TargetLang::Zh, enabled, advised, None)
     }
 
     fn budget(rounds: u32, chars: Option<usize>) -> Budget {

@@ -283,6 +283,7 @@ mod tests {
                 external: Vec::new(),
                 findings: Vec::new(),
                 body: String::new(),
+                fixed: None,
             })
             .collect();
         ReplyAudit::render_fixture(fields)

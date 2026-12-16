@@ -81,7 +81,7 @@ proptest! {
         for compiled in char_rules {
             let enabled = [compiled.rule.id().clone()];
             let lang = *compiled.rule.targets().first().unwrap_or(&TargetLang::Zh);
-            let sel = Selection::field(lang, &enabled, &[]);
+            let sel = Selection::field(lang, &enabled, &[], None);
             let outcome = engine
                 .normalize(&Field::plain(&text), &sel, budget)
                 .unwrap_or_else(|error| panic!("逐字符归一运行失败：{error}"));

@@ -2,7 +2,7 @@ id = "popup_en_markup"
 title = "弹窗产物（目标英文，标记语言字段）"
 target = "en"
 scopes = ["field"]
-auto_apply_min_authority = "off"
+auto_apply_min_authority = "B"
 
 [budget]
 max_rounds = 4

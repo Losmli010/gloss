@@ -173,4 +173,29 @@ impl CompiledRule {
     pub fn weight(&self, bias: Bias) -> Weight {
         Weight::compute(self.severity, self.confidence, self.authority, bias)
     }
+
+    pub fn mechanically_admissible(&self, threshold: Option<Authority>) -> bool {
+        mechanical_channel(
+            self.status,
+            self.auto_fixable,
+            self.authority,
+            matches!(
+                &self.emit,
+                CompiledEmit::Template { normalize, .. } if !normalize.is_empty()
+            ),
+            threshold,
+        )
+    }
+}
+
+pub fn mechanical_channel(
+    status: Status,
+    auto_fixable: bool,
+    authority: Authority,
+    has_normalize: bool,
+    threshold: Option<Authority>,
+) -> bool {
+    auto_fixable
+        && status == Status::Active
+        && (threshold.is_some_and(|floor| authority.points() >= floor.points()) || has_normalize)
 }

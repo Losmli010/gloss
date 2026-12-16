@@ -30,7 +30,12 @@ pub fn run(args: &mut impl Iterator<Item = String>, engine: &Engine<'_>) -> Resu
             .map_err(|error| Failure::Usage(format!("输入行的目标语言不接受：{error}")))?;
         let field = Field::with_opaque(&parsed.text, &parsed.opaque)
             .map_err(|error| Failure::Usage(format!("输入行的外部区域不接受：{error}")))?;
-        let sel = Selection::field(target, &profile.enabled, &profile.advised);
+        let sel = Selection::field(
+            target,
+            &profile.enabled,
+            &profile.advised,
+            profile.threshold,
+        );
         let findings = engine
             .audit(&field, &sel)
             .map_err(|error| Failure::Internal(format!("引擎运行失败：{error}")))?;

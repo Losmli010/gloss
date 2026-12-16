@@ -3,14 +3,17 @@
 //! 随适配器逐类送入，引擎的发现按规则号映射回现行违约类别（数字组等映射
 //! 不进现有类别的规则落通用类别）；音标字段只查字符集（音
 //! 标档只启字符集一条规则）；任务契约类违约（禁标记、括注成句、原文重合、
-//! 围栏反引号奇偶）在本件对修正前的回复判定——此批机械通道关闭，引擎只审
-//! 不改，修正前后同一份文本；机械通道开启（工作包 5.1）后本顺序不得颠倒。
-//! 嵌入包损坏或引擎运行失败整体让位（不判不改）并留警告（设计 6.2 失败模
-//! 式表）；违约进语言修复轮，预算耗尽落降级标识。判定器是纯函数：不读配
-//! 置、不碰网络、不识别源语言，只消费任务输入做重合比对。旧判定器住旧判定
-//! 模块（legacy），由金样旗标与差分运行器调用，本批不删。逐字段的审计记录
-//! （发现、跨度、外部区域、拼接视图）住审计模块，判定入口与修复轮共用一次
-//! 审计的两样产出。
+//! 围栏反引号奇偶）恒对修正前的回复判定——先判后修的顺序不得颠倒（机械
+//! 通道开启后先修正会把括注成句遮住）。机械通道随档案门槛开启（工作包
+//! 5.1）：逐字段先闭环落地机械修正，再对终稿审计出剩余诊断，规范形回复文
+//! 本随运行产出交付，桥侧优先取它做完成态解析（设计 6.2）；门槛改回“不自
+//! 动改”即整体关闭，回滚是数据变更。嵌入包损坏或引擎运行失败整体让位（不
+//! 判不改）并留警告（设计 6.2 失败模式表）；违约进语言修复轮，预算耗尽落
+//! 降级标识。判定器是纯函数：不读配置、不碰网络、不识别源语言，只消费任
+//! 务输入做重合比对。旧判定器住旧判定模块（legacy），由金样旗标与差分运行
+//! 器调用，本批不删。逐字段的审计记录（发现、跨度、外部区域、拼接视图）住
+//! 审计模块，判定入口与修复轮共用一次审计的两样产出；机械通道与规范形重
+//! 建住机械通道模块。
 
 mod audit;
 mod body;
@@ -18,6 +21,7 @@ mod char_map;
 mod containers;
 mod document;
 mod legacy;
+mod mechanical;
 mod overlap;
 mod simplified;
 mod tables;
@@ -418,15 +422,10 @@ mod tests {
 
     #[test]
     fn rule_families_map_back_to_the_legacy_categories() {
-        let violations = categories(
-            TaskKind::TranslateWord,
-            Lang::Zh,
-            "gloss",
-            "中文正文里的,英文逗号。",
-            word_card(None, &[]),
+        assert_eq!(
+            category_of("C1-007.character.comma-halfwidth"),
+            LangCategory::PunctuationMismatch
         );
-        assert!(has(&violations, LangCategory::PunctuationMismatch));
-
         let violations = categories(
             TaskKind::TranslateWord,
             Lang::Zh,
@@ -474,7 +473,33 @@ mod tests {
     }
 
     #[test]
+    fn a_b_level_fixable_hit_is_mechanically_fixed() {
+        let violations = categories(
+            TaskKind::TranslateWord,
+            Lang::Zh,
+            "gloss",
+            "中文正文里的,英文逗号。",
+            word_card(None, &[]),
+        );
+        assert!(
+            violations.is_empty(),
+            "a B-level fixable hit is mechanically fixed, no diagnostic rides: {violations:?}"
+        );
+    }
+
+    #[test]
     fn numeral_and_norm_rules_fall_into_the_generic_category() {
+        let violations = categories(
+            TaskKind::TranslateWord,
+            Lang::Zh,
+            "gloss",
+            "样本量10—20～30份。",
+            word_card(None, &[]),
+        );
+        assert!(
+            has(&violations, LangCategory::NormRule),
+            "a report-only numeral rule carries the generic category: {violations:?}"
+        );
         let violations = categories(
             TaskKind::TranslateWord,
             Lang::Zh,
@@ -483,8 +508,8 @@ mod tests {
             word_card(None, &[]),
         );
         assert!(
-            has(&violations, LangCategory::NormRule),
-            "numeral rules carry the generic category: {violations:?}"
+            !has(&violations, LangCategory::NormRule),
+            "the fixable numeral hit is mechanically fixed: {violations:?}"
         );
     }
 
