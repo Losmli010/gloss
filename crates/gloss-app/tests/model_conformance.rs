@@ -101,7 +101,7 @@ enum ViewKey {
         source_empty: bool,
         raw: String,
         classified: bool,
-        repairing: bool,
+        repairing: Option<gloss_core::engine::RepairPhase>,
     },
     Outcome {
         source_empty: bool,

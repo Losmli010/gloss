@@ -68,6 +68,8 @@ pub struct ContractStats {
     pub engine_error: usize,
     pub violations_total: usize,
     pub repairs_mean: f64,
+    #[serde(default)]
+    pub lang_repairs_mean: f64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +176,11 @@ fn group_stats(cases: &[&CaseDetail], golden: &GoldenMap, labels: &LabelMap) -> 
         .map(|case| case.contract.repairs as usize)
         .sum();
     stats.contract.repairs_mean = ratio(repairs as f64, cases.len() as f64);
+    let lang_repairs: usize = cases
+        .iter()
+        .map(|case| case.contract.lang_repairs as usize)
+        .sum();
+    stats.contract.lang_repairs_mean = ratio(lang_repairs as f64, cases.len() as f64);
     stats.quality = quality_stats(cases, labels, stats.cases);
     stats
 }
@@ -457,6 +464,7 @@ mod tests {
             degraded: state == ContractState::Degraded,
             violations: BTreeMap::new(),
             repairs: 0,
+            lang_repairs: 0,
         }
     }
 

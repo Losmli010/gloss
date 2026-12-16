@@ -71,6 +71,9 @@ impl GlossApp {
             Event::TaskRepairing { generation } => {
                 Some(self.accept_repairing(Generation::from_wire(generation)))
             }
+            Event::LanguageRepairing { generation } => {
+                Some(self.accept_language_repairing(Generation::from_wire(generation)))
+            }
             Event::TaskDone {
                 generation,
                 outcome,
@@ -231,6 +234,14 @@ impl GlossApp {
             generation,
             |machine, generation| machine.accept_repairing(generation),
             "superseded or hidden repair marker dropped",
+        )
+    }
+
+    fn accept_language_repairing(&mut self, generation: Generation) -> bool {
+        self.forward_stream_event(
+            generation,
+            |machine, generation| machine.accept_language_repairing(generation),
+            "superseded or hidden language repair marker dropped",
         )
     }
 
@@ -414,6 +425,7 @@ mod tests {
     use std::sync::Arc;
 
     use gloss_core::config::{Config, DEFAULT_MODEL};
+    use gloss_core::engine::RepairPhase;
     use gloss_core::model::{GlossError, Lang, Locale};
     use gloss_core::task::TaskInput;
 
@@ -610,7 +622,11 @@ mod tests {
         assert!(
             matches!(
                 app.machine.overlay_view(),
-                Some(OverlayView::Streaming { raw, repairing: true, .. }) if raw.is_empty()
+                Some(OverlayView::Streaming {
+                    raw,
+                    repairing: Some(RepairPhase::Task),
+                    ..
+                }) if raw.is_empty()
             ),
             "the shell clears the violated accumulation and flips the repairing footer"
         );
@@ -622,7 +638,50 @@ mod tests {
         assert!(matches!(
             app.machine.overlay_view(),
             Some(OverlayView::Streaming {
-                repairing: true,
+                repairing: Some(RepairPhase::Task),
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn a_language_repair_marker_keeps_the_stream_through_the_shell() {
+        let DrivenApp {
+            mut app,
+            pe_tx,
+            ac_rx: _ac_rx,
+            cmd_rx: _cmd_rx,
+            ..
+        } = driven_app();
+        trigger_selection(&mut app, &pe_tx);
+        assert!(app.accept_input(probe_id(1), text_input("hello")));
+        confirm(&mut app);
+        app.accept_chunk(generation(1), "已在屏上的上一条回复".into());
+
+        assert!(
+            app.accept_language_repairing(generation(1)),
+            "the shell adopts the current generation's language repair marker"
+        );
+        assert!(
+            matches!(
+                app.machine.overlay_view(),
+                Some(OverlayView::Streaming {
+                    raw,
+                    repairing: Some(RepairPhase::Language),
+                    ..
+                }) if raw == "已在屏上的上一条回复"
+            ),
+            "the dark run keeps the delivered reply on screen and only flips the footer"
+        );
+
+        assert!(
+            !app.accept_language_repairing(generation(9)),
+            "a stale language repair marker is dropped without disturbing the live session"
+        );
+        assert!(matches!(
+            app.machine.overlay_view(),
+            Some(OverlayView::Streaming {
+                repairing: Some(RepairPhase::Language),
                 ..
             })
         ));

@@ -411,7 +411,11 @@ fn pump_repair_rounds(pipe: &mut Pipeline, violating: &str) {
                 assert!(
                     matches!(
                         pipe.machine.overlay_view(),
-                        Some(OverlayView::Streaming { raw, repairing: true, .. }) if raw.is_empty()
+                        Some(OverlayView::Streaming {
+                            raw,
+                            repairing: Some(gloss_core::engine::RepairPhase::Task),
+                            ..
+                        }) if raw.is_empty()
                     ),
                     "the violated accumulation is cleared when the repair round starts"
                 );
@@ -520,6 +524,111 @@ fn an_image_task_repairs_through_the_same_stream() {
         }
         other => panic!("expected outcome view, got {other:?}"),
     }
+}
+
+#[allow(clippy::unwrap_used, clippy::panic)]
+fn expect_chunk(pipe: &mut Pipeline, expected: &str) {
+    let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
+        panic!("chunk expected");
+    };
+    assert_eq!(delta, expected);
+    assert!(
+        pipe.machine
+            .accept_chunk(Generation::from_wire(generation), delta)
+    );
+}
+
+#[allow(clippy::unwrap_used, clippy::panic)]
+fn expect_language_repairing(pipe: &mut Pipeline) {
+    let Event::LanguageRepairing { generation } = pipe.events_rx.recv().unwrap() else {
+        panic!("the language dark run opens with its own marker");
+    };
+    assert!(
+        pipe.machine
+            .accept_language_repairing(Generation::from_wire(generation))
+    );
+}
+
+#[allow(clippy::unwrap_used, clippy::panic)]
+fn expect_done(pipe: &mut Pipeline) -> TaskOutcome {
+    let Event::TaskDone {
+        generation,
+        outcome,
+    } = pipe.events_rx.recv().unwrap()
+    else {
+        panic!("task done expected");
+    };
+    assert!(
+        pipe.machine
+            .accept_done(Generation::from_wire(generation), outcome.clone())
+    );
+    outcome
+}
+
+#[test]
+fn language_dark_run_keeps_the_screen_until_acceptance_then_replaces() {
+    let violating = r#"{"note":"中文word混在译文里。","structured":{"examples":[]}}"#;
+    let cleared = r#"{"note":"中文词语混在译文里。","structured":{"examples":[]}}"#;
+    let engine = MockEngine::new().with_script_queue(vec![
+        vec![Ok(TaskChunk::Delta(
+            r#"{"kind":"TranslateSentence"}"#.into(),
+        ))],
+        vec![Ok(TaskChunk::Delta(violating.into()))],
+        vec![Ok(TaskChunk::Delta(cleared.into()))],
+    ]);
+    let mut pipe = pipeline(&engine);
+
+    pipe.trigger_and_feed("hello there", Span::none());
+    assert_eq!(expect_classified(&mut pipe), TaskKind::TranslateSentence);
+    expect_chunk(&mut pipe, violating);
+    expect_language_repairing(&mut pipe);
+    assert!(
+        matches!(
+            pipe.machine.overlay_view(),
+            Some(OverlayView::Streaming {
+                raw,
+                repairing: Some(gloss_core::engine::RepairPhase::Language),
+                ..
+            }) if raw == violating
+        ),
+        "the dark run keeps the delivered base reply on screen, only the footer flips"
+    );
+    let outcome = expect_done(&mut pipe);
+    assert_eq!(pipe.machine.state(), AppState::Show);
+    assert_eq!(
+        outcome.note, "中文词语混在译文里。",
+        "only the accepted round replaces the screen"
+    );
+    assert!(!outcome.degraded);
+    assert_eq!(engine.call_count(), 3, "classify + base + one dark round");
+}
+
+#[test]
+fn all_language_rounds_degraded_keep_the_original_reply_on_screen() {
+    let base = r#"{"note":"中文word混在译文里。","structured":{"examples":[]}}"#;
+    let worse = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
+    let engine = MockEngine::new().with_script_queue(vec![
+        vec![Ok(TaskChunk::Delta(
+            r#"{"kind":"TranslateSentence"}"#.into(),
+        ))],
+        vec![Ok(TaskChunk::Delta(base.into()))],
+        vec![Ok(TaskChunk::Delta(worse.into()))],
+    ]);
+    let mut pipe = pipeline(&engine);
+
+    pipe.trigger_and_feed("hello there", Span::none());
+    assert_eq!(expect_classified(&mut pipe), TaskKind::TranslateSentence);
+    expect_chunk(&mut pipe, base);
+    expect_language_repairing(&mut pipe);
+    let outcome = expect_done(&mut pipe);
+    assert!(
+        outcome.degraded,
+        "a discarded dark round hands the base reply over degraded"
+    );
+    assert_eq!(
+        outcome.note, "中文word混在译文里。",
+        "the original reply survives every degraded round"
+    );
 }
 
 #[test]
@@ -1035,6 +1144,12 @@ fn wait_done(pipe: &mut Pipeline) {
                 assert!(
                     pipe.machine
                         .accept_repairing(Generation::from_wire(generation))
+                );
+            }
+            Event::LanguageRepairing { generation } => {
+                assert!(
+                    pipe.machine
+                        .accept_language_repairing(Generation::from_wire(generation))
                 );
             }
             Event::TaskDone {

@@ -69,6 +69,7 @@ mod tests {
             degraded,
             violations: BTreeMap::new(),
             repairs: 0,
+            lang_repairs: 0,
         }
     }
 

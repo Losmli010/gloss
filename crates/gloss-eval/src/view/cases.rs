@@ -605,6 +605,7 @@ mod tests {
             degraded: false,
             violations: BTreeMap::new(),
             repairs: 0,
+            lang_repairs: 0,
         };
         let mut degraded = detail("task-deg", &kind);
         degraded.contract = outcome(ContractState::Degraded);

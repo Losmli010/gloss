@@ -66,6 +66,9 @@ pub enum Event {
     TaskRepairing {
         generation: u64,
     },
+    LanguageRepairing {
+        generation: u64,
+    },
     TaskDone {
         generation: u64,
         outcome: TaskOutcome,
@@ -337,6 +340,9 @@ mod tests {
             .unwrap();
         ch.tx.send(Event::TaskRepairing { generation: 3 }).unwrap();
         ch.tx
+            .send(Event::LanguageRepairing { generation: 3 })
+            .unwrap();
+        ch.tx
             .send(Event::TaskFailed {
                 generation: 3,
                 error: GlossError::EngineRateLimited,
@@ -352,7 +358,12 @@ mod tests {
         assert_eq!(
             ch.rx.recv().unwrap(),
             Event::TaskRepairing { generation: 3 },
-            "the repair marker rides channel 4 without a round count"
+            "the task repair marker rides channel 4 without a round count"
+        );
+        assert_eq!(
+            ch.rx.recv().unwrap(),
+            Event::LanguageRepairing { generation: 3 },
+            "the language repair marker rides channel 4 as its own variant, no round count"
         );
         assert_eq!(
             ch.rx.recv().unwrap(),

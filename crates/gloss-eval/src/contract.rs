@@ -4,7 +4,8 @@
 //! 降级与检查项由生产交付值定——交付回复原文与修复轮次经执行编排取自
 //! 任务服务门面的运行产出（语言修复轮不合格被生产丢弃时，交付的
 //! 是最后一个合格回复），逐轮原文只承载轨迹展示与违约计数；修复轮次
-//! 随交付值，只计任务修复轮。按子类分派——任务用例走任务校验器加
+//! 随交付值——任务修复轮与语言修复轮分列计数（轮数分布的凭据，两轮
+//! 互不挤占）。按子类分派——任务用例走任务校验器加
 //! 字段完整检查，分类用例走分类校验器加类别符合检查。
 
 use std::collections::BTreeMap;
@@ -19,6 +20,7 @@ use crate::detail::{ContractCheck, ContractOutcome, ContractState, EvalKind, Rou
 pub struct Delivered {
     pub reply: String,
     pub repairs: u32,
+    pub lang_repairs: u32,
 }
 
 pub fn settle_case(
@@ -47,6 +49,7 @@ fn settle_task(
         |raw| schema::validate_task(kind, raw).map(|_| ()),
         rounds,
         delivered.repairs,
+        delivered.lang_repairs,
     );
     outcome.degraded = schema::validate_task(kind, &delivered.reply).is_err();
     outcome.json_object = parses_as_object(&delivered.reply);
@@ -66,6 +69,7 @@ fn settle_classify(
         |raw| schema::validate_classify(raw).map(|_| ()),
         rounds,
         delivered.repairs,
+        delivered.lang_repairs,
     );
     let parsed = schema::validate_classify(&delivered.reply).ok();
     outcome.degraded = parsed.is_none();
@@ -93,6 +97,7 @@ fn track_rounds(
     validate: impl Fn(&str) -> Result<(), Violation>,
     rounds: &[String],
     repairs: u32,
+    lang_repairs: u32,
 ) -> (ContractOutcome, Vec<RoundDetail>) {
     let mut violations = BTreeMap::new();
     let detail = rounds
@@ -114,6 +119,7 @@ fn track_rounds(
         degraded: false,
         violations,
         repairs,
+        lang_repairs,
     };
     (outcome, detail)
 }
@@ -187,6 +193,7 @@ mod tests {
         super::Delivered {
             reply: reply.to_owned(),
             repairs: 0,
+            lang_repairs: 0,
         }
     }
 
@@ -249,6 +256,7 @@ mod tests {
         let produced = super::Delivered {
             reply: good_task_reply(),
             repairs: 1,
+            lang_repairs: 0,
         };
         let (outcome, rounds) = settle_case(
             &task_case(TaskKind::TranslateWord),
@@ -263,6 +271,27 @@ mod tests {
         assert!(!outcome.degraded, "the delivered reply settles the outcome");
         assert_eq!(rounds[0].violation, Some(Violation::NotJson));
         assert_eq!(rounds[1].violation, None);
+    }
+
+    #[test]
+    fn language_repair_round_count_rides_the_delivered_value_separately() {
+        let (outcome, _) = settle_case(
+            &task_case(TaskKind::TranslateSentence),
+            &[good_task_reply()],
+            &super::Delivered {
+                reply: good_task_reply(),
+                repairs: 0,
+                lang_repairs: 2,
+            },
+        );
+        assert_eq!(
+            outcome.repairs, 0,
+            "language rounds stay out of the task repair count"
+        );
+        assert_eq!(
+            outcome.lang_repairs, 2,
+            "the language round count rides its own field for the distribution tally"
+        );
     }
 
     #[test]
@@ -426,6 +455,7 @@ mod tests {
             degraded: false,
             violations: BTreeMap::new(),
             repairs: 0,
+            lang_repairs: 0,
         };
         let mut degraded_checks = BTreeMap::new();
         degraded_checks.insert(ContractCheck::FieldsComplete, false);
@@ -435,6 +465,7 @@ mod tests {
             degraded: true,
             violations: BTreeMap::from([(Violation::NotJson, 1)]),
             repairs: 0,
+            lang_repairs: 0,
         };
         assert_eq!(derive_state(true, &softgap), ContractState::EngineError);
         assert_eq!(derive_state(true, &degraded), ContractState::EngineError);
@@ -449,6 +480,7 @@ mod tests {
                     degraded: false,
                     violations: BTreeMap::new(),
                     repairs: 0,
+                    lang_repairs: 0,
                 }
             ),
             ContractState::Valid

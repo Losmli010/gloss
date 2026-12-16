@@ -154,6 +154,7 @@ mod tests {
                 degraded: false,
                 violations: BTreeMap::new(),
                 repairs: 0,
+                lang_repairs: 0,
             },
             quality: None,
             rule: None,
@@ -307,6 +308,26 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["iterate"],
             "a retired-shape row warns and skips instead of aborting the trend"
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn rows_written_before_lang_repairs_mean_still_parse() {
+        let dir = temp_dir("pre-lang-mean-rows");
+        let current = row_json(&report("iterate", 1000));
+        let older = current.replace(r#","lang_repairs_mean":0.0"#, "");
+        assert!(
+            older != current,
+            "the strip must model a row written before the field existed"
+        );
+        write_lines(&dir, &older);
+        let history = load_history(&dir.join("history.jsonl")).expect("load");
+        assert_eq!(history.len(), 1, "the older row must not be skipped");
+        assert_eq!(history[0].mode, "iterate");
+        assert_eq!(
+            history[0].totals.contract.lang_repairs_mean, 0.0,
+            "the missing aggregate defaults to zero"
         );
         std::fs::remove_dir_all(&dir).ok();
     }

@@ -153,7 +153,14 @@ fn table_row(name: &str, stats: &GroupStats, input: &ViewInput<'_>) -> String {
             latest_accepted_at(name, input).unwrap_or_default()
         )),
     ));
-    out.push_str(&cell(fmt(stats.contract.repairs_mean), None));
+    out.push_str(&cell(
+        fmt(stats.contract.repairs_mean),
+        Some(format!(
+            "任务轮 {} · 语言轮 {}",
+            fmt(stats.contract.repairs_mean),
+            fmt(stats.contract.lang_repairs_mean)
+        )),
+    ));
     out
 }
 

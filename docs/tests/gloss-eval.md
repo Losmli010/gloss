@@ -27,6 +27,7 @@
 | task_settlement_degrades_on_prose_and_missing_note | 任务结算违约即降级 | 给定散文、缺注与空白三类回复，当 `settle_case`（交付值即该回复），则交付值降级、违约类别（不可解析、注缺失、空回复）逐轮计数、散文不可解析（JSON）、字段完整未过 | 2026-11-17 |
 | task_settlement_counts_repairs_and_violations_over_rounds | 任务结算逐轮还原轨迹 | 给定违约轮加合法轮的两轮轨迹与交付值（合法轮、修复轮次一），当 `settle_case`，则修复轮次随交付值、违约轮带类别、合法轮干净、交付值定全局不降级 | 2026-11-17 |
 | settlement_uses_the_delivered_reply_over_the_last_round | 交付值优先于末轮 | 给定合格轮加不合格语言修复轮的轨迹与交付值取合格轮（生产丢弃不合格语言修复轮后的交付），当 `settle_case`，则不降级、字段完整过、修复轮次为零（语言修复轮不计任务修复轮）、不合格轮留轨迹带 `NotJson` 违约——降级与检查项只认交付值（架构重构 E1，对齐核心库 `a_contract_broken_language_repair_keeps_the_last_valid_reply`） | 2026-11-17 |
+| language_repair_round_count_rides_the_delivered_value_separately | 语言修复轮数随交付值单列 | 给定零任务修复、语言修复两轮的交付值，当 `settle_case`，则 `contract.repairs` 为 0 而 `contract.lang_repairs` 为 2（轮数分布的凭据与任务轮分开计数） | 2026-12-16 |
 | fields_complete_requires_the_subtype_shape | 字段完整按子类形状 | 给定词卡缺音标、代码缺代码语言、句译例证齐、无结构化对象与音标键值为 `null` 的回复，当 `settle_case`（交付值即该回复），则缺子类必带键未过、齐者过、`null` 在场、例证空数组仍过（内容归评审） | 2026-11-17 |
 | classify_settlement_separates_degradation_from_kind_mismatch | 分类结算降级与类别不符分账 | 给定类别正确、可解析但类别不符、越清单类别与散文四类回复，当 `settle_case`（交付值即该回复），则正确者类别检查过、不符者不降级只判类别未过（软缺口）、越清单与散文降级、`Fallback` 落通用任务 | 2026-11-17 |
 | contract_four_state_derivation_matrix_is_mutually_exclusive | 契约四态派生矩阵互斥完备 | 给定引擎故障、降级、检查项未过与全绿四类明细，当 `derive_state`，则依次得故障、降级、软缺口、有效，且引擎故障压倒降级、降级压倒检查项 | 2026-11-01 |
@@ -109,6 +110,7 @@
 | unterminated_final_line_is_readable | 无换行尾行可读 | 给定末行缺 `LF` 的 `history.jsonl`，当 `load_history`，则末行照常解析 | 2026-10-12 |
 | record_run_redraws_history_svg | 记录后全量重绘趋势 | 给定一次 `record_run` 与随后一次换 `commit` 的追加，当各自完成，则 `history.svg` 存在且标题点数随全量历史更新 | 2026-10-12 |
 | legacy_rows_without_aggregates_are_skipped_as_bad_rows | 旧形状行按坏行跳过 | 给定旧形状行（缺分组聚合段）与现形状行各一的历史文件，当 `load_history`，则旧行带行号警告后跳过、现形状行照常读回（趋势不炸全量） | 2026-11-01 |
+| rows_written_before_lang_repairs_mean_still_parse | 缺语言轮均值的旧行照常解析 | 给定当前行剥去 `lang_repairs_mean` 键（本字段入表前的行形态）的历史文件，当 `load_history`，则该行不被跳过、读回一份报告且 `totals.contract.lang_repairs_mean` 缺省为 0（新增统计字段带缺省值，改动前落盘的历史条目不丢） | 2026-12-16 |
 | label_snapshot_rides_the_history_row | 标注快照入历史行 | 给定一条已标注合格的用例经 `assemble` 成报告并 `record_run`，当读回历史行，则行内标注三态为合格 1、未标注 0，加载后合计行的标注快照原样可读（标注合格率曲线的来源） | 2026-11-01 |
 | context_roundtrips_and_bare_rows_default_to_none | `context` 段往返与裸行缺省 | 给定带 `context` 的报告行与无 `context` 段的报告（JSON），当写入读回、直接解析，则行内 `context` 段逐字节往返、裸行 `context` 为 `None` | 2026-10-13 |
 

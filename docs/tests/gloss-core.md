@@ -166,7 +166,7 @@
 | run_output_finish_reason_stays_none_without_a_done_marker | 无 `[DONE]` 时结束原因缺省 | 给定只吐增量、不声明结束的脚本流，当 `run`，则 `finish_reason` 为 `None` | 2026-10-11 |
 | blank_model_is_a_config_failure_before_the_engine | 空白模型先于引擎拒绝 | 给定 `model` 为空白的选项，当 `run`，则 `Config` 错误且引擎 0 调用 | 2026-10-03 |
 | image_input_skips_classification_and_lands_on_image_explain | 图像输入跳分类固定 `ImageExplain` | 给定 `Image` 输入与两段任务流，当 `run`，则 `kind` 恒为 `ImageExplain`、`on_classified` 先于任何 `chunk` 恰一次、引擎共 1 次调用（省去分类往返）、`raw` 原样返回 | 2026-10-10 |
-| a_contract_violation_repairs_with_the_bad_reply_in_the_history | 任务违约修复轮带回坏回复 | 给定图像任务“违约散文 → 契约（JSON）”脚本队列，当 `run`，则修复轮对话为 `[system][user][assistant][user]`（图、坏回复、纠错指令四轮），纠错指令把违约固定措辞作为 `reason` 回灌、不带契约示例行、不含坏回复原文，图像部件随对话重发，`on_repair` 恰触发一次、`RunOutput.repairs` 为 1 | 2026-10-12 |
+| a_contract_violation_repairs_with_the_bad_reply_in_the_history | 任务违约修复轮带回坏回复 | 给定图像任务“违约散文 → 契约（JSON）”脚本队列，当 `run`，则修复轮对话为 `[system][user][assistant][user]`（图、坏回复、纠错指令四轮），纠错指令把违约固定措辞作为 `reason` 回灌、不带契约示例行、不含坏回复原文，图像部件随对话重发，`on_repair` 恰触发一次（任务相）、`RunOutput.repairs` 为 1 | 2026-12-16 |
 | the_repair_round_warn_carries_the_category_and_round_only | 修复轮违约告警只记类别与轮次 | 给定违约回复触发修复，当捕获日志，则“`task reply violated the contract`”行含固定违约类别与 `attempt=1`、不含回复原文 | 2026-10-12 |
 | an_empty_reply_repairs_by_resending_without_an_assistant_turn | 任务空回复原样重发修复 | 给定图像任务“空流 → 契约（JSON）”脚本队列，当 `run`，则修复轮请求与首轮消息逐字一致（无 `assistant` 轮无纠错指令）、`repairs` 为 1 | 2026-10-12 |
 | an_oversized_stream_fails_instead_of_accumulating_without_bound | 失控长流按预算失败不无界累积 | 给定 300 段、每段 4 千字节（KB）而总量超 1 兆字节（MB）预算的增量流，当 `run`，则 `EngineResponse` 失败上抛（不进修复轮）、已转发字节不超预算 | 2026-10-16 |
@@ -178,16 +178,18 @@
 | a_fenced_reply_repairs_like_any_other_violation | 围栏任务回复同权违约进修复 | 给定 `json` 围栏的任务回复与契约修复流脚本队列，当 `run`，则围栏按 `NotJson` 违约进修复轮（严格裸 `JSON` 契约）、`repairs` 为 1 | 2026-10-12 |
 | cancellation_cuts_through_the_repair_round | 取消打断修复轮 | 给定慢流脚本队列（首轮违约、修复轮慢流），当修复轮回调到达即从 `select!` 竞速取消，则取消分支获胜（修复轮是 `run` `future` 内 `await` 点，竞速天然覆盖） | 2026-10-12 |
 | language_violations_repair_with_a_row_list_instruction | 语言违约行清单修复轮（修复件聚合） | 给定语言违约但契约合格的回复与“只动点名跨度”修复流脚本队列，当 `run`，则任务段零修复、语言段 1 轮、指令行含规范包规则号与字段位置、不含回复原文、对话形态 `[system][user][assistant][user]`、`lang_degraded` 为假 | 2026-12-16 |
-| language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded | 语言修复预算耗尽交付最优底稿 | 给定四处置违约回复与三轮“各修一处（只动点名跨度）”脚本队列，当 `run`，则恰用满 3 轮语言修复预算（引擎共 4 次调用）后 `lang_degraded` 为真、`raw` 为末轮已采纳回复、余量违约清单（含 `ForeignRun`）随 `RunOutput` 交付、不报 `Err` | 2026-12-16 |
+| language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded | 语言修复预算耗尽交付最优底稿 | 给定四处置违约回复与三轮“各修一处（只动点名跨度）”脚本队列，当 `run`，则恰用满 3 轮语言修复预算（引擎共 4 次调用）后 `lang_degraded` 为真、`lang_repairs` 为 3（预算内逐轮计数）、`raw` 为末轮已采纳回复、余量违约清单（含 `ForeignRun`）随 `RunOutput` 交付、不报 `Err` | 2026-12-16 |
 | an_advisory_only_violation_still_triggers_the_language_repair_round | 只报判据同样触发修复轮 | 给定直引号回复（档案只报点名 `C2-022`）与弯引号修复流，当 `run`，则修复轮照开（引擎 2 次调用）、修复行带 `C2-022` 规则号与引导、修净交付不降级——语义通道诊断全部触发，不按严重度分档 | 2026-12-16 |
 | a_language_round_fixing_only_named_spots_clears_in_one_round | 点名修净一轮收工 | 给定单处置违约回复与“只动点名跨度”修复流，当 `run`，则验收判清零即收工：`lang_violations` 空清单、`lang_degraded` 为假、引擎 2 次调用 | 2026-12-16 |
 | a_partially_fixing_round_is_adopted_and_the_next_round_clears | 部分修好采纳为新底座续修 | 给定两处置违约回复与“首轮修一处、次轮修余量”脚本队列，当 `run`，则首轮判改善被采纳（底稿替换）、次轮点名余量判清零收工、引擎 3 次调用、最终零降级 | 2026-12-16 |
 | a_round_that_grows_diagnostics_is_discarded_and_stops_on_the_base | 越修越糟丢弃劣化轮 | 给定单处置违约回复与“新增一处置”的劣化修复流，当 `run`，则劣化轮被丢弃（底稿原文交付、劣化回文永不露面）、`lang_degraded` 为真且清单在场、零改善即停只花一轮（引擎 2 次调用） | 2026-12-16 |
 | a_worse_but_shrinking_round_is_discarded_and_the_loop_continues | 判劣化但减员的轮次丢弃后继续 | 给定两处置违约回复与“修净一处但越界改尾字”的修复流，当 `run`，则该轮判劣化被丢弃（回文永不露面）而诊断减员故不即停、循环以原底稿续修，次轮点名修净判清零交付（引擎 3 次调用、零降级零清单） | 2026-12-16 |
-| a_round_without_progress_keeps_the_base_and_degrades_early | 一轮没减少停在这一轮 | 给定单处置违约回复与“改写但数量不减”修复流，当 `run`，则底稿原文保留并降级、循环在首轮后即停（引擎 2 次调用，余下预算不再花） | 2026-12-16 |
+| a_round_without_progress_keeps_the_base_and_degrades_early | 一轮没减少停在这一轮 | 给定单处置违约回复与“改写但数量不减”修复流，当 `run`，则底稿原文保留并降级、循环在首轮后即停（引擎 2 次调用，余下预算不再花）、`lang_repairs` 为 1（停掉的那轮也计数） | 2026-12-16 |
 | a_worse_third_round_keeps_the_first_two_rounds_gains | 第三轮劣化保留前两轮成果 | 给定三处置违约回复与“两轮改善、第三轮回添一处”脚本队列，当 `run`，则前两轮判改善逐轮采纳、第三轮判劣化被弃，交付第二轮回文并降级带余量清单、引擎 4 次调用（预算三轮） | 2026-12-16 |
 | contract_invalid_direct_degrade_delivers_an_empty_violation_list | 契约无效直降带空清单 | 给定语言段入口处契约已失效的回复（直调 `run_lang_rounds`），当降级交付，则 `lang_degraded` 为真而违约清单为空（契约无效直降路径与预算耗尽路径分开赋值，原文原样上交） | 2026-10-30 |
 | a_contract_broken_language_repair_keeps_the_last_valid_reply | 修复轮契约退化保底稿即停 | 给定契约合格的语言违约回复与修复轮散文（契约坏回复），当 `run`，则坏回复不被采纳（契约失效按零改善即停）、`raw` 保持底稿且 `lang_degraded` 为真、引擎共 2 次调用 | 2026-12-16 |
+| run_output_counts_entered_language_repair_rounds | 运行产出计进语言修复轮数 | 给定“两处置违约 → 各修一处改善 → 末轮修净”脚本队列，当 `run`，则 `lang_repairs` 为 2（只计语言修复轮）、任务 `repairs` 为 0、引擎共 3 次调用 | 2026-12-16 |
+| language_rounds_run_dark_without_forwarding_chunks | 语言轮暗跑不转发增量 | 给定“语言违约底稿 → 修净修复轮”脚本队列，当 `run`，则事件序恰为 底稿 `chunk` → `repair:Language`（无修复轮增量回调）、交付原文为修净回复、`lang_repairs` 为 1、引擎共 2 次调用 | 2026-12-16 |
 
 ### `crates/gloss-core/src/pipeline/lang_gate.rs`
 

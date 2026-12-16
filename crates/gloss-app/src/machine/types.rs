@@ -4,6 +4,7 @@
 
 use tokio_util::sync::CancellationToken;
 
+use gloss_core::engine::RepairPhase;
 use gloss_core::guard::SensitiveKind;
 use gloss_core::model::GlossError;
 use gloss_core::task::{TaskInput, TaskKind, TaskOptions, TaskOutcome};
@@ -34,7 +35,7 @@ pub enum OverlayView {
         source: String,
         raw: String,
         classified: Option<TaskKind>,
-        repairing: bool,
+        repairing: Option<RepairPhase>,
     },
     Outcome {
         source: String,

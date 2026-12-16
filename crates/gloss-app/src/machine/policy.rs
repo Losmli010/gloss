@@ -41,7 +41,7 @@ pub(super) fn streaming_view(input: &TaskInput) -> OverlayView {
         source: source_text(input),
         raw: String::new(),
         classified: None,
-        repairing: false,
+        repairing: None,
     }
 }
 
@@ -99,6 +99,7 @@ pub(crate) enum EventKind {
     TaskClassified,
     TaskChunk,
     TaskRepairing,
+    LanguageRepairing,
     TaskDone,
     TaskFailed,
     SecretPrewarmed,
@@ -110,6 +111,7 @@ pub(crate) fn event_kind(event: &Event) -> EventKind {
         Event::TaskClassified { .. } => EventKind::TaskClassified,
         Event::TaskChunk { .. } => EventKind::TaskChunk,
         Event::TaskRepairing { .. } => EventKind::TaskRepairing,
+        Event::LanguageRepairing { .. } => EventKind::LanguageRepairing,
         Event::TaskDone { .. } => EventKind::TaskDone,
         Event::TaskFailed { .. } => EventKind::TaskFailed,
         Event::SecretPrewarmed { .. } => EventKind::SecretPrewarmed,
@@ -122,6 +124,7 @@ pub(super) fn auto_show_for(kind: EventKind, accepted: bool) -> bool {
         EventKind::TaskFailed => accepted,
         EventKind::TaskClassified
         | EventKind::TaskRepairing
+        | EventKind::LanguageRepairing
         | EventKind::TaskDone
         | EventKind::TaskChunk => false,
         EventKind::SecretPrewarmed => false,
