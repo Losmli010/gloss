@@ -110,6 +110,7 @@
 | unterminated_final_line_is_readable | 无换行尾行可读 | 给定末行缺 `LF` 的 `history.jsonl`，当 `load_history`，则末行照常解析 | 2026-10-12 |
 | record_run_redraws_history_svg | 记录后全量重绘趋势 | 给定一次 `record_run` 与随后一次换 `commit` 的追加，当各自完成，则 `history.svg` 存在且标题点数随全量历史更新 | 2026-10-12 |
 | legacy_rows_without_aggregates_are_skipped_as_bad_rows | 旧形状行按坏行跳过 | 给定旧形状行（缺分组聚合段）与现形状行各一的历史文件，当 `load_history`，则旧行带行号警告后跳过、现形状行照常读回（趋势不炸全量） | 2026-11-01 |
+| rows_written_before_lang_repairs_mean_still_parse | 缺语言轮均值的旧行照常解析 | 给定当前行剥去 `lang_repairs_mean` 键（本字段入表前的行形态）的历史文件，当 `load_history`，则该行不被跳过、读回一份报告且 `totals.contract.lang_repairs_mean` 缺省为 0（新增统计字段带缺省值，改动前落盘的历史条目不丢） | 2026-12-16 |
 | label_snapshot_rides_the_history_row | 标注快照入历史行 | 给定一条已标注合格的用例经 `assemble` 成报告并 `record_run`，当读回历史行，则行内标注三态为合格 1、未标注 0，加载后合计行的标注快照原样可读（标注合格率曲线的来源） | 2026-11-01 |
 | context_roundtrips_and_bare_rows_default_to_none | `context` 段往返与裸行缺省 | 给定带 `context` 的报告行与无 `context` 段的报告（JSON），当写入读回、直接解析，则行内 `context` 段逐字节往返、裸行 `context` 为 `None` | 2026-10-13 |
 

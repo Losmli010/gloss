@@ -68,6 +68,7 @@ pub struct ContractStats {
     pub engine_error: usize,
     pub violations_total: usize,
     pub repairs_mean: f64,
+    #[serde(default)]
     pub lang_repairs_mean: f64,
 }
 
