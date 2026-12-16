@@ -194,6 +194,8 @@
 
 ## accept_repairing 与 Streaming.repairing（2026-10-12，契约校验与重试方案 §6）
 
+语言修复暗跑的对侧（2026-12-16，norm 引擎纳入 4.4）：`repairing` 从布尔收成 `Option<RepairPhase>`（复用核心库 `engine::RepairPhase`，一处词汇两处消费），`accept_language_repairing` 只置 `Some(Language)` 不动 `raw`——暗跑的“上一条回复留在屏上”是数据形态直接表达的，页脚按相选词（任务相“重新注疏”、语言相“修正中”）；`accept_done` 照常整卡替换，验收通过的产物（或全劣化时的底稿）自然替换屏面，机器无需知道“验收”这回事。
+
 - 为什么修复标记是“清 raw + 置 repairing”而不是整卡重建：上一轮的违约正文不该留驻 UI（垃圾正文无展示价值），但原文经位（source）与分类判定要随行保留——整卡重建得重新传一遍这两样，还丢掉“同会话连续”的语义；守卫与 `accept_chunk` 同款（代数 + Translating 态），陈旧修复事件不得清掉新会话的稿。
 - 为什么 repairing 进 `OverlayView::Streaming` 而不是独立视图变体：方案定稿“不加横幅、不加计数”——UI 上的全部差异是页脚一个词（正在注解 ↔ 重新注解），独立变体会逼渲染层复制整条流式渲染路径，为一个文案不值得。
 - 为什么 `retry()` 不感知 repairing：修复轮耗尽落的是降级产物卡（degraded Show 态），retry 的既有守卫“Show 态且 degraded”恰好覆盖；Translating 态中的修复轮不需要用户出口（取消浮层即取消）。

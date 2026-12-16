@@ -30,7 +30,7 @@
 
 - 状态机的可视化投影，由 `ui::popup` 按 TaskKind 分发渲染。
 - `Pending`：待确认卡（2026-10-27，发送前确认方案）：探测产物已到、等用户拍板。持有 `input + options` 的冻结快照——确认时原样组装下发请求，不回读配置；取消则整卡丢弃。取材产物与确认之间因此有一道用户闸门。
-- `Streaming`：推理中：原文 + 已到达的原始回复。`raw` 是模型原始 JSON 流（`note` 的渐进提取在渲染层）；`classified` 在 LLM 层分类前为 `None`，`accept_classified` 到达后精化（代码解释从分类帧起按代码排版）；`repairing` 置位时页脚切“重新注疏”（无横幅无计数）。字段：`raw` 是模型原始回复的累积（含 JSON 结构，提取归渲染层）；`classified` 是 LLM 层回传的任务类型，分类前为 `None`；`repairing` 表示修复轮进行中（`accept_repairing` 置位）。
+- `Streaming`：推理中：原文 + 已到达的原始回复。`raw` 是模型原始 JSON 流（`note` 的渐进提取在渲染层）；`classified` 在 LLM 层分类前为 `None`，`accept_classified` 到达后精化（代码解释从分类帧起按代码排版）；`repairing` 进了修复态时页脚换词（无横幅无计数）。字段：`raw` 是模型原始回复的累积（含 JSON 结构，提取归渲染层）；`classified` 是 LLM 层回传的任务类型，分类前为 `None`；`repairing` 是 `Option<RepairPhase>`——`None` 流式中，`Some(Task)` 任务修复轮（`accept_repairing` 置位、清稿），`Some(Language)` 语言修复暗跑（`accept_language_repairing` 置位、保稿只换页脚“修正中”；norm 引擎纳入 4.4）。单字段三态，不存在两布尔的双真形态。
 - `Outcome`：产物卡：按 `TaskKind` 精排或展示 markdown 注文。`source` 是本次任务的原文，供注疏排布的“经”位；代码语言由渲染层从 `structured.code_language` 现算（唯一来源是产物的 LLM 判定），`degraded` 时渲染降级卡。
 - `Failed`：失败信息与动作出口：`action` 为 `None` 表示没有按钮可给（重新划词即可）。
 

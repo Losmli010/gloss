@@ -84,6 +84,8 @@ core 保持无日志面，避免同一事实在两层各记一条。
 - 为什么 `finish_reason == content_filter` 在契约校验之前判定：内容被服务端拦截时重发与修复都无益，先判可少一次校验且语义清晰（“没产出可修的东西”）；`length` 则只作为修复指令的附加提示（“重试只打契约失败”，§1.2）——截断但 JSON 完整合法的回复照常采纳，避免把重试率推高。
 - 为什么 `RunOutput.repairs` 只计任务段：分类修复在 `classify()` 内部消化、发生在 `on_classified` 之前，对调用方不可见也无 UI 语义；评测统计（方案步骤 7）关注的是任务产物的修复成本，分类预算是 `CLASSIFY_REPAIRS` 的 TTFT 问题。
 - 为什么 run 新增第三个回调 `on_repair` 而不复用 `on_classified`：修复重置只清流式正文并切页脚文案，不改变任务类型——语义不同的回调分开，桥侧一行一个事件，状态机侧守卫独立（`accept_repairing` 同 `accept_chunk` 守卫）。
+- 为什么 `on_repair` 收 `RepairPhase`（Task/Language，2026-12-16 norm 引擎纳入 4.4）而不是拆两个回调：两相共享“修复轮边界只有 LLM 层知道”的同一动机，桥侧按相泵不同事件（`TaskRepairing`/`LanguageRepairing`）；拆回调会多一个闭包参数、语义却重叠。语言修复轮暗跑是同批定稿的另一半：轮内增量不进 `on_chunk`（`collect_language_round` 吞掉 sink），界面留上一条回复靠 `LanguageRepairing` 页脚提示，只有过验收的产物随 `RunOutput` 交付——事件序锁在 `language_rounds_run_dark_without_forwarding_chunks`。
+- 为什么 `RunOutput` 补 `lang_repairs`：语言修复预算改 3 轮后轮数分布是“全部触发”代价的唯一凭据（设计 6.2），进日志（桥完成行只记数）、评测（`Delivered.lang_repairs` → `contract.lang_repairs` → `lang_repairs_mean`）与线上计数；文本不进日志的既有纪律不变。
 
 ### 任务段循环抽出 run_task_rounds（2026-10-12，契约校验与重试方案步骤 7；pub 形态 2026-11-17 起收为 pub(crate)，见下方 C4 节）
 

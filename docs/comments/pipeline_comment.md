@@ -47,6 +47,10 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
 - 为什么修复标记经通道④直发（`Event::TaskRepairing`）而不在主线程推导：修复轮边界只有 LLM 层知道（违约判定在 run future 内），主线程能看到的只有“chunk 停了”——用超时推导修复等于把契约语义压回计时；一个不带轮次的事件把边界显式化，陈旧过滤复用代数机制。
 - 分类阶段的修复不发事件：分类发生在 `on_classified` 之前，此时尚无“流式卡”可清稿，发事件只会让状态机空转——分类对用户无感是方案定稿的可见度分工。
 
+## 桥接线 on_repair 的两相泵与完成计数（2026-12-16，norm 引擎纳入 4.4）
+
+- 为什么按相泵两个事件而不在桥内数轮：修复轮边界只有引擎知道，桥是纯泵——`RepairPhase::Task` 泵 `TaskRepairing`（任务轮清稿重流照旧）、`LanguageRepairing` 泵 `LanguageRepairing`（暗跑，状态机保稿）；轮数随 `RunOutput.lang_repairs` 在完成 `info` 行交付（`repairs`/`lang_repairs`/`lang_degraded` 三字段，只进计数与降级位，不进文本），评测与线上日志同源。
+
 ## 任务桥 catch_unwind 与 release panic=abort（P2-1，2026-10-13）
 
 - 为什么 release 上 `panic = “abort”` 后任务桥的 `catch_unwind` 保留而不删除：

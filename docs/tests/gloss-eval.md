@@ -27,6 +27,7 @@
 | task_settlement_degrades_on_prose_and_missing_note | 任务结算违约即降级 | 给定散文、缺注与空白三类回复，当 `settle_case`（交付值即该回复），则交付值降级、违约类别（不可解析、注缺失、空回复）逐轮计数、散文不可解析（JSON）、字段完整未过 | 2026-11-17 |
 | task_settlement_counts_repairs_and_violations_over_rounds | 任务结算逐轮还原轨迹 | 给定违约轮加合法轮的两轮轨迹与交付值（合法轮、修复轮次一），当 `settle_case`，则修复轮次随交付值、违约轮带类别、合法轮干净、交付值定全局不降级 | 2026-11-17 |
 | settlement_uses_the_delivered_reply_over_the_last_round | 交付值优先于末轮 | 给定合格轮加不合格语言修复轮的轨迹与交付值取合格轮（生产丢弃不合格语言修复轮后的交付），当 `settle_case`，则不降级、字段完整过、修复轮次为零（语言修复轮不计任务修复轮）、不合格轮留轨迹带 `NotJson` 违约——降级与检查项只认交付值（架构重构 E1，对齐核心库 `a_contract_broken_language_repair_keeps_the_last_valid_reply`） | 2026-11-17 |
+| language_repair_round_count_rides_the_delivered_value_separately | 语言修复轮数随交付值单列 | 给定零任务修复、语言修复两轮的交付值，当 `settle_case`，则 `contract.repairs` 为 0 而 `contract.lang_repairs` 为 2（轮数分布的凭据与任务轮分开计数） | 2026-12-16 |
 | fields_complete_requires_the_subtype_shape | 字段完整按子类形状 | 给定词卡缺音标、代码缺代码语言、句译例证齐、无结构化对象与音标键值为 `null` 的回复，当 `settle_case`（交付值即该回复），则缺子类必带键未过、齐者过、`null` 在场、例证空数组仍过（内容归评审） | 2026-11-17 |
 | classify_settlement_separates_degradation_from_kind_mismatch | 分类结算降级与类别不符分账 | 给定类别正确、可解析但类别不符、越清单类别与散文四类回复，当 `settle_case`（交付值即该回复），则正确者类别检查过、不符者不降级只判类别未过（软缺口）、越清单与散文降级、`Fallback` 落通用任务 | 2026-11-17 |
 | contract_four_state_derivation_matrix_is_mutually_exclusive | 契约四态派生矩阵互斥完备 | 给定引擎故障、降级、检查项未过与全绿四类明细，当 `derive_state`，则依次得故障、降级、软缺口、有效，且引擎故障压倒降级、降级压倒检查项 | 2026-11-01 |

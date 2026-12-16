@@ -277,6 +277,7 @@ mod tests {
             let delivered = crate::contract::Delivered {
                 reply: reply.clone(),
                 repairs: 0,
+                lang_repairs: 0,
             };
             let (outcome, _) = settle_case(case, &[reply], &delivered);
             assert!(

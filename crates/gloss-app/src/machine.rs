@@ -19,6 +19,7 @@ use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
 use gloss_core::config::Config;
+use gloss_core::engine::RepairPhase;
 use gloss_core::guard::{self, SceneFacts};
 use gloss_core::model::GlossError;
 use gloss_core::model::Locale;
@@ -63,7 +64,7 @@ impl Default for TaskStateMachine {
 struct StreamingFields<'a> {
     raw: &'a mut String,
     classified: &'a mut Option<TaskKind>,
-    repairing: &'a mut bool,
+    repairing: &'a mut Option<RepairPhase>,
 }
 
 impl TaskStateMachine {
@@ -260,7 +261,14 @@ impl TaskStateMachine {
     pub fn accept_repairing(&mut self, generation: Generation) -> bool {
         self.update_streaming(generation, |view| {
             view.raw.clear();
-            *view.repairing = true;
+            *view.repairing = Some(RepairPhase::Task);
+        })
+        .is_some()
+    }
+
+    pub fn accept_language_repairing(&mut self, generation: Generation) -> bool {
+        self.update_streaming(generation, |view| {
+            *view.repairing = Some(RepairPhase::Language);
         })
         .is_some()
     }
@@ -1123,14 +1131,22 @@ mod tests {
         );
         assert!(matches!(
             machine.overlay_view(),
-            Some(OverlayView::Streaming { raw, repairing: false, .. }) if raw == "上一轮的违约正文"
+            Some(OverlayView::Streaming {
+                raw,
+                repairing: None,
+                ..
+            }) if raw == "上一轮的违约正文"
         ));
 
         assert!(machine.accept_repairing(generation(1)));
         assert!(
             matches!(
                 machine.overlay_view(),
-                Some(OverlayView::Streaming { raw, repairing: true, .. }) if raw.is_empty()
+                Some(OverlayView::Streaming {
+                    raw,
+                    repairing: Some(RepairPhase::Task),
+                    ..
+                }) if raw.is_empty()
             ),
             "the violated accumulation is cleared when the repair round starts"
         );
@@ -1140,7 +1156,7 @@ mod tests {
             matches!(
                 machine.overlay_view(),
                 Some(OverlayView::Streaming {
-                    repairing: true,
+                    repairing: Some(RepairPhase::Task),
                     ..
                 })
             ),
@@ -1158,6 +1174,56 @@ mod tests {
         assert!(
             machine.accept_repairing(generation(2)),
             "a fresh session accepts its own repair markers"
+        );
+    }
+
+    #[test]
+    fn the_language_repair_marker_keeps_the_stream_and_refuses_stale_rounds() {
+        let mut machine = TaskStateMachine::new();
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 1);
+        commit_confirmed(&mut machine, probe_id(1), text_input("hello"));
+        machine.accept_chunk(generation(1), "已交付的上一条回复".into());
+
+        assert!(
+            !machine.accept_language_repairing(generation(0)),
+            "a stale language repair marker must be dropped"
+        );
+        assert!(matches!(
+            machine.overlay_view(),
+            Some(OverlayView::Streaming {
+                raw,
+                repairing: None,
+                ..
+            }) if raw == "已交付的上一条回复"
+        ));
+
+        assert!(
+            machine.accept_language_repairing(generation(1)),
+            "the dark run marker lands on the current generation"
+        );
+        assert!(
+            matches!(
+                machine.overlay_view(),
+                Some(OverlayView::Streaming {
+                    raw,
+                    repairing: Some(RepairPhase::Language),
+                    ..
+                }) if raw == "已交付的上一条回复"
+            ),
+            "the dark run keeps the delivered reply on screen, only the footer flips"
+        );
+
+        machine.accept_done(generation(1), plain_outcome("验收通过的产物"));
+        assert!(
+            !machine.accept_language_repairing(generation(1)),
+            "a settled outcome card must not be flipped by a late dark run marker"
+        );
+
+        assert_eq!(probe(&mut machine, &Config::default()).wire(), 2);
+        commit_confirmed(&mut machine, probe_id(2), text_input("新任务"));
+        assert!(
+            machine.accept_language_repairing(generation(2)),
+            "a fresh session accepts its own dark run markers"
         );
     }
 

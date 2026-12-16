@@ -11,6 +11,8 @@
 
 use egui::{Align, RichText, Stroke, vec2};
 
+use gloss_core::engine::RepairPhase;
+
 use super::card::{CachedGalley, cached_galley, hairline};
 use super::content::watermark;
 use super::{OverlayAction, RenderState};
@@ -22,7 +24,7 @@ use crate::ui::style::{alpha, geometry, motion, palette, radius, size, space, st
 pub(super) enum FooterMode {
     Static,
     Streaming {
-        repairing: bool,
+        repairing: Option<RepairPhase>,
     },
     Pending,
     Done {
@@ -275,16 +277,16 @@ fn paint_check_mark(ui: &egui::Ui, rect: egui::Rect, color: egui::Color32) {
 }
 
 fn footer_status(
-    ui: &egui::Ui,
+    ui: &mut egui::Ui,
     rect: &egui::Rect,
     response: &egui::Response,
-    repairing: bool,
+    repairing: Option<RepairPhase>,
     text: &'static Text,
 ) -> f32 {
-    let label = if repairing {
-        &text.gloss_popup_reannotating
-    } else {
-        &text.gloss_popup_annotating
+    let label = match repairing {
+        Some(RepairPhase::Language) => &text.gloss_popup_correcting,
+        Some(RepairPhase::Task) => &text.gloss_popup_reannotating,
+        None => &text.gloss_popup_annotating,
     };
     let dim = ui.visuals().weak_text_color();
     response.widget_info(|| {

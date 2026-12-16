@@ -106,6 +106,7 @@ async fn drive_rounds(ctx: &RunCtx<'_>, case: &EvalCase) -> (Vec<String>, Delive
                     let delivered = Delivered {
                         reply: decision.rounds.last().cloned().unwrap_or_default(),
                         repairs: decision.repairs,
+                        lang_repairs: 0,
                     };
                     (decision.rounds, delivered, false)
                 }
@@ -117,6 +118,7 @@ async fn drive_rounds(ctx: &RunCtx<'_>, case: &EvalCase) -> (Vec<String>, Delive
                 let delivered = Delivered {
                     reply: output.raw,
                     repairs: output.repairs,
+                    lang_repairs: output.lang_repairs,
                 };
                 (rounds, delivered, false)
             }

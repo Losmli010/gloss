@@ -10,7 +10,10 @@
 //! 纳为新底座继续修、劣化丢弃这一轮、诊断没有减少即停；预算耗尽带清单
 //! 降级，降级标识与已判得的违约清单随产物落缓存（契约无效直降的清单为
 //! 空，界面批注照单渲染、不经重判；判定器与策略表在核心库同名顶层模块）。
-//! “零缓存零配置”：模型取自任务选项，查与写缓存及产物组装归调用方。
+//! 语言修复轮暗跑：轮内增量不进流式回调，界面留上一条回复靠修复标记提示，
+//! 只有过了验收的产物随运行产出交付。语言修复轮数随运行产出交出，只进
+//! 计数与日志，文本不出编排层。“零缓存零配置”：模型取自任务选项，查与写
+//! 缓存及产物组装归调用方。
 //! 评测不拼装编排内部：固定任务经任务服务的评测门面直跑任务段，
 //! 返回生产交付值，逐轮原文经回调交出。
 
@@ -41,12 +44,19 @@ const FINISH_CONTENT_FILTER: &str = "content_filter";
 
 const CONTENT_FILTER_DIAGNOSTIC: &str = "reply stopped by the server content filter";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RepairPhase {
+    Task,
+    Language,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunOutput {
     pub kind: TaskKind,
     pub raw: String,
     pub finish_reason: Option<String>,
     pub repairs: u32,
+    pub lang_repairs: u32,
     pub lang_degraded: bool,
     pub lang_violations: Vec<LangViolation>,
 }
@@ -71,7 +81,7 @@ impl AiTaskService {
         options: TaskOptions,
         mut on_classified: impl FnMut(TaskKind),
         on_chunk: impl FnMut(String),
-        on_repair: impl FnMut(),
+        on_repair: impl FnMut(RepairPhase),
     ) -> Result<RunOutput, GlossError> {
         ensure_model(&options)?;
 
@@ -113,14 +123,14 @@ impl AiTaskService {
         on_round: impl FnMut(&str),
     ) -> Result<RunOutput, GlossError> {
         ensure_model(task.options())?;
-        self.execute_task(task, |_| {}, || {}, on_round).await
+        self.execute_task(task, |_| {}, |_| {}, on_round).await
     }
 
     async fn execute_task(
         &self,
         task: Task,
         on_chunk: impl FnMut(String),
-        on_repair: impl FnMut(),
+        on_repair: impl FnMut(RepairPhase),
         on_round: impl FnMut(&str),
     ) -> Result<RunOutput, GlossError> {
         let locale = task.options().prompt_locale.unwrap_or_default();
@@ -222,7 +232,7 @@ pub(crate) async fn run_task_rounds(
         target,
     }: TaskStage<'_>,
     mut on_chunk: impl FnMut(String),
-    mut on_repair: impl FnMut(),
+    mut on_repair: impl FnMut(RepairPhase),
     mut on_round: impl FnMut(&str),
 ) -> Result<RunOutput, GlossError> {
     let mut messages = base.clone();
@@ -252,7 +262,7 @@ pub(crate) async fn run_task_rounds(
                 locale,
                 task_repairs: repairs.spent(),
             };
-            return run_lang_rounds(stage, reply, on_chunk, on_repair, on_round).await;
+            return run_lang_rounds(stage, reply, on_repair, on_round).await;
         };
         let resend = (!matches!(violation, Violation::EmptyReply)).then_some(reply.body.as_str());
         let detail = schema::format_detail(violation, &reply.body);
@@ -264,12 +274,13 @@ pub(crate) async fn run_task_rounds(
                 raw: reply.body,
                 finish_reason: reply.finish_reason,
                 repairs: repairs.spent(),
+                lang_repairs: 0,
                 lang_degraded: false,
                 lang_violations: Vec::new(),
             });
         };
         messages = next;
-        on_repair();
+        on_repair(RepairPhase::Task);
     }
 }
 
@@ -331,7 +342,6 @@ fn judge_round(base: &RoundBase<'_>, after: &lang_gate::ReplyAudit) -> Outcome {
 async fn collect_language_round(
     stage: &LangStage<'_>,
     messages: Vec<ChatMessage>,
-    on_chunk: &mut impl FnMut(String),
     on_round: &mut impl FnMut(&str),
 ) -> Result<RoundReply, GlossError> {
     let request = EngineRequest {
@@ -339,7 +349,8 @@ async fn collect_language_round(
         model: stage.model.to_owned(),
         thinking: ThinkingMode::Follow,
     };
-    let round = collect_round(stage.engine, request, on_chunk).await?;
+    let mut sink = |_: String| {};
+    let round = collect_round(stage.engine, request, &mut sink).await?;
     on_round(&round.body);
     if round.finish_reason.as_deref() == Some(FINISH_CONTENT_FILTER) {
         return Err(GlossError::EngineResponse(CONTENT_FILTER_DIAGNOSTIC.into()));
@@ -347,21 +358,51 @@ async fn collect_language_round(
     Ok(round)
 }
 
+enum RoundVerdict {
+    Cleared(lang_gate::ReplyAudit),
+    Improved(lang_gate::ReplyAudit),
+    Broken,
+    NoProgress,
+    Shrunk,
+}
+
+fn judge_language_round(
+    stage: &LangStage<'_>,
+    base: &RoundBase<'_>,
+    round: &RoundReply,
+) -> RoundVerdict {
+    let Some(after) = reply_audit(stage, &round.body) else {
+        warn_broken_repair_round();
+        return RoundVerdict::Broken;
+    };
+    match judge_round(base, &after) {
+        Outcome::Cleared => RoundVerdict::Cleared(after),
+        Outcome::Improved => RoundVerdict::Improved(after),
+        Outcome::Worse if after.named_findings().len() >= base.findings.len() => {
+            warn_no_reduction();
+            RoundVerdict::NoProgress
+        }
+        Outcome::Worse => RoundVerdict::Shrunk,
+    }
+}
+
 async fn run_lang_rounds(
     stage: LangStage<'_>,
     mut reply: RoundReply,
-    mut on_chunk: impl FnMut(String),
-    mut on_repair: impl FnMut(),
+    mut on_repair: impl FnMut(RepairPhase),
     mut on_round: impl FnMut(&str),
 ) -> Result<RunOutput, GlossError> {
     let mut repairs = RepairLoop::new(RepairStage::Lang, LANG_REPAIRS);
     let Some(mut audit) = reply_audit(&stage, &reply.body) else {
         warn_contract_invalid_reply();
-        return Ok(lang_output(&stage, reply, Vec::new(), true));
+        let spent = repairs.spent();
+        return Ok(lang_output(&stage, reply, Vec::new(), true, spent));
     };
     if audit.violations.is_empty() {
-        return Ok(lang_output(&stage, reply, Vec::new(), false));
+        let spent = repairs.spent();
+        return Ok(lang_output(&stage, reply, Vec::new(), false, spent));
     }
+    let mut settled = None;
     loop {
         let base = round_base(&audit);
         let request = build_request(&base.items, LANG_REPAIR_ROW_CAP);
@@ -371,32 +412,27 @@ async fn run_lang_rounds(
                 .prompts
                 .render_language_repair(stage.locale, &audit, &request)
         }) else {
-            return Ok(lang_output(&stage, reply, audit.violations, true));
-        };
-        on_repair();
-        let round = collect_language_round(&stage, next, &mut on_chunk, &mut on_round).await?;
-        let Some(after) = reply_audit(&stage, &round.body) else {
-            warn_broken_repair_round();
             break;
         };
-        match judge_round(&base, &after) {
-            Outcome::Cleared => {
+        on_repair(RepairPhase::Language);
+        let round = collect_language_round(&stage, next, &mut on_round).await?;
+        match judge_language_round(&stage, &base, &round) {
+            RoundVerdict::Cleared(after) => {
                 let degraded = !after.violations.is_empty();
-                return Ok(lang_output(&stage, round, after.violations, degraded));
+                settled = Some((round, after.violations, degraded));
+                break;
             }
-            Outcome::Improved => {
+            RoundVerdict::Improved(after) => {
                 reply = round;
                 audit = after;
             }
-            Outcome::Worse => {
-                if after.named_findings().len() >= base.findings.len() {
-                    warn_no_reduction();
-                    break;
-                }
-            }
+            RoundVerdict::Broken | RoundVerdict::NoProgress => break,
+            RoundVerdict::Shrunk => {}
         }
     }
-    Ok(lang_output(&stage, reply, audit.violations, true))
+    let spent = repairs.spent();
+    let (reply, violations, degraded) = settled.unwrap_or((reply, audit.violations, true));
+    Ok(lang_output(&stage, reply, violations, degraded, spent))
 }
 
 fn warn_contract_invalid_reply() {
@@ -442,12 +478,14 @@ fn lang_output(
     reply: RoundReply,
     violations: Vec<LangViolation>,
     degraded: bool,
+    lang_repairs: u32,
 ) -> RunOutput {
     RunOutput {
         kind: stage.kind,
         raw: reply.body,
         finish_reason: reply.finish_reason,
         repairs: stage.task_repairs,
+        lang_repairs,
         lang_degraded: degraded,
         lang_violations: violations,
     }
@@ -458,7 +496,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use super::{AiEngine, AiTaskService, RunOutput, TASK_REPAIRS};
+    use super::{AiEngine, AiTaskService, LANG_REPAIRS, RunOutput, TASK_REPAIRS};
     use crate::model::{GlossError, Lang};
     use crate::ports::{BoxFuture, EngineRequest, TaskChunk, TaskStream};
     use crate::prompt::{MessageContent, Role};
@@ -588,7 +626,7 @@ mod tests {
                     chunks.lock().expect("events").push("chunk");
                     let _ = delta;
                 },
-                || {},
+                |_| {},
             )
             .await
             .expect("run should succeed");
@@ -618,7 +656,7 @@ mod tests {
                             options(),
                             |_| {},
                             |_| {},
-                            || {},
+                            |_| {},
                         ))
                         .expect("the digest inside classify must let the task run");
                     assert_eq!(output.kind, TaskKind::General);
@@ -649,7 +687,7 @@ mod tests {
                 .with_chunks(vec![Ok("{\"note\":\"光泽".into()), Ok("：注释\"}".into())]),
         );
         let output = service
-            .run(text_input("gloss"), options(), |_| {}, |_| {}, || {})
+            .run(text_input("gloss"), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("run should succeed");
         assert_eq!(output.raw, "{\"note\":\"光泽：注释\"}");
@@ -734,6 +772,63 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn run_output_counts_entered_language_repair_rounds() {
+        let (engine, service, _first, _second, _third) = two_improving_then_clearing_rounds();
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
+            .await
+            .expect("two improving rounds converge clean");
+        assert_eq!(
+            output.lang_repairs, 2,
+            "the output counts the two entered language repair rounds"
+        );
+        assert_eq!(output.repairs, 0, "language rounds stay out of repairs");
+        assert_eq!(engine.call_count(), 3);
+    }
+
+    #[tokio::test]
+    async fn language_rounds_run_dark_without_forwarding_chunks() {
+        let violating = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
+        let cleared = r#"{"note":"中文词语混在正文里。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(
+            &MockEngine::new()
+                .with_script_queue(vec![vec![delta(violating)], vec![delta(cleared)]]),
+        );
+        let events = Arc::new(Mutex::new(Vec::<String>::new()));
+        let chunk_sink = Arc::clone(&events);
+        let phase_sink = Arc::clone(&events);
+        let output = service
+            .run(
+                image_input(),
+                options(),
+                |_| {},
+                move |delta| {
+                    chunk_sink
+                        .lock()
+                        .expect("events")
+                        .push(format!("chunk:{delta}"));
+                },
+                move |phase| {
+                    phase_sink
+                        .lock()
+                        .expect("events")
+                        .push(format!("repair:{phase:?}"));
+                },
+            )
+            .await
+            .expect("the dark language round should converge");
+        let events = events.lock().expect("events");
+        assert_eq!(
+            *events,
+            vec![format!("chunk:{violating}"), "repair:Language".to_owned(),],
+            "the base reply streams first, the dark round emits only the language marker: {events:?}"
+        );
+        assert_eq!(output.raw, cleared, "the accepted round rides out");
+        assert_eq!(output.lang_repairs, 1);
+        assert_eq!(engine.call_count(), 2);
+    }
+
+    #[tokio::test]
     async fn run_fixed_task_blank_model_fails_before_the_engine() {
         let (engine, service) = make_service(&MockEngine::new());
         let task = Task::new(
@@ -781,7 +876,7 @@ mod tests {
                 target: Lang::Zh,
             },
             |_| {},
-            || {},
+            |_| {},
             |_| {},
         )
         .await
@@ -810,7 +905,7 @@ mod tests {
             finish_reason: Some("stop".into()),
         }));
         let output = service
-            .run(text_input("gloss"), options(), |_| {}, |_| {}, || {})
+            .run(text_input("gloss"), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("run should succeed");
         assert_eq!(output.raw, "{\"note\":\"光泽\"}");
@@ -821,7 +916,7 @@ mod tests {
             finish_reason: Some("length".into()),
         }));
         let output = service
-            .run(text_input("gloss"), options(), |_| {}, |_| {}, || {})
+            .run(text_input("gloss"), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("run should succeed");
         assert_eq!(output.finish_reason.as_deref(), Some("length"));
@@ -836,7 +931,7 @@ mod tests {
         let (_, service) =
             make_service(&MockEngine::new().with_chunks(vec![Ok("{\"note\":\"光泽\"}".into())]));
         let output = service
-            .run(text_input("gloss"), options(), |_| {}, |_| {}, || {})
+            .run(text_input("gloss"), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("run should succeed");
         assert_eq!(output.finish_reason, None);
@@ -866,7 +961,7 @@ mod tests {
                         .expect("events")
                         .push(format!("chunk:{delta}"));
                 },
-                || {},
+                |_| {},
             )
             .await
             .expect("image task should run");
@@ -900,7 +995,7 @@ mod tests {
         };
         assert!(matches!(
             service
-                .run(text_input("hello"), options, |_| {}, |_| {}, || {})
+                .run(text_input("hello"), options, |_| {}, |_| {}, |_| {})
                 .await,
             Err(GlossError::Config(_))
         ));
@@ -913,7 +1008,7 @@ mod tests {
             make_service(&MockEngine::new().with_execute_failure(GlossError::EngineRateLimited));
         assert_eq!(
             service
-                .run(text_input("gloss"), options(), |_| {}, |_| {}, || {})
+                .run(text_input("gloss"), options(), |_| {}, |_| {}, |_| {})
                 .await,
             Err(GlossError::EngineRateLimited),
             "the task-stage engine failure propagates as-is (classify digests its own)"
@@ -929,7 +1024,7 @@ mod tests {
                 options(),
                 |_| {},
                 |d| seen.push(d),
-                || {},
+                |_| {},
             )
             .await;
         assert_eq!(result, Err(GlossError::EngineNetwork));
@@ -956,7 +1051,7 @@ mod tests {
                 options(),
                 |_| {},
                 |_| {},
-                move || {
+                move |_phase| {
                     *repair_sink.lock().expect("repairs") += 1;
                 },
             )
@@ -1008,7 +1103,7 @@ mod tests {
                 ]));
                 let logs = crate::log::capture(|| {
                     let output = rt
-                        .block_on(service.run(image_input(), options(), |_| {}, |_| {}, || {}))
+                        .block_on(service.run(image_input(), options(), |_| {}, |_| {}, |_| {}))
                         .expect("the repair should converge");
                     assert_eq!(output.repairs, 1);
                 });
@@ -1041,7 +1136,7 @@ mod tests {
                 .with_script_queue(vec![Vec::new(), vec![delta("{\"note\":\"图\"}")]]),
         );
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("the resent round should converge");
         assert_eq!(output.repairs, 1);
@@ -1063,7 +1158,7 @@ mod tests {
             vec![delta("{\"note\":\"图\"}")],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("the empty completion must repair, not fail");
         assert_eq!(output.repairs, 1);
@@ -1083,7 +1178,7 @@ mod tests {
                 options(),
                 |_| {},
                 |_| {},
-                move || {
+                move |_phase| {
                     *repair_sink.lock().expect("repairs") += 1;
                 },
             )
@@ -1105,7 +1200,7 @@ mod tests {
             make_service(&MockEngine::new().with_execute_failure(GlossError::EngineNetwork));
         assert_eq!(
             service
-                .run(image_input(), options(), |_| {}, |_| {}, || {})
+                .run(image_input(), options(), |_| {}, |_| {}, |_| {})
                 .await,
             Err(GlossError::EngineNetwork),
         );
@@ -1117,7 +1212,7 @@ mod tests {
         assert!(
             matches!(
                 service
-                    .run(image_input(), options(), |_| {}, |_| {}, || {})
+                    .run(image_input(), options(), |_| {}, |_| {}, |_| {})
                     .await,
                 Err(GlossError::EngineResponse(_))
             ),
@@ -1132,7 +1227,7 @@ mod tests {
             done("content_filter"),
         ]]));
         let result = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await;
         match result {
             Err(GlossError::EngineResponse(detail)) => {
@@ -1153,7 +1248,7 @@ mod tests {
             ],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("the truncated reply should repair like any other violation");
         assert_eq!(output.repairs, 1);
@@ -1174,7 +1269,7 @@ mod tests {
             vec![delta("{\"note\":\"图\"}")],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("fenced output repairs like any other violation");
         assert_eq!(output.repairs, 1);
@@ -1193,7 +1288,7 @@ mod tests {
                 options(),
                 |_| {},
                 |d| forwarded += d.len(),
-                || {},
+                |_| {},
             )
             .await;
         assert!(
@@ -1222,7 +1317,7 @@ mod tests {
                 options(),
                 |_| {},
                 |_| {},
-                move || {
+                move |_phase| {
                     *repair_sink.lock().expect("repairs") += 1;
                 },
             )
@@ -1276,7 +1371,7 @@ mod tests {
                 .with_script_queue(vec![vec![delta(bad_reply)], vec![delta(good_reply)]]),
         );
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("the advised quote rule must still open a repair round");
         assert!(!output.lang_degraded);
@@ -1298,7 +1393,7 @@ mod tests {
                 .with_script_queue(vec![vec![delta(bad_reply)], vec![delta(good_reply)]]),
         );
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("a clearing round delivers clean");
         assert!(!output.lang_degraded);
@@ -1307,18 +1402,27 @@ mod tests {
         assert_eq!(engine.call_count(), 2);
     }
 
+    fn two_improving_then_clearing_rounds()
+    -> (Arc<MockEngine>, AiTaskService, String, String, String) {
+        let first =
+            r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#.to_owned();
+        let second =
+            r#"{"note":"中文word混着，好评再见了。","structured":{"examples":[]}}"#.to_owned();
+        let third =
+            r#"{"note":"中文词语混着，好评再见了。","structured":{"examples":[]}}"#.to_owned();
+        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
+            vec![delta(&first)],
+            vec![delta(&second)],
+            vec![delta(&third)],
+        ]));
+        (engine, service, first, second, third)
+    }
+
     #[tokio::test]
     async fn a_partially_fixing_round_is_adopted_and_the_next_round_clears() {
-        let first = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
-        let second = r#"{"note":"中文word混着，好评再见了。","structured":{"examples":[]}}"#;
-        let third = r#"{"note":"中文词语混着，好评再见了。","structured":{"examples":[]}}"#;
-        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
-            vec![delta(first)],
-            vec![delta(second)],
-            vec![delta(third)],
-        ]));
+        let (engine, service, _first, _second, third) = two_improving_then_clearing_rounds();
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("two improving rounds converge clean");
         assert!(!output.lang_degraded);
@@ -1341,7 +1445,7 @@ mod tests {
             vec![delta(clean)],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("a discarded shrinking round keeps retrying within the budget");
         assert!(!output.lang_degraded);
@@ -1369,7 +1473,7 @@ mod tests {
                 .with_script_queue(vec![vec![delta(base_reply)], vec![delta(worse_reply)]]),
         );
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("a worse round degrades instead of failing");
         assert!(
@@ -1404,13 +1508,17 @@ mod tests {
                 .with_script_queue(vec![vec![delta(base_reply)], vec![delta(stale_reply)]]),
         );
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("a no-progress round degrades instead of failing");
         assert!(output.lang_degraded);
         assert_eq!(
             output.raw, base_reply,
             "zero improvement keeps the original reply"
+        );
+        assert_eq!(
+            output.lang_repairs, 1,
+            "the no-progress stop still counts its entered round"
         );
         assert_eq!(
             engine.call_count(),
@@ -1433,7 +1541,7 @@ mod tests {
             vec![delta(round_three)],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("two adopted rounds survive a worse third round");
         assert!(output.lang_degraded);
@@ -1465,10 +1573,14 @@ mod tests {
             vec![delta(round_three)],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("exhausted language repairs hand the best reply over, not an error");
         assert_eq!(output.repairs, 0, "language rounds are not task repairs");
+        assert_eq!(
+            output.lang_repairs, LANG_REPAIRS,
+            "the exhaustion path counts every entered round"
+        );
         assert!(
             output.lang_degraded,
             "the budget is three rounds, then degrade with the list"
@@ -1510,7 +1622,7 @@ mod tests {
             finish_reason: Some("stop".into()),
             empty_completion: false,
         };
-        let output = super::run_lang_rounds(stage, reply, |_| {}, || {}, |_| {})
+        let output = super::run_lang_rounds(stage, reply, |_| {}, |_| {})
             .await
             .expect("the direct degrade hands the reply over, not an error");
         assert!(output.lang_degraded);
@@ -1532,7 +1644,7 @@ mod tests {
             vec![delta("MARKER-修复轮退化了，整段散文，不是 JSON")],
         ]));
         let output = service
-            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .run(image_input(), options(), |_| {}, |_| {}, |_| {})
             .await
             .expect("a broken repair round still delivers the last valid reply");
         assert!(output.lang_degraded);
@@ -1559,7 +1671,7 @@ mod tests {
             options(),
             |_| {},
             |_| {},
-            move || sink.notify_one(),
+            move |_phase| sink.notify_one(),
         ));
         let outcome = tokio::select! {
             _ = async {

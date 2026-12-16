@@ -128,6 +128,7 @@ pub(crate) mod tests {
             degraded: state == ContractState::Degraded,
             violations: BTreeMap::from([(Violation::NotJson, 1)]),
             repairs: 0,
+            lang_repairs: 0,
         }
     }
 

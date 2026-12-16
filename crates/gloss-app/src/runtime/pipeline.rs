@@ -219,9 +219,23 @@ async fn run_task(
             options,
             |kind| pump(Event::TaskClassified { generation, kind }),
             |delta| pump(Event::TaskChunk { generation, delta }),
-            || pump(Event::TaskRepairing { generation }),
+            |phase| {
+                pump(match phase {
+                    gloss_core::engine::RepairPhase::Task => Event::TaskRepairing { generation },
+                    gloss_core::engine::RepairPhase::Language => {
+                        Event::LanguageRepairing { generation }
+                    }
+                })
+            },
         )
         .await?;
+    info!(
+        thread = thread::TOKIO,
+        repairs = output.repairs,
+        lang_repairs = output.lang_repairs,
+        lang_degraded = output.lang_degraded,
+        "task completed, repair counts logged without reply text"
+    );
 
     let mut outcome = complete(output.kind, &output.raw);
     if output.lang_degraded {
@@ -499,6 +513,7 @@ mod tests {
                     generation: seen, ..
                 } if seen == generation => {}
                 Event::TaskRepairing { generation: seen } if seen == generation => {}
+                Event::LanguageRepairing { generation: seen } if seen == generation => {}
                 Event::TaskDone {
                     generation: seen,
                     outcome,

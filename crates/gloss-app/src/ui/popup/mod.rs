@@ -284,7 +284,7 @@ mod kittest_tests {
             source: "选中的原文".into(),
             raw: r#"{"note":"已流式到达的正文"}"#.into(),
             classified: Some(TaskKind::TranslateWord),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -320,7 +320,16 @@ mod kittest_tests {
             source: "选中的原文".into(),
             raw: String::new(),
             classified: Some(TaskKind::TranslateWord),
-            repairing: true,
+            repairing: Some(gloss_core::engine::RepairPhase::Task),
+        }
+    }
+
+    fn language_repairing_streaming_view() -> OverlayView {
+        OverlayView::Streaming {
+            source: "选中的原文".into(),
+            raw: r#"{"note":"暗跑期间留在屏上的上一条回复"}"#.into(),
+            classified: Some(TaskKind::TranslateWord),
+            repairing: Some(gloss_core::engine::RepairPhase::Language),
         }
     }
 
@@ -329,7 +338,7 @@ mod kittest_tests {
             source: "The selected passage is long enough to overflow the card body. ".repeat(80),
             raw: r#"{"note":"已流式到达的正文"}"#.into(),
             classified: Some(TaskKind::TranslateSentence),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -338,7 +347,7 @@ mod kittest_tests {
             source: "let value = compute(someVeryLongIdentifierChain).expect();\n".repeat(60),
             raw: r#"{"note":"已流式到达的正文"}"#.into(),
             classified: Some(TaskKind::ExplainCode),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -463,7 +472,7 @@ mod kittest_tests {
             source: "It is not that I am so smart.".into(),
             raw: r#"{"note":"Partial note already streamed.""#.into(),
             classified: Some(TaskKind::TranslateSentence),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -472,7 +481,7 @@ mod kittest_tests {
             source: "fn main() {\n    let gloss = \"光\";\n    println!(\"{gloss}\");\n}".into(),
             raw: r#"{"note":"Partial explanation already streamed.""#.into(),
             classified: Some(TaskKind::ExplainCode),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -549,7 +558,7 @@ mod kittest_tests {
             source: String::new(),
             raw: r#"{"note":"A gradient panel with","structured":{"examples":["The picture is a generated placeholder","Its palette suggests a dark-mo"#.into(),
             classified: Some(TaskKind::ImageExplain),
-            repairing: false,
+            repairing: None,
         }
     }
 
@@ -836,6 +845,32 @@ mod kittest_tests {
         let (mut harness, _clicked) = harness_for_locale(repairing_streaming_view(), Locale::En);
         harness.run_steps(3);
         harness.get_by_label_contains("Re-annotating");
+    }
+
+    #[test]
+    fn a_language_repairing_view_keeps_the_body_and_marks_the_footer_correcting() {
+        let (mut harness, _clicked) = harness_for(language_repairing_streaming_view());
+        harness.run_steps(3);
+        harness.get_by_label_contains("修正中");
+        harness.get_by_label_contains("暗跑期间留在屏上的上一条回复");
+        assert!(
+            harness
+                .query_all_by_label_contains("重新注疏")
+                .next()
+                .is_none(),
+            "the language dark run rides its own wording, not the task repair one"
+        );
+        assert!(
+            harness
+                .query_all_by_label_contains("正在注疏")
+                .next()
+                .is_none(),
+            "the dark run never falls back to the plain annotating label"
+        );
+        let (mut harness, _clicked) =
+            harness_for_locale(language_repairing_streaming_view(), Locale::En);
+        harness.run_steps(3);
+        harness.get_by_label_contains("Correcting");
     }
 
     #[test]
@@ -1438,7 +1473,7 @@ mod kittest_tests {
             source: String::new(),
             raw: String::new(),
             classified: Some(TaskKind::ImageExplain),
-            repairing: false,
+            repairing: None,
         };
         let mut harness = Harness::new_ui(move |ui| {
             if font_first_frame(&installed, ui.ctx()) {

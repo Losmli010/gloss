@@ -154,6 +154,7 @@ mod tests {
                 degraded: false,
                 violations: BTreeMap::new(),
                 repairs: 0,
+                lang_repairs: 0,
             },
             quality: None,
             rule: None,

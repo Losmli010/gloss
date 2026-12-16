@@ -25,6 +25,8 @@
 | repeated_image_copy_is_a_full_cache_hit | 同图重复复制全缓存命中直出 | 给定同一图像字节（`cache_key` 摘要一致）的第二次复制，当桥查产物缓存命中，则仅回 `TaskClassified(ImageExplain)+TaskDone`（无 `TaskChunk`）、引擎调用数维持 1（首轮仅执行）、状态定格 `Show` | 2026-10-11 |
 | hide_overlay_cancels_the_image_stream_and_drops_late_events | 收起浮层取消图像流并丢弃迟到事件 | 给定慢流中的图像任务已收到分类与首个 `chunk`，当 `hide_overlay` 取消在途令牌，则不再有任何回传事件、`attached_image` 清空、机器侧拒绝该任务的迟到 `chunk` 并回 `Idle` | 2026-10-10 |
 | classify_reads_the_kind_from_a_bare_kind_script | 分类从裸 JSON `kind` 脚本判型 | 给定 `{"kind":"ExplainCode"}` 裸 JSON 脚本与契约任务脚本（脚本队列两份），当 `classify`，则解析出 `kind`（无提示直通——分类完全交给 `LLM`），全链路引擎恰 2 次调用 | 2026-10-12 |
+| language_dark_run_keeps_the_screen_until_acceptance_then_replaces | 语言修复轮暗跑保屏至验收再替换 | 给定“语言违约但契约合格的底稿回复 → 修复轮修净”脚本队列，当全链路推进，则底稿 `Chunk` 后回 `LanguageRepairing`（暗跑标记，状态机只换页脚态）、暗跑期间通道四零 `Chunk`（屏上文本不变）、`TaskDone` 落验收通过回复的产物卡（不降级）、引擎恰 3 次调用 | 2026-12-16 |
+| all_language_rounds_degraded_keep_the_original_reply_on_screen | 全部语言轮劣化保留原回复 | 给定“语言违约底稿 → 更劣修复轮”脚本队列，当全链路推进，则劣化轮的增量不上通道四、`TaskDone` 落降级产物卡且 `note` 仍为底稿原文（原回复在暗跑后保留）、引擎恰 3 次调用 | 2026-12-16 |
 
 文件：`crates/gloss-app/tests/model_conformance.rs`（`L1`，动作序列穷举判据——动作词汇 14 个经驱动器翻译成对状态机的真实调用，广度优先按状态键去重全枚举到深度 8，陈旧代与陈旧探测编号以 ±1 扰动显式施加；判据只读公共观察面，逐步检查不变量目录的编号一至六，状态数或墙钟超停损自动降级为深度 6 全枚举加深度 20 固定种子随机序列，违反判据即打印可回放动作序列）。
 
@@ -52,6 +54,7 @@
 | arrow_keys_scroll_the_overflowing_body | 正文溢出时方向键滚动 | 给定超长正文的 `Outcome` 视图，当按下方向键再按上方向键，则内容视口先下移后回位（无修饰键参与，滚动区到界即停） | 2026-10-12 |
 | streaming_view_shows_the_annotating_footer | 流式视图页脚注疏指示 | 给定流式视图，当渲染，则“正在注疏”在页脚出现、经、注印章就位 | 2026-10-27 |
 | a_repairing_streaming_view_switches_the_footer_wording | 修复中流式卡页脚切重新注疏 | 给定 `repairing` 的流式视图（正文已清稿、骨架态），当渲染，则页脚为“重新注疏”，英文语境为“`Re-annotating`”且“正在注疏”不在树中（无横幅无计数） | 2026-10-27 |
+| a_language_repairing_view_keeps_the_body_and_marks_the_footer_correcting | 语言暗跑视图保正文且页脚切修正中 | 给定语言修复暗跑的流式视图（正文为留在屏上的上一条回复），当渲染，则页脚为“修正中”，英文语境为“`Correcting`”，正文原句照常在树，而“重新注疏”与“正在注疏”都不在树中 | 2026-12-16 |
 | word_card_marks_the_three_sections_per_locale | 词卡三分区印章随 `locale` | 给定词卡视图（`zh/en` 各一），当渲染，则印章字分别为 经、注、疏 与 `SRC/NOTE/EXP` | 2026-09-30 |
 | streaming_view_shows_only_the_extracted_note | 流式视图只显示提取出的义 | 给定流式视图（正文为 `JSON` 契约原始流），当渲染，则“已流式到达的正文”“选中的原文”可见而（JSON）残片与 `gloss` 围栏均不在树中；头部只有图标与动作区 | 2026-10-03 |
 | long_lines_never_exceed_the_window_width | 长行不超窗口可用宽 | 给定长中文段落加围栏代码块与长 `token` 代码原文两类视图，当以 480 宽渲染，则全部内容节点右缘不超窗口宽（横滚不进弹窗）；`popup_long_line` 基线锁定形态 | 2026-10-19 |
@@ -120,7 +123,7 @@
 | prewarm_secret_command_carries_only_the_entry_id | 预热命令只携带条目定位符 | 给定 `PrewarmSecret` 命令，当下发，则到达的命令只含 `keychain_id`（密钥值不进通道载荷） | 2026-10-06 |
 | secret_prewarmed_receipt_round_trips_without_a_value | 预热回执成功失败两路往返 | 给定 `Ok` 与 `Err` 两条预热回执，当经通道四，则按序携带（`Err` 只含失败原因，不含密钥值） | 2026-10-06 |
 | event_channel_supports_dual_senders | 事件通道双发送端 | 给定克隆出的第二 `Sender`，当两端各发一条，则主线程按到达顺序都收到 | 2026-09-19 |
-| event_channel_carries_stream_chunks_and_failures | 通道四携带流块、修复标记与失败 | 给定 `TaskChunk`、`TaskRepairing` 与 `TaskFailed`，当经通道四，则按序携带（修复标记不带轮次） | 2026-10-12 |
+| event_channel_carries_stream_chunks_and_failures | 通道四携带流块、修复标记与失败 | 给定 `TaskChunk`、`TaskRepairing`、`LanguageRepairing` 与 `TaskFailed`，当经通道四，则按序携带（两类修复标记各自成变体、不带轮次） | 2026-12-16 |
 | try_recv_on_empty_queue_returns_empty | 空队列 `try_recv` 返回 `Empty` | 给定空队列，当 `try_recv`，则返回 `Empty` | 2026-09-19 |
 | try_recv_after_senders_dropped_reports_disconnected | 发送端全关报 `Disconnected` | 给定全部 `Sender` `drop`，当先收完余量再 `try_recv`，则报 `Disconnected` | 2026-09-19 |
 | channels_bundles_all_four | 四通道捆绑互不串扰 | 给定 `Channels::new`，当四条通道各发一条，则各自到达、互不串扰 | 2026-09-19 |
@@ -197,6 +200,7 @@
 | a_pasteboard_product_without_a_matching_probe_is_dropped | 无匹配探测的图像产物整体丢弃 | 给定陈旧编号的图像 `InputReady`（无在途探测），当采纳，则整体丢弃、不下发通道三、不留随行图像 | 2026-10-10 |
 | pasteboard_oversized_failure_lands_in_the_error_card | 图片超上限失败落错误卡 | 给定在途粘贴板探测，当收 `ImageTooLarge` 失败，则落 `Error` 弹失败卡（显式可观察）、探测消费 | 2026-10-10 |
 | a_repair_marker_resets_the_stream_through_the_shell | 壳层采纳修复轮开始标记 | 给定推理中的流式会话（已有违约累积），当壳 `accept_repairing`，则当前代清空累积并置修复态、陈旧代拒绝且不扰动在途会话 | 2026-10-12 |
+| a_language_repair_marker_keeps_the_stream_through_the_shell | 壳层采纳语言修复暗跑标记 | 给定推理中的流式会话（已有已交付回复），当壳 `accept_language_repairing`，则当前代保留累积只置语言修复态、陈旧代拒绝且不扰动在途会话 | 2026-12-16 |
 | a_cached_selection_skips_confirmation_and_lands_the_outcome | 缓存命中的选区免确认直落产物卡 | 给定按探测同款选项预热壳侧任务缓存的会话，当划词产物提交，则直落产物卡（`Show`、通道三零流量、同帧置显形挂起）；紧随一次未缓存划词照旧落待确认卡并经确认下发（跳过确认的前提是亲眼命中，未命中把关原样在岗） | 2026-11-04 |
 | a_cached_pasteboard_image_skips_confirmation_too | 缓存命中的剪贴板图片同样免确认 | 给定按图像输入预热的任务缓存与在途粘贴板探测，当图像产物提交，则直落产物卡（`Show`）、通道三零流量（免确认是两模态同权） | 2026-11-04 |
 | a_selection_after_a_settled_image_task_still_flags_the_reveal | 图片任务落定后划词照常出弹窗 | 给定已落定产物卡（`Show`）的图片任务，当一次新划词提交，则落待确认卡且同帧置显形挂起（图片任务不清空后续划词的露面）、确认后按文本任务下发通道三 | 2026-11-10 |
@@ -221,7 +225,8 @@
 | selection_options_pair_with_one_snapshot_including_the_model | 选项（含模型）出自同一快照 | 给定自定义配置快照，当划词探测并提交产物，则目标语言与模型 `id` 均出自快照冻结（类型不在其中——`kind` 由 `LLM` 层分类决定） | 2026-10-03 |
 | classified_kind_updates_the_streaming_chip_only_once_current | 分类结果只更新当前代的流式标签 | 给定推理中的流式视图，当 `accept_classified`，则当前代写入判定 `kind`、陈旧代与已定格产物卡拒绝、无流式视图不采纳 | 2026-09-26 |
 | a_degraded_done_keeps_the_request_and_retry_redispatches_it | 降级产物保留请求副本且可重试 | 给定推理中任务收 `degraded` 产物，当 `accept_done`，则落 `Show` 定格降级卡、清空取消令牌且不清 `active_request`；当 `retry`，则同代数按原 `input+options` 重发、换新令牌并回流式视图；正常产物落 `Show` 即清请求（`retry` 返回 `None`） | 2026-10-18 |
-| the_repair_marker_clears_the_stream_and_refuses_stale_rounds | 修复轮标记清稿并拒陈旧轮次 | 给定推理中的流式会话，当 `accept_repairing`，则当前代清空上一轮累积并置 `repairing`（修复轮内 `chunk` 照常追加、页脚保持修复态）；陈旧代拒绝且原稿保留、已定格产物卡拒绝、新会话接受自己的标记 | 2026-10-12 |
+| the_repair_marker_clears_the_stream_and_refuses_stale_rounds | 修复轮标记清稿并拒陈旧轮次 | 给定推理中的流式会话，当 `accept_repairing`，则当前代清空上一轮累积并置任务修复态（修复轮内 `chunk` 照常追加、页脚保持修复态）；陈旧代拒绝且原稿保留、已定格产物卡拒绝、新会话接受自己的标记 | 2026-12-16 |
+| the_language_repair_marker_keeps_the_stream_and_refuses_stale_rounds | 语言暗跑标记保稿并拒陈旧轮次 | 给定推理中的流式会话，当 `accept_language_repairing`，则当前代保留上一轮累积、只把修复态换成语言相（页脚切“修正中”，屏上文本不变）；陈旧代拒绝且原稿保留、已定格产物卡拒绝、新会话接受自己的标记 | 2026-12-16 |
 | options_freeze_at_probe_time | 选项在探测时刻冻结 | 给定探测后更换配置（目标语言与界面语言同时变），当提交产物，则任务仍带探测时快照的选项（含 `prompt_locale`）；第二次探测才用新值 | 2026-10-01 |
 | prompt_locale_follows_config_language_and_the_system | 任务选项落定模板语言 | 给定显式 `Language::En` 与出厂 `System` 两份配置，当探测并提交产物，则任务携带的 `prompt_locale` 分别为 `En` 与注入的系统语言 | 2026-09-22 |
 | commit_probe_promotes_the_generation_and_supersedes_the_previous_session | 提交探测接管会话并守卫状态 | 给定命中在途探测的合法产物，当确认后 `commit_probe`，则探测编号提升为代数、进 `Translating`、领到取消令牌、探测消费；再给新探测并提交，则落 `PendingConfirm` 待确认卡、旧在途任务令牌被取消（让位语义不变）、视图换持冻结输入的待确认卡；同编号重复提交被拒 | 2026-10-27 |
@@ -430,7 +435,7 @@
 | every_entry_is_translated_in_the_english_catalog | 英文表逐条真译不照抄 | 给定两份文案表的全部词条，当逐条比对取值，则无一与中文表逐字相同。沿革：原对语言自称词条（`gloss_ui_language_en`）留同键特例，2026-10-28 随词条语言门禁去豁免删除——中文表该词条改写“英语”后两表必不同，特例失去存在理由 | 2026-10-28 |
 | entries_are_written_fully_qualified | 词条键写成下划线全限定名 | 给定两份文案表的每一行非注释行，当解析键名，则键一律以 `gloss_` 开头且不含点号（前缀落在每一行、无节头；退回节头或点号连接即红） | 2026-09-23 |
 | placeholders_match_across_locales | 占位符名两语言一一对应 | 给定两份文案表，当逐条比对词条里的 `{{`占位符`}}` 名集合，则两语言一致（拼错名不会单边漏改），且带占位符的词条逐条列名（新增模板漏登记即红；2026-10-30 随批注例句位词条 `{{n}}` 入列） | 2026-10-30 |
-| catalogs_parse_into_typed_fields | 文案表解析进类型化字段 | 给定编译期嵌入的两份文件，当取用，则解析成功、两语言取值可区分，且“正在注疏”与“`Re-annotating`”词条逐字就位 | 2026-10-27 |
+| catalogs_parse_into_typed_fields | 文案表解析进类型化字段 | 给定编译期嵌入的两份文件，当取用，则解析成功、两语言取值可区分，且“正在注疏”“重新注疏”“修正中”与“`Re-annotating`”“`Correcting`”词条逐字就位 | 2026-12-16 |
 | the_clipboard_image_hint_names_the_platform_shot_keys_per_platform | 剪贴板图片提示分平台各名其键 | 给定双语文案表，当比对剪贴板图片监听提示的两条平台键，则系统（macOS）键点名 `⌘⌃⇧4`、系统（Windows）键点名 `Win+Shift+S`，且取用面按构建目标取对应键（提示回退混写即红） | 2026-11-10 |
 | violation_position_words_align_with_the_seal_names | 批注位置词与印名同字 | 给定双语文案表，当比对批注位置词与印章印名，则注位词与注印同字、例句位词以疏印起头（用户照词即可定位被指认的字段，印名改动时此处连带审查） | 2026-10-30 |
 | fill_replaces_every_named_placeholder | 占位符按名填充 | 给定含同名多处的模板与无参数、无对应参数的模板，当填充，则同名全替换、无占位符原样、无参数占位符原样保留 | 2026-09-22 |

@@ -31,6 +31,7 @@ pub struct Text {
     pub(crate) gloss_popup_retry: String,
     pub(crate) gloss_popup_annotating: String,
     pub(crate) gloss_popup_reannotating: String,
+    pub(crate) gloss_popup_correcting: String,
     pub(crate) gloss_popup_confirm_send: String,
     pub(crate) gloss_popup_confirm_cancel: String,
     pub(crate) gloss_popup_copy: String,
@@ -244,7 +245,7 @@ mod tests {
         let en = leaves_of(EN);
         assert_eq!(
             zh.len(),
-            95,
+            96,
             "the entry count is pinned so a walker that stops recursing cannot pass"
         );
         assert_eq!(
@@ -332,6 +333,8 @@ mod tests {
             Text::get(Locale::En).gloss_popup_reannotating,
             "Re-annotating"
         );
+        assert_eq!(Text::get(Locale::Zh).gloss_popup_correcting, "修正中");
+        assert_eq!(Text::get(Locale::En).gloss_popup_correcting, "Correcting");
     }
 
     #[test]

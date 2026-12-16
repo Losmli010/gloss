@@ -29,6 +29,7 @@
 
 - 露面策略只关心类别，不关心代数与载荷。
 - `TaskRepairing`：与 chunk 同类：只更新已可见的流式卡，不负责露面。
+- `LanguageRepairing`：与 `TaskRepairing` 同类（暗跑只换页脚词，更不负责露面；norm 引擎纳入 4.4）。
 - `SecretPrewarmed`：与任务代数无关，露面策略恒不显示（壳层旁路留痕）。
 
 ## auto_show_for（单事件露面策略）

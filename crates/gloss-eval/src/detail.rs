@@ -52,6 +52,8 @@ pub struct ContractOutcome {
     pub degraded: bool,
     pub violations: BTreeMap<Violation, usize>,
     pub repairs: u32,
+    #[serde(default)]
+    pub lang_repairs: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,6 +135,7 @@ mod tests {
             degraded: false,
             violations: BTreeMap::new(),
             repairs: 0,
+            lang_repairs: 0,
         }
     }
 
