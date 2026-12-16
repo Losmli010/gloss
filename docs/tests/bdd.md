@@ -12,14 +12,14 @@
 
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 人工测试 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
+| 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
 | 发版人工步骤 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
-| 集成测试 | 0 | 0 | 0 | 26 | 5 | 0 | 29 | 0 | 60 |
+| 集成测试 | 0 | 0 | 0 | 26 | 5 | 2 | 29 | 0 | 62 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 284 | 174 | 336 | 51 | 116 | 321 | 5 | 1287 |
+| 单元测试 | 0 | 286 | 174 | 336 | 51 | 118 | 321 | 5 | 1291 |
 
-登记文件行数：`bdd.md`（本文件） 467 行、[gloss-core.md](gloss-core.md) 384 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 647 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 216 行、[gloss-plumb.md](gloss-plumb.md) 635 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 479 行、[gloss-core.md](gloss-core.md) 396 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 647 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 239 行、[gloss-plumb.md](gloss-plumb.md) 635 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 
@@ -255,6 +255,18 @@
 2. 测试写真实凭据管理器（键串带 `.test` 限定、收场即删），勿并行触发其它凭据测试
 
 - 更新时间：2026-11-10
+
+### live_gate_judge_samples_agreement_after_prompt_changes
+
+- 测试目标：验证评委抽样复核在真实凭据下出得了可解析裁决——提示词与门禁数据集改动后的人工触发轨（第四层，需真实凭据，不进持续集成；`--ignored`，`cargo test -p gloss-eval --bin eval live_gate -- --ignored --nocapture`）。
+- 测试场景：给定 `GLOSS_LIVE_*` 凭据与门禁数据集，当抽样八条判例交真实端点的模型评委逐条复判，则抽样面补满八条、每条回复都解析出裁决；一致率与分歧条目清单只给人读，判定结果不参与任何门禁。
+- 测试步骤：
+
+1. 导出凭据：`export GLOSS_LIVE_API_KEY=sk-...`、`export GLOSS_LIVE_BASE_URL=https://api.deepseek.com/v1`、`export GLOSS_LIVE_MODEL=deepseek-flash`（密钥不落日志与任何输出）
+2. 改动提示词模板（`crates/gloss-core/prompts/`）或门禁数据集后，运行总览中人工测试的命令
+3. 读输出的一致率行与分歧条目：分歧集中在刚改的句子对应判例即符合预期；缺变量时测试当场打印可照抄的导出命令
+
+- 更新时间：2026-12-17
 
 ## 发版人工步骤
 

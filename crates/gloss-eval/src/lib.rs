@@ -26,6 +26,7 @@ pub mod quality;
 pub mod regression;
 pub mod remedy;
 pub mod report;
+pub mod rule_diff;
 pub mod trend;
 pub mod view;
 

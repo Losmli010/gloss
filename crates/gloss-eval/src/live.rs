@@ -111,3 +111,31 @@ impl SecretStore for EnvSecretStore {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod live_tests {
+    use super::{LiveEnv, live_runtime};
+
+    #[tokio::test]
+    #[ignore = "真机：需 GLOSS_LIVE_API_KEY / GLOSS_LIVE_BASE_URL / GLOSS_LIVE_MODEL（提示词改动后人工触发）"]
+    async fn live_gate_judge_samples_agreement_after_prompt_changes() {
+        let env = LiveEnv::from_env().expect("live credentials with fix guidance");
+        let (config, engine) = live_runtime(env).expect("live runtime assembles");
+        let model = config.snapshot().model.clone();
+        let cases = gloss_eval::gate::load_gate_cases(gloss_eval::assets::LANG_GATE_DATASET)
+            .expect("the shipped gate dataset loads");
+        let report =
+            gloss_eval::gate::run_gate_judge(engine.as_ref(), model.as_ref(), &cases, 8).await;
+        assert_eq!(report.sampled, 8, "the sample face is filled to the limit");
+        assert!(
+            report.judged > 0,
+            "every sampled reply must yield a parseable verdict: {report:?}"
+        );
+        println!(
+            "gate judge agreement: {}/{} (disagreements: {})",
+            report.agreed,
+            report.judged,
+            report.disagreements.join(", ")
+        );
+    }
+}

@@ -1,0 +1,46 @@
+[meta]
+kind = "prompt_discipline_reconciliation"
+title = "目标语言与体例段的逐句对账登记"
+description = "一条登记一段纪律句：句子（zh 对中文模板、en 对英文模板，逐字对应列举句）、任务、目标语言、正例与反例；正例是模板合法形态的回复注，反例是违反该句的回复注。"
+consume = "对账测试逐条断言：正例过生产语言门零违约、反例必被判；句子从模板消失或模板多出未登记的纪律句即红，纪律段从此不手写规范事实，条款随档案与规则走。"
+maintain = "改模板纪律句时同步本登记的正反例；正反例的取舍缘由与门禁口径见对账测试的记录文件。"
+
+[[entry]]
+zh = "`note` 与 `examples` 的行文用 {{target}} 撰写，禁止源语言与目标语言混用。"
+en = "Write `note` and `examples` in {{target}}; do not mix the source language into the target language."
+task = "TranslateWord"
+target = "Zh"
+positive = "释义写成一句连贯的中文，不带外文。"
+negative = "释义里夹了english没有括注。"
+
+[[entry]]
+zh = "原文只允许出现在括号或双引号内，括号与引号内部各自保持单一语言；代码保持原貌，只出现在行内反引号或围栏代码块内。"
+en = "Original text is allowed only inside parentheses or double quotes, and each parenthesis or quotation keeps a single language; code stays verbatim and appears only inside inline backticks or fenced code blocks."
+task = "TranslateWord"
+target = "Zh"
+positive = "原文（keep its form）各自保持单一语言。"
+negative = "原文keep its form裸露在外。"
+
+[[entry]]
+zh = "行文标点用 {{target}} 的标点；中文与西文、数字之间留一个半角空格；不使用表情符号；目标语言为中文时只用简体字。"
+en = "Use the punctuation of {{target}}; leave one half-width space between Chinese and Latin words or digits; do not use emoji; when the target language is Chinese, use simplified characters only."
+task = "TranslateWord"
+target = "Zh"
+positive = "版本 3 发布，耗时 5 秒。"
+negative = "版本3发布。"
+
+[[entry]]
+zh = "日期、时刻、序次、量级与计量写法是上一条的例外，不留空格。"
+en = "Date, time, ordinal, magnitude, and measurement notations take no space, as an exception to the rule above."
+task = "TranslateWord"
+target = "Zh"
+positive = "2008年8月8日与第3章都不留空格。"
+negative = "版本3发布。"
+
+[[entry]]
+zh = "数学记号可出现在任何位置，公式置于 `$` 或 `$$` 定界符内；单个字母的数学变量可直接用于正文。"
+en = "Mathematical notation may appear anywhere, with formulas inside $ or $$ delimiters; single-letter mathematical variables may appear directly in prose."
+task = "TranslateWord"
+target = "Zh"
+positive = "公式 $x$ 与 $y$ 直接进正文。"
+negative = "公式 sin x 没进定界符。"

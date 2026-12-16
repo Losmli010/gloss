@@ -21,7 +21,6 @@ use gloss_core::lang_gate::LangViolation;
 use gloss_core::model::Lang;
 use gloss_core::task::{OutcomeStructured, TaskKind};
 
-use crate::gate::violations_for;
 use crate::history::write_atomic;
 
 pub const GOLDEN_FILE: &str = "lang_gate_golden.jsonl";
@@ -131,7 +130,7 @@ fn load_corpus_set(dir: &Path, set: &str) -> Result<Vec<String>, String> {
 }
 
 pub fn judge_reply_text(text: &str) -> BTreeSet<String> {
-    categories_of(violations_for(
+    categories_of(legacy_judge(
         CORPUS_TASK_KIND,
         Lang::Zh,
         "",
@@ -151,7 +150,14 @@ pub fn legacy_judge(
     note: &str,
     structured: &OutcomeStructured,
 ) -> Vec<LangViolation> {
-    violations_for(kind, target, text, note, structured)
+    crate::gate::violations_with(
+        gloss_core::lang_gate::legacy_check,
+        kind,
+        target,
+        text,
+        note,
+        structured,
+    )
 }
 
 pub fn adapter_judge(
@@ -698,11 +704,22 @@ mod tests {
             "the committed golden must match the current judge: {}",
             report.render_mismatch()
         );
-        assert_eq!(report.compared.get(GROUP_GATE), Some(&43));
-        assert_eq!(report.compared.get(GROUP_REMEDY), Some(&8));
+        assert_eq!(
+            report.compared.get(GROUP_GATE),
+            Some(&42),
+            "42 gate rows after the 4.5 revision (the straight-quote pass row moved \
+             to the remedy dataset)"
+        );
+        assert_eq!(
+            report.compared.get(GROUP_REMEDY),
+            Some(&9),
+            "9 remedy rows after the straight-quote row re-registered as a repair \
+             example (design 6.4)"
+        );
         assert_eq!(
             report.skipped_rows, 2393,
-            "the corpus pin covers all three sets (1000 clean, 300 multi, 1093 adversarial)"
+            "the corpus pin covers all three sets (1000 clean, 300 multi, 1093 \
+             adversarial) and stays byte-identical while the legacy judge is frozen"
         );
     }
 }
