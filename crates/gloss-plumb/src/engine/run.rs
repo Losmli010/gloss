@@ -353,7 +353,8 @@ impl<'a> Engine<'a> {
     ) -> Result<Folded, RunError> {
         let mut folded = Folded::default();
         for hit in hits.list {
-            let Some((compiled, constraints)) = self.editable_hit(hit, hits, sel, &mut folded)?
+            let Some((compiled, constraints)) =
+                self.editable_hit(hit, hits, sel, variant, &mut folded)?
             else {
                 continue;
             };
@@ -376,11 +377,13 @@ impl<'a> Engine<'a> {
         Ok(folded)
     }
 
+    #[allow(clippy::too_many_arguments, reason = "装配面一次交齐")]
     fn editable_hit(
         &self,
         hit: &crate::r#match::Hit,
         hits: &Hits<'_>,
         sel: &Selection<'_>,
+        variant: Option<&str>,
         folded: &mut Folded,
     ) -> Result<Option<(&'_ CompiledRule, Constraints)>, RunError> {
         if hits.opaque.intersects_any(&hit.span) {
@@ -403,20 +406,15 @@ impl<'a> Engine<'a> {
         {
             return Ok(None);
         }
-        let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
-        if only_report {
-            folded
-                .reports
-                .push(SolvedReport::new(hit.rule.clone(), hit.span));
+        if matches!(hit.payload, HitPayload::PairsUnclosed { .. }) {
             folded
                 .findings
                 .push(Finding::report(compiled, hit.span, sel.lang, true));
             return Ok(None);
         }
-        if matches!(hit.payload, HitPayload::PairsUnclosed { .. }) {
-            folded
-                .findings
-                .push(Finding::report(compiled, hit.span, sel.lang, true));
+        let only_report = sel.advised.contains(&hit.rule) || compiled.status == Status::Trial;
+        if only_report {
+            self.report_only_hit(compiled, hit, hits, sel, variant, folded);
             return Ok(None);
         }
         if matches!(compiled.emit, CompiledEmit::None) {
@@ -429,6 +427,40 @@ impl<'a> Engine<'a> {
             return Ok(None);
         }
         Ok(Some((compiled, constraints)))
+    }
+
+    #[allow(clippy::too_many_arguments, reason = "同参，逐候选转诊断")]
+    fn report_only_hit(
+        &self,
+        compiled: &CompiledRule,
+        hit: &crate::r#match::Hit,
+        hits: &Hits<'_>,
+        sel: &Selection<'_>,
+        variant: Option<&str>,
+        folded: &mut Folded,
+    ) {
+        if matches!(compiled.emit, CompiledEmit::None) {
+            folded
+                .reports
+                .push(SolvedReport::new(hit.rule.clone(), hit.span));
+            folded
+                .findings
+                .push(Finding::report(compiled, hit.span, sel.lang, true));
+            return;
+        }
+        let edits = convert(compiled, hit.span, &hit.payload, hits.chars, variant);
+        let effective: Vec<_> = edits
+            .into_iter()
+            .filter(|edit| !identical_replacement(hits.chars, edit))
+            .collect();
+        for edit in effective {
+            folded
+                .reports
+                .push(SolvedReport::new(hit.rule.clone(), edit.span()));
+            folded
+                .findings
+                .push(Finding::report(compiled, edit.span(), sel.lang, true));
+        }
     }
 }
 
@@ -860,6 +892,63 @@ mod tests {
                 .as_deref()
                 .is_some_and(|detail| detail.contains("diagnostics")),
             "the failure names the diagnostics count"
+        );
+    }
+
+    fn quote_pair_rule(raw: &str) -> CompiledRule {
+        let family = crate::scan::pairing::Family::double_quotes(('“', '”'));
+        let body = Matcher::Pairs(
+            crate::r#match::PairsGroup::try_new(vec![
+                crate::r#match::PairsBody::try_new("double", family, false)
+                    .unwrap_or_else(|error| panic!("fixture pair body must build: {error}")),
+            ])
+            .unwrap_or_else(|error| panic!("fixture pair group must build: {error}")),
+        );
+        let mut map = BTreeMap::new();
+        map.insert("double".to_owned(), ('“', '”'));
+        compiled(
+            raw,
+            body,
+            CompiledEmit::PairMap { map, atomic: true },
+            Status::Active,
+        )
+    }
+
+    #[test]
+    fn advised_identity_pairs_stay_silent() {
+        let rule = quote_pair_rule("C2-022.punctuation.quote-straight");
+        let rules = vec![rule];
+        let advised = [rule_id("C2-022.punctuation.quote-straight")];
+        let sel = selection(&[], &advised);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("他说“好的。”之后走了。"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert!(
+            findings.is_empty(),
+            "a correctly paired curly quote has no candidate and no diagnostic: {findings:?}"
+        );
+    }
+
+    #[test]
+    fn advised_straight_pairs_report_per_candidate() {
+        let rule = quote_pair_rule("C2-022.punctuation.quote-straight");
+        let rules = vec![rule];
+        let advised = [rule_id("C2-022.punctuation.quote-straight")];
+        let sel = selection(&[], &advised);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let findings = engine
+            .audit(&Field::plain("他说:\"好的。\"之后走了。"), &sel)
+            .unwrap_or_else(|error| panic!("audit must run: {error}"));
+        assert!(
+            !findings.is_empty(),
+            "a straight pair has candidates and turns into diagnostics: {findings:?}"
+        );
+        assert!(
+            findings.iter().all(|finding| finding.advisory()),
+            "advised findings stay advisory: {findings:?}"
         );
     }
 

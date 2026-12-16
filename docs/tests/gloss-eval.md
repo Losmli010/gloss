@@ -13,6 +13,12 @@
 | bad_rows_and_unknown_verdicts_are_rejected_with_line_numbers | 坏行与未知道具拒绝 | 给定坏行、`verdict` 域外词面与缺逐轮数组的基线行，当加载，则各自带行号拒绝（资产是受控工件，不做历史行式容错） | 2026-11-01 |
 | outputs_overwrite_on_write_and_fail_clear_on_missing_read | 单次输出覆盖写与缺失报错 | 给定写后读回、覆盖写空表与读缺失文件三步，当 `write_outputs` 与 `read_outputs`，则读回逐字段一致、空表读作零行、缺失报清晰错误并指明先跑迭代 | 2026-11-01 |
 
+### `crates/gloss-eval/src/compare.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| adapter_compare_checks_buckets_against_the_manifest | 新旧对拍按归因清单核对 | 给定内嵌金样与内嵌归因清单且语料缺席，当 `compare_adapter`，则差异全部归桶入清单、未比组条目跳过；坏清单（预算计数对不上）即红——对拍验收是差异清零或全部归因 | 2026-12-16 |
+
 ### `crates/gloss-eval/src/contract.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -111,7 +117,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | default_eval_dir_has_no_target_path_segment | 默认评测产物目录不落构建目录 | 给定缺省目录常量（`GLOSS_EVAL_DIR` 覆盖缺席时的回落值），当按路径段检查，则不含 `target` 段——人工标注与回归基线不被 `cargo clean` 与流水线清理抹掉（E2 定案：受控工件默认目录移出 `target/`，覆盖通道保留） | 2026-11-11 |
-| gate_args_parse_gold_flags_and_reject_conflicting_options | 门禁子命令旗标解析 | 给定空参、金样两旗标、裸限位与五种冲突组合（双旗标、金样加评委、金样加限位）及未知旗标、缺值限位，当 `parse_gate_args`，则缺省与单旗标各得其所、限位照常解析、冲突组合一律拒绝 | 2026-12-12 |
+| gate_args_parse_gold_flags_and_reject_conflicting_options | 门禁子命令旗标解析 | 给定空参、金样三旗标、裸限位与六种冲突组合（双旗标、金样加评委、金样加限位）及未知旗标、缺值限位，当 `parse_gate_args`，则缺省与单旗标各得其所、限位照常解析、冲突组合一律拒绝 | 2026-12-16 |
 
 ### `crates/gloss-eval/src/quality.rs`
 

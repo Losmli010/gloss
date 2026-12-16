@@ -104,7 +104,7 @@ impl Field {
     }
 }
 
-pub(crate) fn reference_block_spans(chars: &[char]) -> Vec<(usize, usize)> {
+pub fn reference_block_spans(chars: &[char]) -> Vec<(usize, usize)> {
     let mut spans = Vec::new();
     let mut line_start = 0usize;
     for (index, ch) in chars.iter().enumerate() {

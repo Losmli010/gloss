@@ -1424,6 +1424,7 @@ dependencies = [
  "arc-swap",
  "futures",
  "futures-core",
+ "gloss-plumb",
  "proptest",
  "pulldown-cmark",
  "serde",
@@ -1447,6 +1448,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tokio",
+ "toml 0.8.23",
 ]
 
 [[package]]

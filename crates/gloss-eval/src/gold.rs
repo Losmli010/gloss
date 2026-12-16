@@ -142,6 +142,50 @@ pub fn judge_reply_text(text: &str) -> BTreeSet<String> {
     ))
 }
 
+pub type Judge = fn(TaskKind, Lang, &str, &str, &OutcomeStructured) -> Vec<LangViolation>;
+
+pub fn legacy_judge(
+    kind: TaskKind,
+    target: Lang,
+    text: &str,
+    note: &str,
+    structured: &OutcomeStructured,
+) -> Vec<LangViolation> {
+    violations_for(kind, target, text, note, structured)
+}
+
+pub fn adapter_judge(
+    kind: TaskKind,
+    target: Lang,
+    text: &str,
+    note: &str,
+    structured: &OutcomeStructured,
+) -> Vec<LangViolation> {
+    crate::gate::violations_with(
+        gloss_core::lang_gate::check,
+        kind,
+        target,
+        text,
+        note,
+        structured,
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "盘点口径的参数化形态：判定器与样本五元组一次交齐，金样与对拍共用"
+)]
+fn categories_with(
+    judge: Judge,
+    kind: TaskKind,
+    target: Lang,
+    text: &str,
+    note: &str,
+    structured: &OutcomeStructured,
+) -> BTreeSet<String> {
+    categories_of(judge(kind, target, text, note, structured))
+}
+
 fn categories_of(violations: Vec<LangViolation>) -> BTreeSet<String> {
     violations
         .into_iter()
@@ -167,15 +211,16 @@ fn pin_case_categories(
     text: &str,
     note: &str,
     structured: &OutcomeStructured,
+    judge: Judge,
 ) {
-    let categories = categories_of(violations_for(kind, target, text, note, structured));
+    let categories = categories_with(judge, kind, target, text, note, structured);
     table
         .entry(group)
         .or_default()
         .insert(id.to_owned(), categories);
 }
 
-fn collect_eval_rows(table: &mut CategoryTable) -> Result<(), String> {
+fn collect_eval_rows(table: &mut CategoryTable, judge: Judge) -> Result<(), String> {
     let gate_cases = crate::gate::load_gate_cases(crate::assets::LANG_GATE_DATASET)
         .map_err(|error| format!("load gate dataset: {error}"))?;
     for case in &gate_cases {
@@ -188,6 +233,7 @@ fn collect_eval_rows(table: &mut CategoryTable) -> Result<(), String> {
             &case.text,
             &case.note,
             &case.structured,
+            judge,
         );
     }
     let remedy_cases = crate::remedy::load_remedy_cases(crate::assets::LANG_GATE_REMEDY_DATASET)
@@ -202,29 +248,37 @@ fn collect_eval_rows(table: &mut CategoryTable) -> Result<(), String> {
             &case.text,
             &case.note,
             &case.structured,
+            judge,
         );
     }
     Ok(())
 }
 
-fn collect_corpus_rows(dir: &Path, table: &mut CategoryTable) -> Result<(), String> {
+fn collect_corpus_rows(dir: &Path, table: &mut CategoryTable, judge: Judge) -> Result<(), String> {
     for (set, group) in CORPUS_SETS {
         for text in load_corpus_set(dir, set)? {
             let key = digest_text(&text);
-            table
-                .entry(group)
-                .or_default()
-                .insert(key, judge_reply_text(&text));
+            let categories = categories_with(
+                judge,
+                CORPUS_TASK_KIND,
+                Lang::Zh,
+                "",
+                &text,
+                &OutcomeStructured::Plain {
+                    examples: Vec::new(),
+                },
+            );
+            table.entry(group).or_default().insert(key, categories);
         }
     }
     Ok(())
 }
 
-pub fn collect_golden_rows(corpus: Option<&Path>) -> Result<GoldCollection, String> {
+fn collect_rows_with(corpus: Option<&Path>, judge: Judge) -> Result<GoldCollection, String> {
     let mut table: CategoryTable = BTreeMap::new();
-    collect_eval_rows(&mut table)?;
+    collect_eval_rows(&mut table, judge)?;
     if let Some(dir) = corpus {
-        collect_corpus_rows(dir, &mut table)?;
+        collect_corpus_rows(dir, &mut table, judge)?;
     }
     let mut rows = Vec::new();
     let mut counts = BTreeMap::new();
@@ -239,6 +293,14 @@ pub fn collect_golden_rows(corpus: Option<&Path>) -> Result<GoldCollection, Stri
         counts.insert((*group).to_owned(), keys.len());
     }
     Ok(GoldCollection { rows, counts })
+}
+
+pub fn collect_golden_rows(corpus: Option<&Path>) -> Result<GoldCollection, String> {
+    collect_rows_with(corpus, legacy_judge)
+}
+
+pub fn collect_adapter_rows(corpus: Option<&Path>) -> Result<GoldCollection, String> {
+    collect_rows_with(corpus, adapter_judge)
 }
 
 pub fn write_golden(path: &Path, rows: &[GoldRow]) -> Result<(), String> {
@@ -345,7 +407,7 @@ pub(crate) fn diff_rows(
     diff
 }
 
-const MISMATCH_LISTING_CAP: usize = 20;
+pub(crate) const MISMATCH_LISTING_CAP: usize = 20;
 
 impl GoldCheckReport {
     pub fn render_mismatch(&self) -> String {

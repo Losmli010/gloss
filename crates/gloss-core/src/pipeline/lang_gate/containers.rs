@@ -195,7 +195,7 @@ fn check_mixing(
     }
 }
 
-fn check_sentence_parens(
+pub(crate) fn check_sentence_parens(
     field: LangField,
     chars: &[char],
     ranges: &[(usize, usize)],

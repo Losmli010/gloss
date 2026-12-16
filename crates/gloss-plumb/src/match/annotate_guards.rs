@@ -112,6 +112,47 @@ pub fn latin_stray_gate(input: &super::named::GuardInput<'_>) -> bool {
         && chars.get(start - 1) == Some(&' '))
 }
 
+pub fn mixed_paren_yield_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let (start, end) = (input.span.start(), input.span.end());
+    if end <= start {
+        return true;
+    }
+    let chars = input.chars;
+    let Some(open) = chars.iter().take(start).rposition(|&c| c == '（') else {
+        return true;
+    };
+    let Some(close) = chars
+        .iter()
+        .enumerate()
+        .skip(open)
+        .find(|(_, ch)| **ch == '）')
+        .map(|(index, _)| index)
+    else {
+        return true;
+    };
+    if close < end {
+        return true;
+    }
+    let body = chars.get(open + 1..close).unwrap_or(&[]);
+    let mut has_target = false;
+    let mut has_foreign = false;
+    for (class, length) in super::container_gates::body_script_runs(body) {
+        if length < 2 {
+            continue;
+        }
+        if class == super::container_gates::ScriptClass::Han {
+            has_target = true;
+        } else {
+            has_foreign = true;
+        }
+    }
+    !(has_target && has_foreign)
+}
+
+pub fn bare_latin_annotate_gate(input: &super::named::GuardInput<'_>) -> bool {
+    latin_stray_gate(input) && mixed_paren_yield_gate(input)
+}
+
 #[allow(
     clippy::expect_used,
     reason = "名册条目的守卫号是本文件常量字面量，解析不可能失败"
@@ -121,6 +162,14 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
         (
             GuardId::parse("latin-stray-gate").expect("built-in id must parse"),
             latin_stray_gate as GuardFn,
+        ),
+        (
+            GuardId::parse("mixed-paren-yield-gate").expect("built-in id must parse"),
+            mixed_paren_yield_gate as GuardFn,
+        ),
+        (
+            GuardId::parse("bare-latin-annotate-gate").expect("built-in id must parse"),
+            bare_latin_annotate_gate as GuardFn,
         ),
         (
             GuardId::parse("paren-dup-gate").expect("built-in id must parse"),
@@ -135,4 +184,61 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
             term_annotate_gate as GuardFn,
         ),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::guard_test_kit::judge;
+
+    #[test]
+    fn mixed_paren_yield_gate_yields_only_inside_mixed_fullwidth_parens() {
+        assert!(
+            !judge(
+                "组内混杂（中文 english 都有）要判。",
+                5,
+                12,
+                super::mixed_paren_yield_gate
+            ),
+            "a latin run inside a mixed paren yields"
+        );
+        assert!(
+            judge(
+                "本系统采用变换器（transformer）架构。",
+                9,
+                20,
+                super::mixed_paren_yield_gate
+            ),
+            "a pure foreign paren never yields"
+        );
+        assert!(
+            judge(
+                "网络（N 神经）结构稳定。",
+                3,
+                4,
+                super::mixed_paren_yield_gate
+            ),
+            "single-character runs stay below the mixing threshold"
+        );
+        assert!(
+            judge("使用 Redis 做缓存。", 3, 8, super::mixed_paren_yield_gate),
+            "a run outside every paren stays judged"
+        );
+    }
+
+    #[test]
+    fn bare_latin_annotate_gate_needs_both_halves_to_pass() {
+        assert!(
+            judge("使用 Redis 做缓存。", 3, 8, super::bare_latin_annotate_gate),
+            "a bare term outside parens passes both halves"
+        );
+        assert!(
+            !judge(
+                "组内混杂（中文 english 都有）要判。",
+                5,
+                12,
+                super::bare_latin_annotate_gate
+            ),
+            "the mixed-paren half vetoes inside mixed parens"
+        );
+    }
 }

@@ -19,6 +19,7 @@ pub enum LangCategory {
     SentenceInParens,
     SourceOverlap,
     PhoneticCharset,
+    NormRule,
 }
 
 impl LangCategory {
@@ -35,6 +36,7 @@ impl LangCategory {
             Self::SentenceInParens => "SentenceInParens",
             Self::SourceOverlap => "SourceOverlap",
             Self::PhoneticCharset => "PhoneticCharset",
+            Self::NormRule => "NormRule",
         }
     }
 }
