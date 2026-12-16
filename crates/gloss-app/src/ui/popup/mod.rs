@@ -1124,8 +1124,8 @@ mod kittest_tests {
         harness.hover_at(icon);
         harness.run_steps(4);
         harness.get_by_label_contains("Some language issues remain:");
-        harness.get_by_label_contains("NOTE: spacing — ");
-        harness.get_by_label_contains("EXP item 1: foreign text — ");
+        harness.get_by_label_contains("NOTE: spacing");
+        harness.get_by_label_contains("EXP item 1: foreign text");
 
         let (mut harness, _height) =
             hover_harness_at_real_window(lang_degraded_outcome_view_en(), Locale::En);
@@ -1158,11 +1158,11 @@ mod kittest_tests {
             "the hint expands downward from the icon, never over the body: {icon:?} {title:?}"
         );
         for row in [
-            "NOTE: spacing — ",
-            "NOTE: sentence in parens — ",
-            "Phonetics: phonetic set — ",
-            "EXP item 1: foreign text — ",
-            "EXP item 2: mixed bracket — ",
+            "NOTE: spacing",
+            "NOTE: sentence in parens",
+            "Phonetics: phonetic set",
+            "EXP item 1: foreign text",
+            "EXP item 2: mixed bracket",
             "The rest are violations of the same kind",
         ] {
             let rect = harness.get_by_label_contains(row).rect();

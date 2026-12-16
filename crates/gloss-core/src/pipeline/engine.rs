@@ -5,14 +5,18 @@
 //! 图像输入固定映射图像解读并跳过分类。引擎错误（网络、
 //! 鉴权、限流、格式模式、模态）一律不重试、原样上抛；契约违约走修复
 //! 轮常量修复，耗尽后把原始文本交给调用方去降级；契约通过后跑第二道
-//! 语言体例门，违约清单进独立预算的语言修复轮，耗尽后原样交付并带
-//! 降级标识与已判得的违约清单（契约无效直降的清单为空，二者都随产物
-//! 落缓存，界面批注照单渲染、不经重判；判定器与策略表在核心库同名顶层模块）。
+//! 语言体例门：语义通道的诊断全部触发独立预算（三轮）的语言修复轮，行
+//! 清单经修复件的请求构造聚合，每轮产物过验收判据——清零收工、改善采
+//! 纳为新底座继续修、劣化丢弃这一轮、诊断没有减少即停；预算耗尽带清单
+//! 降级，降级标识与已判得的违约清单随产物落缓存（契约无效直降的清单为
+//! 空，界面批注照单渲染、不经重判；判定器与策略表在核心库同名顶层模块）。
 //! “零缓存零配置”：模型取自任务选项，查与写缓存及产物组装归调用方。
 //! 评测不拼装编排内部：固定任务经任务服务的评测门面直跑任务段，
 //! 返回生产交付值，逐轮原文经回调交出。
 
 use std::sync::Arc;
+
+use gloss_plumb::repair::{Assessment, Outcome, accept, build_request};
 
 use crate::classify::{CLASSIFY_FALLBACK, classify};
 use crate::lang_gate;
@@ -27,7 +31,9 @@ use crate::task::{Task, TaskInput, TaskKind, TaskOptions};
 
 const TASK_REPAIRS: u32 = 3;
 
-const LANG_REPAIRS: u32 = 1;
+const LANG_REPAIRS: u32 = 3;
+
+const LANG_REPAIR_ROW_CAP: usize = 12;
 
 const MAX_REPLY_BYTES: usize = 1024 * 1024;
 
@@ -286,6 +292,61 @@ pub(crate) struct LangStage<'a> {
     pub task_repairs: u32,
 }
 
+struct RoundBase<'a> {
+    items: Vec<gloss_plumb::repair::RequestItem<'a>>,
+    named: Vec<gloss_plumb::repair::NamedDiagnostic>,
+    findings: Vec<gloss_plumb::repair::NamedDiagnostic>,
+    text: Vec<char>,
+    external: Vec<gloss_plumb::core::span::Span>,
+}
+
+fn round_base(audit: &lang_gate::ReplyAudit) -> RoundBase<'_> {
+    let items = audit.request_items();
+    let named = {
+        let request = build_request(&items, LANG_REPAIR_ROW_CAP);
+        audit.named_of_rows(&request.rows)
+    };
+    RoundBase {
+        items,
+        named,
+        findings: audit.named_findings(),
+        text: audit.chars_joined(),
+        external: audit.external_joined(),
+    }
+}
+
+fn judge_round(base: &RoundBase<'_>, after: &lang_gate::ReplyAudit) -> Outcome {
+    let verdict = accept(&Assessment {
+        named: &base.named,
+        before: &base.findings,
+        after: &after.named_findings(),
+        before_text: &base.text,
+        after_text: &after.chars_joined(),
+        before_external: &base.external,
+        after_external: &after.external_joined(),
+    });
+    verdict.outcome
+}
+
+async fn collect_language_round(
+    stage: &LangStage<'_>,
+    messages: Vec<ChatMessage>,
+    on_chunk: &mut impl FnMut(String),
+    on_round: &mut impl FnMut(&str),
+) -> Result<RoundReply, GlossError> {
+    let request = EngineRequest {
+        messages,
+        model: stage.model.to_owned(),
+        thinking: ThinkingMode::Follow,
+    };
+    let round = collect_round(stage.engine, request, on_chunk).await?;
+    on_round(&round.body);
+    if round.finish_reason.as_deref() == Some(FINISH_CONTENT_FILTER) {
+        return Err(GlossError::EngineResponse(CONTENT_FILTER_DIAGNOSTIC.into()));
+    }
+    Ok(round)
+}
+
 async fn run_lang_rounds(
     stage: LangStage<'_>,
     mut reply: RoundReply,
@@ -294,43 +355,72 @@ async fn run_lang_rounds(
     mut on_round: impl FnMut(&str),
 ) -> Result<RunOutput, GlossError> {
     let mut repairs = RepairLoop::new(RepairStage::Lang, LANG_REPAIRS);
+    let Some(mut audit) = reply_audit(&stage, &reply.body) else {
+        warn_contract_invalid_reply();
+        return Ok(lang_output(&stage, reply, Vec::new(), true));
+    };
+    if audit.violations.is_empty() {
+        return Ok(lang_output(&stage, reply, Vec::new(), false));
+    }
     loop {
-        let Some(violations) = lang_violations(&stage, &reply.body) else {
-            warn!(
-                thread = thread::TOKIO,
-                "language gate saw a contract-invalid reply, delivering degraded"
-            );
-            return Ok(lang_output(&stage, reply, Vec::new(), true));
-        };
-        if violations.is_empty() {
-            return Ok(lang_output(&stage, reply, Vec::new(), false));
-        }
-        let summary = LangViolation::summary(&violations);
+        let base = round_base(&audit);
+        let request = build_request(&base.items, LANG_REPAIR_ROW_CAP);
+        let summary = LangViolation::summary(&audit.violations);
         let Some(next) = repairs.next_round(stage.base, Some(&reply.body), summary, || {
             stage
                 .prompts
-                .render_language_repair(stage.locale, &violations)
+                .render_language_repair(stage.locale, &audit, &request)
         }) else {
-            return Ok(lang_output(&stage, reply, violations, true));
+            return Ok(lang_output(&stage, reply, audit.violations, true));
         };
         on_repair();
-        let request = EngineRequest {
-            messages: next,
-            model: stage.model.to_owned(),
-            thinking: ThinkingMode::Follow,
+        let round = collect_language_round(&stage, next, &mut on_chunk, &mut on_round).await?;
+        let Some(after) = reply_audit(&stage, &round.body) else {
+            warn_broken_repair_round();
+            break;
         };
-        let round = collect_round(stage.engine, request, &mut on_chunk).await?;
-        on_round(&round.body);
-        if round.finish_reason.as_deref() == Some(FINISH_CONTENT_FILTER) {
-            return Err(GlossError::EngineResponse(CONTENT_FILTER_DIAGNOSTIC.into()));
-        }
-        if !round.empty_completion && schema::validate_task(stage.kind, &round.body).is_ok() {
-            reply = round;
+        match judge_round(&base, &after) {
+            Outcome::Cleared => {
+                let degraded = !after.violations.is_empty();
+                return Ok(lang_output(&stage, round, after.violations, degraded));
+            }
+            Outcome::Improved => {
+                reply = round;
+                audit = after;
+            }
+            Outcome::Worse => {
+                if after.named_findings().len() >= base.findings.len() {
+                    warn_no_reduction();
+                    break;
+                }
+            }
         }
     }
+    Ok(lang_output(&stage, reply, audit.violations, true))
 }
 
-fn lang_violations(stage: &LangStage<'_>, reply: &str) -> Option<Vec<LangViolation>> {
+fn warn_contract_invalid_reply() {
+    warn!(
+        thread = thread::TOKIO,
+        "language gate saw a contract-invalid reply, delivering degraded"
+    );
+}
+
+fn warn_broken_repair_round() {
+    warn!(
+        thread = thread::TOKIO,
+        "language repair round broke the output contract, keeping the adopted reply"
+    );
+}
+
+fn warn_no_reduction() {
+    warn!(
+        thread = thread::TOKIO,
+        "language repair round did not reduce diagnostics, stopping"
+    );
+}
+
+fn reply_audit(stage: &LangStage<'_>, reply: &str) -> Option<lang_gate::ReplyAudit> {
     let (note, structured) = schema::validate_task(stage.kind, reply).ok()?;
     let outcome = crate::task::TaskOutcome {
         kind: stage.kind,
@@ -339,7 +429,7 @@ fn lang_violations(stage: &LangStage<'_>, reply: &str) -> Option<Vec<LangViolati
         degraded: false,
         lang_violations: Vec::new(),
     };
-    Some(lang_gate::check(
+    Some(lang_gate::audit_reply(
         stage.kind,
         &stage.target,
         stage.input,
@@ -610,7 +700,7 @@ mod tests {
     #[tokio::test]
     async fn run_fixed_task_hands_out_language_repair_round_texts() {
         let first = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
-        let second = r#"{"note":"混排已经修复完成了。","structured":{"examples":[]}}"#;
+        let second = r#"{"note":"中文词语混在正文里。","structured":{"examples":[]}}"#;
         let (engine, service) = make_service(
             &MockEngine::new().with_script_queue(vec![vec![delta(first)], vec![delta(second)]]),
         );
@@ -1118,8 +1208,8 @@ mod tests {
 
     #[tokio::test]
     async fn language_violations_repair_with_a_row_list_instruction() {
-        let bad_reply = r#"{"note":"中文word混在正文3里。","structured":{"examples":[]}}"#;
-        let good_reply = r#"{"note":"混排已经修复完成了。","structured":{"examples":[]}}"#;
+        let bad_reply = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
+        let good_reply = r#"{"note":"中文词语混在正文里。","structured":{"examples":[]}}"#;
         let (engine, service) = make_service(
             &MockEngine::new()
                 .with_script_queue(vec![vec![delta(bad_reply)], vec![delta(good_reply)]]),
@@ -1164,8 +1254,8 @@ mod tests {
         );
         let instruction = message_texts(request)[3].1.clone();
         assert!(
-            instruction.contains("ForeignRun") && instruction.contains("MissingSpace"),
-            "the row list carries every rule id: {instruction}"
+            instruction.contains("C5-034.mixed.bare-latin-annotate"),
+            "the row list carries the plumb rule id: {instruction}"
         );
         assert!(
             instruction.contains("note："),
@@ -1178,38 +1268,228 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn language_repairs_exhaust_and_deliver_the_reply_degraded() {
-        let first = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
-        let second = r#"{"note":"还是中文word混着。","structured":{"examples":[]}}"#;
+    async fn an_advisory_only_violation_still_triggers_the_language_repair_round() {
+        let bad_reply = r#"{"note":"他说：\"你好\"了。","structured":{"examples":[]}}"#;
+        let good_reply = r#"{"note":"他说：“你好”了。","structured":{"examples":[]}}"#;
         let (engine, service) = make_service(
-            &MockEngine::new().with_script_queue(vec![vec![delta(first)], vec![delta(second)]]),
+            &MockEngine::new()
+                .with_script_queue(vec![vec![delta(bad_reply)], vec![delta(good_reply)]]),
         );
         let output = service
             .run(image_input(), options(), |_| {}, |_| {}, || {})
             .await
-            .expect("exhausted language repairs hand the reply over, not an error");
-        assert_eq!(output.repairs, 0);
+            .expect("the advised quote rule must still open a repair round");
+        assert!(!output.lang_degraded);
+        assert_eq!(output.raw, good_reply);
+        assert_eq!(engine.call_count(), 2, "advised findings repair too");
+        let instruction = message_texts(&engine.recorded_requests()[1])[3].1.clone();
         assert!(
-            output.lang_degraded,
-            "the budget is one round, then degrade"
+            instruction.contains("C2-022.punctuation.quote-straight"),
+            "the advised quote rule rides the row list with its guide: {instruction}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_language_round_fixing_only_named_spots_clears_in_one_round() {
+        let bad_reply = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
+        let good_reply = r#"{"note":"中文词语混在正文里。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(
+            &MockEngine::new()
+                .with_script_queue(vec![vec![delta(bad_reply)], vec![delta(good_reply)]]),
+        );
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("a clearing round delivers clean");
+        assert!(!output.lang_degraded);
+        assert!(output.lang_violations.is_empty(), "cleared means no list");
+        assert_eq!(output.raw, good_reply);
+        assert_eq!(engine.call_count(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_partially_fixing_round_is_adopted_and_the_next_round_clears() {
+        let first = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
+        let second = r#"{"note":"中文word混着，好评再见了。","structured":{"examples":[]}}"#;
+        let third = r#"{"note":"中文词语混着，好评再见了。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
+            vec![delta(first)],
+            vec![delta(second)],
+            vec![delta(third)],
+        ]));
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("two improving rounds converge clean");
+        assert!(!output.lang_degraded);
+        assert_eq!(output.raw, third, "the cleared round rides out");
+        assert_eq!(
+            engine.call_count(),
+            3,
+            "one violated round plus two repair rounds"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_worse_but_shrinking_round_is_discarded_and_the_loop_continues() {
+        let base = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
+        let stray = r#"{"note":"中文word混着，好评再见了呀。","structured":{"examples":[]}}"#;
+        let clean = r#"{"note":"中文词语混着，好评再见了。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
+            vec![delta(base)],
+            vec![delta(stray)],
+            vec![delta(clean)],
+        ]));
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("a discarded shrinking round keeps retrying within the budget");
+        assert!(!output.lang_degraded);
+        assert_eq!(
+            output.raw, clean,
+            "the discarded round's text never rides out; the retry clears on the base"
+        );
+        assert!(
+            output.lang_violations.is_empty(),
+            "the cleared retry leaves no violation list"
         );
         assert_eq!(
-            output.raw, second,
-            "the latest contract-valid reply rides out"
+            engine.call_count(),
+            3,
+            "the shrink-only worse round is discarded and the loop retries the base"
         );
+    }
+
+    #[tokio::test]
+    async fn a_round_that_grows_diagnostics_is_discarded_and_stops_on_the_base() {
+        let base_reply = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
+        let worse_reply = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(
+            &MockEngine::new()
+                .with_script_queue(vec![vec![delta(base_reply)], vec![delta(worse_reply)]]),
+        );
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("a worse round degrades instead of failing");
         assert!(
-            !output.lang_violations.is_empty(),
-            "the exhausted path hands over the judged violation list"
+            output.lang_degraded,
+            "a discarded round hands the base reply over degraded"
+        );
+        assert_eq!(
+            output.raw, base_reply,
+            "the worse round never replaces the base reply"
         );
         assert!(
             output
                 .lang_violations
                 .iter()
                 .any(|violation| violation.category.rule_id() == "ForeignRun"),
-            "the judged rules ride the list: {:?}",
+            "the judged rules ride the degraded list: {:?}",
             output.lang_violations
         );
-        assert_eq!(engine.call_count(), 2);
+        assert_eq!(
+            engine.call_count(),
+            2,
+            "the worse round stops the loop before the budget burns"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_round_without_progress_keeps_the_base_and_degrades_early() {
+        let base_reply = r#"{"note":"中文word混在正文里。","structured":{"examples":[]}}"#;
+        let stale_reply = r#"{"note":"中文word混着呢。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(
+            &MockEngine::new()
+                .with_script_queue(vec![vec![delta(base_reply)], vec![delta(stale_reply)]]),
+        );
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("a no-progress round degrades instead of failing");
+        assert!(output.lang_degraded);
+        assert_eq!(
+            output.raw, base_reply,
+            "zero improvement keeps the original reply"
+        );
+        assert_eq!(
+            engine.call_count(),
+            2,
+            "the loop stops at the no-progress round, saving the remaining budget"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_worse_third_round_keeps_the_first_two_rounds_gains() {
+        let base = r#"{"note":"中文word混着，好评👍，這是正文。","structured":{"examples":[]}}"#;
+        let round_one = r#"{"note":"中文word混着，好评，這是正文。","structured":{"examples":[]}}"#;
+        let round_two = r#"{"note":"中文word混着，好评，这是正文。","structured":{"examples":[]}}"#;
+        let round_three =
+            r#"{"note":"中文word混着，好评👍，这是正文。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
+            vec![delta(base)],
+            vec![delta(round_one)],
+            vec![delta(round_two)],
+            vec![delta(round_three)],
+        ]));
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("two adopted rounds survive a worse third round");
+        assert!(output.lang_degraded);
+        assert_eq!(
+            output.raw, round_two,
+            "the adopted base after two rounds rides out, the worse third never does"
+        );
+        assert!(
+            output
+                .lang_violations
+                .iter()
+                .any(|violation| violation.category.rule_id() == "ForeignRun"),
+            "the remaining violations ride the degraded list: {:?}",
+            output.lang_violations
+        );
+        assert_eq!(engine.call_count(), 4, "the budget covers three rounds");
+    }
+
+    #[tokio::test]
+    async fn language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded() {
+        let base = r#"{"note":"中文word混着，好评👍，這是正文，正文里的,逗号。","structured":{"examples":[]}}"#;
+        let round_one = r#"{"note":"中文word混着，好评，這是正文，正文里的,逗号。","structured":{"examples":[]}}"#;
+        let round_two = r#"{"note":"中文word混着，好评，这是正文，正文里的,逗号。","structured":{"examples":[]}}"#;
+        let round_three = r#"{"note":"中文word混着，好评，这是正文，正文里的，逗号。","structured":{"examples":[]}}"#;
+        let (engine, service) = make_service(&MockEngine::new().with_script_queue(vec![
+            vec![delta(base)],
+            vec![delta(round_one)],
+            vec![delta(round_two)],
+            vec![delta(round_three)],
+        ]));
+        let output = service
+            .run(image_input(), options(), |_| {}, |_| {}, || {})
+            .await
+            .expect("exhausted language repairs hand the best reply over, not an error");
+        assert_eq!(output.repairs, 0, "language rounds are not task repairs");
+        assert!(
+            output.lang_degraded,
+            "the budget is three rounds, then degrade with the list"
+        );
+        assert_eq!(
+            output.raw, round_three,
+            "the last adopted (improved) reply rides out"
+        );
+        assert!(
+            output
+                .lang_violations
+                .iter()
+                .any(|violation| violation.category.rule_id() == "ForeignRun"),
+            "the remaining violation rides the degraded list: {:?}",
+            output.lang_violations
+        );
+        assert_eq!(
+            engine.call_count(),
+            4,
+            "one first round plus one round per budgeted repair"
+        );
     }
 
     #[tokio::test]

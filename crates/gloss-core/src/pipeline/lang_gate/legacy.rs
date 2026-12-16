@@ -1152,12 +1152,13 @@ mod tests {
     #[test]
     fn violation_lines_carry_position_and_rule_id_only() {
         let violation = LangViolation::new(LangField::Example(1), LangCategory::ForeignRun);
+        let line = violation.line();
+        let display = violation.to_string();
         assert_eq!(
-            violation.line(),
-            "examples[1]: ForeignRun",
+            line, "examples[1]: ForeignRun",
             "the line is the field key plus the rule id, language-neutral"
         );
-        assert_eq!(violation.to_string(), "ForeignRun at examples[1]");
+        assert_eq!(display, "ForeignRun at examples[1]");
         let summary = LangViolation::summary(&[
             violation,
             LangViolation::new(LangField::Note, LangCategory::ForeignRun),
@@ -1166,7 +1167,7 @@ mod tests {
         assert_eq!(summary, "2 violation kind(s): ForeignRun, MissingSpace");
         for marker in ["选区", "回复原文", "MARKER", "中文word"] {
             assert!(
-                !violation.line().contains(marker) && !violation.to_string().contains(marker),
+                !line.contains(marker) && !display.contains(marker),
                 "violation renderings never quote reply content: {marker}"
             );
         }

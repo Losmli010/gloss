@@ -1,23 +1,25 @@
 //! 修复轮会话组装与降级批注行：三段修复轮（任务、分类、语言）共用一份
-//! 骨架（头、行、尾），任务与分类段的行是违约级或细节措辞行，语言段的行
-//! 由聚合、排序与封顶在组合层落成（同字段同类违约合并为一行、按字段序
-//! 排序、封顶附截断注），回指句只指称上一条回复的身份。
+//! 骨架（头、行、尾），任务与分类段的行是违约级或细节措辞行；语言段的行
+//! 清单由修复件的请求构造聚合（同字段同规则并一行、位置并列升序、按严重
+//! 度再按位置排序、封顶交回截断标记），本模块只做框架措辞与对话重拼：行
+//! 嵌进框架，位置词按字段渲染，动作措辞取发现自带的引导，引导缺席回落规
+//! 则名册的规则名，再回落类别名，三层都缺就落“位置：规则号”短行。回指句
+//! 只指称上一条回复的身份。
 //!
-//! 语言降级的界面批注行与本区同源：公开的批注行清单函数用同一行模板与
-//! 同一聚合算法渲染批注行，只换注入的词——位置词与规则名由调用方注入
-//! （位置词是界面文案，规则名取注册表规则名区，与语言违约区同册），动作
-//! 措辞复用语言违约区原文，超限附注册表截断注；注册表缺席或查键未中得空
-//! 清单，由界面回落泛化文案。批注行只描述字段位置与规则，不引回复原文。
-//! 人机两册在此分道：修复轮的行给模型，批注行给人，行式与聚合保持单一
-//! 事实源。
+//! 语言降级的界面批注行与本区同源：公开的批注行清单函数用同一份违约清单
+//! 渲染批注行，只换注入的词——位置词是界面文案，规则槽取规则名册（来源规
+//! 则号随违约携带，缺号回落类别名册），行式用批注行模板，超限附注册表截
+//! 断注；注册表缺席或查键未中得空清单，由界面回落泛化文案。批注行只描述
+//! 字段位置与规则，不引回复原文。人机两册在此分道：修复轮的行给模型，批
+//! 注行给人，行式与聚合保持单一事实源。
+
+use gloss_plumb::repair::{RepairRequest, RepairRow};
 
 use super::{ChatMessage, PromptRegistry, render_template};
-use crate::lang_gate::{LangCategory, LangField, LangViolation};
+use crate::lang_gate::{LangField, LangViolation, ReplyAudit};
 use crate::model::Locale;
 use crate::schema::{FormatDetail, Violation};
 use crate::wordings;
-
-const LANG_REPAIR_ROW_CAP: usize = 12;
 
 impl PromptRegistry {
     pub fn render_repair(
@@ -37,16 +39,25 @@ impl PromptRegistry {
         }
     }
 
-    pub fn render_language_repair(&self, locale: Locale, violations: &[LangViolation]) -> String {
+    pub(crate) fn render_language_repair(
+        &self,
+        locale: Locale,
+        audit: &ReplyAudit,
+        request: &RepairRequest<'_>,
+    ) -> String {
         let frame = wordings::frame(locale);
-        let (rows, truncated) = language_repair_rows(locale, frame, violations);
+        let rows: Vec<String> = request
+            .rows
+            .iter()
+            .map(|row| language_row(locale, frame, audit, row))
+            .collect();
         let Some(frame) = frame else {
             return rows.join("\n");
         };
         let mut instruction = String::new();
         instruction.push_str(frame.back_reference.trim_end());
         instruction.push('\n');
-        instruction.push_str(&repair_instruction(frame, &rows, truncated));
+        instruction.push_str(&repair_instruction(frame, &rows, request.truncated));
         instruction
     }
 }
@@ -97,125 +108,73 @@ fn repair_row(
     )
 }
 
-struct LangGroup<'a> {
-    field: LangField,
-    category: LangCategory,
-    example_indices: Vec<usize>,
-    first: &'a LangViolation,
-}
-
-impl LangGroup<'_> {
-    fn push(&mut self, violation: &LangViolation) {
-        if let LangField::Example(index) = violation.field {
-            self.example_indices.push(index);
-        }
-    }
-}
-
-fn aggregate_groups(violations: &[LangViolation]) -> Vec<LangGroup<'_>> {
-    let mut sorted: Vec<&LangViolation> = violations.iter().collect();
-    sorted.sort_unstable();
-    let mut groups: Vec<LangGroup<'_>> = Vec::new();
-    for violation in sorted {
-        match groups.last_mut() {
-            Some(group)
-                if group.category == violation.category
-                    && same_field_family(group.field, violation.field) =>
-            {
-                group.push(violation);
-            }
-            _ => groups.push(LangGroup {
-                field: violation.field,
-                category: violation.category,
-                example_indices: match violation.field {
-                    LangField::Example(index) => vec![index],
-                    _ => Vec::new(),
-                },
-                first: violation,
-            }),
-        }
-    }
-    groups
-}
-
-fn same_field_family(left: LangField, right: LangField) -> bool {
-    matches!(
-        (left, right),
-        (LangField::Note, LangField::Note)
-            | (LangField::Phonetic, LangField::Phonetic)
-            | (LangField::Example(_), LangField::Example(_))
-    )
-}
-
-fn joined_example_indices(locale: Locale, group: &LangGroup<'_>) -> String {
-    let mut indices: Vec<usize> = group.example_indices.clone();
-    indices.sort_unstable();
-    let joiner = wordings::aggregate_joiner(locale).unwrap_or(", ");
-
-    indices
-        .iter()
-        .map(|index| (index + 1).to_string())
-        .collect::<Vec<_>>()
-        .join(joiner)
-}
-
-fn lang_position(locale: Locale, group: &LangGroup<'_>) -> String {
-    match group.field {
-        LangField::Note => "note".to_owned(),
-        LangField::Phonetic => "phonetic".to_owned(),
-        LangField::Example(_) => {
-            let joined = joined_example_indices(locale, group);
-            let position = match group.example_indices.len() {
-                1 => wordings::example_position(locale).map(|wording| wording.single.as_str()),
-                _ => wordings::example_position(locale).map(|wording| wording.plural.as_str()),
-            };
-            match position {
-                Some(template) => {
-                    format!(
-                        "examples {}",
-                        render_template(template, &[("joined", &joined)])
-                    )
-                }
-                None => format!("examples[{joined}]"),
-            }
-        }
-    }
-}
-
-fn group_row(
+fn language_row(
     locale: Locale,
     frame: Option<&wordings::FrameWording>,
-    group: &LangGroup<'_>,
+    audit: &ReplyAudit,
+    row: &RepairRow<'_>,
 ) -> String {
-    let rule = group.category.rule_id();
-    let Some((frame, action)) = frame.zip(wordings::lang_action(locale, rule)) else {
-        return group.first.line();
+    let position = audit
+        .field_at(row.field)
+        .map(|field| lang_position(locale, field))
+        .unwrap_or_else(|| "reply".to_owned());
+    let rule = row.rule.as_str();
+    let Some(frame) = frame else {
+        return format!("{position}: {rule}");
+    };
+    let Some(action) = row_action(locale, row) else {
+        return format!("{position}: {rule}");
     };
     render_template(
         &frame.row,
         &[
-            ("position", lang_position(locale, group).as_str()),
+            ("position", position.as_str()),
             ("rule", rule),
-            ("action", action),
+            ("action", action.as_str()),
         ],
     )
 }
 
-fn language_repair_rows(
-    locale: Locale,
-    frame: Option<&wordings::FrameWording>,
-    violations: &[LangViolation],
-) -> (Vec<String>, bool) {
-    let mut rows = Vec::new();
-    let mut truncated = false;
-    for group in aggregate_groups(violations) {
-        if rows.len() == LANG_REPAIR_ROW_CAP {
-            truncated = true;
-            break;
+fn row_action(locale: Locale, row: &RepairRow<'_>) -> Option<String> {
+    row.action
+        .map(str::to_owned)
+        .or_else(|| rule_wording(locale, row.rule.as_str()))
+        .or_else(|| {
+            wordings::violation_name(
+                locale,
+                crate::lang_gate::category_of(row.rule.as_str()).rule_id(),
+            )
+            .map(str::to_owned)
+        })
+}
+
+fn rule_wording(locale: Locale, rule: &str) -> Option<String> {
+    let key = rule.to_lowercase().replace('.', "_");
+    wordings::rule_name(locale, &key).map(str::to_owned)
+}
+
+fn lang_position(locale: Locale, field: LangField) -> String {
+    match field {
+        LangField::Note => "note".to_owned(),
+        LangField::Phonetic => "phonetic".to_owned(),
+        LangField::Example(index) => {
+            let joined = (index + 1).to_string();
+            match example_position_wording(locale, 1, &joined) {
+                Some(position) => format!("examples {position}"),
+                None => format!("examples[{index}]"),
+            }
         }
-        rows.push(group_row(locale, frame, &group));
     }
-    (rows, truncated)
+}
+
+fn example_position_wording(locale: Locale, count: usize, joined: &str) -> Option<String> {
+    let position = wordings::example_position(locale)?;
+    let template = if count == 1 {
+        position.single.as_str()
+    } else {
+        position.plural.as_str()
+    };
+    Some(render_template(template, &[("joined", joined)]))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -246,12 +205,12 @@ pub fn violation_briefs(
     };
     let mut rows = Vec::new();
     let mut truncated = false;
-    for group in aggregate_groups(violations) {
+    for violation in violations {
         if rows.len() == cap {
             truncated = true;
             break;
         }
-        let Some(row) = violation_row(locale, frame, positions, &group) else {
+        let Some(row) = violation_row(locale, frame, positions, violation) else {
             return empty;
         };
         rows.push(row);
@@ -266,47 +225,31 @@ fn violation_row(
     locale: Locale,
     frame: &wordings::FrameWording,
     positions: &ViolationPositions,
-    group: &LangGroup<'_>,
+    violation: &LangViolation,
 ) -> Option<String> {
-    let rule = group.category.rule_id();
-    let name = wordings::violation_name(locale, rule)?;
-    let action = wordings::lang_action(locale, rule)?;
-    let position = match group.field {
+    let rule = wordings::violation_name(locale, violation.category.rule_id()).map(str::to_owned)?;
+    let position = match violation.field {
         LangField::Note => positions.note.clone(),
         LangField::Phonetic => positions.phonetic.clone(),
-        LangField::Example(_) => positions
-            .example
-            .replace("{{n}}", &joined_example_indices(locale, group)),
+        LangField::Example(index) => positions.example.replace("{{n}}", &(index + 1).to_string()),
     };
     Some(render_template(
-        &frame.row,
-        &[
-            ("position", position.as_str()),
-            ("rule", name),
-            ("action", action),
-        ],
+        &frame.brief_row,
+        &[("position", position.as_str()), ("rule", rule.as_str())],
     ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lang_gate::LangCategory;
     use crate::prompt::Role;
 
-    const ALL_LANG_CATEGORIES: [LangCategory; 11] = [
-        LangCategory::ForeignRun,
-        LangCategory::TraditionalChar,
-        LangCategory::PunctuationMismatch,
-        LangCategory::MissingSpace,
-        LangCategory::EmojiForbidden,
-        LangCategory::MarkdownForbidden,
-        LangCategory::UnclosedContainer,
-        LangCategory::ContainerMixing,
-        LangCategory::SentenceInParens,
-        LangCategory::SourceOverlap,
-        LangCategory::PhoneticCharset,
-    ];
+    use gloss_plumb::core::ids::RuleId;
+    use gloss_plumb::core::span::Span;
+    use gloss_plumb::core::weight::Severity;
+    use gloss_plumb::repair::{RequestItem, build_request};
+
+    const ROW_CAP: usize = 12;
 
     fn brief_positions(locale: Locale) -> super::ViolationPositions {
         match locale {
@@ -321,6 +264,74 @@ mod tests {
                 example: "EXP item {{n}}".into(),
             },
         }
+    }
+
+    fn rule_id(raw: &str) -> RuleId {
+        RuleId::parse(raw).unwrap_or_else(|error| panic!("fixture rule id must parse: {error}"))
+    }
+
+    fn span(start: usize, end: usize) -> Span {
+        Span::new(start, end).unwrap_or_else(|error| panic!("fixture span must be valid: {error}"))
+    }
+
+    fn audit_with(fields: &[(LangField, &str)]) -> ReplyAudit {
+        let fields = fields
+            .iter()
+            .map(|(field, raw)| crate::lang_gate::FieldAudit {
+                field: *field,
+                chars: raw.chars().collect(),
+                external: Vec::new(),
+                findings: Vec::new(),
+                body: String::new(),
+            })
+            .collect();
+        ReplyAudit::render_fixture(fields)
+    }
+
+    fn item<'a>(
+        field: usize,
+        rule: &'a RuleId,
+        start: usize,
+        end: usize,
+        action: Option<&'a str>,
+    ) -> RequestItem<'a> {
+        RequestItem {
+            field,
+            rule,
+            span: span(start, end),
+            severity: Severity::Warning,
+            action,
+        }
+    }
+
+    fn instruction_for(locale: Locale, audit: &ReplyAudit, items: &[RequestItem<'_>]) -> String {
+        let request = build_request(items, ROW_CAP);
+        PromptRegistry::new().render_language_repair(locale, audit, &request)
+    }
+
+    fn instruction_rows(instruction: &str) -> Vec<String> {
+        instruction
+            .lines()
+            .skip_while(|line| !line.contains("违约清单如下"))
+            .skip(1)
+            .take_while(|line| !line.contains("请逐条修正后") && !line.contains("其余为同类违约"))
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn row_rule_slot(row: &str) -> Option<(String, String)> {
+        let (position, rest) = row.split_once('：')?;
+        Some((position.to_owned(), rest.split("——").next()?.to_owned()))
+    }
+
+    fn row_action_segment(row: &str) -> String {
+        row.split_once('：')
+            .expect("row carries the separator")
+            .1
+            .split("——")
+            .nth(1)
+            .unwrap_or_default()
+            .to_owned()
     }
 
     #[test]
@@ -484,26 +495,28 @@ mod tests {
 
     #[test]
     fn language_repair_instruction_carries_the_row_list_only() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let registry = PromptRegistry::new();
-        let violations = [
-            LangViolation::new(LangField::Note, LangCategory::MissingSpace),
-            LangViolation::new(LangField::Example(1), LangCategory::ForeignRun),
+        let audit = audit_with(&[(LangField::Note, "占位文本"), (LangField::Example(0), "例")]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let foreign = rule_id("C5-034.mixed.bare-latin-annotate");
+        let items = [
+            item(0, &spacing, 2, 3, Some("补一个半角空格")),
+            item(1, &foreign, 0, 2, Some("只留单一语言")),
         ];
         for locale in [Locale::Zh, Locale::En] {
-            let instruction = registry.render_language_repair(locale, &violations);
+            let instruction = instruction_for(locale, &audit, &items);
             assert!(
                 !instruction.contains("{{"),
                 "{locale:?} leaves a placeholder: {instruction}"
             );
             assert!(
-                instruction.contains("ForeignRun") && instruction.contains("MissingSpace"),
+                instruction.contains("CUS-003.custom.pangu")
+                    && instruction.contains("C5-034.mixed.bare-latin-annotate"),
                 "every rule id rides the list: {instruction}"
             );
             assert!(
-                !instruction.contains("中文word"),
-                "the instruction carries positions and rule ids, never reply text: {instruction}"
+                !instruction.contains("占位文本") && !instruction.contains("例）"),
+                "the instruction carries positions and rule ids, never reply text: \
+                 {instruction}"
             );
             assert!(
                 instruction.to_lowercase().contains("json"),
@@ -511,124 +524,188 @@ mod tests {
                  reads it): {instruction}"
             );
         }
-        let zh = registry.render_language_repair(Locale::Zh, &violations);
+        let zh = instruction_for(Locale::Zh, &audit, &items);
         assert!(
             zh.starts_with("你在上一条回复中的输出即反例。"),
             "the back reference names the previous reply's identity only: {zh}"
         );
+        let rows = instruction_rows(&zh);
+        assert_eq!(rows.len(), 2, "distinct rules keep their own rows: {zh}");
         assert!(
-            zh.contains("note：MissingSpace——"),
-            "the row format is field position, rule id, action: {zh}"
+            rows[0].starts_with("examples 第 1 条：C5-034.mixed.bare-latin-annotate——")
+                && rows[1].starts_with("note：CUS-003.custom.pangu——"),
+            "rows sort by first position and carry field, rule id, action: {zh}"
         );
+        let en = instruction_for(Locale::En, &audit, &items);
         assert!(
-            zh.contains("examples 第 2 条：ForeignRun——"),
-            "the row format is field position, rule id, action: {zh}"
+            en.starts_with("The output in your previous reply is the counterexample.")
+                && en.contains("examples item 1: C5-034.mixed.bare-latin-annotate — "),
+            "the en back reference and localized position hold: {en}"
         );
-        let en = registry.render_language_repair(Locale::En, &violations);
-        assert!(
-            en.starts_with("The output in your previous reply is the counterexample."),
-            "the back reference names the previous reply's identity only: {en}"
-        );
-        assert!(en.contains("examples item 2: ForeignRun — "), "{en}");
     }
 
     #[test]
-    fn language_repair_aggregates_same_field_and_category_and_sorts_by_field_order() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let registry = PromptRegistry::new();
-        let violations = [
-            LangViolation::new(LangField::Example(4), LangCategory::ForeignRun),
-            LangViolation::new(LangField::Note, LangCategory::MissingSpace),
-            LangViolation::new(LangField::Example(1), LangCategory::ForeignRun),
-            LangViolation::new(LangField::Phonetic, LangCategory::PhoneticCharset),
-            LangViolation::new(LangField::Example(6), LangCategory::ForeignRun),
-            LangViolation::new(LangField::Note, LangCategory::ForeignRun),
+    fn language_repair_merges_same_field_and_rule_into_one_row() {
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let foreign = rule_id("C5-034.mixed.bare-latin-annotate");
+        let items = [
+            item(0, &spacing, 2, 3, Some("补空格")),
+            item(0, &spacing, 7, 8, Some("补空格")),
+            item(0, &spacing, 2, 3, Some("补空格")),
+            item(0, &foreign, 0, 1, Some("单一语言")),
         ];
-        let zh = registry.render_language_repair(Locale::Zh, &violations);
-        let examples_row = zh
-            .find("examples 第 2、5、7 条：ForeignRun")
-            .unwrap_or_else(|| {
-                panic!(
-                    "same-field same-category rows merge with sorted \
-                                       indices: {zh}"
-                )
-            });
-        let phonetic_row = zh
-            .find("phonetic：PhoneticCharset")
-            .unwrap_or_else(|| panic!("every rule id survives the aggregation: {zh}"));
-        let note_foreign_row = zh
-            .find("note：ForeignRun——")
-            .unwrap_or_else(|| panic!("the note field keeps its own row: {zh}"));
-        let note_missing_row = zh
-            .find("note：MissingSpace——")
-            .unwrap_or_else(|| panic!("the note field keeps its own row: {zh}"));
-        assert!(
-            note_foreign_row < phonetic_row
-                && phonetic_row < examples_row
-                && note_missing_row < phonetic_row,
-            "rows follow the schema field order (note, phonetic, examples): {zh}"
+        let zh = instruction_for(Locale::Zh, &audit, &items);
+        let rows = instruction_rows(&zh);
+        assert_eq!(
+            rows.len(),
+            2,
+            "same-field same-rule hits merge into one row, other rules keep theirs: {zh}"
         );
-        let en = registry.render_language_repair(Locale::En, &violations);
+        assert_eq!(
+            rows.iter()
+                .filter(|row| row.contains("CUS-003.custom.pangu"))
+                .count(),
+            1,
+            "the merged spacing row appears once: {zh}"
+        );
+    }
+
+    #[test]
+    fn language_repair_sorts_rows_by_severity_then_first_position() {
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let quote = rule_id("C2-022.punctuation.quote-straight");
+        let early = RequestItem {
+            field: 0,
+            rule: &spacing,
+            span: span(2, 3),
+            severity: Severity::Warning,
+            action: Some("补空格"),
+        };
+        let late = RequestItem {
+            field: 0,
+            rule: &spacing,
+            span: span(9, 10),
+            severity: Severity::Warning,
+            action: Some("补空格"),
+        };
+        let error_quote = RequestItem {
+            field: 0,
+            rule: &quote,
+            span: span(4, 5),
+            severity: Severity::Error,
+            action: Some("按语境改引号"),
+        };
+        let zh = instruction_for(Locale::Zh, &audit, &[early, late, error_quote]);
+        let rows = instruction_rows(&zh);
+        assert_eq!(rows.len(), 2, "{zh}");
         assert!(
-            en.contains("examples items 2, 5, 7: ForeignRun — "),
-            "merged indices ride the localized position: {en}"
+            rows[0].contains("C2-022.punctuation.quote-straight"),
+            "the error-severity row leads: {zh}"
+        );
+        assert!(
+            rows[1].contains("CUS-003.custom.pangu"),
+            "the warning row follows: {zh}"
+        );
+    }
+
+    #[test]
+    fn language_repair_falls_back_to_rule_names_then_category_names() {
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let guided = rule_id("CUS-003.custom.pangu");
+        let named = rule_id("C3-001.numeral.measure-arabic");
+        let guided_items = [item(0, &guided, 2, 3, Some("补一个半角空格"))];
+        let guided_row = {
+            let request = build_request(&guided_items, ROW_CAP);
+            PromptRegistry::new().render_language_repair(Locale::Zh, &audit, &request)
+        };
+        assert!(
+            guided_row.contains("补一个半角空格"),
+            "the guide action rides verbatim: {guided_row}"
+        );
+        let named_items = [item(0, &named, 2, 3, None)];
+        let named_row = {
+            let request = build_request(&named_items, ROW_CAP);
+            PromptRegistry::new().render_language_repair(Locale::Zh, &audit, &request)
+        };
+        assert!(
+            named_row.contains("计量数值的汉字数字应采用阿拉伯数字"),
+            "a guideless rule falls back to the registry rule name: {named_row}"
+        );
+        assert!(
+            !named_row.contains("{{"),
+            "no placeholder survives the fallback: {named_row}"
+        );
+    }
+
+    #[test]
+    fn language_repair_degrades_to_position_and_rule_lines_without_the_registry() {
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let items = [item(0, &spacing, 2, 3, Some("补空格"))];
+        let request = build_request(&items, ROW_CAP);
+        let lines: Vec<String> = request
+            .rows
+            .iter()
+            .map(|row| super::language_row(Locale::Zh, None, &audit, row))
+            .collect();
+        assert_eq!(
+            lines,
+            vec!["note: CUS-003.custom.pangu".to_owned()],
+            "without the frame each row degrades to the position and rule id line"
         );
     }
 
     #[test]
     fn language_repair_caps_rows_and_appends_the_truncated_note() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let registry = PromptRegistry::new();
-        let mut over: Vec<LangViolation> = ALL_LANG_CATEGORIES
-            .map(|category| LangViolation::new(LangField::Note, category))
-            .into_iter()
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let rules: Vec<RuleId> = [
+            "C1-007.character.comma-halfwidth",
+            "C1-008.character.period-halfwidth",
+            "C1-009.character.semicolon-halfwidth",
+            "C1-010.character.colon-halfwidth",
+            "C1-011.character.question-halfwidth",
+            "C1-012.character.exclamation-halfwidth",
+            "C1-013.character.parenthesis-halfwidth",
+            "C1-017.character.tilde-halfwidth",
+            "C1-018.character.ellipsis-halfwidth",
+            "C1-019.character.double-hyphen",
+            "C1-020.character.nbsp",
+            "C1-023.character.compat-chars",
+            "C1-024.character.kokuji-gukja",
+        ]
+        .iter()
+        .map(|raw| rule_id(raw))
+        .collect();
+        let items: Vec<RequestItem<'_>> = rules
+            .iter()
+            .enumerate()
+            .map(|(index, rule)| item(0, rule, index, index + 1, None))
             .collect();
-        over.push(LangViolation::new(
-            LangField::Phonetic,
-            LangCategory::PhoneticCharset,
-        ));
-        over.push(LangViolation::new(
-            LangField::Example(0),
-            LangCategory::ForeignRun,
-        ));
-        let zh = registry.render_language_repair(Locale::Zh, &over);
-        let rows = zh
-            .lines()
-            .skip_while(|line| !line.contains("违约清单如下"))
-            .skip(1)
-            .take_while(|line| !line.contains("请逐条修正后") && !line.contains("其余为同类违约"))
-            .count();
+        let zh = instruction_for(Locale::Zh, &audit, &items);
+        let rows = instruction_rows(&zh);
         assert_eq!(
-            rows,
-            super::LANG_REPAIR_ROW_CAP,
+            rows.len(),
+            ROW_CAP,
             "the list caps at the budget after aggregation: {zh}"
         );
         assert!(
             zh.contains("其余为同类违约，一并修正。"),
             "the truncated note rides the capped list: {zh}"
         );
-        assert!(
-            !zh.contains("examples 第 1 条：ForeignRun"),
-            "the capped-off group is dropped, not silently overflowed: {zh}"
-        );
     }
 
     #[test]
     fn language_repair_within_the_cap_carries_no_truncated_note() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let registry = PromptRegistry::new();
-        let mut within: Vec<LangViolation> = ALL_LANG_CATEGORIES
-            .map(|category| LangViolation::new(LangField::Note, category))
-            .into_iter()
-            .collect();
-        within.push(LangViolation::new(
-            LangField::Phonetic,
-            LangCategory::PhoneticCharset,
-        ));
-        let zh = registry.render_language_repair(Locale::Zh, &within);
+        let audit = audit_with(&[(LangField::Note, "占位文本")]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let foreign = rule_id("C5-034.mixed.bare-latin-annotate");
+        let items = [
+            item(0, &spacing, 2, 3, Some("补空格")),
+            item(0, &foreign, 0, 1, Some("单一语言")),
+        ];
+        let zh = instruction_for(Locale::Zh, &audit, &items);
         assert!(
             !zh.contains("其余为同类违约"),
             "a list within the cap carries no truncated note: {zh}"
@@ -636,71 +713,98 @@ mod tests {
     }
 
     #[test]
-    fn language_repair_degrades_to_position_and_rule_id_lines_without_the_registry() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let violations = [
-            LangViolation::new(LangField::Example(0), LangCategory::ForeignRun),
-            LangViolation::new(LangField::Note, LangCategory::MissingSpace),
+    fn language_repair_rows_cover_the_legacy_rendering_item_by_item() {
+        let audit = audit_with(&[
+            (LangField::Note, "占位文本"),
+            (LangField::Phonetic, "音标"),
+            (LangField::Example(0), "例一"),
+            (LangField::Example(1), "例二"),
+        ]);
+        let spacing = rule_id("CUS-003.custom.pangu");
+        let foreign = rule_id("C5-034.mixed.bare-latin-annotate");
+        let quote = rule_id("C2-022.punctuation.quote-straight");
+        let items = [
+            item(0, &spacing, 2, 3, Some("补空格")),
+            item(0, &spacing, 5, 6, Some("补空格")),
+            item(0, &foreign, 0, 1, Some("单一语言")),
+            item(2, &foreign, 0, 1, Some("单一语言")),
+            item(3, &foreign, 0, 1, Some("单一语言")),
+            item(1, &quote, 0, 1, Some("按语境改")),
         ];
-        let (rows, truncated) = super::language_repair_rows(Locale::Zh, None, &violations);
-        assert!(!truncated);
-        assert_eq!(
-            rows,
-            vec![
-                "note: MissingSpace".to_owned(),
-                "examples[0]: ForeignRun".to_owned(),
-            ],
-            "without the frame each group degrades to the position and rule id line"
-        );
+        let zh = instruction_for(Locale::Zh, &audit, &items);
+        let rows = instruction_rows(&zh);
+        let covered: Vec<(String, String)> =
+            rows.iter().filter_map(|row| row_rule_slot(row)).collect();
+        let legacy = [
+            ("note", "MissingSpace"),
+            ("note", "ForeignRun"),
+            ("phonetic", "PunctuationMismatch"),
+            ("examples 第 1 条", "ForeignRun"),
+            ("examples 第 2 条", "ForeignRun"),
+        ];
+        for (position, category) in legacy {
+            let covered_here = covered.iter().any(|(new_position, new_rule)| {
+                new_position == position
+                    && crate::lang_gate::category_of(new_rule).rule_id() == category
+            });
+            assert!(
+                covered_here,
+                "the legacy row {position}:{category} must be covered by the new rows \
+                 ({covered:?}): {zh}"
+            );
+        }
+        for row in &rows {
+            let action = row_action_segment(row);
+            assert!(
+                !action.trim().is_empty(),
+                "every row resolves an action (guide, rule name or category name): {row}"
+            );
+        }
     }
 
     #[test]
     fn violation_briefs_render_human_position_and_rule_names_on_the_shared_row() {
-        use crate::lang_gate::{LangField, LangViolation};
-
         let violations = [
-            LangViolation::new(LangField::Note, LangCategory::MissingSpace),
-            LangViolation::new(LangField::Example(1), LangCategory::ForeignRun),
-            LangViolation::new(LangField::Example(4), LangCategory::ForeignRun),
+            LangViolation::new(
+                LangField::Note,
+                crate::lang_gate::LangCategory::MissingSpace,
+            ),
+            LangViolation::new(
+                LangField::Example(1),
+                crate::lang_gate::LangCategory::ForeignRun,
+            ),
+            LangViolation::new(
+                LangField::Example(4),
+                crate::lang_gate::LangCategory::ForeignRun,
+            ),
         ];
         let zh = super::violation_briefs(Locale::Zh, &brief_positions(Locale::Zh), &violations, 12);
+        assert!(
+            zh.rows[0].starts_with("注：缺空格"),
+            "the rule slot rides the category short name: {:?}",
+            zh.rows
+        );
+        assert!(
+            zh.rows[1].starts_with("疏·例句 2：夹外文"),
+            "the example position fills the placeholder with its index: {:?}",
+            zh.rows
+        );
         assert_eq!(
             zh.rows.len(),
-            2,
-            "same-field same-category violations merge into one row: {:?}",
-            zh.rows
-        );
-        assert!(
-            zh.rows[0].starts_with("注：缺空格——"),
-            "the row keeps the three-part shape with human words: {:?}",
-            zh.rows
-        );
-        assert!(
-            zh.rows[0].contains("在中文与西文、数字之间补一个半角空格"),
-            "the action rides the registry wording verbatim: {:?}",
-            zh.rows
-        );
-        assert!(
-            zh.rows[1].starts_with("疏·例句 2、5：夹外文——"),
-            "the example position fills the placeholder with the merged indices: {:?}",
-            zh.rows
-        );
-        assert!(
-            zh.rows[1].contains("将外文词移入括号并补目标语译名"),
-            "the action rides the registry wording verbatim: {:?}",
+            3,
+            "one row per field and category: {:?}",
             zh.rows
         );
         assert!(!zh.truncated);
 
         let en = super::violation_briefs(Locale::En, &brief_positions(Locale::En), &violations, 12);
         assert!(
-            en.rows[0].starts_with("NOTE: spacing — "),
+            en.rows[0].starts_with("NOTE: spacing"),
             "the human rule name rides the en registry: {:?}",
             en.rows
         );
         assert!(
-            en.rows[1].starts_with("EXP item 2, 5: foreign text — "),
+            en.rows[1].starts_with("EXP item 2: foreign text"),
             "merged indices ride the localized position: {:?}",
             en.rows
         );
@@ -708,12 +812,16 @@ mod tests {
 
     #[test]
     fn violation_briefs_carry_structural_facts_only_without_leftover_placeholders() {
-        use crate::lang_gate::{LangField, LangViolation};
-
         let violations = [
-            LangViolation::new(LangField::Note, LangCategory::ForeignRun),
-            LangViolation::new(LangField::Phonetic, LangCategory::PhoneticCharset),
-            LangViolation::new(LangField::Example(0), LangCategory::TraditionalChar),
+            LangViolation::new(LangField::Note, crate::lang_gate::LangCategory::ForeignRun),
+            LangViolation::new(
+                LangField::Phonetic,
+                crate::lang_gate::LangCategory::PhoneticCharset,
+            ),
+            LangViolation::new(
+                LangField::Example(0),
+                crate::lang_gate::LangCategory::TraditionalChar,
+            ),
         ];
         for locale in [Locale::Zh, Locale::En] {
             let briefs = super::violation_briefs(locale, &brief_positions(locale), &violations, 12);
@@ -726,8 +834,8 @@ mod tests {
                 for marker in ["MARKER", "中文word", "{\"note\""] {
                     assert!(
                         !row.contains(marker),
-                        "{locale:?}: the brief carries positions, rule names and actions \
-                         only, never reply content ({marker}): {row}"
+                        "{locale:?}: the brief carries positions and rule names only, never \
+                         reply content ({marker}): {row}"
                     );
                 }
             }
@@ -736,16 +844,17 @@ mod tests {
 
     #[test]
     fn violation_briefs_cap_rows_and_append_the_truncated_note() {
-        use crate::lang_gate::{LangField, LangViolation};
-
-        let mut violations: Vec<LangViolation> = ALL_LANG_CATEGORIES
-            .map(|category| LangViolation::new(LangField::Note, category))
-            .into_iter()
-            .collect();
-        violations.push(LangViolation::new(
-            LangField::Phonetic,
-            LangCategory::PhoneticCharset,
-        ));
+        let violations: Vec<LangViolation> = [
+            crate::lang_gate::LangCategory::ForeignRun,
+            crate::lang_gate::LangCategory::TraditionalChar,
+            crate::lang_gate::LangCategory::PunctuationMismatch,
+            crate::lang_gate::LangCategory::MissingSpace,
+            crate::lang_gate::LangCategory::EmojiForbidden,
+            crate::lang_gate::LangCategory::MarkdownForbidden,
+        ]
+        .into_iter()
+        .map(|category| LangViolation::new(LangField::Note, category))
+        .collect();
         let zh = super::violation_briefs(Locale::Zh, &brief_positions(Locale::Zh), &violations, 5);
         assert_eq!(
             zh.rows.len(),
@@ -759,17 +868,12 @@ mod tests {
             "the truncated note is the registry wording, not a ui copy: {:?}",
             zh.rows
         );
-        assert!(
-            !zh.rows.join("\n").contains("记号未闭合"),
-            "the capped-off group is dropped, not silently overflowed: {:?}",
-            zh.rows
-        );
 
         let within =
             super::violation_briefs(Locale::Zh, &brief_positions(Locale::Zh), &violations, 12);
         assert_eq!(
             within.rows.len(),
-            12,
+            6,
             "a list within the cap carries every row without the note: {:?}",
             within.rows
         );
