@@ -78,11 +78,10 @@ facts-compat:
 facts-variants:
     {{py}} scripts/plumb/facts_variants.py
 
-# 语料工具链：构建规范引擎，现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录；构建产物经旗标显式透传，新鲜度由配方保证
-plumb-corpus:
-    cargo build -p gloss-plumb --bin plumb
-    {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
-    {{py}} scripts/plumb/corpus_validate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/debug/plumb"
+# 语料工具链：构建规范引擎（复用构建配方的发布版），现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录；构建产物经旗标显式透传，新鲜度由配方保证
+plumb-corpus: plumb-build
+    {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/release/plumb"
+    {{py}} scripts/plumb/corpus_validate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/release/plumb"
 
 # 语料差分预言（迁移期配方，工作包 3.7）：构建住规范工作区的全集差分驱动，语料成品五集取期望只涉已迁规则的样本，按等价档案跑闭环并比对终稿与诊断集合；验收是差异清零或全部归因（归因清单在库，叙述随差异归因记录）；规范工作区缺席按用法错退出
 plumb-diff:
@@ -335,8 +334,12 @@ gen-manifest tag artifacts-dir:
 
 # ---- 纯文本快速检查（提交前门禁同款，秒级；持续集成的钩子工作流也跑）----
 
-# 纯文本门禁组合：八条纯文本门禁并轨单进程执行，评审结果模板核对，再跑七条工具格式检查；本语言格式化只解析不编译，归文本层
-text-gates: text-gates-merged review-template fmt fmt-py lint-py fmt-toml lint-toml fmt-md lint-md
+# 规范引擎二进制构建（plumb）：文本门禁配方开头构建发布版一次，其后门禁脚本直调二进制——新鲜度由配方保证，不逐门禁套构建层；构建发布版对齐客户端的定位次序（发布版优先），版本随工作区提交，本地与远端判定天然一致，不进工具钉版清单
+plumb-build:
+    cargo build --release -p gloss-plumb --bin plumb
+
+# 纯文本门禁组合：开头构建规范引擎二进制一次，八条纯文本门禁并轨单进程执行，评审结果模板核对，再跑七条工具格式检查；本语言格式化只解析不编译，归文本层
+text-gates: plumb-build text-gates-merged review-template fmt fmt-py lint-py fmt-toml lint-toml fmt-md lint-md
 
 # 八条纯文本门禁（密钥、文档引用、行为清单、约束、文案、依据记录核对、注释、克隆）的并轨入口：单进程依序执行，任一违规整体非零且报告保持完整
 text-gates-merged:

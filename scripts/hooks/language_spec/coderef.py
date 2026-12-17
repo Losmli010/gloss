@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """语言规范·代码引用：正文与代码混用的记号规则。结构性记号先豁免——行内
 反引号、链接、强调、围栏、表格、列表与勾选框、日期、数学记号段、模板占
-位符段、行尾放行标记——剥净后无可判语言的纯记号段放行；残留代码段判罚，
-主体按区参数落中文区或英文区判定，区归属由使用方按文档路径把关。行内反
+位符段、行尾放行标记——豁免一律等长掩蔽，剥净文本与原行逐位对齐，坐标
+直接落回原行（引擎门禁的发现跨度按字符下标直读，不必另带坐标图）；剥净
+后无可判语言的纯记号段放行；残留代码段判罚，主体按区参数落中文区或英文
+区判定，区归属由使用方按文档路径把关。行内反
 引号的内容按批判定：出现汉字或全角字符落英文判罚，不含且剥首尾空白后呈
 数字主导形态（计数、计量、版本段与区间；进制字面量与下划线分隔数字是机
 器记号本体，移出判罚面）落数字形态判罚——数字与百分比归正文，反引号只
@@ -179,15 +181,28 @@ ANNOTATION_TAIL = re.compile(
     + r"\s*$"
 )
 
-# 引用记号前缀：块引用内的围栏内容行带着引用记号落地，剥后再认注释形态
+# 引用记号前缀：块引用内的围栏内容行带着引用记号落地，掩蔽后再认注释形态
 QUOTE_PREFIX = re.compile(r"^(?:\s*>[ \t]?)+")
+
+# 任务列表记号：勾选框非表述；前导空白放行——列表记号掩蔽后的前导空白不挡勾选框
+CHECKBOX_MARK = re.compile(r"^\s*\[[ xX]\]\s+")
+
+
+def mask(text: str) -> str:
+    """等长掩蔽：整段逐字符换成空白，剥净文本与原行逐位对齐。"""
+    return " " * len(text)
+
+
+def mask_matches(pattern: re.Pattern[str], text: str) -> str:
+    """正则命中区间等长掩蔽：命中字符逐位换成空白，其余原样保留。"""
+    return pattern.sub(lambda hit: mask(hit.group(0)), text)
 
 
 def strip_links(text: str) -> str:
-    """链接与图片逐层剥除：徽章是套着图片的嵌套链接，先剥内层图片再剥外层。"""
+    """链接与图片逐层掩蔽：徽章是套着图片的嵌套链接，先掩内层图片再掩外层。"""
     for pattern in (r"!\[[^\]]*\]\([^)]*\)", r"\[[^\]]*\]\([^)]*\)"):
         while True:
-            stripped = re.sub(pattern, " ", text)
+            stripped = re.sub(pattern, lambda hit: mask(hit.group(0)), text)
             if stripped == text:
                 break
             text = stripped
@@ -230,14 +245,14 @@ def prose_line_problems(
     if not text:
         return []
     out = code_span_problems(path, line, text)
-    text = LIST_MARKER.sub("", text)  # 列表与引用记号非表述
-    text = re.sub(r"^\[[ xX]\]\s+", "", text)  # 任务列表记号：勾选框非表述
-    text = re.sub(r"`[^`]*`", " ", text)  # 行内代码：命令、路径与标识符豁免
-    text = PLACEHOLDER_SPAN.sub(" ", text)  # 模板占位符段：双花括号占位符是模板语法记号，豁免
-    text = MATH_SPAN.sub(" ", text)  # 数学记号段：算式是语言中立记号，豁免
+    text = mask_matches(LIST_MARKER, text)  # 列表与引用记号非表述
+    text = CHECKBOX_MARK.sub(lambda hit: mask(hit.group(0)), text)  # 勾选框非表述
+    text = mask_matches(CODE_SPAN, text)  # 行内代码：命令、路径与标识符豁免
+    text = mask_matches(PLACEHOLDER_SPAN, text)  # 模板占位符段：双花括号占位符是模板语法记号，豁免
+    text = mask_matches(MATH_SPAN, text)  # 数学记号段：算式是语言中立记号，豁免
     text = strip_links(text)
-    text = text.replace("**", " ")  # 强调记号：包裹的仍是中文表述，记号非内容
-    text = DATE_RE.sub(" ", text)
+    text = text.replace("**", "  ")  # 强调记号：包裹的仍是中文表述，记号非内容（等长掩蔽）
+    text = mask_matches(DATE_RE, text)
     if re.fullmatch(r"[A-Za-z0-9_]+", text.strip()):
         return out  # 整段标识符（如类别键）豁免
     if not re.search(r"[A-Za-z\u4e00-\u9fff]", text):
@@ -319,7 +334,7 @@ def fence_comment_problems(path: str, lineno: int, line: str, lang: str) -> list
     findings = gate_report.allow_reason_findings_for_line(path, lineno, body)
     if MARKER.search(body) or body.startswith("SAFETY:"):
         return findings
-    body = MATH_SPAN.sub(" ", body)  # 数学记号段：算式是语言中立记号，豁免
+    body = mask_matches(MATH_SPAN, body)  # 数学记号段：算式是语言中立记号，豁免
     segs = [seg.strip(SEGMENT_TRIM) for seg in SEGMENT_SPLIT.split(body)]
     segs = [seg for seg in segs if seg]
     if not segs or all(DIRECTIVE_SEG.match(seg) or is_command_seg(seg) for seg in segs):
@@ -411,7 +426,7 @@ def markdown_problems(path: str, src: str, zone: str = ZONE_CHINESE) -> list[gat
             continue
         lang = fence_lang_by_line.get(offset)
         if lang is not None:
-            out += fence_comment_problems(path, offset + 1, QUOTE_PREFIX.sub("", line), lang)
+            out += fence_comment_problems(path, offset + 1, mask_matches(QUOTE_PREFIX, line), lang)
         else:
             out += markdown_line_problems(path, offset + 1, line, zone)
     return out
