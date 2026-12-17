@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from language_spec import chinese
+
 from i18n import language
 from i18n.support import assert_fail, assert_pass, scan
 
@@ -66,7 +68,7 @@ def test_zh_entry_with_corner_brackets_is_flagged(tmp_path):
         'gloss_app_title = "词汇"\ngloss_update_hint = "把应用拖入「应用程序」文件夹"\n',
     )
     assert fails
-    _, findings = language.language_findings(str(tmp_path))
+    _, findings = language_findings(str(tmp_path))
     assert "PROSE-FOREIGN" in [f.rule for f in findings]
 
 
@@ -95,7 +97,7 @@ def test_en_entry_with_backtick_hits_the_coderef_knife(tmp_path):
         'gloss_app_title = "Gloss"\ngloss_hint = "press `Cmd` to quit"\n',
     )
     assert fails
-    _, findings = language.language_findings(str(tmp_path))
+    _, findings = language_findings(str(tmp_path))
     assert len(findings) == 1
     assert findings[0].rule == "I18N-ENTRY-CODEREF"
 
@@ -108,7 +110,7 @@ def test_zh_entry_with_section_ref_hits_the_section_knife(tmp_path):
         'gloss_app_title = "词汇"\ngloss_hint = "详见 §3 的说明"\n',
     )
     assert fails
-    _, findings = language.language_findings(str(tmp_path))
+    _, findings = language_findings(str(tmp_path))
     assert len(findings) == 1
     assert findings[0].rule == "I18N-ENTRY-SECTION-REF"
 
@@ -122,7 +124,7 @@ def test_backtick_knife_short_circuits_char_level_findings(tmp_path):
         'gloss_app_title = "词汇"\ngloss_hint = "用「`设置`」面板"\n',
     )
     assert fails
-    _, findings = language.language_findings(str(tmp_path))
+    _, findings = language_findings(str(tmp_path))
     assert len(findings) == 1
     assert findings[0].rule == "I18N-ENTRY-CODEREF"
 
@@ -152,3 +154,12 @@ def test_language_rule_reports_clean_ok_line_with_entry_count(tmp_path):
     oks, fails = scan(tmp_path, "", "")
     assert fails == []
     assert "entries language-checked" in "\n".join(oks)
+
+
+def language_findings(root: str, loader=None):
+    """词条语言检查的会话化包装：中文区主体判定经适配器整批解析回填，测试
+    与门禁同走两相。"""
+    with chinese.engine_session():
+        items, findings = language.language_findings(root, loader)
+        findings = list(findings) + chinese.flush_pending()
+        return items, findings

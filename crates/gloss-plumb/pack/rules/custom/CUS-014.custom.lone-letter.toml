@@ -1,0 +1,72 @@
+id = "CUS-014.custom.lone-letter"
+version = 1
+name = "单个拉丁字母入中文正文（仓库散文档变体，只报）"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "[A-Za-z]"
+
+[[match.context]]
+side = "before"
+reject_pattern = "[A-Za-z]"
+
+[[match.context]]
+side = "after"
+reject_pattern = "[A-Za-z.]"
+
+[constraints]
+avoids = ["code_span", "refs_span", "paren_annot", "bare_terms"]
+
+[guide]
+action_zh = '''单个拉丁字母在仓库散文里按外文处理：换中文表述，或把机器记号收进行内代码并按代码流政策处理；通用术语可申请登记裸用。'''
+action_en = '''A lone Latin letter reads as foreign in repository prose: reword it in Chinese, hold machine symbols in inline code per the code-flow policy, or apply for registered bare use for common terms.'''
+
+[[tests]]
+name = "正例·孤字母判外文"
+input = "变量x与y的差。"
+expect_no_change = true
+expect_diagnostics = 2
+
+[[tests]]
+name = "正例·数字夹字母仍判"
+input = "分辨率1920x1080支持。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·两字母以上归外文规则管"
+input = "使用 Redis 做缓存。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·版本号里的孤字母照判（外文规则同位并发）"
+input = "当前版本为 v1.2.3。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·紧跟下脚点的单字母不判（归外文规则的判法）"
+input = "版本a.甲"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·登记词裸用放行"
+input = "把JSON数据存好。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·括注内免判"
+input = "状态良好（ok）。"
+expect_no_change = true
+expect_diagnostics = 0

@@ -132,6 +132,7 @@ REGISTERED_RULES = frozenset(
         "PROSE-PANGU",
         "PROSE-TRADITIONAL",
         "PROSE-ANCHOR",
+        "PROSE-NORM",
         "PROSE-CODEREF",
         "PROSE-SECTION-REF",
         "PROSE-LANGUAGE",

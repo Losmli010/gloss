@@ -22,6 +22,7 @@ import sys
 
 import check_review_template
 import gate_report
+from language_spec import chinese
 from language_spec.coderef import markdown_problems
 
 RULE_REVIEW_EMPTY = "REVIEW-EMPTY"
@@ -114,11 +115,15 @@ def prose_findings(body: str) -> list[gate_report.Finding]:
 
 def findings(root: str, body: str) -> list[gate_report.Finding]:
     """空正文单条判罚；非空正文走骨架、声明核对与书写规则三合一，返回带规
-    则标识的违规条目。"""
+    则标识的违规条目；字符级判定经中文区适配器的整批解析回填，一次正文一次
+    会话。"""
     empty = empty_body_findings(body)
     if empty:
         return empty
-    return skeleton_findings(body) + declaration_findings(body, root) + prose_findings(body)
+    with chinese.engine_session():
+        out = skeleton_findings(body) + declaration_findings(body, root) + prose_findings(body)
+        out += chinese.flush_pending()
+        return out
 
 
 def run(root: str, body: str) -> list[str]:

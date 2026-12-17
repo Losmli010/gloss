@@ -10,12 +10,26 @@ from __future__ import annotations
 import check_pr_prose
 import gate_report
 
-from language_spec import coderef
-from language_spec.coderef import (
-    MARKER,
-    markdown_problems,
-    prose_line_problems,
-)
+from language_spec import chinese, coderef
+from language_spec.coderef import MARKER
+
+
+def prose_line_problems(*args, **kwargs):
+    """行级判定的会话化包装：中文区主体判定经适配器整批解析回填，签名与被
+    测入口一致，测试与门禁同走两相。"""
+    with chinese.engine_session():
+        out = list(coderef.prose_line_problems(*args, **kwargs))
+        out += chinese.flush_pending()
+    return out
+
+
+def markdown_problems(*args, **kwargs):
+    """标记语言遍历的会话化包装：围栏注释与散文行的中文区判定经适配器整批
+    解析回填，签名与被测入口一致。"""
+    with chinese.engine_session():
+        out = list(coderef.markdown_problems(*args, **kwargs))
+        out += chinese.flush_pending()
+    return out
 
 
 def messages(findings: list[gate_report.Finding]) -> list[str]:
@@ -345,7 +359,10 @@ def test_markdown_inline_code_fullwidth_flagged() -> None:
 
 
 def test_markdown_inline_code_english_allowed() -> None:
-    assert markdown_problems("d.md", "运行 `just fmt` 与 `cargo test --workspace`。\n") == []
+    # 反引号掩蔽后行内代码不产任何违规；掩蔽空格落在标点前的体例诊断是仓
+    # 库档的新覆盖，走提示级基线，不计违规
+    problems = markdown_problems("d.md", "运行 `just fmt` 与 `cargo test --workspace`。\n")
+    assert [f for f in problems if not f.advisory] == []
 
 
 def test_commit_message_backtick_chinese_flagged() -> None:

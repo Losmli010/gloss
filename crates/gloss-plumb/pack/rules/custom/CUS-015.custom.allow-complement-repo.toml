@@ -1,0 +1,46 @@
+id = "CUS-015.custom.allow-complement-repo"
+version = 1
+name = "目标标点集之外的字符（仓库散文档变体，注记括号内不判）"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "error"
+authority = "E"
+confidence = 90
+auto_fixable = false
+fallback = true
+
+[match]
+kind = "complement"
+
+[constraints]
+avoids = ["measure_mark", "paren_annot"]
+
+[guide]
+action_zh = '''出现了目标标点集之外的字符：按语境判断它是误入（删去或改写）还是规范包未立规则的合法记号（保留并在反馈里说明）；注记括号内的内容不进本判罚。'''
+action_en = '''A character outside the target punctuation set appeared: judge per context whether it is stray input (drop or rewrite) or a legitimate mark the pack does not yet cover (keep and report it back); the inside of an annotation bracket is out of this rule's face.'''
+
+[[tests]]
+name = "正例·字符串味（规范包未立规则的残余面）"
+input = "写〖要点〗完毕。"
+expect_no_change = true
+expect_diagnostics = 2
+
+[[tests]]
+name = "反例·中文允许表与数字附随面放行"
+input = "增幅5%，水温20℃。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·注记括号内的记号不判（仓库档单语口径）"
+input = "按编码（UTF-8）字节计。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·附随符离开数字即判"
+input = "占比‰偏高。"
+expect_no_change = true
+expect_diagnostics = 1

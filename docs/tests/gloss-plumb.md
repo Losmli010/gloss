@@ -257,6 +257,7 @@
 | gloss_anchor_gate_flags_dangling_function_and_single_han_anchors | 注记括号锚点守卫的三判据 | 给定悬空、虚词粘着、单字粘着、双字锚定、例外词表与纯中文括注六类，当守卫判定，则前三类判罚、后三类放行，判据次序一致 | 2026-12-15 |
 | gloss_coherence_gate_flags_phrase_like_and_overlong_glosses | 锚连贯守卫的启发式 | 给定含虚词短语、超长从句、短术语与混语括注四类，当守卫判定，则前两类出候选、短术语与混语面不出 | 2026-12-15 |
 | line_han_free_gate_silences_lines_carrying_han | 英文行无汉字守卫 | 给定纯英文行、含汉字行与换行后英文行各一处命中，当守卫判定，则汉字行沉默、换行界隔离两行 | 2026-12-15 |
+| pangu_registered_gate_keeps_digits_and_terms_and_drops_lone_letters | 仓库档盘古变体守卫的面 | 给定数字相邻、已定豁免面、登记词相邻与孤立单字母各一处命中，当守卫判定，则数字面照判、已定豁免面放行、登记词保持盘古判罚、孤立单字母出面归外文判罚 | 2026-12-18 |
 
 ### `crates/gloss-plumb/src/match/firstset.rs`
 
@@ -480,7 +481,7 @@
 | region_map_reads_back_tables_by_kind | 区域表的按种类读回 | 给定两类各一跨度与一类缺席的表，当按种类读，则在册者读回一致、缺席者回空、种类清单与构造次序一致 | 2026-12-13 |
 | structure_merges_scanned_and_external_regions_by_kind | 装配是并表不是改判 | 给定混排文本（缩写词、图表编号、网址），当装配，则各类区域各进各自种类、联合面收全部片段、外部区域缺席为空表 | 2026-12-13 |
 | structure_carries_external_regions_and_rejects_bad_ones | 外部区域的携带与拒收 | 给定良构外部区域与越界、互相重叠的外部区域，当装配，则良构者原样进表，越界与重叠各交回类型化错误 | 2026-12-13 |
-| han_free_paren_pairs_enter_the_annot_kind_and_mixed_pairs_yield | 纯西文括注区认领与混排让位 | 给定全角括号对文本（一纯西文一混排），当装配，则内容不含汉字的对整对划区（含括号本身）、混排对整对让出且内层不再单独认领 | 2026-12-14 |
+| every_paired_paren_claims_the_annot_kind_and_nested_pairs_merge | 注记括号区扩为全部配对并合并嵌套 | 给定一纯西文对一含汉字对加一组嵌套对的全角括号文本，当装配，则每对整对划区（含括号本身，混排对不再让出）、嵌套对合并为单个极大跨度且区域表逐位良构 | 2026-12-18 |
 | translated_english_quotes_enter_the_annot_kind_untranslated_yield | 形态四引文注区认领与让位 | 给定弯引号对包英文短语或整句的文本，当装配，则内容无汉字且含词间空格、紧跟全角括号对（译文括注）的整段划区，无译文括注的不划区 | 2026-12-14 |
 | structure_reads_range_tokens_alongside_the_region_table | 记号清单与区域表同源 | 给定含数值范围的文本，当装配，则范围清单携带分类且跨度与区域表内的范围种类逐位一致 | 2026-12-13 |
 | structure_errors_are_typed_and_readable | 装配错误的类型化面 | 给定越界、种类重叠与覆盖越界三类错误，当读消息，则各自点名关键证据且可读 | 2026-12-13 |
@@ -638,7 +639,7 @@
 | the_english_face_excludes_the_chinese_only_rules_and_advises_two_quotes | 英文档的启用面 | 给定弹窗英文纯文本档，当读两面，则中文专属规则不在面、英文目标相符者默认启用、引号两条只报、中文专属引号条不点名——目标语言不符点名即拒绝在真包上成立 | 2026-12-15 |
 | the_two_english_popup_profiles_share_one_face | 英文两档共面 | 给定弹窗英文纯文本档与标记档，当比对启用面与只报面，则逐位相同——英文侧取舍尚未分化 | 2026-12-15 |
 | the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets | 音标档只认音标面 | 给定弹窗音标档，当读面与声明，则启用面恰为音标字符集一条、只报面空、目标读回空、作用面恰为音标面 | 2026-12-15 |
-| every_shipped_profile_is_one_of_the_five_popup_declarations | 出厂档案恰为弹窗五份 | 给定当前嵌入包，当列档案号，则恰为弹窗五份按字典序——没有消费方的档案不入库 | 2026-12-15 |
+| every_shipped_profile_is_the_popup_five_plus_the_repo_prose_declaration | 出货档案为弹窗五份加仓库散文档档 | 给定当前嵌入包，当列档案号，则恰为弹窗五份加仓库散文档档按字典序——没有消费方的档案不入库，英文区档与文档档随后续工作包落 | 2026-12-18 |
 | the_popup_semantic_face_is_eighty_rules_and_fully_guided | 语义通道恰为八十条且引导齐全 | 给定当前嵌入包与弹窗四个字段档，当求语义通道并集（机械资格两类除外），则恰八十条——`gloss-plumb` 规则七十一条加自有组九条，音标档的试验规则单归音标面——且每条引导中英非空，计划上限与覆盖由出货包锁定（工作包 3.6） | 2026-12-15 |
 
 ### `crates/gloss-plumb/tests/rule_cases.rs`

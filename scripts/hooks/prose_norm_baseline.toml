@@ -1,0 +1,1198 @@
+# 散文规范基线：提示级标识（PROSE-NORM）的存量放行面，条目按文件加规则号
+# 冻结发现合计上限。上限之内静默，超出即照报新增；基线只缩不涨——清理走
+# 体检入口（scripts/hooks/prose_norm_doctor.py），不手工放宽。每条目四字段：
+# 文件路径、规范包规则号、发现合计上限与登记日期。
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-005.punctuation.comma-space"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-016.punctuation.colon-space"
+max = 19
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-027.punctuation.quote-inner-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 12
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 9
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/pull_request_template.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/review_result_template.md"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/review_result_template.md"
+rule = "C2-016.punctuation.colon-space"
+max = 15
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/workflows/hooks.yml"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/workflows/hooks.yml"
+rule = "C5-015.mixed.proper-noun-degraded"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = ".github/workflows/release.yml"
+rule = "C5-015.mixed.proper-noun-degraded"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-005.punctuation.comma-space"
+max = 16
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-016.punctuation.colon-space"
+max = 43
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-055.punctuation.slash-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 14
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "AGENTS.md"
+rule = "C3-002.numeral.approx-hanzi"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "README.md"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "README.md"
+rule = "C2-016.punctuation.colon-space"
+max = 20
+registered = "2026-12-18"
+
+[[entry]]
+path = "README.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "SECURITY.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-016.punctuation.colon-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 5
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "assets/icons/README.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/i18n/zh.toml"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/i18n/zh.toml"
+rule = "C2-036.punctuation.ellipsis-form"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/src/app/loop_builder_macos.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/src/runtime/mod.rs"
+rule = "C3-002.numeral.approx-hanzi"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/src/update/install_shared.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-app/tests/pipeline.rs"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/code.md"
+rule = "C2-005.punctuation.comma-space"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/code.md"
+rule = "C2-016.punctuation.colon-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/code.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/discipline.md"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C2-005.punctuation.comma-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C2-053.punctuation.angle-bracket-book-title"
+max = 9
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/image_explain.md"
+rule = "C2-005.punctuation.comma-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/image_explain.md"
+rule = "C2-016.punctuation.colon-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/image_explain.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/sentence.md"
+rule = "C2-005.punctuation.comma-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/sentence.md"
+rule = "C2-016.punctuation.colon-space"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/sentence.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/sentence.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/word_card.md"
+rule = "C2-005.punctuation.comma-space"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/word_card.md"
+rule = "C2-016.punctuation.colon-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/word_card.md"
+rule = "C2-053.punctuation.angle-bracket-book-title"
+max = 9
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/word_card.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-core/src/pipeline/wordings.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/prompts/gate_judge.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/prompts/judge.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/prompts/judge.md"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 16
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/prompts/judge.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/prompts/judge.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/src/trend.rs"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/src/trend/axis.rs"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/src/trend/panel.rs"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-eval/src/view/overview.rs"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/Cargo.toml"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/common/composite.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/macos/shortcut.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/clipboard/image.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/events/mod.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/ffi/foreground.rs"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/memory.rs"
+rule = "C5-031.mixed.paren-annotation-dup"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/selection/clipboard.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-platform/src/windows/shortcut.rs"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "crates/gloss-plumb/src/bin/plumb/check.rs"
+rule = "C5-011.mixed.space-around-cn-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-005.punctuation.comma-space"
+max = 35
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-016.punctuation.colon-space"
+max = 58
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-027.punctuation.quote-inner-space"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 46
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 16
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 29
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C3-014.numeral.date-incomplete"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-005.punctuation.comma-space"
+max = 187
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-006.punctuation.dunhao-between-quotes"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-016.punctuation.colon-space"
+max = 12
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-027.punctuation.quote-inner-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 143
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-036.punctuation.ellipsis-form"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-055.punctuation.slash-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 128
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 73
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-app.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-005.punctuation.comma-space"
+max = 131
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-027.punctuation.quote-inner-space"
+max = 10
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 106
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 68
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 37
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-core.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 6
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C2-005.punctuation.comma-space"
+max = 79
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 21
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 7
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 7
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 11
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 11
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-eval.md"
+rule = "C3-037.numeral.thousands-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-005.punctuation.comma-space"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 14
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 15
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-llm.md"
+rule = "C3-037.numeral.thousands-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-005.punctuation.comma-space"
+max = 93
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-013.punctuation.dunhao-after-bracketed-ordinal"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-027.punctuation.quote-inner-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 32
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 11
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 9
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 16
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-platform.md"
+rule = "C3-033.numeral.bracketed-ordinal-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-005.punctuation.comma-space"
+max = 29
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-009.punctuation.dunhao-approx-number"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C3-032.numeral.arabic-ordinal-dunhao"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss-plumb.md"
+rule = "C3-037.numeral.thousands-dunhao"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss.md"
+rule = "C2-005.punctuation.comma-space"
+max = 6
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss.md"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss.md"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 5
+registered = "2026-12-18"
+
+[[entry]]
+path = "docs/tests/gloss.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "justfile"
+rule = "C2-030.punctuation.bracket-space"
+max = 3
+registered = "2026-12-18"
+
+[[entry]]
+path = "justfile"
+rule = "C2-058.punctuation.space-after-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "justfile"
+rule = "C5-011.mixed.space-around-cn-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "ruff.toml"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/ci/rerun_capacity_failures.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/ci/rerun_capacity_failures.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_agents_doc.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_agents_doc.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_commit_msg.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_commit_msg.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_duplication.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_duplication.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_pr_prose.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_pr_prose.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_pr_snapshot.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_pr_snapshot.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_comment.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_comment.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_result.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_result.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_template.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_review_template.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_test_bdd.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_test_bdd.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/check_test_bdd.py"
+rule = "C2-053.punctuation.angle-bracket-book-title"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/check_comments.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/check_comments.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/check_record_punct.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/check_record_punct.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/comment_map.py"
+rule = "C2-005.punctuation.comma-space"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/comment_map.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/comment_rules.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/comments/comment_rules.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/constraints/manifests.py"
+rule = "C2-024.punctuation.quote-unclosed"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/duplication_triage.md"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/duplication_triage.md"
+rule = "C2-016.punctuation.colon-space"
+max = 14
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/duplication_triage.md"
+rule = "C2-030.punctuation.bracket-space"
+max = 7
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/duplication_triage.md"
+rule = "C2-057.punctuation.space-before-punct"
+max = 8
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/duplication_triage.md"
+rule = "C2-058.punctuation.space-after-punct"
+max = 12
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/prose_norm_doctor.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/prose_norm_doctor.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/prose_norm_doctor.py"
+rule = "C5-011.mixed.space-around-cn-punct"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/run_text_gates.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/run_text_gates.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/test_index.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/hooks/test_index.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/perf/flamegraph.py"
+rule = "C2-036.punctuation.ellipsis-form"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/perf/perf-chart.py"
+rule = "C2-030.punctuation.bracket-space"
+max = 2
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/perf/perf-report.py"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/perf/selftest_wrapper.py"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/plumb/corpus_diff.py"
+rule = "C2-008.punctuation.dunhao-conjunction"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/plumb/corpus_diff.py"
+rule = "C2-039.punctuation.connector-numeric-range"
+max = 4
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/plumb/fetch_standards.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/plumb/fetch_standards.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/bundle_dmg.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/check_release_tag.py"
+rule = "C2-030.punctuation.bracket-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/gen_manifest.py"
+rule = "C2-005.punctuation.comma-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/gen_manifest.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/package_zip.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/package_zip.py"
+rule = "C5-011.mixed.space-around-cn-punct"
+max = 1
+registered = "2026-12-18"
+
+[[entry]]
+path = "scripts/release/smoke_app.py"
+rule = "C2-016.punctuation.colon-space"
+max = 1
+registered = "2026-12-18"

@@ -121,6 +121,26 @@ fn west_segment(chars: &[char], west_at: usize) -> Vec<char> {
     chars.get(low..high).unwrap_or(&[]).to_vec()
 }
 
+pub fn pangu_registered_gate(input: &super::named::GuardInput<'_>) -> bool {
+    let chars = input.chars;
+    let (start, end) = (input.span.start(), input.span.end());
+    if end - start != 1 {
+        return false;
+    }
+    let Some(west) = chars.get(start).copied() else {
+        return false;
+    };
+    if west.is_ascii_digit() {
+        return digit_adjacency_judged(chars, start);
+    }
+    let prev_han = char_before(chars, start).is_some_and(is_han);
+    let next_han = chars.get(start + 1).copied().is_some_and(is_han);
+    if !prev_han && !next_han {
+        return false;
+    }
+    input.sheets.has_term(&term_token(chars, start))
+}
+
 fn segment_letter_runs_lone(segment: &[char]) -> bool {
     let mut index = 0usize;
     let mut lone = false;
@@ -261,6 +281,10 @@ pub fn entries() -> Vec<(GuardId, GuardFn)> {
             pangu_pair_gate as GuardFn,
         ),
         (
+            GuardId::parse("pangu-registered-gate").expect("built-in id must parse"),
+            pangu_registered_gate as GuardFn,
+        ),
+        (
             GuardId::parse("gloss-anchor-gate").expect("built-in id must parse"),
             gloss_anchor_gate as GuardFn,
         ),
@@ -355,6 +379,48 @@ mod tests {
         assert!(
             pangu_pair_gate(&lone_input),
             "a lone letter stays on the pangu face"
+        );
+    }
+
+    #[test]
+    fn pangu_registered_gate_keeps_digits_and_terms_and_drops_lone_letters() {
+        use crate::core::span::Span;
+        use crate::r#match::named::GuardInput;
+        use crate::scan::class::Sheets;
+        let registered = Sheets::try_new(
+            Vec::new(),
+            ('“', '”'),
+            Vec::new(),
+            Vec::new(),
+            vec!["JSON".to_owned()],
+        )
+        .unwrap_or_else(|error| panic!("fixture fact sheet must be valid: {error}"));
+        assert!(
+            judge("部署版本3服务", 4, 5, pangu_registered_gate),
+            "the digit side judges like the pair gate"
+        );
+        assert!(
+            !judge("写于2008年8月8日", 5, 6, pangu_registered_gate),
+            "the decided exemption faces stay exempt"
+        );
+        let term_chars = ['把', 'J', 'S', 'O', 'N', '数'];
+        let open = GuardInput {
+            chars: &term_chars,
+            span: Span::new(1, 2).unwrap_or_else(|error| panic!("fixture span: {error}")),
+            sheets: &registered,
+        };
+        assert!(
+            pangu_registered_gate(&open),
+            "a registered term keeps its pangu judgment"
+        );
+        let lone_input = GuardInput {
+            chars: &['变', '量', 'x', '与', 'y'],
+            span: Span::new(2, 3).unwrap_or_else(|error| panic!("fixture span: {error}")),
+            sheets: &Sheets::minimal(),
+        };
+        assert!(
+            !pangu_registered_gate(&lone_input),
+            "a lone letter leaves the pangu face for the foreign rule"
         );
     }
 

@@ -31,6 +31,7 @@ import sys
 from dataclasses import replace
 
 import gate_report
+from language_spec import chinese
 from language_spec.coderef import prose_line_problems
 
 ALLOWED_TYPES = "feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert"
@@ -99,7 +100,18 @@ def prose_findings(lines: list[str]) -> list[gate_report.Finding]:
 
 def findings(msg: str) -> list[gate_report.Finding]:
     """校验一条提交信息，返回带规则标识的违规条目；判定顺序即规范本体——
-    空、格式、主题、长度、空行逐关放行，书写规则殿后收全部条目。"""
+    空、格式、主题、长度、空行逐关放行，书写规则殿后收全部条目。书写纪律
+    的字符级判定经中文区适配器的整批解析回填，一条消息一次会话，引擎发现
+    与表述条目统一折入书写纪律标识。"""
+    with chinese.engine_session():
+        out = _findings(msg)
+        out += [
+            f if f.advisory else replace(f, rule=RULE_COMMIT_PROSE) for f in chinese.flush_pending()
+        ]
+        return out
+
+
+def _findings(msg: str) -> list[gate_report.Finding]:
     lines = split_message(msg)
     if not lines:
         return [

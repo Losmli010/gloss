@@ -9,6 +9,9 @@ max_rounds = 4
 max_chars = 65536
 
 [disables]
+"CUS-015.custom.allow-complement-repo" = "补集的仓库变体只属仓库散文档档（注记括号内豁免），弹窗档由 CUS-001 照常"
+"CUS-013.custom.pangu-registered" = "立场漂移三：盘古的仓库变体只管数字与登记词，弹窗档由 CUS-003 承接"
+"CUS-014.custom.lone-letter" = "立场漂移一：弹窗档单个拉丁字母放行（仓库档判外文），孤字母判罚是仓库散文档变体"
 "C5-032.mixed.paren-latin-strip" = "括注里的英文是划词翻译的产品形态，不删"
 "C5-033.mixed.latin-stray" = "零英文口径的兜底诊断：括注正形在本档合法，由 C5-034 管"
 "C2-062.punctuation.backtick-cn" = "反引号只由开发侧的代码流政策调用，弹窗场景不判"

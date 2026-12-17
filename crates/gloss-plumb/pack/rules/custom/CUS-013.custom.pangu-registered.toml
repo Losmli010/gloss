@@ -1,0 +1,59 @@
+id = "CUS-013.custom.pangu-registered"
+version = 1
+name = "汉字与数字或登记词相邻应留空格，孤字母不入面（仓库散文档变体）"
+category = "custom"
+targets = ["zh"]
+scope = "field"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "pattern"
+pattern = "[0-9A-Za-z]"
+guard = "pangu-registered-gate"
+
+[constraints]
+avoids = ["code_span", "refs_span", "paren_annot"]
+
+[guide]
+action_zh = '''汉字与数字或登记词之间补一个半角空格（盘古之白）；日期、时刻、序次、量级与计量写法豁免，不补。'''
+action_en = '''Insert one halfwidth space between hanzi and a numeral or a registered term (pangu spacing); date, time, ordinal, magnitude and measurement notations are exempt and get none.'''
+
+[[tests]]
+name = "正例·版本3仍判缺空格"
+input = "版本3发布。"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·登记词相邻归盘古判罚"
+input = "把JSON数据存好。"
+expect_no_change = true
+expect_diagnostics = 2
+
+[[tests]]
+name = "反例·日期时刻豁免"
+input = "2008年8月8日，发布会召开。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·序次引导字领起的数字串豁免"
+input = "修订第3章与图3说明。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·孤字母不入面（归外文判罚管）"
+input = "变量x与y的差。"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两字母以上段落不入面"
+input = "使用Rust写代码。"
+expect_no_change = true
+expect_diagnostics = 0
