@@ -64,6 +64,34 @@ def test_link_and_badge_exempt() -> None:
     assert prose_line_problems("t", 1, "[![CI](a.svg)](b)") == []
 
 
+def test_structural_masking_is_equal_length_and_in_place() -> None:
+    samples = (
+        (coderef.LIST_MARKER, "- 已完成的条目"),
+        (coderef.CHECKBOX_MARK, "[x] 已完成的条目"),
+        (coderef.CODE_SPAN, "改动见 `docs/a.md` 收尾"),
+        (coderef.PLACEHOLDER_SPAN, "占位 {{name}} 收尾"),
+        (coderef.MATH_SPAN, "算式 $x^2$ 收尾"),
+        (coderef.DATE_RE, "日期 2026-09-19 收尾"),
+        (coderef.QUOTE_PREFIX, "> 引用行"),
+    )
+    for pattern, text in samples:
+        masked = coderef.mask_matches(pattern, text)
+        assert len(masked) == len(text), pattern.pattern
+        assert all(a == b or a == " " for a, b in zip(masked, text)), pattern.pattern
+
+
+def test_mask_fills_whole_segment_with_spaces() -> None:
+    assert coderef.mask("记号ab") == "    "
+
+
+def test_strip_links_masks_nested_badge_without_shifting_offsets() -> None:
+    text = "徽章 [![封面](a.svg)](b) 与 [站点](http://x) 收尾。"
+    masked = coderef.strip_links(text)
+    assert len(masked) == len(text)
+    assert masked[:3] == "徽章 "
+    assert masked.endswith("收尾。")
+
+
 def test_allow_marker_regex() -> None:
     assert MARKER.search("let x = 1; # secrets:allow")
 
