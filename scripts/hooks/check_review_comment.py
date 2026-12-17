@@ -20,13 +20,18 @@ from __future__ import annotations
 import sys
 
 import gate_report
+from language_spec import chinese
 from language_spec.coderef import markdown_problems
 
 
 def findings(body: str) -> list[gate_report.Finding]:
     """评论正文书写规则：与拉取请求正文同一遍历，标识沿用登记表内的书写规
-    则标识，软约束候选保留原标识与警告属性。"""
-    return list(markdown_problems("review comment", body))
+    则标识，软约束候选保留原标识与警告属性；字符级判定经中文区适配器的整
+    批解析回填，一次正文一次会话。"""
+    with chinese.engine_session():
+        out = list(markdown_problems("review comment", body))
+        out += chinese.flush_pending()
+        return out
 
 
 def run(body: str) -> list[str]:

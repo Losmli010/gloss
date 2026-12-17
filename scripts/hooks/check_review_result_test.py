@@ -67,7 +67,9 @@ def make_root(tmp_path: Path) -> str:
 
 
 def rules(root: str, body: str) -> list[str]:
-    return [f.rule for f in check_review_result.findings(root, body)]
+    # 违规清单只收硬违规：软约束候选（锚点连贯与提示级规范诊断）走警告通道
+    # 不计违规，与门禁的退出码口径一致
+    return [f.rule for f in check_review_result.findings(root, body) if not f.advisory]
 
 
 # ---- 空正文分支 ----
@@ -92,7 +94,9 @@ def test_empty_body_remedy_points_to_writing_the_result(tmp_path: Path) -> None:
 
 
 def test_conforming_submission_passes(tmp_path: Path) -> None:
-    assert check_review_result.findings(make_root(tmp_path), CONFORMING) == []
+    # 合规正文零硬违规；体例新覆盖（提示级）走基线警告通道，不计违规
+    found = check_review_result.findings(make_root(tmp_path), CONFORMING)
+    assert [f for f in found if not f.advisory] == []
 
 
 def test_missing_section_flagged(tmp_path: Path) -> None:

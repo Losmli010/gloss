@@ -25,6 +25,7 @@ from dataclasses import replace
 
 import check_commit_msg
 import gate_report
+from language_spec import chinese
 from language_spec.coderef import markdown_problems
 
 # 模板必需小节清单的来源；小节指二级标题
@@ -69,11 +70,16 @@ def section_findings(sections: list[str], body: str) -> list[gate_report.Finding
 
 def body_findings(body: str) -> list[gate_report.Finding]:
     """正文书写规则：硬违规统一归入正文标识，软约束候选保留原标识与警告属
-    性走警告通道。"""
-    return [
-        f if f.advisory else replace(f, rule=RULE_PR_PROSE)
-        for f in markdown_problems("pull request body", body)
-    ]
+    性走警告通道；字符级判定经中文区适配器的整批解析回填，一次正文一次会
+    话，引擎发现同折正文标识。"""
+    with chinese.engine_session():
+
+        def fold(findings: list[gate_report.Finding]) -> list[gate_report.Finding]:
+            return [f if f.advisory else replace(f, rule=RULE_PR_PROSE) for f in findings]
+
+        out = fold(list(markdown_problems("pull request body", body)))
+        out += fold(chinese.flush_pending())
+        return out
 
 
 def title_findings(title: str) -> list[gate_report.Finding]:

@@ -26,6 +26,7 @@ if _HOOKS not in sys.path:
     sys.path.insert(0, _HOOKS)
 
 import gate_report  # noqa: E402
+from language_spec import chinese  # noqa: E402
 
 from comments import (  # noqa: E402
     check_docs,
@@ -90,19 +91,27 @@ def collect(
         sys.exit(gate_report.EXIT_INFRA)
     found: list[gate_report.Finding] = []
     advisories: list[gate_report.Finding] = []
-    for path in paths:
-        rel = os.path.relpath(path, root)
-        gate = next((gate for gate in gates if gate.handles(rel)), None)
-        if gate is None:
-            continue
-        try:
-            src = read_src(path, loader)
-        except (OSError, UnicodeDecodeError) as exc:
-            gate_report.fail(
-                gate_report.infra_failure("cannot read tracked file: %s" % rel, evidence=str(exc))
-            )
-            sys.exit(gate_report.EXIT_INFRA)
-        for finding in gate.check(rel, src):
+    with chinese.engine_session():
+        for path in paths:
+            rel = os.path.relpath(path, root)
+            gate = next((gate for gate in gates if gate.handles(rel)), None)
+            if gate is None:
+                continue
+            try:
+                src = read_src(path, loader)
+            except (OSError, UnicodeDecodeError) as exc:
+                gate_report.fail(
+                    gate_report.infra_failure(
+                        "cannot read tracked file: %s" % rel, evidence=str(exc)
+                    )
+                )
+                sys.exit(gate_report.EXIT_INFRA)
+            for finding in gate.check(rel, src):
+                if finding.advisory:
+                    advisories.append(gate_report.warn(finding))
+                else:
+                    found.append(gate_report.fail(finding))
+        for finding in chinese.flush_pending():
             if finding.advisory:
                 advisories.append(gate_report.warn(finding))
             else:

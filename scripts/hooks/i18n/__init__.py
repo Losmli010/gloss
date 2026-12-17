@@ -17,6 +17,7 @@ import sys
 from typing import Any
 
 import gate_report
+from language_spec import chinese
 
 from . import catalog, language, literal, loadpoint, registry
 from .literal import SCAN_DIRS
@@ -32,44 +33,49 @@ def render(finding: gate_report.Finding) -> str:
 
 def collect(root: str, loader: Any = None) -> tuple[list[str], list[gate_report.Finding]]:
     """执行五条检查，违规随执行流即时经统一诊断出口打到标准错误，返回通过与
-    违规条目两个清单；装入器在场时文件读取走共享缓存，缺省自行读取。"""
+    违规条目两个清单；装入器在场时文件读取走共享缓存，缺省自行读取。词条与
+    注册表两面的字符级判定经中文区适配器的整批解析回填，一次门禁一次会话；
+    软约束候选（注记括号连贯与提示级规范诊断）走警告前缀与警告汇总，不计违
+    规清单与退出码。
+    """
     literal.guard_scan_dirs(root)
     found: list[gate_report.Finding] = []
-
-    for finding in literal.literal_findings(root, loader):
-        found.append(finding)
+    advisories: list[gate_report.Finding] = []
+    with chinese.engine_session():
+        found, counts = _checked(root, loader)
+        for finding in chinese.flush_pending():
+            (advisories if finding.advisory else found).append(finding)
+    for finding in found:
         gate_report.fail(finding)
-
-    include_files, loadpoint_items = loadpoint.loadpoint_findings(root, loader)
-    for finding in loadpoint_items:
-        found.append(finding)
-        gate_report.fail(finding)
-
-    toml_files, catalog_items = catalog.catalog_findings(root, loader)
-    for finding in catalog_items:
-        found.append(finding)
-        gate_report.fail(finding)
-
-    catalog.guard_catalog_files(root)
-    entries, language_items = language.language_findings(root, loader)
-    for finding in language_items:
-        found.append(finding)
-        gate_report.fail(finding)
-
-    registry.guard_registry_files(root)
-    registry_entries, registry_items = registry.registry_findings(root, loader)
-    for finding in registry_items:
-        found.append(finding)
-        gate_report.fail(finding)
-
+    for finding in advisories:
+        gate_report.warn(finding)
+    if advisories:
+        gate_report.warning_summary(advisories)
     oks = []
     if not found:
         oks.append(
             "%s (%s production literals + %d .rs include sites + %d TOML entry-key files"
             " + %d entries language-checked + %d registry entries key-and-language-checked)"
-            % (RULE, SCAN_DIRS, include_files, toml_files, entries, registry_entries)
+            % ((RULE, SCAN_DIRS) + counts)
         )
     return oks, found
+
+
+def _checked(root: str, loader: Any) -> tuple[list[gate_report.Finding], tuple[int, int, int, int]]:
+    found: list[gate_report.Finding] = []
+    for finding in literal.literal_findings(root, loader):
+        found.append(finding)
+    include_files, loadpoint_items = loadpoint.loadpoint_findings(root, loader)
+    found += loadpoint_items
+    toml_files, catalog_items = catalog.catalog_findings(root, loader)
+    found += catalog_items
+    catalog.guard_catalog_files(root)
+    entries, language_items = language.language_findings(root, loader)
+    found += language_items
+    registry.guard_registry_files(root)
+    registry_entries, registry_items = registry.registry_findings(root, loader)
+    found += registry_items
+    return found, (include_files, toml_files, entries, registry_entries)
 
 
 def run(root: str, loader: Any = None) -> tuple[list[str], list[str]]:

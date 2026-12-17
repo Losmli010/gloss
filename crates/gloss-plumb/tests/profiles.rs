@@ -197,7 +197,7 @@ fn the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets() {
 }
 
 #[test]
-fn every_shipped_profile_is_one_of_the_five_popup_declarations() {
+fn every_shipped_profile_is_the_popup_five_plus_the_repo_prose_declaration() {
     let mut names: Vec<&str> = shipped()
         .profiles()
         .iter()
@@ -212,8 +212,9 @@ fn every_shipped_profile_is_one_of_the_five_popup_declarations() {
             "popup_phonetic",
             "popup_zh_markup",
             "popup_zh_plain",
+            "repo_zh",
         ],
-        "仓库三份（散文档、英文区、文档档）随第六与第七批落，本批只有弹窗五份"
+        "工作包 6.2 落仓库散文档档一份；英文区档随 6.3、文档档随 7.4，没有消费方的档案不入库"
     );
 }
 

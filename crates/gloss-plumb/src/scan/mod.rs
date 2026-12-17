@@ -363,25 +363,20 @@ fn is_han(ch: char) -> bool {
 }
 
 fn paren_annotations(chars: &[char]) -> Vec<Span> {
-    let mut out = Vec::new();
+    let mut pairs = Vec::new();
     let mut at = 0usize;
     while at < chars.len() {
         if chars.get(at) == Some(&'（')
             && let Some(close) = matching_paren(chars, at)
+            && let Ok(span) = Span::new(at, close + 1)
         {
-            if !chars
-                .get(at + 1..close)
-                .is_some_and(|body| body.iter().copied().any(is_han))
-                && let Ok(span) = Span::new(at, close + 1)
-            {
-                out.push(span);
-            }
+            pairs.push(span);
             at = close + 1;
             continue;
         }
         at += 1;
     }
-    out
+    merge(pairs)
 }
 
 fn matching_paren(chars: &[char], open: usize) -> Option<usize> {
@@ -563,12 +558,18 @@ mod tests {
     }
 
     #[test]
-    fn han_free_paren_pairs_enter_the_annot_kind_and_mixed_pairs_yield() {
+    fn every_paired_paren_claims_the_annot_kind_and_nested_pairs_merge() {
         let map = tables_of("试用（draft v2）稿与（中文 draft）档", &[]);
         assert_eq!(
             map.table(RegionKind::ParenAnnot),
-            &[span(2, 12)],
-            "the han-free pair claims the region, the mixed pair yields"
+            &[span(2, 12), span(14, 24)],
+            "each balanced pair claims the region, han bodies included"
+        );
+        let map = tables_of("资源面（系统（macOS）的图标随包走），构建。", &[]);
+        assert_eq!(
+            map.table(RegionKind::ParenAnnot),
+            &[span(3, 20)],
+            "nested pairs merge into one maximal span"
         );
     }
 
