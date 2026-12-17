@@ -3,6 +3,8 @@
 //! （声明点开关测试编译）可见，生产构建不含本件；测试的验收意图随两测试模
 //! 块的记录文件。
 
+use gloss_plumb::core::ids::RuleId;
+
 use crate::task::{OutcomeStructured, TaskInput, TaskOutcome};
 
 pub(crate) fn outcome(
@@ -47,4 +49,8 @@ pub(crate) fn code(examples: &[&str]) -> OutcomeStructured {
 
 pub(crate) fn has(violations: &[super::LangCategory], category: super::LangCategory) -> bool {
     violations.contains(&category)
+}
+
+pub(crate) fn rule_id(raw: &str) -> RuleId {
+    RuleId::parse(raw).unwrap_or_else(|error| panic!("fixture rule id must parse: {error}"))
 }

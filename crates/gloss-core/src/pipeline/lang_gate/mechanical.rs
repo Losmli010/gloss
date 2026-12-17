@@ -31,7 +31,7 @@ pub(crate) struct FieldVerdict {
 }
 
 pub(crate) struct FieldChannel<'a> {
-    pub(crate) profile: Option<&'static CompiledProfile>,
+    pub(crate) profile: Option<&'a CompiledProfile>,
     pub(crate) external: &'a [(usize, usize)],
     pub(crate) target: &'a Lang,
     pub(crate) force_audit: bool,
@@ -238,6 +238,11 @@ pub(crate) fn passes_contract(kind: crate::task::TaskKind, text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::model::Lang;
+    use gloss_plumb::core::ids::ProfileId;
+    use gloss_plumb::core::weight::Authority;
+    use gloss_plumb::engine::TargetLang;
+    use gloss_plumb::r#match::Scope;
+
     use crate::schema;
     use crate::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
 
@@ -280,17 +285,40 @@ mod tests {
 
     #[test]
     fn an_oversized_field_is_judged_without_being_fixed() {
-        let mut note = String::from("中文,逗号。");
-        note.push_str("。".repeat(65_540).as_str());
-        let audit = audit_of(&note);
+        let comma = "C1-007.character.comma-halfwidth";
+        let budgeted = CompiledProfile {
+            id: ProfileId::parse("popup_budget_probe")
+                .unwrap_or_else(|error| panic!("fixture profile id must parse: {error}")),
+            title: "预算探针档".to_owned(),
+            target: Some(TargetLang::Zh),
+            scopes: vec![Scope::Field],
+            threshold: Some(Authority::B),
+            budget: Some(Budget {
+                max_rounds: 4,
+                max_chars: Some(3),
+            }),
+            enabled: vec![crate::lang_gate::tests_fixtures::rule_id(comma)],
+            advised: Vec::new(),
+        };
+        let channel = FieldChannel {
+            profile: Some(&budgeted),
+            external: &[],
+            target: &Lang::Zh,
+            force_audit: false,
+        };
+        let verdict = judge_field(super::super::engine(), "甲,乙。", &channel);
         assert!(
-            audit.normalized.is_none(),
+            verdict.fixed.is_none(),
             "beyond the char budget the field is judged, never fixed"
         );
         assert!(
-            !audit.violations.is_empty(),
-            "the oversized field still gets its diagnostics: {:?}",
-            audit.violations
+            !verdict.findings.is_empty(),
+            "the over-budget field still gets its diagnostics: {:?}",
+            verdict.findings
+        );
+        assert!(
+            verdict.chars == "甲,乙。".chars().collect::<Vec<_>>(),
+            "the judged text is the unfixed original"
         );
     }
 
