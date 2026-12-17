@@ -1,7 +1,7 @@
 """语料生成器的单测：差分片段、嫁接与嵌入的构造面、引擎复验的判定、候选
-收集与去重、样例集的建议排除、双次运行逐位一致（确定性）。引擎交互用假
-二进制替身——一个按标记字符回发现的小脚本，不起真实引擎，不依赖构建产
-物；真实引擎的判定面由夜间配方压。"""
+收集与去重、样例集的建议排除、双次运行逐位一致（确定性）、缺省档案取包内
+全部。引擎交互用假二进制替身——一个按标记字符回发现的小脚本，不起真实
+引擎，不依赖构建产物；真实引擎的判定面由夜间配方压。"""
 
 from __future__ import annotations
 
@@ -388,6 +388,140 @@ def test_run_rejects_when_engine_never_agrees(
     assert _read_jsonl(os.path.join(out, "injected.jsonl")) == []
     assert _read_jsonl(os.path.join(out, "rewrite_samples.jsonl")) == []
     assert _read_jsonl(os.path.join(out, "adversarial.jsonl"))
+
+
+def test_run_defaults_to_every_profile_in_the_pack(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    profiles = os.path.join(env["root"], "crates", "gloss-plumb", "pack", "profiles")
+    with open(os.path.join(profiles, "pool_en.toml"), "w", encoding="utf-8") as handle:
+        handle.write(
+            textwrap.dedent(
+                """\
+                id = "pool_en"
+                title = "英文测试档案"
+                target = "en"
+                scopes = ["field"]
+                """
+            )
+        )
+    code, out = run_generator(env, tmp_path, [])
+    assert code == 0, "缺省档案取包内全部，多档案不归用法错"
+    with open(os.path.join(out, "injected.jsonl"), encoding="utf-8") as handle:
+        assert handle.read(), "缺省面内仍产样本"
+
+
+def test_coverage_manifest_records_cross_rule_rejections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    collide = textwrap.dedent(
+        """\
+        #!/usr/bin/env python3
+        import json
+        import sys
+        for line in sys.stdin:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            text = row["text"]
+            findings = []
+            index = text.find("%s")
+            if index >= 0:
+                findings.append(
+                    {
+                        "rule": "R1.custom.mark",
+                        "category": "character",
+                        "start": index,
+                        "end": index + 1,
+                        "severity": "info",
+                        "advisory": False,
+                    }
+                )
+            findings.append(
+                {
+                    "rule": "R9.foreign",
+                    "category": "character",
+                    "start": 0,
+                    "end": 1,
+                    "severity": "info",
+                    "advisory": False,
+                }
+            )
+            print(json.dumps({"id": row["id"], "findings": findings}))
+        """
+        % MARKER
+    )
+    foreign = os.path.join(tmp_path, "collide-plumb")
+    write_fake_engine(foreign, collide)
+    saved = env["bin"]
+    env["bin"] = foreign
+    code, out = run_generator(env, tmp_path, [])
+    env["bin"] = saved
+    assert code == 0
+    with open(os.path.join(out, "coverage.json"), encoding="utf-8") as handle:
+        coverage = json.load(handle)
+    entry = coverage["pool_zh"]["R1.custom.mark"]
+    assert entry["rejected_cross_rule"] >= 1, (
+        "本规则命中在场、期望文本只余外来诊断的拒收归碰撞：%s" % entry
+    )
+
+
+def test_coverage_manifest_records_text_level_collisions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path, monkeypatch)
+    cofire = textwrap.dedent(
+        """\
+        #!/usr/bin/env python3
+        import json
+        import sys
+        for line in sys.stdin:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            text = row["text"]
+            findings = []
+            index = text.find("%s")
+            if index >= 0:
+                findings.append(
+                    {
+                        "rule": "R1.custom.mark",
+                        "category": "character",
+                        "start": index,
+                        "end": index + 1,
+                        "severity": "info",
+                        "advisory": False,
+                    }
+                )
+                findings.append(
+                    {
+                        "rule": "R9.foreign",
+                        "category": "character",
+                        "start": index,
+                        "end": index + 1,
+                        "severity": "info",
+                        "advisory": False,
+                    }
+                )
+            print(json.dumps({"id": row["id"], "findings": findings}))
+        """
+        % MARKER
+    )
+    fake = os.path.join(tmp_path, "cofire-plumb")
+    write_fake_engine(fake, cofire)
+    saved = env["bin"]
+    env["bin"] = fake
+    code, out = run_generator(env, tmp_path, [])
+    env["bin"] = saved
+    assert code == 0
+    with open(os.path.join(out, "coverage.json"), encoding="utf-8") as handle:
+        coverage = json.load(handle)
+    entry = coverage["pool_zh"]["R1.custom.mark"]
+    assert entry["rejected_cross_rule"] >= 1, (
+        "邻规则只在错误形上连带产出、期望文本已是全规则不动点的拒收归碰撞：%s" % entry
+    )
 
 
 def test_run_reports_unknown_profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

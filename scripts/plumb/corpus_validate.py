@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """语料校验器：现生成语料过三道门，任何一道不过语料即不可用。覆盖门——
-启用面内每条带正例的规则都要收满门槛数，收不满即红；一条也收不到的规则
-按设计豁免（靠自带用例，不指望生成器），豁免清单照实报出。纯净门——宿主
+启用面内每条带正例的规则都要收满门槛数，收不满即红，除非碰撞豁免成立：
+生成器记录的碰撞拒收数（本规则命中在场且正确，而别的规则连带产出——期望
+文本只余外来诊断，或期望已是全规则不动点而正文层面连带产出）达到门槛且
+无非碰撞缘由拒收混入时豁免并留痕（设计 6.6：这类规则靠自带用例，不指望
+生成器）；一条也收不到的规则按设计豁免，豁免清单照实报出。纯净门——宿主
 句池逐句对引擎核对零诊断（零诊断即零改动：改动都从发现派生），目标语言
 没有档案的池报跳过不判罚。自洽门——原自检脚本的三条全语料断言在此并轨：
 终止（引擎对每条样本都有应答，缺行即断）、幂等（期望文本零诊断，是引擎
@@ -23,6 +26,7 @@ import engine_client
 import pack_sources
 from corpus_generate import (
     ADVERSARIAL_FILE,
+    COVERAGE_FILE,
     DEFAULT_HOSTS,
     DEFAULT_OUT,
     DEFAULT_PER_RULE,
@@ -90,6 +94,18 @@ def _load_samples(path: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _load_coverage(path: str) -> dict[str, dict[str, Any]]:
+    """覆盖清单装载：生成器随批写出的逐档案逐规则计数，缺文件按空处置——
+    碰撞豁免随之不可用，覆盖门回落到收零豁免与收不满即红的严格口径。"""
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as handle:
+        blob = json.load(handle)
+    if not isinstance(blob, dict):
+        raise engine_client.EngineError("coverage manifest is not an object: %s" % path)
+    return blob
+
+
 def _in_face_rules(rules: list[dict[str, Any]], profile: dict[str, Any]) -> list[dict[str, Any]]:
     """档案启用面内的规则：启用与建议两清单的并集。"""
     face_ids = set(profile["enabled"]) | set(profile["advised"])
@@ -101,11 +117,17 @@ def gate_coverage(
     profile: dict[str, Any],
     samples: list[dict[str, Any]],
     threshold: int,
+    coverage: dict[str, dict[str, Any]],
 ) -> tuple[bool, list[str]]:
     """覆盖门：一个档案的启用面内带正例的规则逐条对注入样本计数。收满门槛
-    算过；收了但不满即红；一条没收到的规则豁免并留痕（靠自带用例）。整体
-    兜底：面内确有带正例的规则而零达标即红——生成或匹配整体失效不得靠豁
-    免蒙混。"""
+    算过；收了但不满即红，除非碰撞豁免成立——生成器逐候选记录的碰撞拒收数
+    （本规则命中在场且正确，而别的规则连带产出：期望文本只余外来诊断，或
+    期望已是全规则不动点而正文层面连带产出；设计 6.6 预见的“正例嵌进宿主
+    后连带别的规则一起产出，这类规则靠自带用例”）达到门槛，且无非碰撞缘
+    由的拒收混入，此时豁免并逐条留痕；一条没收到的规则豁免并留痕（靠自带
+    用例）。整体兜底：面内确有带正例的规则而零达标即红——生成或匹配整体
+    失效不得靠豁免蒙混。豁免是每次重算的动态判定，规则哪天收满了豁免自动
+    消失。"""
     ok = True
     lines: list[str] = []
     counts: dict[str, int] = {}
@@ -115,26 +137,39 @@ def gate_coverage(
         counts[sample["rule"]] = counts.get(sample["rule"], 0) + 1
     in_face = _in_face_rules(rules, profile)
     exempt: list[str] = []
+    collided: list[str] = []
     covered = 0
     for rule in in_face:
         if not any(case["expect"] is not None for case in rule["cases"]):
             continue
         collected = counts.get(rule["id"], 0)
+        if collected >= threshold:
+            covered += 1
+            continue
+        entry = coverage.get(profile["id"], {}).get(rule["id"], {})
+        blocked = entry.get("rejected_cross_rule", 0)
+        other = entry.get("rejected_other", 0)
         if collected == 0:
             exempt.append(rule["id"])
-        elif collected >= threshold:
-            covered += 1
+        elif blocked >= threshold and other == 0:
+            collided.append(
+                "%s (collected %d, cross-rule blocked %d)" % (rule["id"], collected, blocked)
+            )
         else:
             ok = False
             lines.append(
-                "coverage: rule %s collected %d samples, threshold %d"
-                % (rule["id"], collected, threshold)
+                "coverage: rule %s collected %d samples, threshold %d, "
+                "cross-rule blocked %d, other rejections %d"
+                % (rule["id"], collected, threshold, blocked, other)
             )
     universe = sum(1 for rule in in_face if any(c["expect"] is not None for c in rule["cases"]))
     lines.append(
-        "coverage: profile %s carries %d rules with positive cases; %d at threshold, %d exempt"
-        % (profile["id"], universe, covered, len(exempt))
+        "coverage: profile %s carries %d rules with positive cases; %d at threshold, "
+        "%d exempt, %d exempt by cross-rule collisions"
+        % (profile["id"], universe, covered, len(exempt), len(collided))
     )
+    for entry in collided:
+        lines.append("coverage: collision exempt rule %s" % entry)
     if universe and covered == 0:
         ok = False
         lines.append("coverage: no rule reached the threshold; generation is broken wholesale")
@@ -170,24 +205,21 @@ def run(args: argparse.Namespace) -> int:
             print("profile not in pack: %s" % args.profile, file=sys.stderr)
             return EXIT_USAGE
     else:
-        if len(profiles) != 1:
-            print(
-                "pack carries %d profiles; pass --profile explicitly" % len(profiles),
-                file=sys.stderr,
-            )
-            return EXIT_USAGE
         chosen = profiles
     injected = _load_samples(os.path.join(args.corpus, INJECTED_FILE))
     adversarial = _load_samples(os.path.join(args.corpus, ADVERSARIAL_FILE))
     rewrite = _load_jsonl(
         os.path.join(args.corpus, REWRITE_FILE), ("rule", "profile", "before", "after")
     )
+    coverage = _load_coverage(os.path.join(args.corpus, COVERAGE_FILE))
     bin_path = engine_client.resolve_bin(args.bin, repo_root=args.repo_root)
     gates_red = False
     unable = False
     for profile in chosen:
         samples = [s for s in injected + adversarial if s["profile"] == profile["id"]]
-        coverage_ok, coverage_lines = gate_coverage(rules, profile, samples, args.threshold)
+        coverage_ok, coverage_lines = gate_coverage(
+            rules, profile, samples, args.threshold, coverage
+        )
         for line in coverage_lines:
             print(line)
         if not coverage_ok:
@@ -302,7 +334,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--repo-root", default=REPO_ROOT, help="仓库根（规范包所在）")
     parser.add_argument("--hosts", default=DEFAULT_HOSTS, help="宿主句池数据文件")
     parser.add_argument("--corpus", default=DEFAULT_OUT, help="语料成品目录")
-    parser.add_argument("--profile", default="", help="档案号；缺省取包内唯一档案")
+    parser.add_argument(
+        "--profile",
+        default="",
+        help="档案号；缺省取包内全部档案，宿主句池缺席的档案由逐档案循环跳过",
+    )
     parser.add_argument("--bin", default="", help="规范引擎二进制路径；缺省按序定位")
     parser.add_argument(
         "--threshold", type=int, default=DEFAULT_PER_RULE, help="每条规则的覆盖门槛数"

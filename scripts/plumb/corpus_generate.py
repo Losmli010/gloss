@@ -4,7 +4,9 @@
 合规形的片段对，到宿主里找合规形、换成错误形），随后对引擎逐条复验。本
 脚本不含任何规则知识：字符级判定归引擎，本侧只做文本搬运与复验筛选。每
 条候选在引擎下过四问——命中只来自本条规则、至少一条落在种植跨度内、期望
-文本零诊断（不动点）、同批重发逐位一致（确定性）；过不了的候选丢弃。反例
+文本零诊断（不动点）、同批重发逐位一致（确定性）；过不了的候选丢弃并按
+缘由归类，碰撞拒收（本规则命中在场、期望文本只余外来诊断）逐规则计数进
+覆盖清单，供覆盖门的碰撞豁免归因（设计 6.6：这类规则靠自带用例）。反例
 同样嵌进宿主句，整条必须零诊断，成为生成侧的对抗样本。机械改写样例集是
 同一次运行的副产品：在册、可自动修复且未被建议点名的规则取一对改前改后，
 引擎命中还须非建议命中。生成是确定性的：种子固定、遍历次序固定、同一输入
@@ -37,6 +39,7 @@ DEFAULT_SEED = 20261214
 MAX_GRAFT_FRAGMENTS = 4
 RESYNC_WINDOW = 4
 INJECTED_FILE = "injected.jsonl"
+COVERAGE_FILE = "coverage.json"
 ADVERSARIAL_FILE = "adversarial.jsonl"
 REWRITE_FILE = "rewrite_samples.jsonl"
 EMBED_POSITIONS = ("prepend", "middle", "append")
@@ -243,12 +246,47 @@ def verify_sample(
     )
 
 
+def rejection_reason(
+    sample: dict[str, Any],
+    findings: list[dict],
+    findings_again: list[dict],
+    expect_findings: list[dict],
+) -> str:
+    """拒收缘由归类（只对未过验候选调用）：碰撞拒收即设计 6.6 预见的“正
+    例嵌进宿主后连带别的规则一起产出”——本规则命中在场且与种植跨度相交，
+    而别的规则也一起产出：期望文本只余外来诊断（修正落地后仍剩邻规则的
+    账），或期望文本已是全规则不动点而正文层面邻规则连带产出（只挡在登记
+    纯净这一问上）。其余缘由依次为本规则命中缺席或不相交、期望文本仍带本
+    规则诊断、重发不一致、反例带发现。"""
+    if findings != findings_again:
+        return "unstable"
+    if sample["kind"] == "adverse":
+        return "adverse_dirty"
+    span_start, span_end = sample["plant_start"], sample["plant_end"]
+    own_intersecting = any(
+        finding["rule"] == sample["rule"]
+        and finding["start"] < span_end
+        and span_start < finding["end"]
+        for finding in findings
+    )
+    if not own_intersecting:
+        return "no_own_hit"
+    if expect_findings:
+        if any(finding["rule"] == sample["rule"] for finding in expect_findings):
+            return "own_unresolved"
+        return "cross_rule"
+    if any(finding["rule"] != sample["rule"] for finding in findings):
+        return "cross_rule"
+    return "unqualified"
+
+
 def collect_verified(
     bin_path: str, profile_id: str, candidates: list[dict[str, Any]]
-) -> list[tuple[dict[str, Any], list[dict]]]:
+) -> tuple[list[tuple[dict[str, Any], list[dict]]], list[tuple[dict[str, Any], str]]]:
     """候选复验：全部候选一次成批送引擎——正文重发一次锁确定性，期望文本
     随批审计核不动点；通过者按候选次序以（样本、命中清单）对返回，命中随
-    行供样例集资格核对。"""
+    行供样例集资格核对；未过验者以（样本、拒收缘由）对随行返回，供覆盖门
+    的碰撞豁免归因。"""
     rows: list[dict[str, Any]] = []
     for index, sample in enumerate(candidates):
         rows.append({"id": "s%d" % index, "text": sample["text"], "target": sample["target"]})
@@ -260,16 +298,18 @@ def collect_verified(
         )
     answer = engine_client.audit(bin_path, profile_id, rows)
     kept = []
+    rejected = []
     for index, sample in enumerate(candidates):
         findings = answer["s%d" % index]
-        if verify_sample(
-            sample,
-            findings,
-            answer["r%d" % index],
-            answer["e%d" % index],
-        ):
+        findings_again = answer["r%d" % index]
+        expect_findings = answer["e%d" % index]
+        if verify_sample(sample, findings, findings_again, expect_findings):
             kept.append((sample, findings))
-    return kept
+        else:
+            rejected.append(
+                (sample, rejection_reason(sample, findings, findings_again, expect_findings))
+            )
+    return kept, rejected
 
 
 def _dedupe(candidates: list[dict[str, Any]], seen: set[str]) -> list[dict[str, Any]]:
@@ -294,12 +334,6 @@ def run(args: argparse.Namespace) -> int:
             print("profile not in pack: %s" % args.profile, file=sys.stderr)
             return EXIT_USAGE
     else:
-        if len(profiles) != 1:
-            print(
-                "pack carries %d profiles; pass --profile explicitly" % len(profiles),
-                file=sys.stderr,
-            )
-            return EXIT_USAGE
         chosen = profiles
     bin_path = engine_client.resolve_bin(args.bin, repo_root=args.repo_root)
     rng = random.Random(args.seed)
@@ -326,20 +360,29 @@ def run(args: argparse.Namespace) -> int:
             )
             candidates_injected = _dedupe(candidates_injected, seen)[: args.attempts]
             candidates_adverse = _dedupe(candidates_adverse, seen)[: args.attempts]
-            kept = collect_verified(
+            kept, rejected = collect_verified(
                 bin_path, profile["id"], candidates_injected + candidates_adverse
             )
             injected_kept = [(s, f) for s, f in kept if s["kind"] != "adverse"]
             adverse_kept = [(s, f) for s, f in kept if s["kind"] == "adverse"]
+            rejected_injected = [r for s, r in rejected if s["kind"] != "adverse"]
             injected_selected = injected_kept[: args.per_rule]
             adverse_selected = adverse_kept[: args.per_rule]
             injected_out.extend(dict(s) for s, _f in injected_selected)
             adverse_out.extend(dict(s) for s, _f in adverse_selected)
+            reasons: dict[str, int] = {}
+            for reason in rejected_injected:
+                reasons[reason] = reasons.get(reason, 0) + 1
             coverage.setdefault(profile["id"], {})[rule["id"]] = {
                 "positive_cases": sum(1 for c in rule["cases"] if c["expect"] is not None),
                 "negative_cases": sum(1 for c in rule["cases"] if c["expect"] is None),
                 "collected": len(injected_selected),
                 "adverse_collected": len(adverse_selected),
+                "rejected_cross_rule": reasons.get("cross_rule", 0),
+                "rejected_other": sum(
+                    count for name, count in reasons.items() if name != "cross_rule"
+                ),
+                "rejected_reasons": reasons,
             }
             if (
                 rule["auto_fixable"]
@@ -376,7 +419,7 @@ def run(args: argparse.Namespace) -> int:
     _write_jsonl(os.path.join(args.out, INJECTED_FILE), injected_out)
     _write_jsonl(os.path.join(args.out, ADVERSARIAL_FILE), adverse_out)
     _write_jsonl(os.path.join(args.out, REWRITE_FILE), rewrite)
-    with open(os.path.join(args.out, "coverage.json"), "w", encoding="utf-8") as handle:
+    with open(os.path.join(args.out, COVERAGE_FILE), "w", encoding="utf-8") as handle:
         json.dump(coverage, handle, ensure_ascii=False, indent=2, sort_keys=True)
         handle.write("\n")
     print(
@@ -396,7 +439,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="generate the plumb corpus from rule cases")
     parser.add_argument("--repo-root", default=REPO_ROOT, help="仓库根（规范包所在）")
     parser.add_argument("--hosts", default=DEFAULT_HOSTS, help="宿主句池数据文件")
-    parser.add_argument("--profile", default="", help="档案号；缺省取包内唯一档案")
+    parser.add_argument(
+        "--profile",
+        default="",
+        help="档案号；缺省取包内全部档案，宿主句池缺席的档案由逐档案循环跳过",
+    )
     parser.add_argument("--out", default=DEFAULT_OUT, help="语料成品目录（被忽略的构建目录）")
     parser.add_argument("--bin", default="", help="规范引擎二进制路径；缺省按序定位")
     parser.add_argument(
