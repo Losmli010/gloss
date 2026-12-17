@@ -271,18 +271,13 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | a_missing_pack_yields_without_judgments_or_fixes | 嵌入包缺席整体让位 | 给定引擎缺席与带外部区域的字段（失败模式一），当跑判定通道，则零发现零修改、字段与区域原样穿通 | 2026-12-17 |
-| an_oversized_field_is_judged_without_being_fixed | 字段超长只判不改 | 给定字符预算收紧到三字符、启用一条门槛内可修复规则的探针档与带半角逗号的四字注（失败模式二），当跑判定通道，则规范形缺席（超预算即只判不改）、可修复规则的修正未落地而诊断在场、受判文本为未修正原文 | 2026-12-17 |
-| a_non_converging_field_reverts_to_diagnostics_only | 不收敛整体作废只报诊断 | 给定连续句号长串（预算内无法收敛，失败模式三），当跑闭环，则规范形缺席（终稿退回原文）且对原文重出诊断 | 2026-12-17 |
 | a_normalization_that_blanks_the_note_is_discarded | 清空注的规范形被契约拒收 | 给定把注清空的字段修正集（失败模式四），当重建规范形，则产出文本过不了输出契约——审计入口整份丢弃、交原回复并留警告痕 | 2026-12-17 |
-| every_delivered_normalization_passes_the_contract | 交付的规范形恒过契约 | 给定可被闭环落地的注样本，当审计携带规范形，则规范形必过输出契约（不过契约即不携带） | 2026-12-17 |
-| a_mechanical_fix_is_applied_and_the_normalized_note_carries_it | 机械修正落地且规范形随审计交付 | 给定带半角逗号的注，当跑闭环，则零诊断（修正即无违约）且规范形文本回读注为全角逗号 | 2026-12-17 |
-| an_unchanged_reply_carries_no_normalized_text | 无改动不带规范形 | 给定干净注，当审计，则零违约且规范形缺席 | 2026-12-17 |
+| the_contract_gate_rejects_a_blanked_note | 契约闸门拒收空注 | 给定注为空串的规范形文本与合法注文本，当过契约闸门，则前者拒收、后者放行 | 2026-12-17 |
 | the_rebuilt_reply_keeps_the_output_shape | 规范形保持输出形状 | 给定词卡注与例句两处修正，当按输出形状重建，则重建文本过契约且回读注与例句为规范形、音标原样保留 | 2026-12-17 |
 | a_plain_variant_keeps_its_own_shape | 平变体保持自身形状 | 给定句译例句修正，当重建，则重建文本过契约且例句为规范形 | 2026-12-17 |
 | a_fix_for_an_absent_structured_slot_abandons_the_rebuild | 缺席槽位放弃重建 | 给定音标槽缺席的词卡与音标修正，当重建，则放弃（不发明契约外的形状） | 2026-12-17 |
 | an_out_of_range_example_slot_abandons_the_rebuild | 越界例句槽放弃重建 | 给定例句序号越界的修正，当重建，则放弃 | 2026-12-17 |
 | no_fixes_carry_no_normalized_text | 无修正不带规范形 | 给定空修正集，当重建，则规范形缺席 | 2026-12-17 |
-| the_contract_gate_rejects_a_blanked_note | 契约闸门拒收空注 | 给定注为空串的规范形文本与合法注文本，当过契约闸门，则前者拒收、后者放行 | 2026-12-17 |
 
 ### `crates/gloss-core/src/pipeline/langspec.rs`
 
@@ -400,6 +395,16 @@
 | phonetic_field_checks_the_charset_only（lang_gate_adapter） | 音标字段字符集单判 | 给定越界与合法音标，当判定，则逐条与 `PhoneticCharset` 对应 | 2026-12-16 |
 | field_positions_survive_the_adapter_dispatch | 字段位置随分派保留 | 给定干净注与含外文段例句，当判定，则违约落在例句字段、注保持干净 | 2026-12-16 |
 | legacy_judge_stays_callable_as_the_diff_reference | 旧判定器可调作对拍参照 | 给定外文段注，当调 `legacy_check`，则旧判定器照常出 `ForeignRun`（金样旗标与差分运行器的调用面） | 2026-12-16 |
+
+### `crates/gloss-core/tests/lang_gate_normalize.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_mechanical_fix_is_adopted_into_the_normalized_output | 机械修正落地且规范形随产出交付 | 给定注里带半角逗号的图像任务契约回复（真实嵌入包全量参与），当跑任务服务，则规范形文本随运行产出交付且回读注为全角逗号、原始回复不回写、零降级零清单 | 2026-12-17 |
+| an_unchanged_reply_carries_no_normalized_output | 无改动不带规范形 | 给定干净注的契约回复，当跑任务服务，则规范形缺席、零降级 | 2026-12-17 |
+| an_oversized_field_is_judged_without_being_fixed | 字段超长只判不改 | 给定超档案字符预算且带半角逗号的注（失败模式二），当跑判定入口与任务服务，则半角逗号诊断照出（修正落地则终稿不携带）、规范形缺席（超预算即只判不改） | 2026-12-17 |
+| a_non_converging_field_reverts_to_diagnostics_only | 不收敛整体作废只报诊断 | 给定连续句号长串在预算内无法收敛的回复（失败模式三），当跑任务服务，则规范形缺席、原始回复原样降级交付、句号连用诊断对原文重出 | 2026-12-17 |
+| every_delivered_normalization_passes_the_contract | 交付的规范形恒过契约 | 给定可被闭环落地与不可落地的注样本，当跑任务服务，则凡携带的规范形必过输出契约（不过契约即不携带） | 2026-12-17 |
 
 ### `crates/gloss-core/tests/stubs_behavior.rs`
 

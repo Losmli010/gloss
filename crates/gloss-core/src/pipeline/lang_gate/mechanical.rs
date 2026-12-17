@@ -238,35 +238,12 @@ pub(crate) fn passes_contract(kind: crate::task::TaskKind, text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::model::Lang;
-    use gloss_plumb::core::ids::ProfileId;
-    use gloss_plumb::core::weight::Authority;
-    use gloss_plumb::engine::TargetLang;
-    use gloss_plumb::r#match::Scope;
 
     use crate::schema;
-    use crate::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
+    use crate::task::{OutcomeStructured, TaskKind};
 
     use super::super::tests_fixtures::outcome;
     use super::*;
-
-    fn audit_of(note: &str) -> super::super::audit::ReplyAudit {
-        super::super::audit_reply(
-            TaskKind::TranslateSentence,
-            &Lang::Zh,
-            &TaskInput::Text {
-                text: "gloss".to_owned(),
-            },
-            &TaskOutcome {
-                kind: TaskKind::TranslateSentence,
-                note: note.to_owned(),
-                structured: OutcomeStructured::Plain {
-                    examples: Vec::new(),
-                },
-                degraded: false,
-                lang_violations: Vec::new(),
-            },
-        )
-    }
 
     #[test]
     fn a_missing_pack_yields_without_judgments_or_fixes() {
@@ -281,60 +258,6 @@ mod tests {
         assert!(verdict.fixed.is_none(), "no engine, no fixes");
         assert_eq!(verdict.chars, "正文　草稿。".chars().collect::<Vec<_>>());
         assert_eq!(verdict.external.len(), 1, "the regions ride through");
-    }
-
-    #[test]
-    fn an_oversized_field_is_judged_without_being_fixed() {
-        let comma = "C1-007.character.comma-halfwidth";
-        let budgeted = CompiledProfile {
-            id: ProfileId::parse("popup_budget_probe")
-                .unwrap_or_else(|error| panic!("fixture profile id must parse: {error}")),
-            title: "预算探针档".to_owned(),
-            target: Some(TargetLang::Zh),
-            scopes: vec![Scope::Field],
-            threshold: Some(Authority::B),
-            budget: Some(Budget {
-                max_rounds: 4,
-                max_chars: Some(3),
-            }),
-            enabled: vec![crate::lang_gate::tests_fixtures::rule_id(comma)],
-            advised: Vec::new(),
-        };
-        let channel = FieldChannel {
-            profile: Some(&budgeted),
-            external: &[],
-            target: &Lang::Zh,
-            force_audit: false,
-        };
-        let verdict = judge_field(super::super::engine(), "甲,乙。", &channel);
-        assert!(
-            verdict.fixed.is_none(),
-            "beyond the char budget the field is judged, never fixed"
-        );
-        assert!(
-            !verdict.findings.is_empty(),
-            "the over-budget field still gets its diagnostics: {:?}",
-            verdict.findings
-        );
-        assert!(
-            verdict.chars == "甲,乙。".chars().collect::<Vec<_>>(),
-            "the judged text is the unfixed original"
-        );
-    }
-
-    #[test]
-    fn a_non_converging_field_reverts_to_diagnostics_only() {
-        let run = "。".repeat(17);
-        let audit = audit_of(&run);
-        assert!(
-            audit.normalized.is_none(),
-            "an exhausted closed loop discards its fixes"
-        );
-        assert!(
-            !audit.violations.is_empty(),
-            "the reverted text is re-audited: {:?}",
-            audit.violations
-        );
     }
 
     #[test]
@@ -355,40 +278,6 @@ mod tests {
             !passes_contract(TaskKind::TranslateSentence, &rebuilt),
             "a blanked note fails the output contract: {rebuilt}"
         );
-    }
-
-    #[test]
-    fn every_delivered_normalization_passes_the_contract() {
-        for note in ["中文,逗号。", "写完了。。。。。"] {
-            let audit = audit_of(note);
-            if let Some(text) = &audit.normalized {
-                assert!(
-                    passes_contract(TaskKind::TranslateSentence, text),
-                    "a delivered normalization must pass the contract: {text}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn a_mechanical_fix_is_applied_and_the_normalized_note_carries_it() {
-        let audit = audit_of("中文,逗号。");
-        assert!(
-            audit.violations.is_empty(),
-            "the halfwidth comma is mechanically fixed, no diagnostic remains: {:?}",
-            audit.violations
-        );
-        let normalized = audit.normalized.expect("the fix rebuilds the reply");
-        let (note, _) = schema::validate_task(TaskKind::TranslateSentence, &normalized)
-            .expect("the normalized reply passes the contract");
-        assert_eq!(note, "中文，逗号。");
-    }
-
-    #[test]
-    fn an_unchanged_reply_carries_no_normalized_text() {
-        let audit = audit_of("干净的正文。");
-        assert!(audit.normalized.is_none());
-        assert!(audit.violations.is_empty());
     }
 
     #[test]
