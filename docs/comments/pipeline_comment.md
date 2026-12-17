@@ -127,3 +127,8 @@ classify() 内部同一规则兜住“绕过桥直接调 classify”的调用方
 
 - `Command::RunTask` 的 `generation` 是线格式 `u64`（类型化代数只在机器与壳侧），桥拆解命令后装进本模块私有的线值载荷结构体 `WireTask`（generation、input、options、cancel 四字段）再交 `run_one` 原样解构贯穿 `run_task`/回传事件——`crate::machine::RunRequest` 依赖随之移除：后台运行时与状态机类型解耦，线格式解码/编码的边界清楚落在壳（flow/task.rs 的收发点），桥不引入任何 `from_wire`。
 - 行为零变化：`WireTask` 的字段就是原 `RunRequest` 携带的四项（线格式），`run_one` 的取消竞速、崩溃屏障与事件回传次序原样。
+
+## 第五批：完成态解析优先取规范形
+
+完成态解析入口不变，桥侧优先取运行产出携带的规范化回复文本（机械通道的产
+物）；没有规范形时照旧解析原始回复。

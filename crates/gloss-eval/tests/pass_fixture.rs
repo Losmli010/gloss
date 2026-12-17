@@ -1,10 +1,11 @@
 //! 通过夹具（工作包 4.5，第一层）：门禁数据集的通过行与提示词模板的合法
 //! 形态（中二十、英六），对生产判定器（核心库语言门的生产适配器）逐条复
 //! 判——零违约是硬约束，此后每一条规则、区域或档案的改动都不得让任何一
-//! 行出违约。零改动由批四的通道口径构造成立：弹窗档案的机械通道门槛字段
-//! （auto_apply_min_authority）关着，门禁只判不改，判定入口不产修改；机
-//! 械通道开启（工作包 5.1）后由机械产物合规性质另行锁定。判例正文按评测
-//! 集口径属受控工件（模板合法形态与通过行不是敏感文本），随夹具入库。
+//! 行出违约。机械通道开启（第五批）后判定入口落地门槛内与逐字符归一修
+//! 正：两行原违约行（半角逗号、全角字母数字）因闭环落地改登记为通过行，
+//! 通过行断言从此也锁“可修复判例落地后零诊断”；零改动由机械产物合规性质
+//! 另行锁定。判例正文按评测集口径属受控工件（模板合法形态与通过行不是敏
+//! 感文本），随夹具入库。
 
 use gloss_core::lang_gate;
 use gloss_core::model::Lang;
@@ -63,9 +64,10 @@ fn dataset_pass_rows_hold_zero_diagnostics_under_the_production_gate() {
     let passing: Vec<&GateCase> = cases.iter().filter(|case| !case.expect_violate).collect();
     assert_eq!(
         passing.len(),
-        18,
-        "16 zh + 2 en pass rows after the 4.5 revision (the straight-quote row \
-         moved to the remedy dataset): {}",
+        20,
+        "17 zh + 3 en pass rows after the 5.1 revision (the halfwidth comma and \
+         fullwidth letter rows became pass rows: the mechanical channel fixes \
+         them, and the straight-quote row stays in the remedy dataset): {}",
         passing
             .iter()
             .map(|case| case.id.as_str())
@@ -77,7 +79,7 @@ fn dataset_pass_rows_hold_zero_diagnostics_under_the_production_gate() {
             .iter()
             .filter(|case| case.target == Lang::Zh)
             .count(),
-        16
+        17
     );
     for case in &passing {
         expect_clean(case, "gate dataset");

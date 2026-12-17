@@ -140,7 +140,6 @@ fn han_quotes_yield_only_the_traditional_glyph_rule() {
     );
     assert!(has(&violations, LangCategory::TraditionalChar));
 }
-
 fn assert_family(note: &str, structured: OutcomeStructured, category: LangCategory) {
     let violations = categories(TaskKind::TranslateWord, Lang::Zh, "gloss", note, structured);
     assert!(
@@ -171,16 +170,6 @@ fn footnote_definition_lines_stay_out_of_punctuation_judgment() {
 #[test]
 fn rule_families_map_back_to_registered_categories() {
     assert_family(
-        "中文正文里的,英文逗号。",
-        word_card(None, &[]),
-        LangCategory::PunctuationMismatch,
-    );
-    assert_family(
-        "疏证引“古籍云”者，此處用字有考。",
-        word_card(None, &[]),
-        LangCategory::TraditionalChar,
-    );
-    assert_family(
         "版本3发布。",
         word_card(None, &[]),
         LangCategory::MissingSpace,
@@ -209,7 +198,7 @@ fn numeral_and_norm_findings_carry_the_generic_category() {
         TaskKind::TranslateWord,
         Lang::Zh,
         "gloss",
-        "8月8日在08年。",
+        "样本量10—20～30份。",
         word_card(None, &[]),
     );
     assert!(

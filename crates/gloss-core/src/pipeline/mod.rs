@@ -7,6 +7,7 @@
 pub mod classify;
 pub mod engine;
 pub mod lang_gate;
+pub(crate) mod lang_stage;
 pub(crate) mod langspec;
 pub mod prompt;
 pub(crate) mod repair;

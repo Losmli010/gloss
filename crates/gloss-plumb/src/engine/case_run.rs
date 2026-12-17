@@ -32,7 +32,7 @@ impl<'a> Engine<'a> {
                 enabled.push(peer.clone());
             }
         }
-        let sel = Selection::field(lang, &enabled, &[]);
+        let sel = Selection::field(lang, &enabled, &[], None);
         let mut field = Field::of_case_text(&case.input);
         {
             let avoids = &compiled.constraints.avoids;

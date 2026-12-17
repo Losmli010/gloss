@@ -726,14 +726,28 @@ note = "允许表重算（浪纹线、单书名号、六角括号等入表）与
 
 [[entry]]
 group = "remedy"
-expected = ["PunctuationMismatch"]
-actual = ["NormRule"]
-expected_rows = 1
-note = "允许表重算（浪纹线、单书名号、六角括号等入表）与兜底让开，设计 5.11 与批三已定（记录 6.3）；数字组与写法规范并入，映射进通用类别，设计 5.11 已定（记录 6.6）"
-
-[[entry]]
-group = "remedy"
 expected = []
 actual = ["PunctuationMismatch"]
 expected_rows = 1
 note = "直引号已定是违约形态，该行由通过行改登记为修复例：金样（旧判定器放行）对适配器（C2-022 只报）出类别差，设计 6.4 已定（记录 6.9）"
+
+[[entry]]
+group = "gate"
+expected = ["PunctuationMismatch"]
+actual = []
+expected_rows = 1
+note = "机械通道开启（工作包 5.1）：半角逗号（C1-007，B 级可修复）由闭环落地，终稿零诊断（记录 八）"
+
+[[entry]]
+group = "gate"
+expected = ["ForeignRun"]
+actual = []
+expected_rows = 1
+note = "机械通道开启（工作包 5.1）：全角字母数字归半角（C1-014/015，逐字符归一）由闭环落地，终稿零诊断（记录 八）"
+
+[[entry]]
+group = "remedy"
+expected = ["MissingSpace", "PunctuationMismatch"]
+actual = ["MissingSpace", "NormRule"]
+expected_rows = 1
+note = "连接号混用为只报规则，映射进通用类别（数字组并入，设计 5.11 已定，记录 6.6）；该行随 5.1 改登记为连接号混用落地例（记录 八）"

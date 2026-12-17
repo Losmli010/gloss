@@ -69,7 +69,7 @@ const QUOTE_OUTPUT: &str = concat!(
 const SPACE_INPUT: &str = r#"{"id":"s1","text":"光泽　测试","target":"zh"}"#;
 const SPACE_OUTPUT: &str = concat!(
     r#"{"id":"s1","findings":[{"rule":"C1-021.character.fullwidth-space","#,
-    r#""category":"character","start":2,"end":3,"severity":"warning","advisory":false,"#,
+    r#""category":"character","start":2,"end":3,"severity":"warning","advisory":true,"#,
     r#""action":"把这个全角空格换成半角空格。"}]}"#,
 );
 

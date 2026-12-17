@@ -27,6 +27,7 @@
 | classify_reads_the_kind_from_a_bare_kind_script | 分类从裸 JSON `kind` 脚本判型 | 给定 `{"kind":"ExplainCode"}` 裸 JSON 脚本与契约任务脚本（脚本队列两份），当 `classify`，则解析出 `kind`（无提示直通——分类完全交给 `LLM`），全链路引擎恰 2 次调用 | 2026-10-12 |
 | language_dark_run_keeps_the_screen_until_acceptance_then_replaces | 语言修复轮暗跑保屏至验收再替换 | 给定“语言违约但契约合格的底稿回复 → 修复轮修净”脚本队列，当全链路推进，则底稿 `Chunk` 后回 `LanguageRepairing`（暗跑标记，状态机只换页脚态）、暗跑期间通道四零 `Chunk`（屏上文本不变）、`TaskDone` 落验收通过回复的产物卡（不降级）、引擎恰 3 次调用 | 2026-12-16 |
 | all_language_rounds_degraded_keep_the_original_reply_on_screen | 全部语言轮劣化保留原回复 | 给定“语言违约底稿 → 更劣修复轮”脚本队列，当全链路推进，则劣化轮的增量不上通道四、`TaskDone` 落降级产物卡且 `note` 仍为底稿原文（原回复在暗跑后保留）、引擎恰 3 次调用 | 2026-12-16 |
+| normalized_reply_is_adopted_as_the_delivered_outcome | 规范形回复文本被采纳为交付产物 | 给定注里带半角逗号的图像任务契约回复（机械通道开启，工作包 5.1），当全链路推进，则流式增量仍是修正前原文、`TaskDone` 产物注字段是落地后的规范形（桥侧完成态解析优先取规范形）、零降级零清单、引擎恰 1 次调用（修正即无违约，不开修复轮） | 2026-12-17 |
 
 文件：`crates/gloss-app/tests/model_conformance.rs`（`L1`，动作序列穷举判据——动作词汇 14 个经驱动器翻译成对状态机的真实调用，广度优先按状态键去重全枚举到深度 8，陈旧代与陈旧探测编号以 ±1 扰动显式施加；判据只读公共观察面，逐步检查不变量目录的编号一至六，状态数或墙钟超停损自动降级为深度 6 全枚举加深度 20 固定种子随机序列，违反判据即打印可回放动作序列）。
 

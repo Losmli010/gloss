@@ -12,6 +12,7 @@ use crate::core::ids::RuleId;
 use crate::core::weight::{Authority, Confidence, Severity};
 use crate::engine::rule::{
     Budget, CompiledConstraints, CompiledProfile, CompiledRule, Guide, RuleCase, Status,
+    mechanical_channel,
 };
 use crate::engine::run::DEFAULT_MAX_ROUNDS;
 use crate::r#match::{Rule, Scope, TargetLang};
@@ -327,16 +328,19 @@ fn guide_refusal(popup: bool, rule: &super::parse::RuleFile, advised: bool) -> O
 
 fn semantic_channel(rule: &super::parse::RuleFile, advised: bool) -> bool {
     let source = &rule.source;
-    let mechanical = !advised
-        && source.status == Status::Active
-        && source.auto_fixable
-        && (authority_of(source.authority).points() >= Authority::B.points()
-            || source
-                .emit
-                .as_ref()
-                .and_then(|emit| emit.normalize.as_ref())
-                .is_some_and(|map| !map.is_empty()));
-    !mechanical
+    let has_normalize = source
+        .emit
+        .as_ref()
+        .and_then(|emit| emit.normalize.as_ref())
+        .is_some_and(|map| !map.is_empty());
+    advised
+        || !mechanical_channel(
+            source.status,
+            source.auto_fixable,
+            authority_of(source.authority),
+            has_normalize,
+            Some(Authority::B),
+        )
 }
 
 fn threshold_of(threshold: AutoApply) -> Option<Authority> {

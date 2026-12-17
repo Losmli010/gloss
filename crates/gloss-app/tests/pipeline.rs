@@ -1098,6 +1098,41 @@ fn frozen_options_carry_the_factory_model_by_default() {
     assert_eq!(engine.call_count(), 3, "classify repairs once + task");
 }
 
+#[test]
+fn normalized_reply_is_adopted_as_the_delivered_outcome() {
+    let raw = r#"{"note":"中文,逗号修一下。","structured":{"examples":[]}}"#;
+    let engine = MockEngine::new().with_chunks(vec![Ok(raw.to_owned())]);
+    let mut pipe = pipeline(&engine);
+
+    let _ = pipe.trigger_image_feed(Arc::from(&b"png"[..]), Span::none());
+    assert_eq!(
+        expect_classified(&mut pipe),
+        TaskKind::ImageExplain,
+        "the image kind maps without a classify call"
+    );
+    let Event::TaskChunk { delta, .. } = pipe.events_rx.recv().unwrap() else {
+        panic!("chunk expected");
+    };
+    assert_eq!(
+        delta, raw,
+        "streaming keeps pre-normalization text while it flows"
+    );
+    let Event::TaskDone { outcome, .. } = pipe.events_rx.recv().unwrap() else {
+        panic!("task done expected");
+    };
+    assert_eq!(
+        outcome.note, "中文，逗号修一下。",
+        "the delivered note carries the mechanical fix"
+    );
+    assert!(!outcome.degraded, "the fix leaves nothing to repair");
+    assert!(outcome.lang_violations.is_empty());
+    assert_eq!(
+        engine.call_count(),
+        1,
+        "the closed loop clears the only violation, no repair round"
+    );
+}
+
 #[allow(clippy::expect_used, clippy::panic)]
 fn expect_classified(pipe: &mut Pipeline) -> TaskKind {
     match pipe.events_rx.recv().expect("event channel open") {

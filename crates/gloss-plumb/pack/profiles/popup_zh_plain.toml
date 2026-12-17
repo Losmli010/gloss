@@ -2,7 +2,7 @@ id = "popup_zh_plain"
 title = "弹窗产物（目标中文，纯文本字段）"
 target = "zh"
 scopes = ["field"]
-auto_apply_min_authority = "off"
+auto_apply_min_authority = "B"
 
 [budget]
 max_rounds = 4

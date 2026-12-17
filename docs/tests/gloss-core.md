@@ -178,14 +178,14 @@
 | a_fenced_reply_repairs_like_any_other_violation | 围栏任务回复同权违约进修复 | 给定 `json` 围栏的任务回复与契约修复流脚本队列，当 `run`，则围栏按 `NotJson` 违约进修复轮（严格裸 `JSON` 契约）、`repairs` 为 1 | 2026-10-12 |
 | cancellation_cuts_through_the_repair_round | 取消打断修复轮 | 给定慢流脚本队列（首轮违约、修复轮慢流），当修复轮回调到达即从 `select!` 竞速取消，则取消分支获胜（修复轮是 `run` `future` 内 `await` 点，竞速天然覆盖） | 2026-10-12 |
 | language_violations_repair_with_a_row_list_instruction | 语言违约行清单修复轮（修复件聚合） | 给定语言违约但契约合格的回复与“只动点名跨度”修复流脚本队列，当 `run`，则任务段零修复、语言段 1 轮、指令行含规范包规则号与字段位置、不含回复原文、对话形态 `[system][user][assistant][user]`、`lang_degraded` 为假 | 2026-12-16 |
-| language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded | 语言修复预算耗尽交付最优底稿 | 给定四处置违约回复与三轮“各修一处（只动点名跨度）”脚本队列，当 `run`，则恰用满 3 轮语言修复预算（引擎共 4 次调用）后 `lang_degraded` 为真、`lang_repairs` 为 3（预算内逐轮计数）、`raw` 为末轮已采纳回复、余量违约清单（含 `ForeignRun`）随 `RunOutput` 交付、不报 `Err` | 2026-12-16 |
+| language_repairs_exhaust_the_budget_and_deliver_the_best_reply_degraded | 语言修复预算耗尽交付最优底稿 | 给定四处置违约回复与三轮“各修一处（只动点名跨度）”脚本队列，当 `run`，则恰用满 3 轮语言修复预算（引擎共 4 次调用）后 `lang_degraded` 为真、`lang_repairs` 为 3（预算内逐轮计数）、`raw` 为末轮已采纳回复、余量违约清单（含 `PunctuationMismatch`）随 `RunOutput` 交付、不报 `Err`（夹具用语义通道判例，直角引号作不可闭环残余；5.1 起 B 级可修复判例由闭环落地不占修复轮） | 2026-12-17 |
 | an_advisory_only_violation_still_triggers_the_language_repair_round | 只报判据同样触发修复轮 | 给定直引号回复（档案只报点名 `C2-022`）与弯引号修复流，当 `run`，则修复轮照开（引擎 2 次调用）、修复行带 `C2-022` 规则号与引导、修净交付不降级——语义通道诊断全部触发，不按严重度分档 | 2026-12-16 |
 | a_language_round_fixing_only_named_spots_clears_in_one_round | 点名修净一轮收工 | 给定单处置违约回复与“只动点名跨度”修复流，当 `run`，则验收判清零即收工：`lang_violations` 空清单、`lang_degraded` 为假、引擎 2 次调用 | 2026-12-16 |
 | a_partially_fixing_round_is_adopted_and_the_next_round_clears | 部分修好采纳为新底座续修 | 给定两处置违约回复与“首轮修一处、次轮修余量”脚本队列，当 `run`，则首轮判改善被采纳（底稿替换）、次轮点名余量判清零收工、引擎 3 次调用、最终零降级 | 2026-12-16 |
 | a_round_that_grows_diagnostics_is_discarded_and_stops_on_the_base | 越修越糟丢弃劣化轮 | 给定单处置违约回复与“新增一处置”的劣化修复流，当 `run`，则劣化轮被丢弃（底稿原文交付、劣化回文永不露面）、`lang_degraded` 为真且清单在场、零改善即停只花一轮（引擎 2 次调用） | 2026-12-16 |
 | a_worse_but_shrinking_round_is_discarded_and_the_loop_continues | 判劣化但减员的轮次丢弃后继续 | 给定两处置违约回复与“修净一处但越界改尾字”的修复流，当 `run`，则该轮判劣化被丢弃（回文永不露面）而诊断减员故不即停、循环以原底稿续修，次轮点名修净判清零交付（引擎 3 次调用、零降级零清单） | 2026-12-16 |
 | a_round_without_progress_keeps_the_base_and_degrades_early | 一轮没减少停在这一轮 | 给定单处置违约回复与“改写但数量不减”修复流，当 `run`，则底稿原文保留并降级、循环在首轮后即停（引擎 2 次调用，余下预算不再花）、`lang_repairs` 为 1（停掉的那轮也计数） | 2026-12-16 |
-| a_worse_third_round_keeps_the_first_two_rounds_gains | 第三轮劣化保留前两轮成果 | 给定三处置违约回复与“两轮改善、第三轮回添一处”脚本队列，当 `run`，则前两轮判改善逐轮采纳、第三轮判劣化被弃，交付第二轮回文并降级带余量清单、引擎 4 次调用（预算三轮） | 2026-12-16 |
+| a_worse_third_round_keeps_the_first_two_rounds_gains | 第三轮劣化保留前两轮成果 | 给定三处置违约回复与“两轮改善、第三轮回添一处”脚本队列，当 `run`，则前两轮判改善逐轮采纳、第三轮判劣化被弃，交付第二轮回文并降级带余量清单（含 `PunctuationMismatch`）、引擎 4 次调用（预算三轮；夹具用语义通道判例） | 2026-12-17 |
 | contract_invalid_direct_degrade_delivers_an_empty_violation_list | 契约无效直降带空清单 | 给定语言段入口处契约已失效的回复（直调 `run_lang_rounds`），当降级交付，则 `lang_degraded` 为真而违约清单为空（契约无效直降路径与预算耗尽路径分开赋值，原文原样上交） | 2026-10-30 |
 | a_contract_broken_language_repair_keeps_the_last_valid_reply | 修复轮契约退化保底稿即停 | 给定契约合格的语言违约回复与修复轮散文（契约坏回复），当 `run`，则坏回复不被采纳（契约失效按零改善即停）、`raw` 保持底稿且 `lang_degraded` 为真、引擎共 2 次调用 | 2026-12-16 |
 | run_output_counts_entered_language_repair_rounds | 运行产出计进语言修复轮数 | 给定“两处置违约 → 各修一处改善 → 末轮修净”脚本队列，当 `run`，则 `lang_repairs` 为 2（只计语言修复轮）、任务 `repairs` 为 0、引擎共 3 次调用 | 2026-12-16 |
@@ -204,8 +204,9 @@
 | task_contract_violations_judge_the_prenormalization_reply | 任务契约判修正前回复 | 给定同时触发动机条可修复删改与契约判罚的句译注，当判定，则契约违约在场——机械通道开启（工作包 5.1）后本序不得颠倒，测试先锁 | 2026-12-16 |
 | source_overlap_uses_the_region_stripped_body | 原文重合用送区后正文 | 给定整段照抄注与括注术语回标注，当判定，则前者 `SourceOverlap`、后者放行（区域与容器内容先剔除再比） | 2026-12-16 |
 | phonetic_field_checks_the_charset_only（lang_gate） | 音标字段只查字符集 | 给定越界汉字与合法国际音标的音标字段，当判定，则前者 `PhoneticCharset`、后者放行（音标档只启字符集一条规则） | 2026-12-16 |
-| rule_families_map_back_to_the_legacy_categories | 规则族映射回现行类别 | 给定半角逗号、直角引号、表情符号、括注混语、盘古直连与非目标文字段各注，当判定，则逐条映射到 `PunctuationMismatch`、`EmojiForbidden`、`ContainerMixing`、`MissingSpace`、`ForeignRun` | 2026-12-16 |
-| numeral_and_norm_rules_fall_into_the_generic_category | 数字组落通用类别 | 给定年序缩写的注，当判定，则数字组发现携带 `NormRule`（映射不进现行类别的规则新增通用类别承接） | 2026-12-16 |
+| rule_families_map_back_to_the_legacy_categories | 规则族映射回现行类别 | 给定直角引号、表情符号、括注混语、盘古直连与非目标文字段各注加半角逗号规则号，当判定，则语义通道家族逐条映射到 `PunctuationMismatch`、`EmojiForbidden`、`ContainerMixing`、`MissingSpace`、`ForeignRun`，半角逗号判例由闭环落地（机械通道开启后终稿零诊断，映射在判据上锁） | 2026-12-17 |
+| a_b_level_fixable_hit_is_mechanically_fixed | 门槛内可修复判例由闭环落地 | 给定带半角逗号的注，当判定，则零诊断（依据等级达门槛的可修复判例由闭环落地，终稿不携带其诊断） | 2026-12-17 |
+| numeral_and_norm_rules_fall_into_the_generic_category | 数字组落通用类别 | 给定连接号混用的注与可修复的年序缩写注，当判定，则前者数字组发现携带 `NormRule`（只报判例照旧）、后者由闭环落地零诊断 | 2026-12-17 |
 | unknown_rules_degrade_to_the_generic_category | 映射表缺省落通用类别 | 给定数字组、试验态锚点与不在册规则号的类别映射，当查映射，则前两者与缺省都落 `NormRule`、在册未闭合条落 `UnclosedContainer` | 2026-12-16 |
 
 ### `crates/gloss-core/src/pipeline/lang_gate/document.rs`
@@ -264,6 +265,19 @@
 | violation_lines_carry_position_and_rule_id_only | 违约行只带位置与规则标识 | 给定违约条目，当渲染行式与显示形态并摘要，则行为字段键、半角冒号与规则标识三段相连（语言中立，动作措辞住措辞注册表）、显示形态只含规则标识与字段键、摘要只含去重类别，都不带回复原文 | 2026-10-29 |
 | math_inside_containers_stays_exempt | 容器内公式豁免 | 给定括注与引文内含成对公式的注，当判定，则无 `ContainerMixing`——数学容器内容不判语言（`R8`） | 2026-10-28 |
 | line_wrapped_formulas_stay_math_containers | 换行公式仍成数学容器 | 给定公式跨段内软换行的注，当判定，则无 `PunctuationMismatch`（软换行不拆数学配对，段界仍拆） | 2026-10-28 |
+
+### `crates/gloss-core/src/pipeline/lang_gate/mechanical.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_missing_pack_yields_without_judgments_or_fixes | 嵌入包缺席整体让位 | 给定引擎缺席与带外部区域的字段（失败模式一），当跑判定通道，则零发现零修改、字段与区域原样穿通 | 2026-12-17 |
+| a_normalization_that_blanks_the_note_is_discarded | 清空注的规范形被契约拒收 | 给定把注清空的字段修正集（失败模式四），当重建规范形，则产出文本过不了输出契约——审计入口整份丢弃、交原回复并留警告痕 | 2026-12-17 |
+| the_contract_gate_rejects_a_blanked_note | 契约闸门拒收空注 | 给定注为空串的规范形文本与合法注文本，当过契约闸门，则前者拒收、后者放行 | 2026-12-17 |
+| the_rebuilt_reply_keeps_the_output_shape | 规范形保持输出形状 | 给定词卡注与例句两处修正，当按输出形状重建，则重建文本过契约且回读注与例句为规范形、音标原样保留 | 2026-12-17 |
+| a_plain_variant_keeps_its_own_shape | 平变体保持自身形状 | 给定句译例句修正，当重建，则重建文本过契约且例句为规范形 | 2026-12-17 |
+| a_fix_for_an_absent_structured_slot_abandons_the_rebuild | 缺席槽位放弃重建 | 给定音标槽缺席的词卡与音标修正，当重建，则放弃（不发明契约外的形状） | 2026-12-17 |
+| an_out_of_range_example_slot_abandons_the_rebuild | 越界例句槽放弃重建 | 给定例句序号越界的修正，当重建，则放弃 | 2026-12-17 |
+| no_fixes_carry_no_normalized_text | 无修正不带规范形 | 给定空修正集，当重建，则规范形缺席 | 2026-12-17 |
 
 ### `crates/gloss-core/src/pipeline/langspec.rs`
 
@@ -381,6 +395,16 @@
 | phonetic_field_checks_the_charset_only（lang_gate_adapter） | 音标字段字符集单判 | 给定越界与合法音标，当判定，则逐条与 `PhoneticCharset` 对应 | 2026-12-16 |
 | field_positions_survive_the_adapter_dispatch | 字段位置随分派保留 | 给定干净注与含外文段例句，当判定，则违约落在例句字段、注保持干净 | 2026-12-16 |
 | legacy_judge_stays_callable_as_the_diff_reference | 旧判定器可调作对拍参照 | 给定外文段注，当调 `legacy_check`，则旧判定器照常出 `ForeignRun`（金样旗标与差分运行器的调用面） | 2026-12-16 |
+
+### `crates/gloss-core/tests/lang_gate_normalize.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_mechanical_fix_is_adopted_into_the_normalized_output | 机械修正落地且规范形随产出交付 | 给定注里带半角逗号的图像任务契约回复（真实嵌入包全量参与），当跑任务服务，则规范形文本随运行产出交付且回读注为全角逗号、原始回复不回写、零降级零清单 | 2026-12-17 |
+| an_unchanged_reply_carries_no_normalized_output | 无改动不带规范形 | 给定干净注的契约回复，当跑任务服务，则规范形缺席、零降级 | 2026-12-17 |
+| an_oversized_field_is_judged_without_being_fixed | 字段超长只判不改 | 给定超档案字符预算且带半角逗号的注（失败模式二），当跑判定入口与任务服务，则半角逗号诊断照出（修正落地则终稿不携带）、规范形缺席（超预算即只判不改） | 2026-12-17 |
+| a_non_converging_field_reverts_to_diagnostics_only | 不收敛整体作废只报诊断 | 给定连续句号长串在预算内无法收敛的回复（失败模式三），当跑任务服务，则规范形缺席、原始回复原样降级交付、句号连用诊断对原文重出 | 2026-12-17 |
+| every_delivered_normalization_passes_the_contract | 交付的规范形恒过契约 | 给定可被闭环落地与不可落地的注样本，当跑任务服务，则凡携带的规范形必过输出契约（不过契约即不携带） | 2026-12-17 |
 
 ### `crates/gloss-core/tests/stubs_behavior.rs`
 
