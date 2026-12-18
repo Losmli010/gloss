@@ -49,6 +49,75 @@ fn has(violations: &[LangCategory], category: LangCategory) -> bool {
 }
 
 #[test]
+fn sentence_parens_covers_cross_target_bracket_pairs() {
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::Zh,
+        "hello",
+        "整句译文。(Notes on it.)",
+        plain(&[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SentenceInParens),
+        "a halfwidth bracket interior closing on a final judges in the zh scene: {violations:?}"
+    );
+
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::Zh,
+        "hello",
+        "短语级括号(Notes on it)放行。",
+        plain(&[]),
+    );
+    assert!(
+        !has(&violations, LangCategory::SentenceInParens),
+        "a phrase-level halfwidth annotation without a final stays clean: {violations:?}"
+    );
+
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::En,
+        "hello",
+        "The reply。（Notes here。）",
+        plain(&[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SentenceInParens),
+        "a fullwidth bracket interior closing on a final judges in the en scene: {violations:?}"
+    );
+}
+
+#[test]
+fn cross_target_bracket_interiors_stay_out_of_the_overlap_body() {
+    let source = "the quick brown fox jumps over";
+    let violations = categories(
+        TaskKind::TranslateWord,
+        Lang::Zh,
+        source,
+        "赤狐跃过，the quick brown fox jumps over 就在这里。",
+        word_card(None, &[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SourceOverlap),
+        "bare source text matches: {violations:?}"
+    );
+
+    for (open, close, kind) in [('(', ')', "halfwidth"), ('（', '）', "fullwidth")] {
+        let violations = categories(
+            TaskKind::TranslateWord,
+            Lang::Zh,
+            source,
+            &format!("赤狐跃过，{open}the quick brown fox jumps over{close}就在这里。"),
+            word_card(None, &[]),
+        );
+        assert!(
+            !has(&violations, LangCategory::SourceOverlap),
+            "the {kind} bracket interior rides out of the overlap body: {violations:?}"
+        );
+    }
+}
+
+#[test]
 fn markdown_regions_keep_code_fences_and_links_out_of_prose_judgment() {
     let violations = categories(
         TaskKind::ExplainCode,

@@ -295,6 +295,37 @@ mod tests {
     }
 
     #[test]
+    fn halfwidth_pairs_form_containers_alongside_the_fullwidth_pair() {
+        let scan = scan_of("(内)（外）", true);
+        assert_eq!(
+            scan.containers.len(),
+            2,
+            "halfwidth and fullwidth pairs both scan in one pass"
+        );
+        assert!(scan.containers.iter().all(|c| !c.is_quote));
+
+        let scan = scan_of("外（中(内)层）层", true);
+        assert_eq!(
+            scan.containers.len(),
+            2,
+            "cross-pair nesting links the pair"
+        );
+        assert_eq!(scan.containers[1].parent_open, None);
+        assert_eq!(
+            scan.containers[0].parent_open,
+            Some(1),
+            "the halfwidth inner bracket parents to the fullwidth outer"
+        );
+
+        let scan = scan_of("(内)（外）", false);
+        assert_eq!(
+            scan.containers.len(),
+            2,
+            "brackets scan regardless of the quote switch"
+        );
+    }
+
+    #[test]
     fn sentence_final_reads_the_last_visible_char_in_direct_ranges() {
         let chars: Vec<char> = "整句进括号（你好 there。）收尾。".chars().collect();
         let scan = scan_of("整句进括号（你好 there。）收尾。", true);
@@ -306,6 +337,25 @@ mod tests {
         let scan = scan_of("短语级括注（你好 there）放行。", true);
         let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
         assert!(!ends_with_sentence_final(&chars, &direct, fixture().finals));
+    }
+
+    #[test]
+    fn sentence_final_reads_halfwidth_bracket_direct_ranges() {
+        let chars: Vec<char> = "括注(you there.)收尾。".chars().collect();
+        let scan = scan_of("括注(you there.)收尾。", true);
+        let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
+        assert!(
+            ends_with_sentence_final(&chars, &direct, fixture().finals),
+            "the halfwidth pair is a container and its interior closing final reads"
+        );
+
+        let chars: Vec<char> = "短语括注(you there)收尾。".chars().collect();
+        let scan = scan_of("短语括注(you there)收尾。", true);
+        let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
+        assert!(
+            !ends_with_sentence_final(&chars, &direct, fixture().finals),
+            "phrase-level halfwidth annotation without a final stays clean"
+        );
     }
 
     #[test]
@@ -338,5 +388,36 @@ mod tests {
             "delimiters ride out"
         );
         assert!(body.contains("术语") && body.contains("定界"));
+    }
+
+    #[test]
+    fn overlap_body_excludes_halfwidth_container_interiors_and_delimiters() {
+        let raw = "术语(serendipity)与（译文）收尾。";
+        let chars: Vec<char> = raw.chars().collect();
+        let scan = scan_of(raw, true);
+        let contents: Vec<(usize, usize)> = scan
+            .containers
+            .iter()
+            .map(|container| (container.open + 1, container.close - 1))
+            .collect();
+        let document = FieldDocument {
+            markdown_forbidden: false,
+            math: Vec::new(),
+            external: Vec::new(),
+        };
+        let task = TaskPolicy {
+            markdown_allowed: false,
+            quote_container: true,
+        };
+        let body = overlap_body(&task, &chars, &document, &contents);
+        assert!(
+            !body.contains("serendipity") && !body.contains("译文"),
+            "cross-target bracket interiors ride out: {body:?}"
+        );
+        assert!(
+            !body.contains('(') && !body.contains('（'),
+            "both pair delimiters ride out: {body:?}"
+        );
+        assert!(body.contains("术语") && body.contains("收尾"));
     }
 }

@@ -249,8 +249,11 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | brackets_nest_and_quotes_pair_by_the_task_switch | 括号嵌套与引语配对随任务开关 | 给定嵌套全角括号、弯引号与直引号成对注及引语开关关闭任务，当切分，则嵌套两层各成容器且父子相认、弯直引语成对、开关关闭不成容器 | 2026-12-18 |
+| halfwidth_pairs_form_containers_alongside_the_fullwidth_pair | 半角对与全角对同趟成容器 | 给定两对并用的括注、跨对嵌套括注与引语开关关闭的括注，当切分，则两对各成容器且引语开关不约束括号、跨对嵌套父子相认（内半角父全角） | 2026-12-18 |
 | sentence_final_reads_the_last_visible_char_in_direct_ranges | 句末收尾读取直辖段末可见字符 | 给定句译括注以句末标点收尾与短语级括注无标点收尾，当判收尾，则前者中、后者不中 | 2026-12-18 |
+| sentence_final_reads_halfwidth_bracket_direct_ranges | 句末收尾读取半角括注直辖段 | 给定半角括注内容以句末标点收尾与短语级半角括注无标点收尾，当判收尾，则前者中、后者不中（跨目标口径锁定） | 2026-12-18 |
 | overlap_body_excludes_containers_regions_and_delimiters | 重合正文剔除容器区域与定界符 | 给定含括注、公式与引语的原样串，当合成正文，则容器内容、公式区域与定界符不进正文、正文段保留 | 2026-12-18 |
+| overlap_body_excludes_halfwidth_container_interiors_and_delimiters | 重合正文剔除半角容器内容与两对定界符 | 给定半角括注与全角括注并用的原样串，当合成正文，则两种括注的内容与定界符都不进正文、正文段保留 | 2026-12-18 |
 
 ### `crates/gloss-core/src/pipeline/prompt.rs`
 
@@ -347,6 +350,8 @@
 | numeral_and_norm_findings_carry_the_generic_category | 数字组发现携通用类别 | 给定数字组触发注，当判定，则发现挂 `NormRule` | 2026-12-16 |
 | phonetic_field_checks_the_charset_only（lang_gate_adapter） | 音标字段字符集单判 | 给定越界与合法音标，当判定，则逐条与 `PhoneticCharset` 对应 | 2026-12-16 |
 | field_positions_survive_the_adapter_dispatch | 字段位置随分派保留 | 给定干净注与含外文段例句，当判定，则违约落在例句字段、注保持干净 | 2026-12-16 |
+| sentence_parens_covers_cross_target_bracket_pairs | 句译括注跨目标括号对成判 | 给定中文目标半角括注收句末标点、中文目标短语级半角括注与英文目标全角括注收句末标点注，当判定，则前两者中（跨目标口径：半角在中文场景成判、全角在英文场景成判）、短语级不中 | 2026-12-18 |
+| cross_target_bracket_interiors_stay_out_of_the_overlap_body | 跨目标括注内容不入重合正文 | 给定裸用原文注与半角、全角括注裹原文注，当判定，则裸用判 `SourceOverlap`、两种括注裹装都不判（重合正文剔除跨目标括注内容，正例对照锁定） | 2026-12-18 |
 
 ### `crates/gloss-core/tests/lang_gate_normalize.rs`
 
