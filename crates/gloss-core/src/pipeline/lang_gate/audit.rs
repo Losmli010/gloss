@@ -22,12 +22,12 @@ use crate::log::{thread, warn};
 use crate::model::Lang;
 use crate::task::{TaskInput, TaskKind, TaskOutcome};
 
-use super::containers;
+use super::contract;
 use super::document;
 use super::engine;
 use super::mechanical;
 use super::overlap;
-use super::tables::{self, LangPolicy, TaskPolicy};
+use super::tables::{self, TaskPolicy};
 use super::violation::{LangCategory, LangField, LangViolation};
 
 const MARKDOWN_LABEL: &str = "CUS-901.task.markdown-forbidden";
@@ -251,7 +251,6 @@ fn pseudo_rule(raw: &'static str) -> Option<RuleId> {
 struct ScanCtx<'a> {
     kind: TaskKind,
     target: &'a Lang,
-    lang: LangPolicy,
     task: TaskPolicy,
     profile: Option<&'static CompiledProfile>,
     judge_only: bool,
@@ -287,7 +286,6 @@ fn audit_once(
     let ctx = ScanCtx {
         kind,
         target,
-        lang: tables::lang_policy(target),
         task: tables::task_policy(kind),
         profile: engine().and_then(|engine| engine.profile(tables::profile_id(kind, target))),
         judge_only,
@@ -344,7 +342,7 @@ fn attach_normalized(audit: &mut ReplyAudit, outcome: &TaskOutcome) {
 }
 
 fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyAudit) {
-    let (kind, target, lang, task) = (ctx.kind, ctx.target, &ctx.lang, &ctx.task);
+    let (kind, target, task) = (ctx.kind, ctx.target, &ctx.task);
     let document = document::parse_field(task.markdown_allowed, task.quote_container, target, raw);
     let chars: Vec<char> = raw.chars().collect();
     if document.markdown_forbidden {
@@ -373,16 +371,16 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
         ));
     }
     let mask = document::mask_of(chars.len(), &document.external);
-    let scan = containers::scan_containers(&chars, &mask, lang, task.quote_container);
+    let scan = contract::scan_containers(&chars, &mask, contract::facts(), task.quote_container);
     let contents: Vec<(usize, usize)> = scan
         .containers
         .iter()
         .map(|container| (container.open + 1, container.close - 1))
         .collect();
     if kind == TaskKind::TranslateSentence {
-        sentence_parens(field, &chars, &scan, &document, audit);
+        sentence_parens(field, &chars, &scan, &document.math, audit);
     }
-    let body = overlap_body(lang, task, &chars, &document, &contents);
+    let body = contract::overlap_body(task, &chars, &document, &contents);
     audit.fields.push(FieldAudit {
         field,
         external: verdict.external,
@@ -396,20 +394,21 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
 fn sentence_parens(
     field: LangField,
     chars: &[char],
-    scan: &containers::Scan,
-    document: &document::FieldDocument,
+    scan: &contract::Scan,
+    math: &[(usize, usize)],
     audit: &mut ReplyAudit,
 ) {
-    let before = audit.violations.len();
+    let facts = contract::facts();
     for container in scan.containers.iter().filter(|c| !c.is_quote) {
-        let direct = containers::subtract_math(
-            &containers::direct_ranges(&scan.containers, container),
-            &document.math,
-        );
-        containers::check_sentence_parens(field, chars, &direct, &mut audit.violations);
-    }
-    if audit.violations.len() > before {
-        audit.record_task_contract(field, LangCategory::SentenceInParens);
+        let direct =
+            contract::subtract_math(&contract::direct_ranges(&scan.containers, container), math);
+        if contract::ends_with_sentence_final(chars, &direct, facts.finals) {
+            audit
+                .violations
+                .push(LangViolation::new(field, LangCategory::SentenceInParens));
+            audit.record_task_contract(field, LangCategory::SentenceInParens);
+            return;
+        }
     }
 }
 
@@ -437,33 +436,4 @@ fn scan_phonetic(ctx: &ScanCtx<'_>, phonetic: &str, audit: &mut ReplyAudit) {
         body: String::new(),
         fixed: verdict.fixed,
     });
-}
-
-fn overlap_body(
-    lang: &LangPolicy,
-    task: &TaskPolicy,
-    chars: &[char],
-    document: &document::FieldDocument,
-    contents: &[(usize, usize)],
-) -> String {
-    let mut masked: Vec<(usize, usize)> = contents.to_vec();
-    masked.extend(document.external.iter().copied());
-    let ranges = super::body::body_ranges(chars.len(), &document.math, &masked);
-    let body = super::body::BodyCheck {
-        lang,
-        task,
-        field: LangField::Note,
-        chars,
-        ranges: &ranges,
-    };
-    let mut out = String::new();
-    for &(start, end) in &ranges {
-        for &c in chars.iter().take(end).skip(start) {
-            if body.is_delimiter(c) {
-                continue;
-            }
-            out.push(c);
-        }
-    }
-    out
 }

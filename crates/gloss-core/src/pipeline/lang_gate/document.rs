@@ -15,10 +15,9 @@
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
-use crate::langspec;
 use crate::model::Lang;
 
-use super::tables::{self, ScriptClass};
+use super::contract;
 
 pub(crate) struct FieldDocument {
     pub(crate) markdown_forbidden: bool,
@@ -63,6 +62,13 @@ pub(crate) fn parse_field(
         external: merge_spans(external),
     }
 }
+
+const LATIN_EXTENDED: [(u32, u32); 4] = [
+    (0x00C0, 0x024F),
+    (0x1E00, 0x1EFF),
+    (0x2C60, 0x2C7F),
+    (0xA720, 0xA7FF),
+];
 
 struct WalkState {
     markdown_allowed: bool,
@@ -312,7 +318,7 @@ fn source_quotes(
     if !quotes_enabled {
         return Vec::new();
     }
-    let (curly_open, curly_close) = langspec::spec().curly_quotes;
+    let (curly_open, curly_close) = contract::facts().curly;
     let mut out = Vec::new();
     let mut stack: Vec<(QuoteKind, usize)> = Vec::new();
     for (index, &c) in chars.iter().enumerate() {
@@ -369,11 +375,24 @@ fn close_quote(
 }
 
 fn is_target_script(c: char, target: &Lang) -> bool {
-    let wanted = match target {
-        Lang::Zh => ScriptClass::Han,
-        Lang::En => ScriptClass::Latin,
-    };
-    tables::script_class(c) == wanted
+    match target {
+        Lang::Zh => is_han(c),
+        Lang::En => c.is_ascii_alphabetic() || in_ranges(&LATIN_EXTENDED, c as u32),
+    }
+}
+
+fn is_han(c: char) -> bool {
+    let code = c as u32;
+    contract::facts()
+        .han
+        .iter()
+        .any(|&(start, end)| code >= start && code <= end)
+}
+
+fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
+    ranges
+        .iter()
+        .any(|&(start, end)| code >= start && code <= end)
 }
 
 fn merge_spans(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {

@@ -11,13 +11,12 @@ use gloss_core::lang_gate;
 use gloss_core::model::Lang;
 use gloss_core::task::TaskKind;
 
-use gloss_eval::gate::{GateCase, load_gate_cases};
-use gloss_eval::gold::adapter_judge;
+use gloss_eval::gate::{GateCase, load_gate_cases, violations_for};
 
 const PASS_FORMS_DATASET: &str = include_str!("../datasets/lang_gate_pass_forms.jsonl");
 
 fn expect_clean(case: &GateCase, wherefrom: &str) {
-    let violations = adapter_judge(
+    let violations = violations_for(
         case.kind,
         case.target,
         &case.text,

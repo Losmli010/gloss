@@ -231,41 +231,6 @@
 | odd_markdown_pairs_judge_fences_and_backticks_on_markup_tasks | 围栏反引号奇偶归适配器 | 给定未闭合围栏、成对围栏与落单反引号，当按任务开关查奇偶，则标记任务上前两者真与假各得其所、纯文本任务恒假 | 2026-12-16 |
 | english_target_quotes_region_bodies_without_latin | 英文目标引语按缺拉丁成区 | 给定英文目标装汉字引语与中文目标装外文直引号注，当产引擎输入，则前者成区、后者成区（目标语言文字在体即不成区） | 2026-12-16 |
 
-### `crates/gloss-core/src/pipeline/lang_gate/legacy.rs`
-
-| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
-| --- | --- | --- | --- |
-| foreign_runs_flag_bare_latin_and_kana_but_parenthesized_terms_pass | 外文段抓裸用放括注 | 给定中文目标与裸用外文词、`API`、`iPhone`、日语残段的注，当判定，则逐条 `ForeignRun`；括号内的外文术语（容器内容）不判 | 2026-10-28 |
-| registered_bare_terms_pass_bare_and_flag_missing_space_without_spaces | 登记词裸用放行缺空格走盘古 | 给定登记词 `JSON` 带盘古空格与汉字直连两种注，当判定，则前者放行、后者只判 `MissingSpace` 不出 `ForeignRun`（登记面整词精确匹配放行，两侧同源，盘古空格随行） | 2026-11-02 |
-| registry_match_is_case_sensitive_and_whole_word | 登记匹配大小写敏感整词 | 给定小写 `json`、带后缀 `JSON5` 与多字母 `JSONS` 三种注，当判定，则逐条 `ForeignRun`（表外零豁免，拼错与带后缀的词形不落登记词） | 2026-11-02 |
-| unregistered_terms_keep_the_foreign_run_flag | 表外词维持外文判罚 | 给定未登记字母段的注，当判定，则 `ForeignRun`（逐词登记，不设全大写类形态放行规则） | 2026-11-02 |
-| han_ranges_admit_extension_and_compat_forms_in_chinese | 汉字区段三段口径收扩展与兼容形 | 给定中文目标含扩展甲区与兼容区汉字的注，当判定，则无 `ForeignRun` 与 `ContainerMixing`（区段住数据源三段，两侧同判，`R1`） | 2026-10-30 |
-| single_latin_letter_passes_as_variable_and_n_dot_flags | 单字母变量豁免缩写判罚 | 给定“变量 `x` 与 `y`”式单字母，当判定，则放行；词性缩写 `n.`（单字母紧跟句点）判 `ForeignRun` | 2026-10-28 |
-| punctuation_set_catches_wrong_script_and_corner_brackets | 标点集抓串味与角引号 | 给定中文正文里的半角逗号与直角引号对，当判定，则逐条 `PunctuationMismatch`（直角引号中文场景全禁，`D3`）；英文正文合法标点全放行 | 2026-10-30 |
-| slash_separator_passes_in_chinese_prose | 分隔号入中文集 | 给定中文正文含分隔号的注，当判定，则无 `PunctuationMismatch`（`D1`） | 2026-10-30 |
-| math_symbols_pass_in_prose_without_delimiters | 数学记号直排放行 | 给定中文与英文正文含裸数学记号的注，当判定，则无 `PunctuationMismatch`（中性面并入允许表，`R4`） | 2026-10-30 |
-| attached_measures_pass_after_digits_only | 计量族随数字放行 | 给定前邻数字的计量符号注与孤立计量符号注，当判定，则前者放行、后者 `PunctuationMismatch`（计量族归附随面，`R3`） | 2026-10-30 |
-| attached_faces_follow_the_target_scene_and_two_dot_ellipsis_flags_both | 附随面随目标场景取面 | 给定英文区的摄氏符与全角人民币符随数字注，当判定，则 `PunctuationMismatch`；中文区同两符与万分率注放行；两点省略号两场景都判 `PunctuationMismatch`（分场拆分，`R3`） | 2026-10-31 |
-| dash_and_ellipsis_families_stay_style_items_not_violations | 破折号省略号与数字附随不判 | 给定破折号、省略号、双连字符、小数、区间、百分与货币金额各形态的注，当判定，则全部不判标点（风格项留给评测） | 2026-10-28 |
-| traditional_chars_flag_outside_and_pass_inside_quotes | 繁体正文判罚引文豁免 | 给定正文繁体字形与引文容器内的古籍繁体，当判定，则前者 `TraditionalChar`、后者放行 | 2026-10-28 |
-| pangu_space_flags_adjacency_only_for_chinese_target | 盘古之白仅中文目标判定 | 给定中文目标“中文`word`”直连与标点隔开、英文目标直连三种注，当判定，则字母段直连转由 `ForeignRun` 判罚（管辖收窄后不出 `MissingSpace`）、标点隔开与英文目标放行 | 2026-11-01 |
-| pangu_flags_digit_and_single_letter_adjacency_only | 盘古之白出罚面收窄到豁免对象 | 给定数字直连、单字母直连、多字母段直连与 `n.` 缩写直连的注，当判定，则前两者判 `MissingSpace` 且不出 `ForeignRun`，后两者只判 `ForeignRun`（补空格改法对豁免对象自收敛） | 2026-11-01 |
-| markdown_forbidden_keeps_accumulating_other_categories | 结构节点判罚后其余类别照常累加 | 给定夹外文段与夹残缺括号的禁 `markdown` 注，当判定，则 `MarkdownForbidden` 与剥除记号后文本上的 `ForeignRun`、`UnclosedContainer` 同轮上报（早退屏蔽拆除） | 2026-11-01 |
-| emoji_and_variation_selectors_flag_in_body_only | 表情符号与变体选择符判罚 | 给定正文含表情符号与变体选择符的注，当判定，则 `EmojiForbidden` | 2026-10-28 |
-| markdown_structure_flags_on_forbidden_kinds_and_passes_on_full_kinds | 结构节点按任务能力判定 | 给定禁 `markdown` 三任务（词卡、句译、图像）的着重号、行内码、链接注，当判定，则 `MarkdownForbidden`；代码与通用任务全量放行 | 2026-10-28 |
-| unclosed_containers_flag_stray_parens_quotes_fences_and_backticks | 残缺容器判罚 | 给定未闭合括号、未闭合弯引号、未闭合围栏与落单反引号，当判定，则 `UnclosedContainer`；成对围栏与行内码放行 | 2026-10-28 |
-| isolated_dollar_and_currency_amounts_stay_legal | 落单美元符号双义放行 | 给定孤立 `$` 与 `$5` 的注，当判定，则既不判标点也不判容器（货币符号双义，宁漏勿误） | 2026-10-28 |
-| math_containers_exempt_their_content | 数学容器内容豁免 | 给定成对 `$...$` 内的外文与记号、落单 `$`，当判定，则容器内容不判语言标点、落单不判残缺 | 2026-10-28 |
-| container_mixing_flags_mixed_groups_only | 组内混语判罚 | 给定括号组内同时出现目标文字段与非目标文字段，当判定，则 `ContainerMixing` | 2026-10-28 |
-| container_mixing_passes_single_language_and_excluded_tokens | 组内单一语言放行 | 给定“引文（译）”串行、嵌套内层括号、数字与单字母括注、代码任务无引文容器四种形态，当判定，则全部放行 | 2026-10-28 |
-| sentence_parens_flag_final_punctuation_only | 句译括注末位句末标点判罚 | 给定句译任务括号组末字符为句末标点与组中部缩略语句点，当判定，则前者 `SentenceInParens`、后者放行；短语级括注放行 | 2026-10-28 |
-| source_overlap_flags_copied_passages_and_folds_whitespace | 原文重合抓整段照搬 | 给定整段照抄与空白差异折叠后仍比中的产物，当判定，则 `SourceOverlap`；低于阈值（12 字符或 6 西文词）的术语回标放行 | 2026-10-28 |
-| phonetic_charset_limits_word_card_phonetics | 音标字符集限定 | 给定国际音标与拼音声调、越界汉字的音标字段，当判定，则前者放行、后者 `PhoneticCharset`；非词卡任务不判 | 2026-10-28 |
-| image_input_skips_overlap_but_runs_the_rest | 图像输入跳重合照跑其余 | 给定图像输入与照抄式注，当判定，则无 `SourceOverlap`（无文本输入）；表情符号照常判罚 | 2026-10-28 |
-| violation_lines_carry_position_and_rule_id_only | 违约行只带位置与规则标识 | 给定违约条目，当渲染行式与显示形态并摘要，则行为字段键、半角冒号与规则标识三段相连（语言中立，动作措辞住措辞注册表）、显示形态只含规则标识与字段键、摘要只含去重类别，都不带回复原文 | 2026-10-29 |
-| math_inside_containers_stays_exempt | 容器内公式豁免 | 给定括注与引文内含成对公式的注，当判定，则无 `ContainerMixing`——数学容器内容不判语言（`R8`） | 2026-10-28 |
-| line_wrapped_formulas_stay_math_containers | 换行公式仍成数学容器 | 给定公式跨段内软换行的注，当判定，则无 `PunctuationMismatch`（软换行不拆数学配对，段界仍拆） | 2026-10-28 |
-
 ### `crates/gloss-core/src/pipeline/lang_gate/mechanical.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -279,25 +244,13 @@
 | an_out_of_range_example_slot_abandons_the_rebuild | 越界例句槽放弃重建 | 给定例句序号越界的修正，当重建，则放弃 | 2026-12-17 |
 | no_fixes_carry_no_normalized_text | 无修正不带规范形 | 给定空修正集，当重建，则规范形缺席 | 2026-12-17 |
 
-### `crates/gloss-core/src/pipeline/langspec.rs`
+### `crates/gloss-core/src/pipeline/lang_gate/contract.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| bare_term_registry_matches_the_migrated_table | 登记面金样锁定初始清单 | 当解析嵌入数据源，则登记表恰为 `JSON` 一词（登记即评审，每收一词两侧金样同步扩行） | 2026-11-02 |
-| bare_term_registry_rejects_non_word_shapes_and_empty_reasons | 登记面良构校验失败关闭 | 给定数字开头、含空白、横线开头、下划线开头与逗号缀尾的词形及空白缘由条目，当装入，则逐条按数据源损坏拒绝；合法词形 `Node.js` 通过 | 2026-11-02 |
-| punctuation_faces_match_the_expected_tables | 允许表与登记基准对版 | 给定嵌入数据源装入的允许表（中西允许）与弯引号定界对，当与登记基准（场景标点面并中性面）双向比对、定界对与登记常量对比对，则集合相等且定界对序相等 | 2026-11-11 |
-| empty_spec_carries_a_constant_curly_pair | 降级规范携带常量弯引号对 | 给定装入失败的降级规范，当读弯引号定界，则恒为常量兜底对且与登记基准定界对相等——降级路径容器定界不落空，扫描无下标可越（架构重构 `C1`） | 2026-11-11 |
-| curly_quote_face_rejects_counts_other_than_two | 弯引号定界面定型为二元组 | 给定空、单字符与三字符的弯引号定界面，当装入，则逐条按数据源损坏拒绝（解析失败走有痕降级）；恰好两字符的嵌入源照常解析 | 2026-11-11 |
-| attached_and_family_faces_match_the_expected_tables | 附随面与家族面同基准对版 | 给定装入的按场景附随面（中文取共用并场景合面、英文取共用面）与破折号省略号家族面，当与现表 `golden` 比对，则集合相等 | 2026-10-31 |
-| emoji_faces_match_the_migrated_tables | 表情事实同 `golden` 对版 | 给定装入的表情区段、裸表情与变体选择符，当与判定器原常量 `golden` 比对，则区段逐对相等、字符面集合相等 | 2026-10-30 |
-| policy_brackets_and_ranges_match_the_migrated_tables | 策略开关括号对与区段同 `golden` 对版 | 给定装入的盘古之白与简繁开关、括号对与六类文字系统区段，当与现表 `golden` 比对，则开关布尔、括号对序与区段逐对相等 | 2026-10-30 |
-| simplified_pairs_match_the_migrated_table | 简繁对串整段对版 | 给定数据文件嵌入的对串（尾随换行裁去），当与迁出前常量整串比对，则逐字相等 | 2026-10-30 |
-| char_faces_have_no_duplicate_symbols | 数据面内无重 | 给定嵌入数据源的十二个字符面（含中文场景附随两面），当逐面去重对账，则无重复符号 | 2026-10-31 |
-| symbol_layers_stay_disjoint | 符号归位互斥 | 给定场景标点、中文场景附随（前邻、后邻）、中性、共用附随（前邻、后邻）与家族各面，当两两求交，则交集为空；数字夹住面只容与西文标点集重叠（句点逗号短横按位置双角色，`R3` 既定） | 2026-10-31 |
-| ranges_are_wellformed_and_pairwise_disjoint | 区段良构且互斥 | 给定表情区段与六类文字系统区段，当逐段核对与跨类求交，则起止有序、段内不叠、类间不相交 | 2026-10-30 |
-| simplified_pairs_stay_wellformed | 简繁对串良构 | 给定嵌入对串，当逐对核对，则长度为偶、繁简字形有别、按繁体码位升序且繁体不重 | 2026-10-30 |
-| zh_and_en_allow_tables_share_only_the_neutral_face | 中西允许表互斥对账 | 给定派生允许表（场景标点面并中性面两份），当双向求交，则交集恰为中性面成员——场景标点两面无共同成员（`R2`） | 2026-10-30 |
-| every_admitted_symbol_lands_on_exactly_one_layer | 现网符号恰属一面 | 给定收录面全体（场景标点、中文场景附随、中性、共用附随三向、家族、弯引号定界、句末标点与括号对），当逐符号查归位层，则恰属一面，句点逗号短横的西文标点与数字夹住双角色是唯一例外，表情事实不落任何层 | 2026-10-31 |
+| brackets_nest_and_quotes_pair_by_the_task_switch | 括号嵌套与引语配对随任务开关 | 给定嵌套全角括号、弯引号与直引号成对注及引语开关关闭任务，当切分，则嵌套两层各成容器且父子相认、弯直引语成对、开关关闭不成容器 | 2026-12-18 |
+| sentence_final_reads_the_last_visible_char_in_direct_ranges | 句末收尾读取直辖段末可见字符 | 给定句译括注以句末标点收尾与短语级括注无标点收尾，当判收尾，则前者中、后者不中 | 2026-12-18 |
+| overlap_body_excludes_containers_regions_and_delimiters | 重合正文剔除容器区域与定界符 | 给定含括注、公式与引语的原样串，当合成正文，则容器内容、公式区域与定界符不进正文、正文段保留 | 2026-12-18 |
 
 ### `crates/gloss-core/src/pipeline/prompt.rs`
 
@@ -394,7 +347,6 @@
 | numeral_and_norm_findings_carry_the_generic_category | 数字组发现携通用类别 | 给定数字组触发注，当判定，则发现挂 `NormRule` | 2026-12-16 |
 | phonetic_field_checks_the_charset_only（lang_gate_adapter） | 音标字段字符集单判 | 给定越界与合法音标，当判定，则逐条与 `PhoneticCharset` 对应 | 2026-12-16 |
 | field_positions_survive_the_adapter_dispatch | 字段位置随分派保留 | 给定干净注与含外文段例句，当判定，则违约落在例句字段、注保持干净 | 2026-12-16 |
-| legacy_judge_stays_callable_as_the_diff_reference | 旧判定器可调作对拍参照 | 给定外文段注，当调 `legacy_check`，则旧判定器照常出 `ForeignRun`（金样旗标与差分运行器的调用面） | 2026-12-16 |
 
 ### `crates/gloss-core/tests/lang_gate_normalize.rs`
 

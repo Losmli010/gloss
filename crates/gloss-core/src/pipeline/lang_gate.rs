@@ -10,27 +10,22 @@
 //! 动改”即整体关闭，回滚是数据变更。嵌入包损坏或引擎运行失败整体让位（不
 //! 判不改）并留警告（设计 6.2 失败模式表）；违约进语言修复轮，预算耗尽落
 //! 降级标识。判定器是纯函数：不读配置、不碰网络、不识别源语言，只消费任
-//! 务输入做重合比对。旧判定器住旧判定模块（legacy），由金样旗标与差分运行
-//! 器调用，本批不删。逐字段的审计记录（发现、跨度、外部区域、拼接视图）住
-//! 审计模块，判定入口与修复轮共用一次审计的两样产出；机械通道与规范形重
-//! 建住机械通道模块。
+//! 务输入做重合比对；迁移期的旧判定器与旧数据文件随批六旧件删除，判定面
+//! 只剩引擎与适配器两处。逐字段的审计记录（发现、跨度、外部区域、拼接视
+//! 图）住审计模块，判定入口与修复轮共用一次审计的两样产出；任务契约的结
+//! 构判定与字符事实取用住契约结构件，机械通道与规范形重建住机械通道模块。
 
 mod audit;
-mod body;
-mod char_map;
-mod containers;
+mod contract;
 mod document;
-mod legacy;
 mod mechanical;
 mod overlap;
-mod simplified;
 mod tables;
 mod violation;
 
 #[cfg(test)]
 mod tests_fixtures;
 
-pub use legacy::legacy_check;
 pub use violation::{LangCategory, LangField, LangViolation};
 
 #[cfg(test)]

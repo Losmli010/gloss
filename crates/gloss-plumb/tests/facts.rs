@@ -274,7 +274,7 @@ fn bare_terms_registry_keeps_the_word_with_its_reason() {
 fn char_set_pack(
     body: &str,
 ) -> Result<gloss_plumb::pack::CompiledPack, gloss_plumb::pack::PackError> {
-    let sheets: [(&str, &str); 5] = [
+    let sheets: [(&str, &str); 7] = [
         (
             "facts/han_ranges.toml",
             include_str!("../pack/facts/han_ranges.toml"),
@@ -291,6 +291,14 @@ fn char_set_pack(
         (
             "facts/bare_terms.toml",
             include_str!("../pack/facts/bare_terms.toml"),
+        ),
+        (
+            "facts/sentence_finals.toml",
+            include_str!("../pack/facts/sentence_finals.toml"),
+        ),
+        (
+            "facts/dash_ellipsis.toml",
+            include_str!("../pack/facts/dash_ellipsis.toml"),
         ),
     ];
     let mut files: Vec<(String, String)> = sheets

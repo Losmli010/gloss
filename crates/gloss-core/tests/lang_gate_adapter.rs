@@ -4,7 +4,7 @@
 //! 字的引语只让繁体字形条让开），与引擎发现按规则号映射回现行类别（含通用
 //! 类别承接）。断言可观察契约：违约类别集合，不碰引擎内部状态。
 
-use gloss_core::lang_gate::{LangCategory, LangField, LangViolation, check, legacy_check};
+use gloss_core::lang_gate::{LangCategory, LangField, LangViolation, check};
 use gloss_core::model::Lang;
 use gloss_core::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
 
@@ -256,26 +256,5 @@ fn field_positions_survive_the_adapter_dispatch() {
             .iter()
             .any(|violation| violation.field == LangField::Note),
         "a clean note stays clean: {violations:?}"
-    );
-}
-
-#[test]
-fn legacy_judge_stays_callable_as_the_diff_reference() {
-    let input = TaskInput::Text {
-        text: "serendipity".to_owned(),
-    };
-    let outcome = TaskOutcome {
-        kind: TaskKind::TranslateWord,
-        note: "小写外文词 english 混进来了。".to_owned(),
-        structured: word_card(None, &[]),
-        degraded: false,
-        lang_violations: Vec::new(),
-    };
-    let violations = legacy_check(TaskKind::TranslateWord, &Lang::Zh, &input, &outcome);
-    assert!(
-        violations
-            .iter()
-            .any(|violation| violation.category == LangCategory::ForeignRun),
-        "the retained old judge keeps its verdicts for the gold flags: {violations:?}"
     );
 }
