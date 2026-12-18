@@ -71,7 +71,7 @@ fn restore_pasteboard_once(saved: &SavedContent) -> RestoreOutcome<RestoreStage>
         return fail(RestoreStage::Clear, status, 0);
     }
     for (id, name, data) in &staged {
-        // SAFETY: `raw`/`id`/`name`/`data` are all valid references staged in
+        // SAFETY: `raw`, `id`, `name`, and `data` are all valid references staged in
         // phase one; `Put` does not take ownership of the `data` reference, which
         // is released by the guard in `staged`.
         let status = unsafe { PasteboardPutItemFlavor(pb.raw, *id, *name, data.data_ref(), 0) };

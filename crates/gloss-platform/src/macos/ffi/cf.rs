@@ -50,7 +50,7 @@ impl Drop for CfGuard {
     fn drop(&mut self) {
         if !self.0.is_null() {
             // SAFETY: construction only takes over the +1 reference (or NULL)
-            // returned by create/copy/Retain, the guard is the sole release
+            // returned by create, copy, or Retain, the guard is the sole release
             // point, and it gives the reference back exactly once.
             unsafe { CFRelease(self.0) };
         }

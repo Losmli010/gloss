@@ -639,7 +639,8 @@
 | the_english_face_excludes_the_chinese_only_rules_and_advises_two_quotes | 英文档的启用面 | 给定弹窗英文纯文本档，当读两面，则中文专属规则不在面、英文目标相符者默认启用、引号两条只报、中文专属引号条不点名——目标语言不符点名即拒绝在真包上成立 | 2026-12-15 |
 | the_two_english_popup_profiles_share_one_face | 英文两档共面 | 给定弹窗英文纯文本档与标记档，当比对启用面与只报面，则逐位相同——英文侧取舍尚未分化 | 2026-12-15 |
 | the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets | 音标档只认音标面 | 给定弹窗音标档，当读面与声明，则启用面恰为音标字符集一条、只报面空、目标读回空、作用面恰为音标面 | 2026-12-15 |
-| every_shipped_profile_is_the_popup_five_plus_the_repo_prose_declaration | 出货档案为弹窗五份加仓库散文档档 | 给定当前嵌入包，当列档案号，则恰为弹窗五份加仓库散文档档按字典序——没有消费方的档案不入库，英文区档与文档档随后续工作包落 | 2026-12-18 |
+| every_shipped_profile_is_the_popup_five_plus_two_repo_prose_declarations | 出货档案为弹窗五份加仓库两档 | 给定当前嵌入包，当列档案号，则恰为弹窗五份加仓库散文档档与仓库英文区档按字典序——没有消费方的档案不入库，文档档随后续工作包落 | 2026-12-18 |
+| the_repo_english_profile_carries_the_audit_face_of_the_design_table | 仓库英文区档的审计面 | 给定仓库英文区档，当读两面与声明，则目标英文且机械门槛缺席、映射表来源与两条只划区守卫默认启用、直引号与直角引号只报、材质族归补集承接且合法空白不判、跨行配对不进仓库档（工作包 6.3） | 2026-12-18 |
 | the_popup_semantic_face_is_eighty_rules_and_fully_guided | 语义通道恰为八十条且引导齐全 | 给定当前嵌入包与弹窗四个字段档，当求语义通道并集（机械资格两类除外），则恰八十条——`gloss-plumb` 规则七十一条加自有组九条，音标档的试验规则单归音标面——且每条引导中英非空，计划上限与覆盖由出货包锁定（工作包 3.6） | 2026-12-15 |
 
 ### `crates/gloss-plumb/tests/rule_cases.rs`

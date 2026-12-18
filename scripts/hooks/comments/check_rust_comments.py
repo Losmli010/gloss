@@ -20,7 +20,7 @@ if _HOOKS not in sys.path:
 
 import gate_report  # noqa: E402
 from language_spec.chinese import CJK, body_problems  # noqa: E402
-from language_spec.coderef import CODE_SPAN, MARKER  # noqa: E402
+from language_spec.coderef import CODE_SPAN, MARKER, mask_matches  # noqa: E402
 from language_spec.english import english_zone_problems  # noqa: E402
 
 RULE_HEADER_MISSING = "COMMENT-RUST-HEADER-MISSING"
@@ -414,6 +414,9 @@ def check(rel: str, src: str) -> list[gate_report.Finding]:
             continue
         stripped = text.strip()
         body = stripped.lstrip("/").strip()
+        # 行内代码段等长掩蔽后进英文区审计：记号豁免面与散文面一致，坐标逐
+        # 位对齐，掩蔽段不产发现
+        body = mask_matches(CODE_SPAN, body)
         if safety_open or body.startswith("SAFETY:"):
             if body.startswith("SAFETY:") and not tail[idx]:
                 problems.append(

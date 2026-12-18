@@ -1,0 +1,22 @@
+id = "repo_en"
+title = "仓库英文区（开发侧英文散文门禁，只审计）"
+target = "en"
+scopes = ["field"]
+auto_apply_min_authority = "off"
+
+[advises]
+"C2-022.punctuation.quote-straight" = "直引号不分前后，机械替换判错比不改更糟：只报，改法按引导判断语境——英文区弯引号是引语的正确形态，直引号与直角引号才是违约形态（设计 5.9）"
+"C2-060.punctuation.corner-quote" = "直角引号带方向仍与直引号同处置：先按引导判断语境再改，只报"
+
+[disables]
+"C1-001.character.zero-width-space" = "字符材质族由补集（CUS-001）统一承接：格式符与控制符在英文允许表外照旧判补集，不双报"
+"C1-002.character.zero-width-non-joiner" = "字符材质族由补集（CUS-001）统一承接（同上）"
+"C1-003.character.zero-width-joiner" = "字符材质族由补集（CUS-001）统一承接（同上）"
+"C1-004.character.bom-residual" = "字符材质族由补集（CUS-001）统一承接（同上）"
+"C1-005.character.soft-hyphen" = "字符材质族由补集（CUS-001）统一承接（同上）"
+"C1-006.character.bidi-controls" = "字符材质族由补集（CUS-001）统一承接（同上）"
+"C1-020.character.nbsp" = "仓库表面政策：不换行空格撑表格列宽是合法空白，不判"
+"C1-021.character.fullwidth-space" = "仓库表面政策：全角空格是空白不是字符病灶，不判"
+"CUS-002.custom.script-run-other" = "希腊与西里尔等非目标文字段是数学与记号语境的合法用法，今日英文区放行照旧，不进审计面"
+"CUS-004.custom.emoji" = "表情判罚由补集（CUS-001）承接：表情在英文允许表外照旧判补集，不双报"
+"CUS-010.custom.paren-unclosed-halfwidth" = "配对失衡按行送审判不了跨行括号对：仓库英文区逐行登记成行，多行不变量注释的括号对会整对误报，未闭合诊断归整块送审的弹窗档，仓库档停用"

@@ -39,7 +39,7 @@ negative = "版本3发布。"
 
 [[entry]]
 zh = "数学记号可出现在任何位置，公式置于 `$` 或 `$$` 定界符内；单个字母的数学变量可直接用于正文。"
-en = "Mathematical notation may appear anywhere, with formulas inside $ or $$ delimiters; single-letter mathematical variables may appear directly in prose."
+en = "Mathematical notation may appear anywhere, with formulas inside `$` or `$$` delimiters; single-letter mathematical variables may appear directly in prose."
 task = "TranslateWord"
 target = "Zh"
 positive = "公式 $x$ 与 $y$ 直接进正文。"

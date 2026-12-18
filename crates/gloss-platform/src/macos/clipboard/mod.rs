@@ -33,7 +33,7 @@ pub(crate) fn pasteboard_has_image() -> bool {
     let Some(types) = NSPasteboard::generalPasteboard().types() else {
         return false;
     };
-    // SAFETY: `NSPasteboardTypePNG`/`NSPasteboardTypeTIFF` are constant string
+    // SAFETY: `NSPasteboardTypePNG` and `NSPasteboardTypeTIFF` are constant string
     // extern statics exported by AppKit, initialized at process start and valid
     // for the entire lifetime of the process.
     types.containsObject(unsafe { NSPasteboardTypePNG })
