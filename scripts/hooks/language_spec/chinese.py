@@ -32,8 +32,9 @@ if _HOOKS not in sys.path:
     sys.path.insert(0, _HOOKS)
 
 import gate_report  # noqa: E402
-import plumb_engine  # noqa: E402
 import prose_norm  # noqa: E402
+
+from language_spec.engine_audit import Audit  # noqa: E402
 
 RULE_PROSE_FOREIGN = "PROSE-FOREIGN"
 RULE_PROSE_GLOSS_MIXED = "PROSE-GLOSS-MIXED"
@@ -76,6 +77,8 @@ NORM_REMEDY = (
 
 # 仓库散文档档：规范包内的档案号，目标中文、正文作用面、只审计
 REPO_PROFILE = "repo_zh"
+
+AUDIT = Audit(REPO_PROFILE, "zh")
 
 # 规则号到门禁判罚标识的映射表（设计 6.3）：表里是标识不是字符事实——今日
 # 八个标识的引擎侧来源逐条对应；仓库档的字符材质判罚由补集变体统一承接
@@ -125,8 +128,10 @@ def _ranges_class(ranges: tuple[tuple[int, int], ...]) -> str:
 _HAN_RANGES = _ranges(_SPEC["ranges"]["han"], "ranges.han")
 
 CJK = re.compile("[" + _ranges_class(_HAN_RANGES) + "]")
-# 汉字区段自数据源派生（三段口径）；中文标点与全角形式是宽度启发面——英
-# 文区与行内代码出现即非纯英文。组合逻辑住代码，字符事实住数据源
+# 汉字区段自数据源派生（三段口径）；中文标点与全角形式（含弯引号四符）是
+# 宽度启发面——行内代码与数字形态段出现即非纯英文（英文区的判罚正则已随
+# 引擎切换停用，弯引号在英文是引语的正确形态，设计 5.9）。组合逻辑住代码，
+# 字符事实住数据源
 CJKWISE = re.compile(
     "[" + _ranges_class(_HAN_RANGES) + "\u3000-\u303f\uff00-\uffef\u2018\u2019\u201c\u201d]"
 )
@@ -217,13 +222,15 @@ def mask_nested_glosses(body: str) -> str:
 @dataclass(frozen=True)
 class _Request:
     """一条待审请求：判罚落点（路径、行号与表述标签）、剥净文本与段界——
-    段界是非分隔符段的字符区间清单，判罚折叠按段对齐现行判定的粒度。"""
+    段界是非分隔符段的字符区间清单，判罚折叠按段对齐现行判定的粒度；行身
+    份由审计批去重发放，发现按行身份回配。"""
 
     path: str
     line: int
     label: str
     text: str
     segments: tuple[tuple[int, int], ...]
+    row: str
 
 
 def _segment_ranges(masked: str) -> tuple[tuple[int, int], ...]:
@@ -263,11 +270,13 @@ def engine_session():
         raise RuntimeError("an engine audit session is already open")
     _SESSION_OPEN = True
     _PENDING = []
+    AUDIT.reset()
     try:
         yield
     finally:
         _SESSION_OPEN = False
         _PENDING = []
+        AUDIT.reset()
 
 
 def body_problems(path: str, line: int, body: str, label: str) -> list[gate_report.Finding]:
@@ -281,7 +290,14 @@ def body_problems(path: str, line: int, body: str, label: str) -> list[gate_repo
     if not CJK.search(text):
         return []
     _PENDING.append(
-        _Request(path=path, line=line, label=label, text=text, segments=_segment_ranges(text))
+        _Request(
+            path=path,
+            line=line,
+            label=label,
+            text=text,
+            segments=_segment_ranges(text),
+            row=AUDIT.row_of(text),
+        )
     )
     return []
 
@@ -296,24 +312,8 @@ def flush_pending() -> list[gate_report.Finding]:
     requests, _PENDING = _PENDING, []
     if not requests:
         return []
-    rows: list[dict] = []
-    row_of_text: dict[str, str] = {}
-    for request in requests:
-        if request.text not in row_of_text:
-            row_id = "row-%d" % len(rows)
-            row_of_text[request.text] = row_id
-            rows.append({"id": row_id, "text": request.text, "opaque": [], "target": "zh"})
-    try:
-        binary = plumb_engine.resolve_binary()
-        answers = plumb_engine.check(binary, REPO_PROFILE, rows)
-    except plumb_engine.EngineUnavailable as exc:
-        gate_report.fail(
-            gate_report.infra_failure("the prose engine audit cannot run", evidence=str(exc))
-        )
-        sys.exit(gate_report.EXIT_INFRA)
-    hits = [
-        (request, finding) for request in requests for finding in answers[row_of_text[request.text]]
-    ]
+    answers = AUDIT.flush()
+    hits = [(request, finding) for request in requests for finding in answers[request.row]]
     prose_norm.record_tally(
         [
             (request.path, finding["rule"])

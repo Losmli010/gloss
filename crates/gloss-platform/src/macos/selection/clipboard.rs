@@ -495,7 +495,7 @@ mod live_tests {
         }
         let flavor_ref = cf::cf_string(flavor)?;
         let mut data: CFDataRef = std::ptr::null();
-        // SAFETY: `pb`/`id` and `flavor_ref` are all valid references, and the out
+        // SAFETY: `pb`, `id`, and `flavor_ref` are all valid references, and the out
         // parameter points to a stack variable.
         let status =
             unsafe { PasteboardCopyItemFlavorData(pb, id, flavor_ref.string_ref(), &mut data) };

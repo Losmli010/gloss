@@ -369,7 +369,7 @@ mod tests {
 
     fn assert_en_slot_skeleton(locale: Locale, name: &str, text: &str) {
         assert!(
-            text.contains("`<source>`: \"<quote>\" (`<translation>`)`<remark>`"),
+            text.contains("`<source>`: `\"<quote>\"` (`<translation>`)`<remark>`"),
             "{locale:?}/{name}: the slot skeleton must mark every slot name with backticked angle brackets"
         );
         assert!(

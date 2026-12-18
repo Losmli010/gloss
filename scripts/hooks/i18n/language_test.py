@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from language_spec import chinese
+from language_spec import chinese, english
 
 from i18n import language
 from i18n.support import assert_fail, assert_pass, scan
@@ -31,13 +31,33 @@ def test_en_entry_with_chinese_is_flagged(tmp_path):
     )
 
 
-def test_en_entry_with_fullwidth_or_curly_is_flagged(tmp_path):
+def test_en_entry_with_fullwidth_form_is_flagged(tmp_path):
     assert_fail(
         tmp_path,
         "crates/gloss-app/i18n/en.toml",
-        'gloss_hint = "pick “Save” here"',
+        'gloss_hint = "ｐｉｃｋ one here"',
         "the en entry must be pure English",
     )
+
+
+def test_en_entry_with_curly_quotes_passes(tmp_path):
+    # 弯引号是英文引语的正确形态：英文区判罚随引擎切换停用，直引号与直角
+    # 引号才是违约形态（设计 5.9）
+    assert_pass(
+        tmp_path,
+        "crates/gloss-app/i18n/en.toml",
+        'gloss_hint = "pick “Save” here"',
+    )
+
+
+def test_en_entry_with_straight_quotes_warns_only(tmp_path):
+    # 直引号是违约形态但随档案只报通道走警告：改法按引导判断语境，不判违规
+    oks, fails = scan(
+        tmp_path,
+        "crates/gloss-app/i18n/en.toml",
+        'gloss_hint = "pick "Save" here"',
+    )
+    assert fails == []
 
 
 def test_self_named_language_entry_in_zh_is_flagged(tmp_path):
@@ -157,9 +177,9 @@ def test_language_rule_reports_clean_ok_line_with_entry_count(tmp_path):
 
 
 def language_findings(root: str, loader=None):
-    """词条语言检查的会话化包装：中文区主体判定经适配器整批解析回填，测试
-    与门禁同走两相。"""
-    with chinese.engine_session():
+    """词条语言检查的会话化包装：中英两区主体判定经适配器整批解析回填，测
+    试与门禁同走两相。"""
+    with chinese.engine_session(), english.engine_session():
         items, findings = language.language_findings(root, loader)
-        findings = list(findings) + chinese.flush_pending()
+        findings = list(findings) + chinese.flush_pending() + english.flush_pending()
         return items, findings

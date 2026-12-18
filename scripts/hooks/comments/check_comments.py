@@ -26,7 +26,7 @@ if _HOOKS not in sys.path:
     sys.path.insert(0, _HOOKS)
 
 import gate_report  # noqa: E402
-from language_spec import chinese  # noqa: E402
+from language_spec import chinese, english  # noqa: E402
 
 from comments import (  # noqa: E402
     check_docs,
@@ -75,7 +75,8 @@ def collect(
 ) -> tuple[list[str], list[gate_report.Finding], list[gate_report.Finding]]:
     """遍历跟踪文件，按文件类型分派并聚合违规，违规随执行流即时经统一诊断
     出口打到标准错误，软约束候选走警告前缀；返回通过与违规条目、软约束候选
-    三个清单，装入器在场时清单枚举与文件读取走共享缓存，缺省自行读取。"""
+    三个清单，装入器在场时清单枚举与文件读取走共享缓存，缺省自行读取。字符
+    级判定经中英两区适配器的整批解析回填，一次门禁各一次会话与引擎进程。"""
     gates = (check_rust_comments, check_script_comments, check_docs, check_record_punct)
     paths = scan_files(root, explicit, loader)
     if not explicit and not paths:
@@ -91,7 +92,7 @@ def collect(
         sys.exit(gate_report.EXIT_INFRA)
     found: list[gate_report.Finding] = []
     advisories: list[gate_report.Finding] = []
-    with chinese.engine_session():
+    with chinese.engine_session(), english.engine_session():
         for path in paths:
             rel = os.path.relpath(path, root)
             gate = next((gate for gate in gates if gate.handles(rel)), None)
@@ -111,11 +112,12 @@ def collect(
                     advisories.append(gate_report.warn(finding))
                 else:
                     found.append(gate_report.fail(finding))
-        for finding in chinese.flush_pending():
-            if finding.advisory:
-                advisories.append(gate_report.warn(finding))
-            else:
-                found.append(gate_report.fail(finding))
+        for findings in (chinese.flush_pending(), english.flush_pending()):
+            for finding in findings:
+                if finding.advisory:
+                    advisories.append(gate_report.warn(finding))
+                else:
+                    found.append(gate_report.fail(finding))
     # 记录目录的命名判定是目录级全量核对（反向解析需要整个跟踪清单），
     # 不逐文件分派；显式清单模式（单测传样本）跳过
     if not explicit:

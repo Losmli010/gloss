@@ -385,17 +385,17 @@ def test_corner_bracket_sample_same_family_rule_across_faces(tmp_path: Path) -> 
     """同文同判对拍：同一含直角引号样本经注释块、文档字符串与词条三面判
     定产出同族规则（PROSE-FOREIGN），锁定分诊三刀加核心判据的三面一致性。"""
     from i18n import language  # noqa: E402
-    from language_spec import chinese  # noqa: E402
+    from language_spec import chinese, english  # noqa: E402
 
     from comments import check_script_comments  # noqa: E402
 
     sample = "说明「直角」引号"
-    with chinese.engine_session():
+    with chinese.engine_session(), english.engine_session():
         comment_finds = check_script_comments.check("conf.toml", "# %s\n" % sample)
         doc_finds = check_script_comments.module_docstring_problems(
             "sample.py", '# 中文头\n\ndef f():\n    """%s。"""\n' % sample
         )
-        deferred = chinese.flush_pending()
+        deferred = chinese.flush_pending() + english.flush_pending()
     # 回填发现按判罚落点归面：路径即面身份
     comment_finds += [f for f in deferred if f.path == "conf.toml"]
     doc_finds += [f for f in deferred if f.path == "sample.py"]
@@ -406,9 +406,9 @@ def test_corner_bracket_sample_same_family_rule_across_faces(tmp_path: Path) -> 
     (tmp_path / "crates/gloss-app/i18n/en.toml").write_text(
         'gloss_app_title = "Gloss"\n', encoding="utf-8"
     )
-    with chinese.engine_session():
+    with chinese.engine_session(), english.engine_session():
         _, entry_finds = language.language_findings(str(tmp_path))
-        entry_finds = list(entry_finds) + chinese.flush_pending()
+        entry_finds = list(entry_finds) + chinese.flush_pending() + english.flush_pending()
     assert any("PROSE-FOREIGN" in f.rule for f in comment_finds)
     assert any("PROSE-FOREIGN" in f.rule for f in doc_finds)
     assert any("PROSE-FOREIGN" in f.rule for f in entry_finds)

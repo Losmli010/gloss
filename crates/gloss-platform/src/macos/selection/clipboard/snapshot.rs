@@ -166,7 +166,7 @@ fn snapshot_flavors(
         // guard releases it exactly once.
         let name = CfGuard::new(unsafe { CFRetain(flavor as CFTypeRef) });
         let mut data: CFDataRef = std::ptr::null();
-        // SAFETY: `raw`/`id`/`flavor` are all valid references and the out
+        // SAFETY: `raw`, `id`, and `flavor` are all valid references and the out
         // parameter points to a stack variable; the call fails when the data is
         // only promised.
         let status = unsafe { PasteboardCopyItemFlavorData(pb.raw, id, flavor, &mut data) };

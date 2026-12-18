@@ -38,9 +38,9 @@ Output a single JSON object with this shape:
   The timeline of an allusion: when a quotation involves an allusion, note its origin and story, and let the remark carry how it evolved.
   When an example involves a transliterated name, give the formation rationale or a conceptual explanation alongside it, leaving a seed for a future settled name.
 - Form: join each example into one sentence following the slot skeleton below (space-separated; the angle-bracketed slot names mark structure only and never enter the output):
-  `<source>`: "<quote>" (`<translation>`)`<remark>`
-  · `<source>` and `<remark>`: use {{target}}; `<quote>`: keep the original verbatim with its punctuation, introduced by the colon after `<source>`; `<translation>`: use {{target}}, optional.
-- Constraint: 1 entry when unsure; at most 5; no numbering, line breaks, or markdown syntax; slot names never enter the output — no labels such as "source:" or "remark:" appear; each slot renders its actual content directly.
+  `<source>`: `"<quote>"` (`<translation>`)`<remark>`
+  - `<source>` and `<remark>`: use {{target}}; `<quote>`: keep the original verbatim with its punctuation, introduced by the colon after `<source>`; `<translation>`: use {{target}}, optional.
+- Constraint: 1 entry when unsure; at most 5; no numbering, line breaks, or markdown syntax; slot names never enter the output — no labels such as `"source:"` or `"remark:"` appear; each slot renders its actual content directly.
 - Exit: use `[]` when there are no verifiable examples; do not guess.
 
 ### Task Conventions

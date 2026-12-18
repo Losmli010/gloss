@@ -17,7 +17,7 @@ import sys
 from typing import Any
 
 import gate_report
-from language_spec import chinese
+from language_spec import chinese, english
 
 from . import catalog, language, literal, loadpoint, registry
 from .literal import SCAN_DIRS
@@ -34,16 +34,16 @@ def render(finding: gate_report.Finding) -> str:
 def collect(root: str, loader: Any = None) -> tuple[list[str], list[gate_report.Finding]]:
     """执行五条检查，违规随执行流即时经统一诊断出口打到标准错误，返回通过与
     违规条目两个清单；装入器在场时文件读取走共享缓存，缺省自行读取。词条与
-    注册表两面的字符级判定经中文区适配器的整批解析回填，一次门禁一次会话；
-    软约束候选（注记括号连贯与提示级规范诊断）走警告前缀与警告汇总，不计违
-    规清单与退出码。
+    注册表两面的字符级判定经中英两区适配器的整批解析回填，一次门禁各一次会
+    话；软约束候选（注记括号连贯与提示级规范诊断）走警告前缀与警告汇总，不
+    计违规清单与退出码。
     """
     literal.guard_scan_dirs(root)
     found: list[gate_report.Finding] = []
     advisories: list[gate_report.Finding] = []
-    with chinese.engine_session():
+    with chinese.engine_session(), english.engine_session():
         found, counts = _checked(root, loader)
-        for finding in chinese.flush_pending():
+        for finding in chinese.flush_pending() + english.flush_pending():
             (advisories if finding.advisory else found).append(finding)
     for finding in found:
         gate_report.fail(finding)

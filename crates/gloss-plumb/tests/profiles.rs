@@ -197,7 +197,7 @@ fn the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets() {
 }
 
 #[test]
-fn every_shipped_profile_is_the_popup_five_plus_the_repo_prose_declaration() {
+fn every_shipped_profile_is_the_popup_five_plus_two_repo_prose_declarations() {
     let mut names: Vec<&str> = shipped()
         .profiles()
         .iter()
@@ -212,10 +212,63 @@ fn every_shipped_profile_is_the_popup_five_plus_the_repo_prose_declaration() {
             "popup_phonetic",
             "popup_zh_markup",
             "popup_zh_plain",
+            "repo_en",
             "repo_zh",
         ],
-        "工作包 6.2 落仓库散文档档一份；英文区档随 6.3、文档档随 7.4，没有消费方的档案不入库"
+        "工作包 6.2 落仓库散文档档一份，6.3 落仓库英文区档一份；文档档随 7.4，没有消费方的档案不入库"
     );
+}
+
+#[test]
+fn the_repo_english_profile_carries_the_audit_face_of_the_design_table() {
+    let repo = profile("repo_en");
+    assert_eq!(
+        repo.target,
+        Some(TargetLang::En),
+        "仓库英文区档声明目标英文"
+    );
+    assert!(
+        repo.threshold.is_none(),
+        "只审计：机械通道门槛缺席即不自动应用"
+    );
+    for kept in [
+        "C5-035.mixed.hanzi-residue",
+        "C1-014.character.fullwidth-letter",
+        "C1-015.character.fullwidth-digit",
+        "C1-016.character.fullwidth-percent",
+        "C5-036.mixed.cn-punct-halfwidth",
+        "CUS-001.custom.allow-complement",
+        "CUS-011.custom.measure-mark-guard",
+        "CUS-012.custom.single-letter-guard",
+    ] {
+        assert!(
+            enabled_only(repo, kept),
+            "映射表来源与只划区守卫默认启用：{kept}"
+        );
+    }
+    for quote in [
+        "C2-022.punctuation.quote-straight",
+        "C2-060.punctuation.corner-quote",
+    ] {
+        assert!(advised(repo, quote), "直引号与直角引号随档案只报：{quote}");
+        assert!(
+            !enabled_only(repo, quote),
+            "只报的规则不在硬判罚通道：{quote}"
+        );
+    }
+    for dropped in [
+        "C1-001.character.zero-width-space",
+        "C1-020.character.nbsp",
+        "C1-021.character.fullwidth-space",
+        "CUS-002.custom.script-run-other",
+        "CUS-004.custom.emoji",
+        "CUS-010.custom.paren-unclosed-halfwidth",
+    ] {
+        assert!(
+            !in_face(repo, dropped),
+            "材质族归补集承接、合法空白不判、跨行配对不进仓库档：{dropped}"
+        );
+    }
 }
 
 fn in_semantic_channel(profile: &CompiledProfile, rule: &CompiledRule) -> bool {

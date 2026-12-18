@@ -77,6 +77,9 @@ def language_findings(root: str, loader: Any = None) -> tuple[int, list[gate_rep
             if match is None:
                 continue
             value = match.group(2)
+            # 词条按正则原文截取基本串体：转义引号还原为引号，判罚与证据落
+            # 渲染值而非转义序列
+            value = value.replace('\\"', '"')
             scanned += 1
             value = TEMPLATE_RE.sub("", value)
             value = ADDRESS_SCHEME_RE.sub("", value)

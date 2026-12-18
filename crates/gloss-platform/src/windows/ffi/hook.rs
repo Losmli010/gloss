@@ -71,7 +71,7 @@ pub(crate) enum PumpFlow {
 pub(crate) fn pump_once(msg: &mut MSG) -> PumpFlow {
     // SAFETY: `msg` is a valid out buffer for exactly one message; a null
     // window handle fetches from this thread's own queue. The contract says
-    // the return value is zero on WM_QUIT and -1 on error; both end the pump,
+    // the return value is zero on `WM_QUIT` and -1 on error; both end the pump,
     // which also keeps -1 from being mistaken for "got a message".
     let code = unsafe { GetMessageW(msg, None, 0, 0) }.0;
     if code == 0 || code == -1 {
@@ -95,7 +95,7 @@ pub(crate) struct TickTimer {
 impl TickTimer {
     pub(crate) fn install(id: usize, period_ms: u32) -> Option<Self> {
         // SAFETY: a null window handle creates a thread-queue timer that posts
-        // to the calling thread; a null callback delivers WM_TIMER instead, and
+        // to the calling thread; a null callback delivers `WM_TIMER` instead, and
         // the returned id is zero only on failure.
         let timer = unsafe { SetTimer(None, id, period_ms, None) };
         (timer != 0).then_some(Self { id: timer })

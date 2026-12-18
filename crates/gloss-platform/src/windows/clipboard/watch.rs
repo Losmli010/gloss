@@ -102,7 +102,7 @@ mod live_tests {
         // SAFETY: the locked range is exactly `bytes.len()` long and writable.
         unsafe { slice::from_raw_parts_mut(base.cast::<u8>(), bytes.len()) }.copy_from_slice(bytes);
         // SAFETY: exactly one unlock pairs the lock above; the final unlock's
-        // false return with NO_ERROR is tolerated.
+        // false return with `NO_ERROR` is tolerated.
         let _ = unsafe { GlobalUnlock(handle) };
         // SAFETY: a null window handle associates the open with this thread
         // and the clipboard is closed on every path below.

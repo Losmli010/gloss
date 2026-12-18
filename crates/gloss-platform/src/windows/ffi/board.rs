@@ -126,7 +126,7 @@ fn read_open_format(format: u32, max_bytes: usize) -> FormatData {
         std::slice::from_raw_parts(base, size).to_vec()
     };
     // SAFETY: exactly one unlock pairs the lock above; the final unlock
-    // reports success through a false return carrying NO_ERROR (a zero code).
+    // reports success through a false return carrying `NO_ERROR` (a zero code).
     if let Err(err) = unsafe { GlobalUnlock(source) }
         && err.code().is_err()
     {
@@ -215,7 +215,7 @@ fn movable_handle(bytes: &[u8]) -> Option<HGLOBAL> {
     // above pinned it for this copy.
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), base, bytes.len()) };
     // SAFETY: exactly one unlock pairs the lock above; a false return carrying
-    // NO_ERROR is success (the read path tolerates it the same way).
+    // `NO_ERROR` is success (the read path tolerates it the same way).
     if let Err(err) = unsafe { GlobalUnlock(handle) }
         && err.code().is_err()
     {
