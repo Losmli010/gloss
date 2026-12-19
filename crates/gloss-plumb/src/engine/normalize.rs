@@ -241,7 +241,7 @@ fn commas_to_dunhao(value: &str) -> String {
             while blank(at) {
                 at += 1;
             }
-            out.push('、');
+            out.push('、'); // langspec:allow 机械归一的顿号产出常量，形态随规则改写数据互指
             continue;
         }
         if let Some(window) = chars.get(run_start..at) {

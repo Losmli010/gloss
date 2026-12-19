@@ -10,9 +10,9 @@
 现经散文规范基线静默、只报新增。会话两相：判罚入口把待审文本登记进会话
 缓存即刻返回，入口聚合处在收尾一次性解析整批（一个门禁一次引擎进程，逐
 行进逐行出按身份回配）；会话未开即登记、会话未闭即解析都当场报错，引擎
-缺席或协议破损按失败关闭处置。字符事实仍单源于核心库内嵌的语言规范数据
-目录（crates/gloss-core/langspec/）的判定数据与简繁对串两文件，文件缺席
-或损坏当场失败；本模块自身注释同规。
+缺席或协议破损按失败关闭处置。派生用的字符事实单源于规范包事实表
+（crates/gloss-plumb/pack/facts/）的汉字区段、中文字符面、括号对与破折号
+省略号家族各表，表缺席或损坏当场失败；本模块自身注释同规。
 
 """
 
@@ -95,48 +95,46 @@ RULE_TO_GATE = {
     "CUS-007.custom.gloss-coherence": RULE_PROSE_ANCHOR,
 }
 
-# 字符事实单源：生产侧判定器自同一数据文件编译期嵌入，两侧注释互指；装入
-# 失败当场失败不静默降级——数据面移位必须显式修路径，不许门禁带病运行。
-_SPEC_PATH = (
-    Path(__file__).resolve().parents[3] / "crates" / "gloss-core" / "langspec" / "zh_en.toml"
-)
+# 字符事实单源：生产侧判定器自同一事实表编译期嵌入，两侧注释互指；装入失
+# 败当场失败不静默降级——数据面移位必须显式修路径，不许门禁带病运行。
+_FACTS = Path(__file__).resolve().parents[3] / "crates" / "gloss-plumb" / "pack" / "facts"
 
 
-def _load_spec() -> dict:
-    with open(_SPEC_PATH, "rb") as handle:
+def _load_fact(name: str) -> dict:
+    with open(_FACTS / f"{name}.toml", "rb") as handle:
         return tomllib.load(handle)
 
 
-_SPEC = _load_spec()
-
-
-def _ranges(text: str, name: str) -> tuple[tuple[int, int], ...]:
-    pairs = []
-    for token in text.split():
-        start, end = token.split("-")
-        lo, hi = int(start, 16), int(end, 16)
-        if lo > hi:
-            raise ValueError(f"{name}: range {token!r} is reversed")
-        pairs.append((lo, hi))
-    return tuple(pairs)
+_ZH_CHARS = _load_fact("zh_chars")
+_HAN_RANGES = tuple(
+    (int(entry["start"]), int(entry["end"])) for entry in _load_fact("han_ranges")["ranges"]
+)
 
 
 def _ranges_class(ranges: tuple[tuple[int, int], ...]) -> str:
     return "".join("\\U%08x-\\U%08x" % pair for pair in ranges)
 
 
-_HAN_RANGES = _ranges(_SPEC["ranges"]["han"], "ranges.han")
-
 CJK = re.compile("[" + _ranges_class(_HAN_RANGES) + "]")
-# 汉字区段自数据源派生（三段口径）；中文标点与全角形式（含弯引号四符）是
+# 汉字区段自事实表派生（三段口径）；中文标点与全角形式（含弯引号四符）是
 # 宽度启发面——行内代码与数字形态段出现即非纯英文（英文区的判罚正则已随
 # 引擎切换停用，弯引号在英文是引语的正确形态，设计 5.9）。组合逻辑住代码，
-# 字符事实住数据源
+# 字符事实住事实表
 CJKWISE = re.compile(
     "[" + _ranges_class(_HAN_RANGES) + "\u3000-\u303f\uff00-\uffef\u2018\u2019\u201c\u201d]"
 )
 
-_GLOSS_OPEN, _GLOSS_CLOSE = _SPEC["shared"]["brackets"]["zh"]
+# 注记括号取事实表括号对里的全角对：仓库口径注记括号是全角形，半角对是英
+# 文区容器的定界事实
+_FULLWIDTH_PAIRS = [
+    pair for pair in _load_fact("bracket_pairs")["pairs"] if ord(pair["open"]) > 127
+]
+if len(_FULLWIDTH_PAIRS) != 1:
+    raise ValueError("bracket_pairs must carry exactly one fullwidth pair")
+_GLOSS_OPEN, _GLOSS_CLOSE = (
+    _FULLWIDTH_PAIRS[0]["open"],
+    _FULLWIDTH_PAIRS[0]["close"],
+)
 
 # 工具指令段整段豁免：解释器声明，以及格式化与静态检查指令及其外文参数。
 DIRECTIVE_SEG = re.compile(
@@ -161,16 +159,13 @@ def is_command_seg(seg: str) -> bool:
     return COMMAND_SEG.match(seg) is not None and COMMAND_ARG_HINT.search(seg) is not None
 
 
-# 表述按中文标点与破折号省略号家族切段：切分正则由数据源的标点集与家族面
+# 表述按中文标点与破折号省略号家族切段：切分正则由事实表的标点集与家族面
 # 构造，换行是机械边界——切分只是判定粒度，多切无害，两面都在白名单内，协
 # 同由派生保证；家族面入切分是指令段豁免的既有粒度前提（破折号尾随的中文
 # 补注自成段）。带捕获组的切分供逐段定位，分隔符留在正文里坐标不位移。
-SEGMENT_SPLIT = re.compile(
-    "[" + re.escape(_SPEC["zh"]["punct"] + _SPEC["shared"]["dash_ellipsis"]) + r"\n]+"
-)
-SEGMENT_SPLIT_PARTS = re.compile(
-    "(" + "[" + re.escape(_SPEC["zh"]["punct"] + _SPEC["shared"]["dash_ellipsis"]) + r"\n]+)"
-)
+_SEGMENT_BREAKS = _ZH_CHARS["faces"]["punct"] + _load_fact("dash_ellipsis")["faces"]["family"]
+SEGMENT_SPLIT = re.compile("[" + re.escape(_SEGMENT_BREAKS) + r"\n]+")
+SEGMENT_SPLIT_PARTS = re.compile("(" + "[" + re.escape(_SEGMENT_BREAKS) + r"\n]+)")
 SEGMENT_TRIM = " \t\n─*-"
 
 

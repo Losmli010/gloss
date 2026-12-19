@@ -16,6 +16,10 @@ const FACT_TERMS: &str = "kind = \"terms\"\n\n[meta]\nname = \"bare_terms\"\ntit
 
 const FACT_COMPAT: &str = "kind = \"chars\"\n\n[meta]\nname = \"compat_chars\"\ntitle = \"兼容汉字\"\n\n[mappings]\n\"\\uF91D\" = \"欄\"\n";
 
+const FACT_SENTENCE_FINALS: &str = "kind = \"char_sets\"\n\n[meta]\nname = \"sentence_finals\"\ntitle = \"句末标点面\"\n\n[faces]\nfinals = \"。！？.!?\"\n";
+
+const FACT_DASH: &str = "kind = \"char_sets\"\n\n[meta]\nname = \"dash_ellipsis\"\ntitle = \"破折号省略号家族\"\n\n[faces]\nfamily = \"—–…\"\n";
+
 pub(super) const RULE_CHARS: &str = "id = \"C1-001.character.compat-zero\"\nversion = 1\nname = \"兼容码位归一\"\ncategory = \"character\"\ntargets = [\"zh\"]\nscope = \"field\"\nstatus = \"active\"\nseverity = \"error\"\nauthority = \"B\"\nconfidence = 98\nauto_fixable = true\n\n[match]\nkind = \"chars\"\ntable = \"compat_chars\"\n\n[guide]\naction_zh = \"把这个兼容汉字写作统一汉字区的对应字形。\"\naction_en = \"Write the compatibility ideograph as its unified-ideograph counterpart.\"\n";
 
 pub(super) const PROFILE_ZH: &str = "id = \"popup_zh_plain\"\ntitle = \"弹窗产物（目标中文，纯文本字段）\"\ntarget = \"zh\"\nscopes = [\"field\"]\nauto_apply_min_authority = \"B\"\n\n[budget]\nmax_rounds = 4\nmax_chars = 65536\n";
@@ -28,6 +32,8 @@ pub(super) fn legal_files() -> Vec<(String, String)> {
         ("facts/units.toml", FACT_UNITS),
         ("facts/bare_terms.toml", FACT_TERMS),
         ("facts/compat_chars.toml", FACT_COMPAT),
+        ("facts/sentence_finals.toml", FACT_SENTENCE_FINALS),
+        ("facts/dash_ellipsis.toml", FACT_DASH),
         (
             "rules/c1-character/C1-001.character.compat-zero.toml",
             RULE_CHARS,
@@ -48,7 +54,7 @@ fn compiled(files: Vec<(String, String)>) -> CompiledPack {
 fn raw_stage_accepts_legal_manifest_and_rejects_budget() {
     let raw = RawPack::try_new(legal_files())
         .unwrap_or_else(|error| panic!("legal manifest must load: {error}"));
-    assert_eq!(raw.files().len(), 8);
+    assert_eq!(raw.files().len(), 10);
     let over = "x".repeat(super::raw::MAX_FILE_BYTES + 1);
     let error = RawPack::try_new(vec![("facts/big.toml".to_owned(), over)])
         .err()
@@ -63,7 +69,7 @@ fn parse_stage_accepts_legal_files_and_rejects_unknown_fields() {
     )
     .unwrap_or_else(|error| panic!("legal files must parse: {error}"));
     assert_eq!(parsed.rules.len(), 1);
-    assert_eq!(parsed.facts.len(), 6);
+    assert_eq!(parsed.facts.len(), 8);
     assert_eq!(parsed.profiles.len(), 1);
     let mut files = legal_files();
     files.push((
@@ -210,6 +216,16 @@ fn compiled_pack_carries_rules_profiles_sheets_and_fingerprint() {
     );
     assert!(pack.sheets().is_han('泽'));
     assert!(pack.sheets().has_unit(&['k', 'g']));
+    assert_eq!(
+        pack.sentence_finals(),
+        &['。', '！', '？', '.', '!', '?'],
+        "the sentence-final face rides the compiled pack for the adapter"
+    );
+    assert_eq!(
+        pack.sheets().han(),
+        &[(0x3400, 0x4DBF), (0x4E00, 0x9FFF)],
+        "the han sheet exposes its loaded range face"
+    );
     let again = compiled(legal_files());
     assert_eq!(pack.fingerprint(), again.fingerprint());
 }

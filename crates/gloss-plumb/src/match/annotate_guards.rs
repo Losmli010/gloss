@@ -29,9 +29,9 @@ pub fn term_annotate_gate(input: &super::named::GuardInput<'_>) -> bool {
     }
     let blocked_before = matches!(
         before,
-        Some('（') | Some('“') | Some('”') | Some('「') | Some('」') | Some('『') | Some('』')
+        Some('（') | Some('“') | Some('”') | Some('「') | Some('」') | Some('『') | Some('』') // langspec:allow 注记锚点守卫判据机制常量
     ) || (start >= 2
-        && chars.get(start - 2) == Some(&'（')
+        && chars.get(start - 2) == Some(&'（') // langspec:allow 注记锚点守卫判据机制常量
         && matches!(chars.get(start - 1), Some(' ') | Some('\u{3000}')))
         || before.is_some_and(|ch| ch.is_ascii_alphanumeric());
     if blocked_before {
@@ -41,7 +41,7 @@ pub fn term_annotate_gate(input: &super::named::GuardInput<'_>) -> bool {
     !after.is_some_and(|ch| ch.is_ascii_alphanumeric())
         && !matches!(
             after,
-            Some('）') | Some(')') | Some('”') | Some('」') | Some('』')
+            Some('）') | Some(')') | Some('”') | Some('」') | Some('』') // langspec:allow 注记锚点守卫判据机制常量
         )
 }
 
@@ -80,8 +80,9 @@ fn char_after(chars: &[char], end: usize, offset: usize) -> Option<char> {
 }
 
 const STRIP_STOP: [char; 24] = [
-    '了', '的', '是', '着', '有', '在', '过', '和', '与', '或', '及', '给', '让', '从', '到', '被',
-    '等', '如', '即', '吧', '吗', '呢', '啊', '呀',
+    '了', '的', // langspec:allow 注记锚点守卫判据机制常量
+    '是', '着', '有', '在', '过', '和', '与', '或', '及', '给', '让', '从', '到', '被', '等', '如',
+    '即', '吧', '吗', '呢', '啊', '呀',
 ];
 
 pub fn paren_strip_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -90,6 +91,7 @@ pub fn paren_strip_gate(input: &super::named::GuardInput<'_>) -> bool {
         .get(input.span.start()..input.span.end())
         .unwrap_or(&[]);
     let Some(paren) = slice.iter().position(|ch| *ch == '（') else {
+        // langspec:allow 注记锚点守卫判据机制常量
         return false;
     };
     if paren == 0 {
@@ -105,6 +107,7 @@ pub fn latin_stray_gate(input: &super::named::GuardInput<'_>) -> bool {
     let start = input.span.start();
     let before = char_before(chars, start, 0);
     if before.is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '/' || ch == '·') {
+        // langspec:allow 注记锚点守卫判据机制常量
         return false;
     }
     !(start >= 2
@@ -119,13 +122,14 @@ pub fn mixed_paren_yield_gate(input: &super::named::GuardInput<'_>) -> bool {
     }
     let chars = input.chars;
     let Some(open) = chars.iter().take(start).rposition(|&c| c == '（') else {
+        // langspec:allow 注记锚点守卫判据机制常量
         return true;
     };
     let Some(close) = chars
         .iter()
         .enumerate()
         .skip(open)
-        .find(|(_, ch)| **ch == '）')
+        .find(|(_, ch)| **ch == '）') // langspec:allow 注记锚点守卫判据机制常量
         .map(|(index, _)| index)
     else {
         return true;

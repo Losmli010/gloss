@@ -564,7 +564,7 @@ registered = "2026-12-18"
 [[entry]]
 path = "docs/tests/gloss-core.md"
 rule = "C2-005.punctuation.comma-space"
-max = 131
+max = 122
 registered = "2026-12-18"
 
 [[entry]]
@@ -582,25 +582,25 @@ registered = "2026-12-18"
 [[entry]]
 path = "docs/tests/gloss-core.md"
 rule = "C2-027.punctuation.quote-inner-space"
-max = 10
+max = 8
 registered = "2026-12-18"
 
 [[entry]]
 path = "docs/tests/gloss-core.md"
 rule = "C2-030.punctuation.bracket-space"
-max = 106
+max = 87
 registered = "2026-12-18"
 
 [[entry]]
 path = "docs/tests/gloss-core.md"
 rule = "C2-057.punctuation.space-before-punct"
-max = 68
+max = 57
 registered = "2026-12-18"
 
 [[entry]]
 path = "docs/tests/gloss-core.md"
 rule = "C2-058.punctuation.space-after-punct"
-max = 37
+max = 36
 registered = "2026-12-18"
 
 [[entry]]
@@ -612,13 +612,13 @@ registered = "2026-12-18"
 [[entry]]
 path = "docs/tests/gloss-eval.md"
 rule = "C2-005.punctuation.comma-space"
-max = 79
+max = 72
 registered = "2026-12-18"
 
 [[entry]]
 path = "docs/tests/gloss-eval.md"
 rule = "C2-030.punctuation.bracket-space"
-max = 21
+max = 20
 registered = "2026-12-18"
 
 [[entry]]
@@ -636,13 +636,13 @@ registered = "2026-12-18"
 [[entry]]
 path = "docs/tests/gloss-eval.md"
 rule = "C2-058.punctuation.space-after-punct"
-max = 11
+max = 10
 registered = "2026-12-18"
 
 [[entry]]
 path = "docs/tests/gloss-eval.md"
 rule = "C3-032.numeral.arabic-ordinal-dunhao"
-max = 11
+max = 10
 registered = "2026-12-18"
 
 [[entry]]

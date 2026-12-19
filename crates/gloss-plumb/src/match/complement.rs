@@ -10,8 +10,6 @@ use super::firstset::FirstSet;
 use super::{Body, HitError, HitPayload, MatchCtx, TargetLang};
 use crate::core::span::Span;
 
-const DASH_ELLIPSIS: [char; 3] = ['—', '–', '…'];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SceneFaces {
     pub allow_zh: Vec<char>,
@@ -21,6 +19,7 @@ pub struct SceneFaces {
     pub attached_before_zh: Vec<char>,
     pub attached_before_en: Vec<char>,
     pub attached_between: Vec<char>,
+    pub dash_ellipsis: Vec<char>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +65,7 @@ impl ComplementBody {
                 || faces.attached_before_zh.is_empty()
                 || faces.attached_before_en.is_empty()
                 || faces.attached_between.is_empty()
+                || faces.dash_ellipsis.is_empty()
         });
         if empty_scene {
             return Err(ComplementError::EmptyScene);
@@ -98,7 +98,7 @@ impl Body for ComplementBody {
                 (Some(faces), _) => {
                     !self.in_allow(faces, ctx.lang, ch)
                         && !self.attached(faces, ctx.lang, ctx.chars, index)
-                        && !self.family_or_repeat(ctx.chars, index, ch)
+                        && !self.family_or_repeat(faces, ctx.chars, index, ch)
                 }
                 (None, Some(face)) => !face.contains(&ch),
                 (None, None) => false,
@@ -151,8 +151,8 @@ impl ComplementBody {
             && next.is_some_and(|ch| ch.is_ascii_digit())
     }
 
-    fn family_or_repeat(&self, chars: &[char], at: usize, ch: char) -> bool {
-        if DASH_ELLIPSIS.contains(&ch) {
+    fn family_or_repeat(&self, faces: &SceneFaces, chars: &[char], at: usize, ch: char) -> bool {
+        if faces.dash_ellipsis.contains(&ch) {
             return true;
         }
         if ch != '-' && ch != '.' {
@@ -180,6 +180,7 @@ mod tests {
             attached_before_zh: "￥".chars().collect(),
             attached_before_en: "€".chars().collect(),
             attached_between: ".,-:".chars().collect(),
+            dash_ellipsis: "—–…".chars().collect(),
         }
     }
 

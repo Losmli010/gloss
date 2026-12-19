@@ -387,7 +387,7 @@
 | validate_stage_rejects_cyclic_mappings | 词表映射不成环 | 给定两条互指的词表映射，当走全链，则交回点名环点的成环错误 | 2026-12-13 |
 | compile_stage_requires_each_sheet_face_exactly_once | 运行底座的恰一约束 | 给定缺一张底座面与两份同种底座面的包，当走全链，则分别交回缺员与多份的面数错误 | 2026-12-13 |
 | compile_stage_refuses_lookaround_patterns_through_the_linear_gate | 线性门的由构造拒绝 | 给定写进后顾环视的模式规则，当走全链，则交回匹配体编译错误——环视不进包由构造成立 | 2026-12-13 |
-| compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，两次指纹逐位相同 | 2026-12-13 |
+| compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，句末面与汉字区段随包取面，两次指纹逐位相同 | 2026-12-18 |
 | compiled_pack_drops_disabled_and_foreign_rules_from_the_face | 启用面按目标语言分流 | 给定中文规则与英文规则各一条加中英两份档案，当装载，则各档案的启用面只收目标语言相符者——相符却不该生效的走停用清单 | 2026-12-13 |
 | embedded_pack_loads_with_the_shipped_fact_faces | 嵌入面随入库数据装载 | 给定编译期嵌入的包（命令行批次的最小样例数据），当取嵌入包，则种子规则与种子档案读回非空、包指纹非零——四张底座面恰一约束使嵌入面可装载 | 2026-12-14 |
 | confidence_below_the_review_line_cannot_be_fixable | 置信度评审线的行为面 | 给定置信度七十且标可修复的规则，当走装载链，则交回点名置信度的评审线错误；同一置信改标只报则照常装载——评审线拦的是可修复声明不是低置信本身 | 2026-12-13 |

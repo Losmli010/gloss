@@ -29,7 +29,6 @@ pub use domain::task;
 pub use pipeline::classify;
 pub use pipeline::engine;
 pub use pipeline::lang_gate;
-pub(crate) use pipeline::langspec;
 pub use pipeline::prompt;
 pub(crate) use pipeline::repair;
 pub(crate) use pipeline::wordings;

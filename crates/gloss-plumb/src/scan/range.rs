@@ -13,11 +13,12 @@ use crate::core::span::{Span, SpanError};
 
 const YEAR_MIN: u32 = 1800;
 const YEAR_MAX: u32 = 2200;
-const SEPARATORS: [char; 4] = ['－', '–', '—', '-'];
+const SEPARATORS: [char; 4] = ['－', '–', '—', '-']; // langspec:allow 范围记号的连接号与判据标点机制常量
 const EM_DASH: char = '—';
 const DATE_UNITS: [char; 3] = ['年', '月', '日'];
 const DATE_PREPOSITIONS: [char; 8] = ['在', '于', '自', '从', '至', '到', '逢', '值'];
 const MONTH_DAY_TAIL_PUNCT: [char; 10] = ['，', '。', '、', '；', '：', '！', '？', '）', '”', '’'];
+// langspec:allow 范围记号的连接号与判据标点机制常量
 const MONTH_DAY_TAIL_WORDS: [&str; 23] = [
     "举行", "召开", "开幕", "闭幕", "发布", "上市", "上映", "开播", "首播", "截止", "到期", "生效",
     "开始", "结束", "举办", "前后", "左右", "上午", "下午", "晚上", "凌晨", "清晨", "起",

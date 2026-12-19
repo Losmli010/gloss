@@ -25,29 +25,33 @@ fn is_numeral(ch: char) -> bool {
 }
 
 const AUX_DASH_FULL: [char; 73] = [
-    '的', '是', '了', '着', '过', '吗', '呢', '吧', '嘛', '啊', '呀', '哦', '哟', '喽', '啦', '哩',
-    '呗', '之', '乎', '者', '矣', '焉', '哉', '么', '你', '我', '他', '她', '它', '您', '咱', '俩',
-    '谁', '哪', '这', '此', '该', '每', '各', '某', '另', '并', '而', '且', '或', '及', '与', '但',
-    '况', '虽', '则', '故', '不', '没', '未', '非', '很', '太', '挺', '更', '才', '就', '便', '再',
-    '还', '总', '共', '均', '只', '仅', '要', '然', '所',
+    '的', // langspec:allow 守卫判据机制常量
+    '是', '了', '着', '过', '吗', '呢', '吧', '嘛', '啊', '呀', '哦', '哟', '喽', '啦', '哩', '呗',
+    '之', '乎', '者', '矣', '焉', '哉', '么', '你', '我', '他', '她', '它', '您', '咱', '俩', '谁',
+    '哪', '这', '此', '该', '每', '各', '某', '另', '并', '而', '且', '或', '及', '与', '但', '况',
+    '虽', '则', '故', '不', '没', '未', '非', '很', '太', '挺', '更', '才', '就', '便', '再', '还',
+    '总', '共', '均', '只', '仅', '要', '然', '所',
 ];
 
 const AUX_DASH_RIGHT: [char; 71] = [
-    '是', '了', '着', '过', '吗', '呢', '吧', '嘛', '啊', '呀', '哦', '哟', '喽', '啦', '哩', '呗',
-    '乎', '者', '矣', '焉', '哉', '么', '你', '我', '他', '她', '它', '您', '咱', '俩', '谁', '哪',
-    '这', '此', '该', '每', '各', '某', '另', '并', '而', '且', '或', '及', '与', '但', '况', '虽',
-    '则', '故', '不', '没', '未', '非', '很', '太', '挺', '更', '才', '就', '便', '再', '还', '总',
-    '共', '均', '只', '仅', '要', '然', '所',
+    '是', // langspec:allow 守卫判据机制常量
+    '了', '着', '过', '吗', '呢', '吧', '嘛', '啊', '呀', '哦', '哟', '喽', '啦', '哩', '呗', '乎',
+    '者', '矣', '焉', '哉', '么', '你', '我', '他', '她', '它', '您', '咱', '俩', '谁', '哪', '这',
+    '此', '该', '每', '各', '某', '另', '并', '而', '且', '或', '及', '与', '但', '况', '虽', '则',
+    '故', '不', '没', '未', '非', '很', '太', '挺', '更', '才', '就', '便', '再', '还', '总', '共',
+    '均', '只', '仅', '要', '然', '所',
 ];
 
 const AUX_PERIOD_BEFORE: [char; 14] = [
-    '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
+    '了', '的', // langspec:allow 守卫判据机制常量
+    '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
 ];
 
 const AUX_PERIOD_AFTER: [char; 44] = [
-    '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
-    '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
-    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
+    '的', // langspec:allow 守卫判据机制常量
+    '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另', '其',
+    '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向', '从',
+    '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 fn in_set(set: &[char], ch: char) -> bool {
@@ -115,6 +119,7 @@ pub fn ordinal_list_before(chars: &[char], start: usize) -> bool {
             .get(cursor - 1)
             .copied()
             .is_some_and(|ch| matches!(ch, '\n' | '：' | '，' | '。' | '；' | '、' | '！' | '？'))
+    // langspec:allow 守卫判据机制常量
 }
 
 const COMPOUND_AFTER_HE: [char; 33] = [
@@ -125,7 +130,7 @@ const COMPOUND_AFTER_HE: [char; 33] = [
 
 const COMPOUND_AFTER_JI: [char; 9] = ['时', '格', '早', '第', '龄', '物', '至', '冠', '笄'];
 
-const SEPARATOR_SLASH: [char; 2] = ['/', '／'];
+const SEPARATOR_SLASH: [char; 2] = ['/', '／']; // langspec:allow 守卫判据机制常量
 
 pub fn dunhao_conjunction_word(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
@@ -148,7 +153,7 @@ pub fn dunhao_conjunction_word(input: &super::named::GuardInput<'_>) -> bool {
     conj_at >= 2
         && chars.get(conj_at - 2..conj_at).is_some_and(|pair| {
             matches!(pair.first(), Some('和' | '及' | '或' | '与' | '并'))
-                && pair.get(1) == Some(&'、')
+                && pair.get(1) == Some(&'、') // langspec:allow 守卫判据机制常量
         })
 }
 
@@ -180,6 +185,7 @@ pub fn dash_length_guard(input: &super::named::GuardInput<'_>) -> bool {
     let before = char_before(chars, start, 0);
     let after = char_after(chars, end, 0);
     if before.is_some_and(|ch| is_digit(ch) || ch == '—' || matches!(ch, '年' | '月' | '日'))
+    // langspec:allow 守卫判据机制常量
         || after.is_some_and(|ch| is_digit(ch) || ch == '—' || matches!(ch, '年' | '月' | '日'))
     {
         return false;
@@ -210,6 +216,7 @@ fn em_dash_han_run_before(chars: &[char], start: usize) -> bool {
             break;
         };
         if chars.get(head) == Some(&'—') && chars.get(head + 1..start).is_some_and(all_han) {
+            // langspec:allow 守卫判据机制常量
             return true;
         }
     }
@@ -218,6 +225,7 @@ fn em_dash_han_run_before(chars: &[char], start: usize) -> bool {
 
 fn aux_han_run_before(chars: &[char], start: usize) -> bool {
     for aux in ['的', '是', '了', '着', '过'] {
+        // langspec:allow 守卫判据机制常量
         for run in 2..=5usize {
             let Some(head) = start.checked_sub(1 + run) else {
                 break;
@@ -258,6 +266,7 @@ fn han_chain_after(chars: &[char], end: usize) -> bool {
         return false;
     }
     chars.get(at).copied() == Some('—') && chars.get(at + 1).copied() != Some('—')
+    // langspec:allow 守卫判据机制常量
 }
 
 fn dash_prefix_or_right_aux(chars: &[char], start: usize, end: usize) -> bool {

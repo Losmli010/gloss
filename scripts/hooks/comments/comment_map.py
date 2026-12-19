@@ -47,6 +47,10 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-plumb/src/match/guard.rs": "plumb_match_guard",
     # 核心库领域防护与规范分包命名守卫名册撞名：名册按家族前缀登记
     "crates/gloss-plumb/src/match/guards.rs": "plumb_guards",
+    # 评测结算件与语言门契约结构件撞名：裸名（contract）留给评测结算件，语
+    # 言门契约结构件按家族前缀登记（批六旧件改指新增）
+    "crates/gloss-eval/src/contract.rs": "contract",
+    "crates/gloss-core/src/pipeline/lang_gate/contract.rs": "lang_gate_contract",
     # 根清单与各分包清单撞名：裸名（Cargo）留给根包
     "Cargo.toml": "Cargo",
     "crates/gloss-app/Cargo.toml": "gloss-app_Cargo",

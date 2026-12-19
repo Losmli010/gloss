@@ -89,20 +89,30 @@ def new_fixture(root: Path, agents_body: str | None = None) -> None:
         "    c.is_alphabetic()\n}\n",
         encoding="utf-8",
     )
-    # 语言规范数据源夹具：语言规范域的判罚模式自数据面动态构建，数据源缺席
-    # 即失败关闭，基线夹具须携带最小数据面（面成员只作扫描面，不判语言）；
-    # 注记括号锚点判定面是必读面，缺席按损坏处置
-    langspec_dir = root / "crates/gloss-core/langspec"
-    langspec_dir.mkdir(parents=True)
-    (langspec_dir / "zh_en.toml").write_text(
-        '[zh]\npunct = "，。"\nattached_after_digit = "℃"\nattached_before_digit = "￥"\n\n'
-        '[zh.gloss_anchor]\nfunction_words = "的"\nexempt_runs = "目的"\n\n'
-        '[en]\npunct = "."\n\n[shared]\nmath = "="\n'
-        'attached_after_digit = "%"\nattached_before_digit = "¥"\n'
-        'attached_between_digits = "."\ndash_ellipsis = "…"\ncurly_quotes = "“”"\n'
-        'sentence_finals = "。!"\nemoji_bare = "✅"\nemoji_variants = "\\uFE0F"\n',
-        encoding="utf-8",
-    )
+    # 语言规范事实表夹具：语言规范域的判罚模式自事实表面动态构建，事实表目
+    # 录缺席即失败关闭，基线夹具须携带最小判据面（面成员只作扫描面，不判语
+    # 言）；注记括号锚点判定面是必读面，缺席按损坏处置
+    facts_dir = root / "crates/gloss-plumb/pack/facts"
+    facts_dir.mkdir(parents=True)
+    for name, kind, face in (
+        ("zh_chars", "char_sets", '[faces]\npunct = "，。"\n'),
+        ("en_chars", "char_sets", '[faces]\npunct = "."\n'),
+        (
+            "digit_attached",
+            "char_sets",
+            '[faces]\nafter_shared = "%"\nafter_zh = "℃"\n'
+            'before_shared = "¥"\nbefore_zh = "￥"\nbetween = "."\n',
+        ),
+        ("gloss_anchor", "char_sets", 'runs = ["目的"]\n\n[faces]\nfunction_words = "的"\n'),
+        ("shared_math", "char_sets", '[faces]\nmath = "="\n'),
+        ("curly_pair", "curly_pair", 'open = "“"\nclose = "”"\n'),
+        ("sentence_finals", "char_sets", '[faces]\nfinals = "。!"\n'),
+        ("dash_ellipsis", "char_sets", '[faces]\nfamily = "…"\n'),
+    ):
+        (facts_dir / f"{name}.toml").write_text(
+            f'kind = "{kind}"\n\n{face}\n[meta]\nname = "{name}"\ntitle = "{name}"\n',
+            encoding="utf-8",
+        )
     # 第三方依赖的使用证据（依赖无死条目检查的基线）：
     # 核心库（gloss-core）的序列化库（serde）经派生宏使用，平台适配层（gloss-platform）的配置解析经完整路径使用。
     (root / "crates/gloss-core/src/lib.rs").write_text(
