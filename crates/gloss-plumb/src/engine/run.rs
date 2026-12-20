@@ -61,6 +61,7 @@ pub struct CaseResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RunError {
     Structure(StructureError),
+    Document(crate::scan::document::DocumentScanError),
     Match(crate::r#match::HitError),
     Solve(SolveError),
     Apply(ApplyError),
@@ -72,6 +73,7 @@ impl core::fmt::Display for RunError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Structure(error) => write!(f, "the field structure failed to build: {error}"),
+            Self::Document(error) => write!(f, "the document elements failed to scan: {error}"),
             Self::Match(error) => write!(f, "a matching pass failed: {error}"),
             Self::Solve(error) => write!(f, "the adjudication invariant broke: {error}"),
             Self::Apply(error) => write!(f, "the mechanical edits failed to apply: {error}"),
@@ -116,7 +118,7 @@ impl<'a> Engine<'a> {
     }
 
     pub fn audit(&self, field: &Field, sel: &Selection<'_>) -> Result<Vec<Finding>, RunError> {
-        let round = self.round(field.chars(), field.external(), sel, None)?;
+        let round = self.round(field.chars(), field.external(), sel, None, EntryKind::Field)?;
         Ok(order(round.findings))
     }
 
@@ -148,7 +150,7 @@ impl<'a> Engine<'a> {
         let mut stalled = false;
         while rounds < budget.max_rounds {
             rounds += 1;
-            let round = self.round(&chars, &external, sel, variant)?;
+            let round = self.round(&chars, &external, sel, variant, EntryKind::Field)?;
             if round.verdict.edits.edits().is_empty() {
                 return Ok(RunOutcome {
                     termination: Termination::Converged,
@@ -176,8 +178,14 @@ impl<'a> Engine<'a> {
             text: field.chars().to_vec(),
             external: field.external().to_vec(),
             findings: order(
-                self.round(field.chars(), field.external(), sel, variant)?
-                    .findings,
+                self.round(
+                    field.chars(),
+                    field.external(),
+                    sel,
+                    variant,
+                    EntryKind::Field,
+                )?
+                .findings,
             ),
         })
     }
@@ -208,12 +216,17 @@ impl<'a> Engine<'a> {
             .collect()
     }
 
-    fn round(
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "运行面一次交齐，入口种类随文档批次加入"
+    )]
+    pub(super) fn round(
         &self,
         chars: &[char],
         external: &[Span],
         sel: &Selection<'_>,
         variant: Option<&str>,
+        kind: EntryKind,
     ) -> Result<RoundOutcome, RunError> {
         let built = structure(chars, self.sheets, external).map_err(RunError::Structure)?;
         let opaque = RegionTable::try_new(external.to_vec()).map_err(RunError::Region)?;
@@ -222,7 +235,7 @@ impl<'a> Engine<'a> {
             selected.iter().map(|compiled| &compiled.rule).collect();
         let entry = Entry {
             lang: sel.lang,
-            kind: EntryKind::Field,
+            kind,
         };
         let all = crate::r#match::hits(&rules, chars, &built, self.sheets, entry)
             .map_err(RunError::Match)?;
@@ -478,8 +491,8 @@ fn stalled_outcome(stalled: bool) -> Termination {
     }
 }
 
-struct RoundOutcome {
-    findings: Vec<Finding>,
+pub(super) struct RoundOutcome {
+    pub(super) findings: Vec<Finding>,
     verdict: Verdict,
 }
 
