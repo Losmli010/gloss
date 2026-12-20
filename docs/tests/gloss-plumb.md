@@ -539,6 +539,49 @@
 | malformed_marks_and_external_regions_are_rejected_with_typed_errors | 输入面的类型化拒绝 | 给定越界、零级、乱序、重叠的标记与越界外部区域五组输入，当扫描，则各自交回点名的类型化错误且消息可读，不静默截断 | 2026-12-20 |
 | document_element_tables_are_well_formed_on_arbitrary_documents | 性质·区域良构扩到文档要素 | 给定任意行结构化文档文本（编号、标记、题注、目次、引注与正文词元折出）加任意有界外部区域与逐行折出的标题标记，当扫描两遍，则恒成功且五张表各自升序互不相交不越界、两次逐位相同、每枚标记恰对应一行标题 | 2026-12-20 |
 
+### `crates/gloss-plumb/src/scan/document/bib/entry.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| standard_entry_reads_number_then_title_without_author | 标准条目的编号加名称连写面 | 给定显式 `[S]` 标识的无著者标准条目，当拆项目，则标准编号带年份连号一并读回、题名右移到编号分隔之后，无著者分隔不惩罚 | 2026-12-21 |
+| patent_entry_carries_number_title_and_issue_date | 专利条目的编号题名与发布日期 | 给定 `[P]` 标识条目（编号在题名段内、行末裸日期），当拆项目，则专利申请号、题名、类型标识与发布日期各自成项，题名与编号重叠按原式保留 | 2026-12-21 |
+| electronic_entry_carries_dates_and_url | 电子文献的日期与路径 | 给定带载体标识的电子文献条目（更新日期加引用日期加路径），当拆项目，则圆括号更新日期、方括号引用日期与路径各自成项，路径尾句点不进字段 | 2026-12-21 |
+| anonymous_entry_degrades_to_whole_title_without_author_cut | 匿名条目的整题名归属 | 给定书名词组式句前串（判不出著者名单），当拆项目，则整段按题名处理，不把书名当人名切著者——保守方向与原式一致 | 2026-12-21 |
+
+### `crates/gloss-plumb/src/scan/document/bib/marker.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| entry_marker_reads_bracketed_and_bare_forms_with_content_offset | 条目编号的形态面与正文起点 | 给定方括号编号、裸顿号编号与小数点章节号行，当扫编号，则前两者交回编号区间与含行首空白的正文起点，章节号（分隔号后接数字）不认领 | 2026-12-21 |
+| type_marker_selection_rejects_title_brackets_and_prefers_carrier_code | 真类型标识的字段边界判据 | 给定载体标识条目与题名夹方括号缩写的条目，当选标识，则前者按载体分隔号前的已知码选中，后者的题名缩写不认——交回 `None` 交类型推断 | 2026-12-21 |
+
+### `crates/gloss-plumb/src/scan/document/bib/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| monograph_entry_splits_into_items_with_spans | 专著条目的项目拆分面 | 给定文后专著条目，当逐条解析，则著者、题名、类型标识、出版地、出版者、出版年与页码各自带原文区间成项，类型折为专著 | 2026-12-21 |
+| journal_entry_carries_volume_and_pages | 期刊条目的卷期页码 | 给定期刊条目（刊名、年、卷期、页码），当拆项目，则出版物名整段不拆冒号、卷期与页码各自成项 | 2026-12-21 |
+| prose_without_section_yields_no_entries | 正文引注不进条目表 | 给定正文里夹条目形态字串但无文后参考文献段的文档，当扫描，则条目表为空——区域定位先行 | 2026-12-21 |
+| entry_lookup_finds_item_by_name_only | 按项目名的查找面 | 给定学位论文条目，当按项目名查找，则在册项目交回区间、表外项目（页码缺席）交回 `None` | 2026-12-21 |
+
+### `crates/gloss-plumb/src/scan/document/bib/recognize.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| author_sep_cuts_chinese_name_lists_and_stays_anonymous_on_titles | 著者题名分隔点的中文面 | 给定中文姓名、顿号逗号名单、书名与词组四形句前串，当选分隔句点，则姓名与名单切首个句点，书名词组判匿名不切——保守方向锁死 | 2026-12-21 |
+| author_sep_walks_latin_initials_to_the_surname_boundary | 分隔点的英文首字母面 | 给定首字母起手的西文名串与姓前名后的名单串，当选分隔点，则前者跳首字母落在姓后句点，后者取名单末句点并标歧义 | 2026-12-21 |
+| personal_name_reads_surname_tables_and_compound_surnames | 人名判据的表驱动面 | 给定单姓、复姓、词组与多形名单，当判人名与著者名单，则单姓两到三字收、复姓三四字收、词组拒、名单逐段判定、等字收尾放行 | 2026-12-21 |
+| prose_lines_take_leads_and_flagged_anchors | 说明行守卫的形态面 | 给定引导行、顶格说明句、著录续行与短句，当判说明行，则引导词行认、顶格主语句认、带年份锚点的折行续行与短句不认 | 2026-12-21 |
+
+### `crates/gloss-plumb/src/scan/document/bib/section.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| section_anchor_takes_the_last_heading_and_stops_at_boundary | 区域锚的最后一处与部件边界 | 给定目录同名标题、正文后真标题与其后附录行，当定位区域，则取最后一处标题、内容止于附录行首 | 2026-12-21 |
+| headingless_fallback_requires_dense_anchored_tail | 无标题兜底的密度门槛 | 给定文末连续著录条目与正文步骤列表两形，当定位区域，则前者按兜底认段，后者（缺著录锚点与强锚点密度）不认 | 2026-12-21 |
+| unmarked_tail_splits_prose_lines_out_of_numbered_entries | 编号条目间说明行的拆出 | 给定编号条目夹注字引导行的段，当切条目，则说明行独立成块，前后条目互不污染 | 2026-12-21 |
+| external_region_lines_are_skipped_and_blocks_clipped | 代码片段行的跳过与截断 | 给定条目间夹围栏代码块的段与片段区间，当切条目，则片段内编号行不成条目、条目区间在片段起点截断 | 2026-12-21 |
+
 ### `crates/gloss-plumb/src/scan/latin.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |

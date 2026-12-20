@@ -36,6 +36,10 @@ MOD_STEM = "mod"
 # 撞名组内每个成员都必须在此登记（含暂无记录的成员），未登记的撞名会被
 # 体检与门禁判罚；登记即裁决，新增撞名时先补表再建记录。
 FAMILY_STEMS: dict[str, str] = {
+    # 应用样式设置的字段表与规范分包文献判读的字段扫描件撞名：裸名（fields）
+    # 留给应用样式件，文献字段扫描件按家族前缀登记
+    "crates/gloss-app/src/ui/settings/fields.rs": "fields",
+    "crates/gloss-plumb/src/scan/document/bib/fields.rs": "bib_fields",
     # 根构建脚本与规范分包构建脚本撞名：裸名（build）留给根包
     "build.rs": "build",
     "crates/gloss-plumb/build.rs": "plumb_build",
