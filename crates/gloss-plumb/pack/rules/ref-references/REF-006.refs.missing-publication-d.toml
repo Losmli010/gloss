@@ -1,0 +1,39 @@
+id = "REF-006.refs.missing-publication-d"
+version = 2
+name = "学位论文缺授予单位"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 69
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "D"
+require = "publication"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 6 学位论文著录项目（印刷页 15）"
+quote = "题名、文献类型标识、学位授予单位=必备；学位授予单位所在地、\n学位授予年、引文页码=有则必备。\n"
+
+[[tests]]
+name = "正例·学位论文缺授予单位"
+input = "正文。\n\n参考文献\n[1] 赵六. 学位论文题名[D]. 2019.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·必备项齐全"
+input = "正文。\n\n参考文献\n[1] 赵六. 学位论文题名[D]. 北京: 北京大学, 2019.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 王力. 汉语史稿[M]. 1980.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

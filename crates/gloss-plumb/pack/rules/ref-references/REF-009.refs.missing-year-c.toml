@@ -1,0 +1,39 @@
+id = "REF-009.refs.missing-year-c"
+version = 3
+name = "会议论文缺年份"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 64
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "C"
+require = "year"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 5 会议录著录项目（印刷页 14）"
+quote = "会议名称、会议年份=有则必备；著录格式 [C]//会议名称, 会议年份:\n引文页码（无出版项）。\n"
+
+[[tests]]
+name = "正例·会议论文缺年份"
+input = "正文。\n\n参考文献\n[1] 钱七. 会议论文题名[C]. 会议录.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·必填项齐全"
+input = "正文。\n\n参考文献\n[1] 钱七. 会议论文题名[C]. 会议录, 2021.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 王力. 汉语史稿[M]. 1980.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

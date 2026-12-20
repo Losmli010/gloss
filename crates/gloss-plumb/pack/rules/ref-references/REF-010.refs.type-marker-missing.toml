@@ -1,0 +1,46 @@
+id = "REF-010.refs.type-marker-missing"
+version = 4
+name = "缺文献类型标识"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "bib"
+predicate = "missing"
+key = "type_marker"
+ref_type = ["M", "J", "D", "C", "P", "N", "R", "A", "Z", "EB", "DB", "CP", "CM", "DS", "G", "PP"]
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 A.1 文献类型和标识代码（规范性附录，印刷页 28）"
+quote = "文献类型标识代码共 17 个：M（专著）/J（期刊）/N（报纸）/C（会议录）/\nD（学位论文）/R（报告）/S（标准）/P（专利）/EB（网站、网页）/\nA（档案）/CM（地图）/DS（数据集）/PP（预印本）/G（汇编）/CP（计算机\n程序）/DB（数据库）/Z（其他）。\n"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 1/4/5/6 各著录项目表（印刷页 9/12/14/15）"
+quote = "各著录项目表中文献类型标识=必备；表 8 脚注：标准化文件中文献\n类型标识为可选项。\n"
+
+[[tests]]
+name = "正例·专著条目缺类型标识"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·有类型标识"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·降级条目静默"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[Q]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0

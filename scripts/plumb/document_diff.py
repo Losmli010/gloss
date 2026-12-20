@@ -43,7 +43,10 @@ DEFAULT_MANIFEST = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "document_diff_attributions.toml"
 )
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DOC_RULES_DIR = REPO_ROOT / "crates" / "gloss-plumb" / "pack" / "rules" / "c4-style"
+DOC_RULES_DIRS = (
+    REPO_ROOT / "crates" / "gloss-plumb" / "pack" / "rules" / "c4-style",
+    REPO_ROOT / "crates" / "gloss-plumb" / "pack" / "rules" / "ref-references",
+)
 DOC_SCOPE_PREFIXES = ("C4-", "REF-")
 TIMEOUT_SECONDS = 1800
 DETAIL_CAP = 20
@@ -53,17 +56,21 @@ class DiffError(RuntimeError):
     """差分失败的统一出口：数据缺席、行残缺与驱动协议破损共用一个类型。"""
 
 
-def document_scope_rules(rules_dir: Path) -> list[str]:
-    """迁移规则集派生：仓库规范包文档作用面目录的规则号清单（单一事实源），
-    目录缺席按无法完成判定处置。"""
-    if not rules_dir.is_dir():
-        raise DiffError("document rule directory missing: %s" % rules_dir)
-    rules = sorted(
-        path.stem for path in rules_dir.glob("*.toml") if path.stem.startswith(DOC_SCOPE_PREFIXES)
-    )
+def document_scope_rules(rules_dirs: tuple[Path, ...]) -> list[str]:
+    """迁移规则集派生：仓库规范包文档与文献作用面目录的规则号清单（单一事
+    实源，脚本不养名单），目录缺席按无法完成判定处置。"""
+    rules: list[str] = []
+    for rules_dir in rules_dirs:
+        if not rules_dir.is_dir():
+            raise DiffError("document rule directory missing: %s" % rules_dir)
+        rules.extend(
+            path.stem
+            for path in rules_dir.glob("*.toml")
+            if path.stem.startswith(DOC_SCOPE_PREFIXES)
+        )
     if not rules:
-        raise DiffError("document rule directory holds no rules: %s" % rules_dir)
-    return rules
+        raise DiffError("document rule directories hold no rules")
+    return sorted(set(rules))
 
 
 def load_plumb(workspace: Path, migrated: set[str]):
@@ -196,13 +203,20 @@ def run_driver(bin_path: Path, rows: list[dict[str, Any]]) -> dict[str, Counter]
 
 
 def python_counts(lint, text: str, rules: list) -> Counter:
-    """原引擎一趟判定：诊断按迁移规则号折成计数多重集。"""
-    _, diagnostics, _ = lint(text, rules)
-    return Counter(
-        str(diagnostic.get("rule_id") or "")
-        for diagnostic in diagnostics
-        if str(diagnostic.get("rule_id") or "") in MIGRATED_SET
-    )
+    """原引擎一趟判定：诊断与编辑按迁移规则号折成计数多重集。编辑一并入
+    计——原式产编辑的字形规则（文献族）在规范引擎的整篇路径上只报，双侧比
+    的是规则的起效集合。"""
+    edits, diagnostics, _ = lint(text, rules)
+    counts: Counter = Counter()
+    for diagnostic in diagnostics:
+        rule = str(diagnostic.get("rule_id") or "")
+        if rule in MIGRATED_SET:
+            counts[rule] += 1
+    for edit in edits:
+        rule = str(getattr(edit, "rule_id", "") or "")
+        if rule in MIGRATED_SET:
+            counts[rule] += 1
+    return counts
 
 
 def compare(
@@ -291,7 +305,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
-        migrated = document_scope_rules(DOC_RULES_DIR)
+        migrated = document_scope_rules(DOC_RULES_DIRS)
         MIGRATED_SET = set(migrated)
         workspace = Path(args.workspace) if args.workspace else None
         if workspace is None or not workspace.is_dir():

@@ -230,6 +230,19 @@
 | subtitle_and_colon_gates_read_their_lead_windows | 副标题与冒号门读前窗 | 给定汉字前窗副标题与两词头冒号体、功能词冒号体，当守卫，则各自放行与让开 | 2026-12-14 |
 | term_annotate_gate_vetoes_paren_inner_and_word_fragments | 术语注记门拦括注内壁与词片段 | 给定全角括号内壁隔空格的英文段、字母邻接的词片段、汉字前窗与句首后窗形态，当守卫，则括注内壁与词片段让开、汉字语境放行 | 2026-12-14 |
 
+### `crates/gloss-plumb/src/match/bib_guard.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| unknown_kind_and_numbering_gap_entries_leave_the_admitted_face | 类型不可判与编号跳变出判面 | 给定未知类型码条目、跳号前后的编号条目，当守卫准入，则未知码与跳号条目落选、跳号后归位编号的条目照常入选 | 2026-12-21 |
+| consecutive_numbers_and_unnumbered_blocks_keep_admission | 无编号块不断编号链 | 给定编号条目夹无编号条目再接后继编号的文献区，当守卫准入，则全体条目入选——无编号块不参与也不打断连续性 | 2026-12-21 |
+| core_item_absence_and_glued_marker_block_admission | 无核心项目与标识贴号出判面 | 给定只带标准编号加标识的条目、类型标识紧贴条目编号的条目，当守卫准入，则两条都落选 | 2026-12-21 |
+| year_before_marker_and_title_slot_year_block_admission | 前置年份与题名位年份出判面 | 给定出版年带分隔符落在标识之前的条目、题名位恰为四位年份的条目，当守卫准入，则两条都落选 | 2026-12-21 |
+| institution_colon_title_and_short_title_place_period_block_admission | 题名位出版项对与短题名出版地夹点出判面 | 给定题名承载出版地加机构名而出版项无机构后缀的条目、无著者短题名且出版地夹句点的条目，当守卫准入，则两条都落选 | 2026-12-21 |
+| author_slot_year_blocks_admission | 著者位年份出判面 | 给定著者位以四位年份起头的条目，当守卫准入，则条目落选 | 2026-12-21 |
+| well_formed_entries_stay_admitted_with_items_readable | 完好条目照常入选 | 给定著录齐全的专著条目，当守卫准入，则条目入选且著录项目区间可读 | 2026-12-21 |
+| admission_never_keeps_unknown_kind_or_breaks_on_arbitrary_text | 性质·守卫准入 | 给定随机拼接的文献区文本，当守卫准入，则入选条目的归一类型都不落在未知码、入选者都来自扫描表原行 | 2026-12-21 |
+
 ### `crates/gloss-plumb/src/match/complement.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -269,6 +282,16 @@
 | gloss_coherence_gate_flags_phrase_like_and_overlong_glosses | 锚连贯守卫的启发式 | 给定含虚词短语、超长从句、短术语与混语括注四类，当守卫判定，则前两类出候选、短术语与混语面不出 | 2026-12-15 |
 | line_han_free_gate_silences_lines_carrying_han | 英文行无汉字守卫 | 给定纯英文行、含汉字行与换行后英文行各一处命中，当守卫判定，则汉字行沉默、换行界隔离两行 | 2026-12-15 |
 | pangu_registered_gate_keeps_digits_and_terms_and_drops_lone_letters | 仓库档盘古变体守卫的面 | 给定数字相邻、已定豁免面、登记词相邻与孤立单字母各一处命中，当守卫判定，则数字面照判、已定豁免面放行、登记词保持盘古判罚、孤立单字母出面归外文判罚 | 2026-12-18 |
+
+### `crates/gloss-plumb/src/match/fields.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| constructor_refuses_empty_or_unknown_types_and_marker_require | 著录项目匹配器的构造拒收面 | 给定空类型集、含未知码的类型集与以类型标识为必备项目的组合，当 `FieldsBody::try_new`，则各交回点名的类型化错误且消息点名缺项谓词 | 2026-12-21 |
+| monograph_missing_publication_reports_the_entry_span | 缺必备项目报条目区间 | 给定缺出版项的专著条目文献区，当著录项目匹配器判定，则条目区间放报且内容即条目原文 | 2026-12-21 |
+| complete_entries_and_other_types_stay_silent | 齐备条目与类型集外静默 | 给定著录齐全的专著与期刊条目，当按专著缺出版项与期刊缺页码两套声明判定，则齐备者与类型集外者都静默 | 2026-12-21 |
+| inferred_and_unknown_type_entries_stay_silent_on_missing_fields | 推断与未知类型静默 | 给定无标识推断条目与未知码条目，当缺项判定，则显式标识门槛挡住两者——宁漏不误 | 2026-12-21 |
+| shared_type_sets_judge_each_declared_kind | 类型集逐类判定 | 给定专著与学位论文各缺出版地的条目，当类型集含两码判定，则两条各自放报 | 2026-12-21 |
 
 ### `crates/gloss-plumb/src/match/firstset.rs`
 
@@ -366,6 +389,9 @@
 | unnumbered_elements_stay_off_the_numbering_sequences | 键缺位的要素不进序列 | 给定章体标题（无层级标记）加点分标题、单标记标题的文档，当重复与越级判定，则缺键行不参与序列、无对可判空态 | 2026-12-20 |
 | mismatch_reports_exactly_the_unmatched_elements_on_random_documents | 性质·序列谓词 | 给定随机文档与随机声明要素，当对不上判定与逐要素核对 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
 | repeat_reports_exactly_the_later_twins_on_random_documents | 性质·序列谓词 | 给定随机文档，当标题重复判定与逐行同值对拍 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| constructor_anchors_missing_and_misform_on_bib_items | 文献谓词的相称矩阵 | 给定非文献要素上的缺项、文献要素带非项目键、缺键的缺项、缺拒绝字形面的出形与类型集错挂计数谓词的组合，当 `SequenceBody::try_new`，则各交回点名的类型化错误且消息可读 | 2026-12-21 |
+| missing_predicate_reports_bib_rows_lacking_the_declared_item | 缺项谓词报缺键条目 | 给定无标识推断条目与带标识期刊条目的文献区，当按十六码缺类型标识与期刊缺页码两套声明判定，则无标识者放报、带键者静默 | 2026-12-21 |
+| misform_predicate_reports_bib_items_off_the_declared_face | 出形谓词报出脸项目 | 给定全角括号标识与半角标识并存、半角著者分隔符并存的文献区，当按标识拒绝面与著者分隔面判定，则出脸项目区间放报（非条目区间）、合脸者静默 | 2026-12-21 |
 
 ### `crates/gloss-plumb/src/match/structure.rs`
 
@@ -399,6 +425,11 @@
 | document_matchers_reject_field_scope_and_stray_fields | 文档族装载的作用面与杂散字段 | 给定字段作用面声明的要素序列规则与带越种类杂散字段的样本，当装载，则分别交回点名作用面与点名杂散字段的类型化错误——字段作用面下两体永不触发，装载期拒绝 | 2026-12-20 |
 | document_sequence_rules_reject_inconsistent_predicates | 要素序列装载的谓词相称 | 给定计数缺期望项数与对不上带键两类样本，当装载，则各交回带文件与字段（match）的匹配体类型化错误 | 2026-12-20 |
 | tally_rules_reject_vector_keys_and_out_of_range_thresholds | 全文计票装载的拒收面 | 给定计票带编号键与门槛越千分界两类样本，当装载，则各交回带文件与字段（match）的匹配体类型化错误 | 2026-12-20 |
+| compiled_pack_carries_the_fields_matcher_body | 文献族装载·著录项目体 | 给定合法清单加 `ref-references` 目录下著录项目规则，当装载，则匹配体成其体、类型集与必备项目逐位读回 | 2026-12-21 |
+| compiled_pack_carries_the_bib_missing_predicate_body | 文献族装载·缺项谓词体 | 给定合法清单加缺类型标识规则，当装载，则序列体成其体、谓词与类型集逐位读回 | 2026-12-21 |
+| compiled_pack_carries_the_bib_misform_predicate_body | 文献族装载·出形谓词体 | 给定合法清单加标识字形规则，当装载，则序列体成其体、拒绝字形面逐位读回 | 2026-12-21 |
+| fields_rules_reject_missing_type_set_or_required_item_and_field_scope | 著录项目装载的拒收面 | 给定字段作用面声明、缺类型集、缺必备项目与带越种类杂散字段的著录项目规则，当装载，则各交回点名字段或作用面的类型化错误 | 2026-12-21 |
+| bibliography_predicates_reject_missing_key_or_face_and_unknown_codes | 文献谓词装载的拒收面 | 给定缺键缺项、类型集带未知码、类型集错挂出形与缺拒绝字形面的样本，当装载，则各交回类型化错误 | 2026-12-21 |
 
 ### `crates/gloss-plumb/src/pack/error.rs`
 

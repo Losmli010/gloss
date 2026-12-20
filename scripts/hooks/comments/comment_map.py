@@ -40,6 +40,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 留给应用样式件，文献字段扫描件按家族前缀登记
     "crates/gloss-app/src/ui/settings/fields.rs": "fields",
     "crates/gloss-plumb/src/scan/document/bib/fields.rs": "bib_fields",
+    # 规范分包著录项目匹配器与上面两件三方撞名：匹配器按家族前缀登记
+    "crates/gloss-plumb/src/match/fields.rs": "match_fields",
     # 根构建脚本与规范分包构建脚本撞名：裸名（build）留给根包
     "build.rs": "build",
     "crates/gloss-plumb/build.rs": "plumb_build",

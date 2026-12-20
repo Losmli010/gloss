@@ -31,7 +31,8 @@ pub(super) fn emit_shape(path: &str, rule: &RuleSource) -> Result<(), PackError>
         MatchKindName::Complement
         | MatchKindName::Guard
         | MatchKindName::Sequence
-        | MatchKindName::Tally => Err(PackError {
+        | MatchKindName::Tally
+        | MatchKindName::Fields => Err(PackError {
             file: path.to_owned(),
             field: "emit".to_owned(),
             failure: PackFailure::Syntax {

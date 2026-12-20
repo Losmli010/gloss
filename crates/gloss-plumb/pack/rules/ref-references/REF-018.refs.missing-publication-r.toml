@@ -1,0 +1,39 @@
+id = "REF-018.refs.missing-publication-r"
+version = 1
+name = "报告条目缺报告编号或机构名"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 64
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "R"
+require = "publication"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 7 报告著录项目（印刷页 16）"
+quote = "题名、文献类型标识=必备；报告编号、发布日期、引文页码=有则必备。\n"
+
+[[tests]]
+name = "正例·缺报告编号或机构名"
+input = "正文。\n\n参考文献\n[1] 李四. 行为实验研究报告[R]. 2020.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·机构名在场"
+input = "正文。\n\n参考文献\n[1] 王五. 心理测量报告[R]. 中国科学院心理研究所, 2019: 3-7.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 李四. 行为实验研究报告[R]. 2020.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

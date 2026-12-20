@@ -9,7 +9,8 @@
 use crate::core::span::Span;
 use crate::scan::document::DocumentElements;
 
-use super::sequence::{ElementName, KeyName, scalar_key_applies, scalar_rows};
+use super::key_rows::{scalar_key_applies, scalar_rows};
+use super::sequence::{ElementName, KeyName};
 
 pub const DEFAULT_MIN_EACH: u32 = 2;
 pub const DEFAULT_MAX_MINORITY_PERMILLE: u32 = 500;

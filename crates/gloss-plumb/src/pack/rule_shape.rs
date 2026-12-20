@@ -113,6 +113,7 @@ fn match_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         MatchKindName::Guard => guard_shape(path, rule),
         MatchKindName::Sequence => sequence_shape(path, rule),
         MatchKindName::Tally => tally_shape(path, rule),
+        MatchKindName::Fields => fields_shape(path, rule),
     }?;
     strays(path, rule)
 }
@@ -127,6 +128,12 @@ fn tally_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
     document_scope(path, rule)?;
     nonempty(path, rule.r#match.element.is_some(), "match.element")?;
     nonempty(path, rule.r#match.key.is_some(), "match.key")
+}
+
+fn fields_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    document_scope(path, rule)?;
+    nonempty(path, rule.r#match.ref_type.is_some(), "match.ref_type")?;
+    nonempty(path, rule.r#match.require.is_some(), "match.require")
 }
 
 fn document_scope(path: &str, rule: &RuleSource) -> Result<(), PackError> {
@@ -291,6 +298,10 @@ fn strays(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         owned(m.expected.is_some()).map(|_| "match.expected"),
         owned(m.min_each.is_some()).map(|_| "match.min_each"),
         owned(m.max_minority.is_some()).map(|_| "match.max_minority"),
+        owned(m.camps.is_some()).map(|_| "match.camps"),
+        owned(m.ref_type.is_some()).map(|_| "match.ref_type"),
+        owned(m.require.is_some()).map(|_| "match.require"),
+        owned(m.reject.is_some()).map(|_| "match.reject"),
     ]
     .into_iter()
     .flatten()
@@ -366,12 +377,18 @@ fn own_field(kind: MatchKindName, field: &str) -> bool {
         ),
         MatchKindName::Sequence => matches!(
             field,
-            "match.element" | "match.predicate" | "match.key" | "match.expected"
+            "match.element"
+                | "match.predicate"
+                | "match.key"
+                | "match.expected"
+                | "match.ref_type"
+                | "match.reject"
         ),
         MatchKindName::Tally => matches!(
             field,
-            "match.element" | "match.key" | "match.min_each" | "match.max_minority"
+            "match.element" | "match.key" | "match.min_each" | "match.max_minority" | "match.camps"
         ),
+        MatchKindName::Fields => matches!(field, "match.ref_type" | "match.require"),
     }
 }
 

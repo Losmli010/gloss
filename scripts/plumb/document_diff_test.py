@@ -14,30 +14,33 @@ import document_diff as mod
 
 
 class DocumentScopeRulesTest(unittest.TestCase):
-    def test_rules_derive_from_the_repo_pack_directory(self) -> None:
+    def test_rules_derive_from_the_repo_pack_directories(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "c4-style").mkdir()
             (root / "c4-style" / "C4-001.style.depth-skip.toml").write_text(
                 'id = "C4-001.style.depth-skip"\n', encoding="utf-8"
             )
-            (root / "c4-style" / "REF-001.ref.field-present.toml").write_text(
-                'id = "REF-001.ref.field-present"\n', encoding="utf-8"
-            )
             (root / "c4-style" / "C5-002.mixed.other.toml").write_text(
                 'id = "C5-002.mixed.other"\n', encoding="utf-8"
             )
-            rules = mod.document_scope_rules(root / "c4-style")
+            (root / "ref-references").mkdir()
+            (root / "ref-references" / "REF-001.refs.missing-publication-m.toml").write_text(
+                'id = "REF-001.refs.missing-publication-m"\n', encoding="utf-8"
+            )
+            rules = mod.document_scope_rules((root / "c4-style", root / "ref-references"))
             self.assertEqual(
                 rules,
-                ["C4-001.style.depth-skip", "REF-001.ref.field-present"],
+                ["C4-001.style.depth-skip", "REF-001.refs.missing-publication-m"],
                 "only document-scope prefixes join the migrated set",
             )
 
     def test_missing_directory_fails_with_a_typed_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "c4-style").mkdir()
             with self.assertRaises(mod.DiffError):
-                mod.document_scope_rules(Path(tmp) / "absent")
+                mod.document_scope_rules((root / "c4-style", root / "absent"))
 
 
 class CorpusLoadingTest(unittest.TestCase):

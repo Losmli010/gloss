@@ -1,0 +1,51 @@
+id = "REF-013.refs.missing-place-md"
+version = 1
+name = "专著或学位论文缺出版地"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 75
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = ["M", "D"]
+require = "place"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 1 专著著录项目（印刷页 9）／表 6 学位论文著录项目（印刷页 15）"
+quote = "表 1：题名、文献类型标识=必备；主要责任者、版本、出版地、出版者、\n出版年、引文页码=有则必备。表 6：题名、文献类型标识、学位授予\n单位=必备；学位授予单位所在地、学位授予年、引文页码=有则必备。\n"
+
+[[tests]]
+name = "正例·专著缺出版地"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·学位论文缺出版地"
+input = "正文。\n\n参考文献\n[1] 赵六. 学位论文题名[D]. 北京大学, 2019.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·出版地齐全"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 北京: 中华书局, 1980: 12-15.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·只剩出版地的形态"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 北京.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 王力. 汉语史稿[M]. 1980.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

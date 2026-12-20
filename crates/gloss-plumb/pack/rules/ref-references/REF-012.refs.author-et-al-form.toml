@@ -1,0 +1,59 @@
+id = "REF-012.refs.author-et-al-form"
+version = 4
+name = "著者名单分隔与等结尾形态"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 92
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "bib"
+predicate = "misform"
+key = "authors"
+reject = ["，", "、"]
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "6.2 著录用符号（印刷页 3）"
+quote = "逗号 , 用于同一著作方式的责任者之间。\n"
+
+[[tests]]
+name = "正例·全角逗号分隔的作者名单"
+input = "正文。\n\n参考文献\n[1] 王力，李四，等. 汉语史稿[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·顿号分隔"
+input = "正文。\n\n参考文献\n[1] 王力、李四、等. 汉语史稿[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·已是半角逗号"
+input = "正文。\n\n参考文献\n[1] 王力, 李四, 等. 汉语史稿[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·题名里的全角逗号不在辖区"
+input = "正文。\n\n参考文献\n[1] 王力, 李四. 汉语史稿，补编[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·匿名长题名里的全角逗号不切著者"
+input = "正文。\n\n参考文献\n[1] 关于汉语，研究的几个问题. 以先秦为例[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·短题名与含拉丁/数字的题名不切著者"
+input = "正文。\n\n参考文献\n[1] 汉语，研究. 以先秦为例[M]. 北京: 中华书局, 1980.\n[2] 基于AI，研究的几个问题. 以先秦为例[M]. 北京: 中华书局, 1980.\n[3] 关于3个，问题的研究. 以先秦为例[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
