@@ -133,6 +133,7 @@ REGISTERED_RULES = frozenset(
         "PROSE-TRADITIONAL",
         "PROSE-ANCHOR",
         "PROSE-NORM",
+        "PROSE-DOCUMENT",
         "PROSE-CODEREF",
         "PROSE-SECTION-REF",
         "PROSE-LANGUAGE",

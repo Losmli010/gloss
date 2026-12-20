@@ -4,17 +4,23 @@
 录落英文区，其余标记语言文档落中文区）；字符级主体判定经中英两区适配器整
 批审计——判罚入口登记即刻返回、会话收尾整批解析回填，引擎发现按映射表折
 回门禁标识并落回文档路径与行号；会话未开即受检当场报错，失败关闭不静默降
-级。引擎交互用注入应答的客户端替身，不起真实引擎；判定语义归规范包的规则
-用例与全仓散文对拍，子进程协议归客户端单测，本件只锁文档门禁的改接契约。
+级。整篇记录面（工作包 7.4）：受检面谓词收中文区文档与使用手册目录、记录
+目录与英文模板目录除外，登记入口按整篇一条记录送仓库文档档，发现折入提示
+级标识走警告通道。引擎交互用注入应答的客户端替身，不起真实引擎；判定语义
+归规范包的规则用例与全仓散文对拍，子进程协议归客户端单测，本件只锁文档门
+禁的改接契约。
 """
 
 from __future__ import annotations
 
 import os
+import stat
+import textwrap
+from pathlib import Path
 
 import plumb_engine
 import pytest
-from language_spec import chinese, english
+from language_spec import chinese, document, english
 from language_spec.coderef import ZONE_CHINESE, ZONE_ENGLISH
 
 from comments import check_docs
@@ -29,6 +35,30 @@ def stub_audit(monkeypatch: pytest.MonkeyPatch, findings: list[dict]) -> None:
 
     monkeypatch.setattr(plumb_engine, "resolve_binary", lambda repo_root=None: "plumb-stub")
     monkeypatch.setattr(plumb_engine, "check", check)
+
+
+def plumb_stub(target: Path) -> str:
+    """整篇审计的可执行行协议替身：按档案号区分，文档档回一条发现清单。"""
+    body = textwrap.dedent(
+        """\
+        #!/usr/bin/env python3
+        import json
+        import sys
+        for line in sys.stdin:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("headings"):
+                print(json.dumps({"id": row["id"], "findings": [{"rule": "C4-003.style.number-repeat", "start": 2, "end": 7}]}))
+            else:
+                print(json.dumps({"id": row["id"], "findings": []}))
+        """
+    )
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write(body)
+    mode = os.stat(target).st_mode
+    os.chmod(target, mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return str(target)
 
 
 def test_prose_zone_routes_prompts_en_templates_to_english_zone() -> None:
@@ -76,9 +106,48 @@ def test_english_zone_findings_arrive_at_session_flush(
 
 def test_check_outside_engine_session_fails_closed() -> None:
     with pytest.raises(RuntimeError):
-        check_docs.check("docs/demo.md", "中文正文一例。")
+        check_docs.check("docs/demo.md", "划词翻译的顶层注记（未收束一例。\n")
     with pytest.raises(RuntimeError):
         check_docs.check(
             os.path.join("crates", "gloss-core", "prompts", "en", "word_card.md"),
             "Reply in English only.",
         )
+
+
+# ---- 整篇记录（工作包 7.4：仓库文档档）----
+
+
+def test_document_record_surface_takes_chinese_docs_and_manuals_only() -> None:
+    assert check_docs.handles_document_record("README.md")
+    assert check_docs.handles_document_record(
+        os.path.join("crates", "gloss-core", "prompts", "zh", "word_card.md")
+    )
+    assert check_docs.handles_document_record(os.path.join("docs", "manual", "guide.md"))
+    assert not check_docs.handles_document_record(
+        os.path.join("crates", "gloss-core", "prompts", "en", "word_card.md")
+    ), "英文模板目录不送整篇记录"
+    assert not check_docs.handles_document_record(
+        os.path.join("docs", "comments", "demo_comment.md")
+    ), "记录目录不进整篇面"
+    assert not check_docs.handles_document_record("src/lib.rs")
+    assert not check_docs.handles_document_record(os.path.join("docs", "manual", "guide.txt"))
+
+
+def test_document_record_registers_one_record_per_document(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = plumb_stub(tmp_path / "plumb-stub")
+    monkeypatch.setenv("PLUMB_BIN", stub)
+    with chinese.engine_session(), english.engine_session(), document.engine_session():
+        immediate = check_docs.check("docs/demo.md", "划词翻译的顶层注记（未收束一例。\n")
+        check_docs.register_document_record("docs/demo.md", "# 1. 总则\n\n1、第一条。\n")
+        findings = chinese.flush_pending() + english.flush_pending() + document.flush_pending()
+    assert immediate == []
+    assert [(f.rule, f.path, f.advisory) for f in findings if f.rule == "PROSE-DOCUMENT"] == [
+        ("PROSE-DOCUMENT", "docs/demo.md", True)
+    ]
+
+
+def test_document_record_outside_session_fails_closed() -> None:
+    with pytest.raises(RuntimeError):
+        check_docs.register_document_record("docs/demo.md", "# 标题\n\n正文。\n")

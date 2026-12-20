@@ -1,0 +1,5 @@
+id = "repo_doc"
+title = "仓库文档档（开发侧文档场景整篇门禁，只审计）"
+target = "zh"
+scopes = ["document"]
+auto_apply_min_authority = "off"

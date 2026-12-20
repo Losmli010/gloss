@@ -1,0 +1,40 @@
+# 文档规范基线：文档提示级标识（PROSE-DOCUMENT）的存量放行面，条目按文档
+# 路径加规范包规则号冻结发现合计上限。上限之内静默，超出即照报新增；基线
+# 只缩不涨——清理走体检入口（scripts/hooks/prose_norm_doctor.py）的文档面，
+# 不手工放宽。每条目四字段：文档路径、规范包规则号、发现合计上限与登记日期。
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/code.md"
+rule = "C4-001.style.depth-skip"
+max = 1
+registered = "2026-12-20"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/general.md"
+rule = "C4-001.style.depth-skip"
+max = 1
+registered = "2026-12-20"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/image_explain.md"
+rule = "C4-001.style.depth-skip"
+max = 1
+registered = "2026-12-20"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/sentence.md"
+rule = "C4-001.style.depth-skip"
+max = 1
+registered = "2026-12-20"
+
+[[entry]]
+path = "crates/gloss-core/prompts/zh/word_card.md"
+rule = "C4-001.style.depth-skip"
+max = 1
+registered = "2026-12-20"
+
+[[entry]]
+path = "docs/tests/bdd.md"
+rule = "C4-001.style.depth-skip"
+max = 26
+registered = "2026-12-20"
