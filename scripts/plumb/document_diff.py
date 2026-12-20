@@ -202,21 +202,28 @@ def run_driver(bin_path: Path, rows: list[dict[str, Any]]) -> dict[str, Counter]
     return out
 
 
-def python_counts(lint, text: str, rules: list) -> Counter:
-    """原引擎一趟判定：诊断与编辑按迁移规则号折成计数多重集。编辑一并入
-    计——原式产编辑的字形规则（文献族）在规范引擎的整篇路径上只报，双侧比
-    的是规则的起效集合。"""
-    edits, diagnostics, _ = lint(text, rules)
+def hit_counts(edits: list, diagnostics: list[dict]) -> Counter:
+    """起效集合折算：诊断与编辑按规则号折成计数多重集，只收迁移面规则号。
+    编辑对象取直接属性访问——适配层形态漂移（属性改名或缺位）在此显式报
+    错，失败关闭，不静默少计。"""
     counts: Counter = Counter()
     for diagnostic in diagnostics:
         rule = str(diagnostic.get("rule_id") or "")
         if rule in MIGRATED_SET:
             counts[rule] += 1
     for edit in edits:
-        rule = str(getattr(edit, "rule_id", "") or "")
+        rule = str(edit.rule_id)
         if rule in MIGRATED_SET:
             counts[rule] += 1
     return counts
+
+
+def python_counts(lint, text: str, rules: list) -> Counter:
+    """原引擎一趟判定：诊断与编辑按迁移规则号折成计数多重集。编辑一并入
+    计——原式产编辑的字形规则（文献族）在规范引擎的整篇路径上只报，双侧比
+    的是规则的起效集合。"""
+    edits, diagnostics, _ = lint(text, rules)
+    return hit_counts(edits, diagnostics)
 
 
 def compare(

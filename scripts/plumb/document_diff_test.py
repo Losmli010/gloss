@@ -76,6 +76,38 @@ class CorpusLoadingTest(unittest.TestCase):
                 mod.load_corpus_rows(corpus)
 
 
+class HitCountsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._migrated = mod.MIGRATED_SET
+        mod.MIGRATED_SET = {"REF-011.refs.type-marker-bracket-form"}
+
+    def tearDown(self) -> None:
+        mod.MIGRATED_SET = self._migrated
+
+    def test_edits_and_diagnostics_fold_into_rule_counts(self) -> None:
+        from types import SimpleNamespace
+
+        edit = SimpleNamespace(rule_id="REF-011.refs.type-marker-bracket-form")
+        stray = SimpleNamespace(rule_id="REF-012.refs.author-et-al-form")
+        diagnostics = [
+            {"rule_id": "REF-011.refs.type-marker-bracket-form"},
+            {"rule_id": "REF-011.refs.type-marker-bracket-form"},
+            {"rule_id": ""},
+        ]
+        counts = mod.hit_counts([edit, stray], diagnostics)
+        self.assertEqual(
+            counts,
+            Counter({"REF-011.refs.type-marker-bracket-form": 3}),
+            "migrated rules fold from both channels; the rest stay out",
+        )
+
+    def test_edit_without_rule_id_attribute_fails_closed(self) -> None:
+        from types import SimpleNamespace
+
+        with self.assertRaises(AttributeError):
+            mod.hit_counts([SimpleNamespace()], [])
+
+
 class AttributionManifestTest(unittest.TestCase):
     def test_manifest_loads_kind_rule_budgets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
