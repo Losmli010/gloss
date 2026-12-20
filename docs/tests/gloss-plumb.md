@@ -93,6 +93,14 @@
 | net_changes_slice_the_original_exactly_and_stay_ordered | 性质·切片 | 给定任意文本与任意已证不相交候选集，当装配净变更，则每条替换前文本等于原文对应区间且升序不共跨度 | 2026-12-13 |
 | applications_are_identical_on_identical_runs | 性质·可复现的应用面 | 给定同一输入的两次应用，当比较，则产物逐位相同且调试格式逐字节相同 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/engine/document.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| document_audit_runs_inline_rules_over_the_whole_text | 整篇审计跑行内规则 | 给定带字符规则与启用面的引擎和整篇输入，当整篇审计，则行内命中照常折成发现，坐标落在整篇文本上 | 2026-12-20 |
+| document_audit_rejects_unvalidated_regions_with_a_document_error | 整篇审计的输入面拒绝 | 给定带越界外部区域的字段（旁路校验的扩展面构造），当整篇审计，则交回点名的文档扫描错误且消息可读，不静默截断 | 2026-12-20 |
+| structured_input_validates_heading_marks_and_plain_carries_none | 整篇输入面的标记校验 | 给定倒序、零级、越界、乱序、重叠五组标记与合法一组，当构造整篇输入，则前五组各交回点名的版式错误、合法组原样读回，无标记输入空态 | 2026-12-20 |
+
 ### `crates/gloss-plumb/src/engine/field.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -457,6 +465,21 @@
 | sheets_reject_reversed_and_overlapping_han_ranges | 汉字区段的拒收面 | 给定倒挂区段与相邻重叠区段，当构造，则交回类型化错误且倒挂者携带两端码位 | 2026-12-13 |
 | sheets_reject_collapsing_and_repeated_pairs | 引号与括号对的拒收面 | 给定两端相同的弯引号对、两端相同的括号对与重复括号对，当构造，则三类各自交回类型化错误 | 2026-12-13 |
 | sheets_reject_empty_and_unsorted_unit_tables | 单位表的拒收面 | 给定空符号、乱序表与重复符号，当构造，则交回类型化错误且消息点名升序要求 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/scan/document.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| marked_headings_carry_level_number_vector_and_forms | 适配器标记标题的属性折出 | 给定掩蔽文本与两枚标题标记，当扫描文档要素，则每枚标记一行标题：层级原样读回、编号向量按段折出、序次形式与点号形态按分隔记号归类、编号与题名间空格读回、题名区间取编号后首个非空白起 | 2026-12-20 |
+| pattern_headings_detect_chapter_and_dotted_numbering_without_marks | 无标记文本的模式标题 | 给定章体行与多段点分阿拉伯行加一行正文，当无标记扫描，则两行各出一行标题（层级未知置空）、正文行不认领，单段与汉字序数行不进标题表 | 2026-12-20 |
+| list_items_read_marker_form_indent_and_final_punct | 列举项的三件属性 | 给定数字、汉字序数、括号序次与圆点四形加缩进行的列举文本，当逐行识别，则标记形态、缩进宽度（全角空格计一）与句末标点逐行读回，无标点行记未标 | 2026-12-20 |
+| captions_read_kind_chapter_prefix_ending_and_formula_tail | 题注行的事实行 | 给定图表行首题注（带章前缀、冒号结尾、空格结尾与行尾收束）与含数学记号的行尾括号编号行，当识别，则种类、编号、章前缀、行序与结尾形态逐行读回，行尾括号编号折出章前缀 | 2026-12-20 |
+| toc_entries_open_at_the_region_marker_and_read_leader_and_page | 目次区的开合与条目 | 给定“目次”开行加点线引导与空格引导两形条目、一条正文与一行题注，当逐行走定，则开行后两条目读出标题文字、页码与引导形态，正文行闭合目次区，其后题注行归题注表 | 2026-12-20 |
+| references_read_object_number_pairs_and_skip_opaque_regions | 引注的触发词判读与掩蔽 | 给定如图、详见、按式、见第几章与见几几节五形加反引号掩蔽区，当字符级扫描，则五种被引对象与编号向量逐条读回，掩蔽区内的触发词不产出，命中区间不越入掩蔽 | 2026-12-20 |
+| external_regions_and_marks_suppress_line_classification | 掩蔽与标记的整行放行 | 给定被标记的标题行、未标记的汉字序数行与被外部区域覆盖的列举行，当分类，则标记行只出标题行、外部区域整行不出任何要素行 | 2026-12-20 |
+| unmarked_han_ordinal_lines_classify_as_list_items_not_headings | 汉字序数行的有意归属 | 给定无标记的“一、”行，当扫描，则该行归列举项（标记形态汉字）而不进标题表——模式标题只认章体与多段点分阿拉伯，属已登记的有意判定 | 2026-12-20 |
+| malformed_marks_and_external_regions_are_rejected_with_typed_errors | 输入面的类型化拒绝 | 给定越界、零级、乱序、重叠的标记与越界外部区域五组输入，当扫描，则各自交回点名的类型化错误且消息可读，不静默截断 | 2026-12-20 |
+| document_element_tables_are_well_formed_on_arbitrary_documents | 性质·区域良构扩到文档要素 | 给定任意行结构化文档文本（编号、标记、题注、目次、引注与正文词元折出）加任意有界外部区域与逐行折出的标题标记，当扫描两遍，则恒成功且五张表各自升序互不相交不越界、两次逐位相同、每枚标记恰对应一行标题 | 2026-12-20 |
 
 ### `crates/gloss-plumb/src/scan/latin.rs`
 
