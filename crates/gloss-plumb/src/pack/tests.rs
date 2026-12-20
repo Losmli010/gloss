@@ -45,7 +45,7 @@ pub(super) fn legal_files() -> Vec<(String, String)> {
     .collect()
 }
 
-fn compiled(files: Vec<(String, String)>) -> CompiledPack {
+pub(super) fn compiled(files: Vec<(String, String)>) -> CompiledPack {
     load(RawPack::try_new(files).unwrap_or_else(|error| panic!("legal fixture: {error}")))
         .unwrap_or_else(|error| panic!("legal fixture must compile: {error}"))
 }

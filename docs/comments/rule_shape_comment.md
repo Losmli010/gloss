@@ -11,3 +11,11 @@
 ## 补集种类与句末补空格的文法（工作包 3.4，2026-12-15）
 
 - complement 种类：`match.face` 在场是单一面补集、缺席是场景允许表补集，二选一由面域有无判；`match.pad_after` 在场即非空。字符表种类可带 `match.guard` 与 `match.pad_after`；词表种类可带 `match.protects`（划区规则的保护区声明）。
+
+## 文档族两体的文法（工作包 7.2，2026-12-20）
+
+- sequence 与 tally 声明文档或文献作用面（字段与音标面上这两体永不触发，
+  装载期拒绝而不是留死规则）；sequence 必带要素与谓词，tally 必带要素与
+  键。杂散字段清单增六字段，归属随种类判：expected 只归 sequence、
+  min_each 与 max_minority 只归 tally。谓词与键与要素的相称、期望项数的有
+  无归构造期（`SequenceBody::try_new`、`TallyBody::try_new`），本件不重复判。

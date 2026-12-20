@@ -42,6 +42,8 @@ pub(super) fn compile_body(
         MatchKindName::Pairing => pairing_body(file),
         MatchKindName::Range => range_body(file),
         MatchKindName::Guard => guard_body(file),
+        MatchKindName::Sequence => super::document_bodies::sequence_body(file),
+        MatchKindName::Tally => super::document_bodies::tally_body(file),
     }
 }
 

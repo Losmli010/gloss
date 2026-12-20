@@ -100,6 +100,9 @@
 | document_audit_runs_inline_rules_over_the_whole_text | 整篇审计跑行内规则 | 给定带字符规则与启用面的引擎和整篇输入，当整篇审计，则行内命中照常折成发现，坐标落在整篇文本上 | 2026-12-20 |
 | document_audit_rejects_unvalidated_regions_with_a_document_error | 整篇审计的输入面拒绝 | 给定带越界外部区域的字段（旁路校验的扩展面构造），当整篇审计，则交回点名的文档扫描错误且消息可读，不静默截断 | 2026-12-20 |
 | structured_input_validates_heading_marks_and_plain_carries_none | 整篇输入面的标记校验 | 给定倒序、零级、越界、乱序、重叠五组标记与合法一组，当构造整篇输入，则前五组各交回点名的版式错误、合法组原样读回，无标记输入空态 | 2026-12-20 |
+| document_audit_judges_sequence_rules_over_the_element_tables | 整篇审计判要素序列规则 | 给定启用标题重号规则的引擎与含重复标题的整篇输入，当整篇审计，则后现同值标题在其行区间上放报且发现为只报、行内发现合并排序 | 2026-12-20 |
+| document_audit_judges_tally_rules_by_whole_document_vote | 整篇审计判全文计票规则 | 给定启用列举标记计票规则的引擎与两派并存的列举序列，当整篇审计，则少数派各要素按文档序放报、区间即要素行区间 | 2026-12-20 |
+| document_audit_judges_mismatch_rules_across_the_tables | 整篇审计判对不上规则 | 给定启用引注对不上规则的引擎与缺席题注、有题注两份整篇输入，当整篇审计，则缺席者放报、已对上者与整篇静默 | 2026-12-20 |
 
 ### `crates/gloss-plumb/src/engine/field.rs`
 
@@ -322,6 +325,24 @@
 | named_guard_vetoes_candidates_from_the_registry | 命名守卫的否决面 | 给定拒绝型与放行型守卫各一的名册，当带守卫扫描，则拒绝型守卫压掉全部候选、未登记的守卫名拒收、放行型守卫全数放行——守卫否决与谓词否决同路续扫 | 2026-12-13 |
 | captures_read_back_named_groups_of_each_hit | 命名捕获随命中读回 | 给定带命名捕获组的模式与两处命中，当扫描，则每条命中携带组名到组值的映射，值与位置逐位对上 | 2026-12-13 |
 
+### `crates/gloss-plumb/src/match/predicates.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| repeat_reports_every_later_twin_and_spares_first_occurrences | 判据·重复 | 给定含两对同值编号向量的序列与单条、空序列，当 `repeat_positions`，则后现的每个同值序位放报、首现与独条不报——首序位无前驱 | 2026-12-20 |
+| gap_accepts_the_three_successor_forms_and_reports_the_rest | 判据·断档 | 给定同长末段加一、加深段全一、升层加一三形紧后继链与同深跳号、越段回跳的反例，当 `gap_positions`，则三形链不报、跳号与回跳各在后者放报 | 2026-12-20 |
+| regress_follows_lexicographic_order_across_depths | 判据·回退 | 给定降号、降层、跨层回退与加深前缀、等值两形正例，当 `regress_positions`，则字典序更小者在后者放报、前缀加深与等值不报 | 2026-12-20 |
+| skip_reports_only_deeper_than_one_level | 判据·越级 | 给定逐级、回退与跳两级的层级串，当 `skip_positions`，则只跳过一级以上者在后者放报，逐级与回退不报；单条与空序列空态 | 2026-12-20 |
+| dangling_reports_isolated_values_but_never_at_the_ends | 判据·悬空 | 给定孤立键值夹在两异值之间的序列、两端异值与全同值序列，当 `dangling_positions`，则只前后皆异者放报——序列两端不判 | 2026-12-20 |
+| count_reports_whole_runs_whose_length_misses_the_declared_count | 判据·计数 | 给定三段等值连续段与期望项数三、二、一各一遍，当 `count_positions`，则段长不等于期望的整段放报、相等段静默——不挑首项 | 2026-12-20 |
+| successor_edges_stay_total_at_component_and_level_bounds | 边界处全函数 | 给定层级顶值序列与分量顶值的编号对，当越级与断档判定，则顶值之后的加一溢出按放行处理——不回绕不误报 | 2026-12-20 |
+| repeat_positions_match_the_definition_on_random_number_vectors | 性质·序列谓词 | 给定随机编号向量序列（零到八条、段一至三、分量零至八），当重复判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| gap_positions_match_the_definition_on_random_number_vectors | 性质·序列谓词 | 给定随机编号向量序列，当断档判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| regress_positions_match_the_definition_on_random_number_vectors | 性质·序列谓词 | 给定随机编号向量序列，当回退判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| skip_positions_match_the_definition_on_random_level_runs | 性质·序列谓词 | 给定随机层级串，当越级判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| dangling_positions_match_the_definition_on_random_value_runs | 性质·序列谓词 | 给定随机键值串，当悬空判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| count_positions_match_the_definition_on_random_value_runs | 性质·序列谓词 | 给定随机键值串与期望项数一至五，当计数判定与判据 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+
 ### `crates/gloss-plumb/src/match/prescreen.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -330,6 +351,20 @@
 | anywhere_rules_stay_marked_on_every_text | 全域规则恒在场 | 给定全域触发规则与汉字键规则，当扫任意文本（含空），则全域规则恒被标记、键面规则只认自己的键 | 2026-12-13 |
 | overlapping_first_chars_share_one_interval | 共享首字符并入同段 | 给定首字符共享的三条规则，当编触发表，则共享字符并入同段并携带双方、独立字符各自成段——扫线区段互不相交 | 2026-12-13 |
 | swept_build_matches_the_per_window_reference_on_wide_scattered_ranges | 扫线建表与逐窗参照等价 | 给定宽散区段首集（大字符表面形态）与稀疏、拉丁首集并立，当扫线建表，则区间表与逐窗全量参照逐区间一致、探针文本标记逐位一致 | 2026-12-15 |
+
+### `crates/gloss-plumb/src/match/sequence.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| constructor_refuses_mismatched_elements_and_keys | 要素×谓词×键相称矩阵 | 给定五类不相称组合（编号族认列举项、重复读层级、越级认列举项、对不上认列举项、对不上带键），当 `SequenceBody::try_new`，则各交回点名的类型化错误且消息可读 | 2026-12-20 |
+| constructor_refuses_parameter_violations_and_keeps_the_legal_shape | 参数规则与合法构造 | 给定计数缺期望项数、悬空带期望项数与期望项数为零三类组合加一类合法构造，当 `SequenceBody::try_new`，则各交回点名的类型化错误、合法者逐字段读回 | 2026-12-20 |
+| sequence_projection_runs_gap_and_repeat_over_scanned_headings | 要素表投影与谓词衔接 | 给定含重复、跳号与回退的标题序列，当投影编号向量并跑三谓词，则报出区间即要素行区间、内容逐条对上 | 2026-12-20 |
+| sequence_runs_over_scanned_items_for_dangling_and_counts | 列举项上的悬空与计数 | 给定孤立标记夹在两异值之间与各长度连续段的列举序列，当悬空与计数判定，则孤立项放报、段长不等于期望的整段放报 | 2026-12-20 |
+| mismatch_judges_toc_entries_against_heading_title_suffixes | 对不上·目次对标题 | 给定目次区三条目次项与正文两条对应标题加一条缺席标题，当目次向对不上判定，则无标题可对（标题文字非其后缀）的目次项放报、有对应者静默 | 2026-12-20 |
+| mismatch_judges_references_captions_and_sections_across_the_tables | 对不上·引注题注互查 | 给定被引题注、缺席题注与缺题注引注、无标题可对的节引注，当引注向与题注向判定，则各向缺席者放报、已对上者静默 | 2026-12-20 |
+| unnumbered_elements_stay_off_the_numbering_sequences | 键缺位的要素不进序列 | 给定章体标题（无层级标记）加点分标题、单标记标题的文档，当重复与越级判定，则缺键行不参与序列、无对可判空态 | 2026-12-20 |
+| mismatch_reports_exactly_the_unmatched_elements_on_random_documents | 性质·序列谓词 | 给定随机文档与随机声明要素，当对不上判定与逐要素核对 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
+| repeat_reports_exactly_the_later_twins_on_random_documents | 性质·序列谓词 | 给定随机文档，当标题重复判定与逐行同值对拍 `oracle` 对拍，则报出集逐元素相同 | 2026-12-20 |
 
 ### `crates/gloss-plumb/src/match/structure.rs`
 
@@ -341,6 +376,27 @@
 | pairs_body_yields_family_pairs_and_skips_external_spans | 配对件按家族交对 | 给定双引号家族的配平文本与落进外部区域的文本，当运行配对件，则配平者逐对交出并携带家族名、外部区域里的检出字符不进栈不成对 | 2026-12-13 |
 | pairs_body_rejects_empty_names_and_blind_families | 配对件的拒收面 | 给定空家族名与无检出字符的盲家族，当构造，则各自交回类型化错误且消息可读 | 2026-12-13 |
 | pairs_group_runs_each_family_and_triggers_on_the_char_union | 配对家族组逐家族配平 | 给定双引号与单引号两家族的混排文本，当家族组运行，则各家族在各自栈上配平并携带各自家族名、触发表取两家族检出字符的并集、空家族组在构造期拒绝 | 2026-12-13 |
+
+### `crates/gloss-plumb/src/match/tally.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| tally_reports_the_qualifying_minority_elements | 开票报少数派 | 给定三票多数派加两票少数派的列举标记分布（每派下限二、门槛五百千分），当全文计票，则少数派各要素的区间按文档序放报、两派计数按首见序读回 | 2026-12-20 |
+| tally_stays_silent_without_a_clear_majority | 开票·并列不开票 | 给定两派各两票的并列分布，当全文计票，则最高票并列时静默——无明确多数派不判谁改谁 | 2026-12-20 |
+| tally_stays_silent_when_a_camp_misses_the_per_camp_floor | 开票·每派下限 | 给定三票加一票的分布（单票不成派），当全文计票，则不足每派下限的分布静默——孤例不是第二种写法 | 2026-12-20 |
+| tally_respects_the_permille_ceiling_on_the_minority_share | 开票·千分门槛 | 给定少数派占比九分之四的分布，当门槛五百千分时放报、门槛四百千分时静默，则占比判定逐档成立——门槛是千分数，不用浮点 | 2026-12-20 |
+| constructor_refuses_unscalable_keys_and_out_of_range_parameters | 构造拒收面 | 给定编号键、要素与键不相称、每派下限为零、门槛为零与越过千分的组合，当 `TallyBody::try_new`，则各交回点名的类型化错误且消息点名界；合法者逐字段读回 | 2026-12-20 |
+| tallied_levels_vote_only_over_marked_headings | 票面归属缺键不投票 | 给定带标记标题加模式标题的文档，当按层级键计票，则无层级的行不上选票、计数只含带键行 | 2026-12-20 |
+| tally_camps_count_exactly_the_per_element_attribution | 性质·计票一致 | 给定随机文档与全部可计票键组合，当全文计票的两派计数与逐要素归属折叠对拍，则逐派计数相同且总票数等于要素数——每要素恰投一票 | 2026-12-20 |
+
+### `crates/gloss-plumb/src/pack/document_tests.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| compiled_pack_carries_sequence_and_tally_document_rules | 文档族两体的装载面 | 给定合法清单加 `c4-style` 目录下要素序列与全文计票两条规则，当装载，则匹配体各成其体、产出面交回无产出、计票缺省字段逐位读回 | 2026-12-20 |
+| document_matchers_reject_field_scope_and_stray_fields | 文档族装载的作用面与杂散字段 | 给定字段作用面声明的要素序列规则与带越种类杂散字段的样本，当装载，则分别交回点名作用面与点名杂散字段的类型化错误——字段作用面下两体永不触发，装载期拒绝 | 2026-12-20 |
+| document_sequence_rules_reject_inconsistent_predicates | 要素序列装载的谓词相称 | 给定计数缺期望项数与对不上带键两类样本，当装载，则各交回带文件与字段（match）的匹配体类型化错误 | 2026-12-20 |
+| tally_rules_reject_vector_keys_and_out_of_range_thresholds | 全文计票装载的拒收面 | 给定计票带编号键与门槛越千分界两类样本，当装载，则各交回带文件与字段（match）的匹配体类型化错误 | 2026-12-20 |
 
 ### `crates/gloss-plumb/src/pack/error.rs`
 

@@ -1,17 +1,19 @@
-//! 匹配层：封闭的匹配器枚举加上下文谓词，结构层划好的区域之上取跨度。六种
-//! 字段族匹配器先落位——字符、词表、模式、文字段、配对、范围；要素序列与
-//! 全文计票随文档批次、著录项目随文献批次接入，枚举只扩不变体。目标语言由
-//! 数据承载：每条规则声明适用的目标语言与作用面，入口声明本次的语言与种类
-//! （字段或整篇文档），门在运行前滤掉不相符的规则——英文入口下不含英文的
-//! 规则产出恒为空，字段入口下文档与文献作用面的规则产出恒为空，音标作用面
-//! 与正文同走字段入口，两道隔离由构造成立并由性质测试锁定。运行入口三段：
-//! 按门取启用面、组合预筛定出可能命中的规则、逐条取跨度；预筛与匹配同源编
-//! 译，漏筛即漏判，等价性由性质对齐。本层只读文本与结构，不写日志、不读时
-//! 钟、不取随机数，异常都是返回值。
+//! 匹配层：封闭的匹配器枚举加上下文谓词，结构层划好的区域之上取跨度。字段
+//! 族八种——字符、词表、模式、文字段、配对、范围、守卫与补集；文档族两种
+//! 在要素表上判定——要素序列与全文计票只在整篇入口走文档路径，不产字符跨
+//! 度；著录项目随文献批次接入，枚举只扩不变体。目标语言由数据承载：每条规
+//! 则声明适用的目标语言与作用面，入口声明本次的语言与种类（字段或整篇文
+//! 档），门在运行前滤掉不相符的规则——英文入口下不含英文的规则产出恒为
+//! 空，字段入口下文档与文献作用面的规则产出恒为空，音标作用面与正文同走字
+//! 段入口，两道隔离由构造成立并由性质测试锁定。运行入口三段：按门取启用
+//! 面、组合预筛定出可能命中的规则、逐条取跨度；预筛与匹配同源编译，漏筛即
+//! 漏判，等价性由性质对齐。本层只读文本与结构，不写日志、不读时钟、不取随
+//! 机数，异常都是返回值。
 
 pub(crate) mod annotate_guards;
 pub(crate) mod complement;
 pub(crate) mod container_gates;
+pub(crate) mod counterpart;
 pub(crate) mod custom_guards;
 pub(crate) mod firstset;
 pub(crate) mod guard;
@@ -20,9 +22,12 @@ pub(crate) mod guards;
 pub(crate) mod lexicon;
 pub(crate) mod named;
 pub(crate) mod pattern;
+pub(crate) mod predicates;
 pub(crate) mod prescreen;
 pub(crate) mod prose_guards;
+pub(crate) mod sequence;
 pub(crate) mod structure;
+pub(crate) mod tally;
 pub(crate) mod text_guards;
 
 pub use complement::{ComplementBody, ComplementError, SceneFaces};
@@ -30,7 +35,10 @@ pub use guard::{GuardBody, GuardError};
 pub use lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 pub use named::{GuardFn, GuardId, GuardIdError, GuardInput, GuardRegistry, GuardRegistryError};
 pub use pattern::{PatternBody, PatternError};
+pub use predicates::repeat_positions;
+pub use sequence::{ElementName, KeyName, PredicateName, SequenceBody, SequenceError};
 pub use structure::{PairsBody, PairsError, PairsGroup, RangeBody, RangeError};
+pub use tally::{TallyBody, TallyError};
 
 use core::fmt;
 
@@ -174,6 +182,8 @@ pub enum Matcher {
     Pairs(PairsGroup),
     Range(RangeBody),
     Guard(GuardBody),
+    Sequence(SequenceBody),
+    Tally(TallyBody),
 }
 
 impl Matcher {
@@ -198,6 +208,7 @@ impl Body for Matcher {
             Self::Pairs(group) => group.first_set(),
             Self::Range(body) => body.first_set(),
             Self::Guard(body) => body.first_set(),
+            Self::Sequence(_) | Self::Tally(_) => FirstSet::empty(),
         }
     }
 
@@ -211,6 +222,7 @@ impl Body for Matcher {
             Self::Pairs(group) => group.run(ctx),
             Self::Range(body) => body.run(ctx),
             Self::Guard(body) => body.run(ctx),
+            Self::Sequence(_) | Self::Tally(_) => Ok(Vec::new()),
         }
     }
 }

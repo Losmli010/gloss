@@ -49,7 +49,10 @@ pub(super) fn compile_emit(
             Some(emit) => variant_emit(emit),
             None => Ok(CompiledEmit::None),
         },
-        MatchKindName::Complement | MatchKindName::Guard => Ok(CompiledEmit::None),
+        MatchKindName::Complement
+        | MatchKindName::Guard
+        | MatchKindName::Sequence
+        | MatchKindName::Tally => Ok(CompiledEmit::None),
     }
 }
 
