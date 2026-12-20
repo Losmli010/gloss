@@ -140,7 +140,7 @@ impl Sheets {
     pub fn minimal() -> Self {
         Self {
             han: vec![(0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF)],
-            curly: ('“', '”'),
+            curly: ('“', '”'), // langspec:allow 最小底座的样例常量，仅随测试构建消费
             brackets: vec![('（', '）')],
             units: [
                 "A", "GB", "J", "KB", "L", "MB", "N", "Pa", "V", "W", "dB", "g", "h", "kg", "km",
@@ -178,6 +178,10 @@ impl Sheets {
         self.han
             .iter()
             .any(|&(start, end)| code >= start && code <= end)
+    }
+
+    pub fn han(&self) -> &[(u32, u32)] {
+        &self.han
     }
 
     pub fn curly(&self) -> (char, char) {

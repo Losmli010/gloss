@@ -20,11 +20,9 @@ gloss-llm = { path = "../gloss-llm" }
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 # 金样样本标识的内容摘要（SHA-256）：语料正文不进金样，摘要作样本身份。
-sha2 = { version = "0.10", default-features = false, features = ["std"] }
 # 语言门评委复核的运行时（当前线程运行时足矣，引擎的异步设施归传输分包）。
 tokio = { version = "1", default-features = false, features = ["rt"] }
 # 新旧对拍归因清单（TOML）的解析；与核心库的版本保持一致。
-toml = { version = "0.8", default-features = false, features = ["parse"] }
 
 [dev-dependencies]
 # 执行编排的脚本引擎桩：按预置序列产流；异步测试跑异步测试宏。

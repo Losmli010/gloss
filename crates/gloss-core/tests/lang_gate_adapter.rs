@@ -4,7 +4,7 @@
 //! 字的引语只让繁体字形条让开），与引擎发现按规则号映射回现行类别（含通用
 //! 类别承接）。断言可观察契约：违约类别集合，不碰引擎内部状态。
 
-use gloss_core::lang_gate::{LangCategory, LangField, LangViolation, check, legacy_check};
+use gloss_core::lang_gate::{LangCategory, LangField, LangViolation, check};
 use gloss_core::model::Lang;
 use gloss_core::task::{OutcomeStructured, TaskInput, TaskKind, TaskOutcome};
 
@@ -46,6 +46,75 @@ fn categories(
 
 fn has(violations: &[LangCategory], category: LangCategory) -> bool {
     violations.contains(&category)
+}
+
+#[test]
+fn sentence_parens_covers_cross_target_bracket_pairs() {
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::Zh,
+        "hello",
+        "整句译文。(Notes on it.)",
+        plain(&[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SentenceInParens),
+        "a halfwidth bracket interior closing on a final judges in the zh scene: {violations:?}"
+    );
+
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::Zh,
+        "hello",
+        "短语级括号(Notes on it)放行。",
+        plain(&[]),
+    );
+    assert!(
+        !has(&violations, LangCategory::SentenceInParens),
+        "a phrase-level halfwidth annotation without a final stays clean: {violations:?}"
+    );
+
+    let violations = categories(
+        TaskKind::TranslateSentence,
+        Lang::En,
+        "hello",
+        "The reply。（Notes here。）",
+        plain(&[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SentenceInParens),
+        "a fullwidth bracket interior closing on a final judges in the en scene: {violations:?}"
+    );
+}
+
+#[test]
+fn cross_target_bracket_interiors_stay_out_of_the_overlap_body() {
+    let source = "the quick brown fox jumps over";
+    let violations = categories(
+        TaskKind::TranslateWord,
+        Lang::Zh,
+        source,
+        "赤狐跃过，the quick brown fox jumps over 就在这里。",
+        word_card(None, &[]),
+    );
+    assert!(
+        has(&violations, LangCategory::SourceOverlap),
+        "bare source text matches: {violations:?}"
+    );
+
+    for (open, close, kind) in [('(', ')', "halfwidth"), ('（', '）', "fullwidth")] {
+        let violations = categories(
+            TaskKind::TranslateWord,
+            Lang::Zh,
+            source,
+            &format!("赤狐跃过，{open}the quick brown fox jumps over{close}就在这里。"),
+            word_card(None, &[]),
+        );
+        assert!(
+            !has(&violations, LangCategory::SourceOverlap),
+            "the {kind} bracket interior rides out of the overlap body: {violations:?}"
+        );
+    }
 }
 
 #[test]
@@ -256,26 +325,5 @@ fn field_positions_survive_the_adapter_dispatch() {
             .iter()
             .any(|violation| violation.field == LangField::Note),
         "a clean note stays clean: {violations:?}"
-    );
-}
-
-#[test]
-fn legacy_judge_stays_callable_as_the_diff_reference() {
-    let input = TaskInput::Text {
-        text: "serendipity".to_owned(),
-    };
-    let outcome = TaskOutcome {
-        kind: TaskKind::TranslateWord,
-        note: "小写外文词 english 混进来了。".to_owned(),
-        structured: word_card(None, &[]),
-        degraded: false,
-        lang_violations: Vec::new(),
-    };
-    let violations = legacy_check(TaskKind::TranslateWord, &Lang::Zh, &input, &outcome);
-    assert!(
-        violations
-            .iter()
-            .any(|violation| violation.category == LangCategory::ForeignRun),
-        "the retained old judge keeps its verdicts for the gold flags: {violations:?}"
     );
 }

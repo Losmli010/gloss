@@ -296,7 +296,7 @@ fn predict(case: &GateCase) -> Vec<LangViolation> {
     )
 }
 
-pub(crate) fn violations_for(
+pub fn violations_for(
     kind: TaskKind,
     target: Lang,
     text: &str,

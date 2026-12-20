@@ -22,14 +22,14 @@ pub fn bracket_space_side(input: &super::named::GuardInput<'_>) -> bool {
     let before = char_before(chars, start, 0);
     let after = char_after(chars, end, 0);
     let is_han = |ch: char| ('\u{4E00}'..='\u{9FFF}').contains(&ch);
-    let open = before == Some('（');
+    let open = before == Some('（'); // langspec:allow 守卫判据机制常量
     let close = after == Some('）');
     let han_open = before.is_some_and(is_han) && after == Some('（');
     let close_han = before == Some('）') && after.is_some_and(is_han);
     open || close || han_open || close_han
 }
 
-const MIX_STOP: [char; 8] = ['。', '、', '；', '：', '？', '！', '…', '，'];
+const MIX_STOP: [char; 8] = ['。', '、', '；', '：', '？', '！', '…', '，']; // langspec:allow 守卫判据机制常量
 
 pub fn mixed_run_context(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
@@ -40,11 +40,11 @@ pub fn mixed_run_context(input: &super::named::GuardInput<'_>) -> bool {
     let after = char_after(chars, end, 0);
     let after2 = char_after(chars, end, 1);
     let is_in = |ch: Option<char>, set: &[char]| ch.is_some_and(|c| set.contains(&c));
-    let exclam_before = before.is_some_and(|ch| matches!(ch, '！' | '？'));
+    let exclam_before = before.is_some_and(|ch| matches!(ch, '！' | '？')); // langspec:allow 守卫判据机制常量
     let period_before = before == Some('。');
     let run_before_exclam = is_in(before2, &MIX_STOP) && exclam_before;
     let run_before_period = is_in(before2, &MIX_STOP) && period_before;
-    let b1_punct: [char; 5] = ['，', '、', '；', '：', '。'];
+    let b1_punct: [char; 5] = ['，', '、', '；', '：', '。']; // langspec:allow 守卫判据机制常量
     let b2_punct: [char; 4] = ['，', '、', '；', '：'];
     let b1 =
         exclam_before && !run_before_exclam && is_in(here, &b1_punct) && !is_in(after, &MIX_STOP);
@@ -52,10 +52,10 @@ pub fn mixed_run_context(input: &super::named::GuardInput<'_>) -> bool {
         period_before && !run_before_period && is_in(here, &b2_punct) && !is_in(after, &MIX_STOP);
     let b3 = !is_in(before, &MIX_STOP)
         && is_in(here, &b2_punct)
-        && after.is_some_and(|ch| matches!(ch, '。' | '？' | '！'))
+        && after.is_some_and(|ch| matches!(ch, '。' | '？' | '！')) // langspec:allow 守卫判据机制常量
         && (after2.is_none() || !is_in(after2, &MIX_STOP));
     let b4 = !is_in(before, &MIX_STOP)
-        && here == Some('。')
+        && here == Some('。') // langspec:allow 守卫判据机制常量
         && after.is_some_and(|ch| matches!(ch, '？' | '！'))
         && (after2.is_none() || !is_in(after2, &MIX_STOP));
     b1 || b2 || b3 || b4
@@ -116,7 +116,7 @@ pub fn geo_range_suffix(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
     let (start, end) = (input.span.start(), input.span.end());
     let Some(separator) = (start..end)
-        .find(|at| matches!(chars.get(*at), Some('-' | '－' | '–')))
+        .find(|at| matches!(chars.get(*at), Some('-' | '－' | '–'))) // langspec:allow 守卫判据机制常量
         .map(|at| at + 1)
     else {
         return true;
@@ -163,7 +163,8 @@ pub fn amount_scale_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const NAME_DOT_STOP: [char; 14] = [
-    '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
+    '了', '的', // langspec:allow 守卫判据机制常量
+    '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '问', '答',
 ];
 
 pub fn hanzi_name_dot_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -175,22 +176,24 @@ pub fn hanzi_name_dot_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const APPROX_CLASSIFIERS: [char; 68] = [
-    '个', '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯',
-    '批', '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处',
-    '套', '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶',
-    '包', '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩',
-    '秒', '百', '千', '万',
+    '个', // langspec:allow 守卫判据机制常量
+    '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯', '批',
+    '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处', '套',
+    '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶', '包',
+    '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩', '秒',
+    '百', '千', '万',
 ];
 
 const APPROX_BANNED: [&str; 5] = ["产业", "次产业", "号线", "线城市", "线城市群"];
 
 const APPROX_SUFFIX_CLASSIFIERS: [char; 84] = [
-    '个', '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯',
-    '批', '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处',
-    '套', '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶',
-    '包', '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩',
-    '秒', '百', '千', '万', '亿', '吨', '克', '斤', '米', '升', '度', '元', '角', '分', '年', '月',
-    '日', '天', '时', '小',
+    '个', // langspec:allow 守卫判据机制常量
+    '人', '次', '件', '条', '位', '名', '台', '张', '只', '页', '句', '段', '步', '声', '杯', '批',
+    '份', '项', '棵', '颗', '粒', '块', '册', '匹', '头', '间', '辆', '架', '艘', '道', '处', '套',
+    '场', '回', '遍', '番', '双', '群', '滴', '封', '篇', '幅', '幕', '桶', '罐', '瓶', '壶', '包',
+    '袋', '盒', '箱', '盏', '座', '捆', '束', '串', '对', '堆', '轮', '倍', '趟', '招', '桩', '秒',
+    '百', '千', '万', '亿', '吨', '克', '斤', '米', '升', '度', '元', '角', '分', '年', '月', '日',
+    '天', '时', '小',
 ];
 
 pub fn approx_suffix_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -224,13 +227,15 @@ pub fn approx_amb_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const FOREIGN_STOP_BEFORE: [char; 15] = [
-    '了', '的', '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '道', '问', '答',
+    '了', '的', // langspec:allow 守卫判据机制常量
+    '是', '着', '们', '吧', '吗', '呢', '啊', '呀', '哦', '说', '道', '问', '答',
 ];
 
 const FOREIGN_STOP_AFTER: [char; 44] = [
-    '的', '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另',
-    '其', '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向',
-    '从', '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
+    '的', // langspec:allow 守卫判据机制常量
+    '是', '在', '就', '也', '都', '还', '才', '便', '很', '下', '上', '后', '前', '再', '另', '其',
+    '此', '该', '各', '每', '某', '最', '更', '并', '而', '且', '或', '及', '与', '和', '向', '从',
+    '将', '把', '被', '以', '为', '之', '了', '呢', '吧', '吗', '啊',
 ];
 
 pub fn foreign_name_period_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -302,7 +307,7 @@ fn is_time_form(slice: &[char]) -> bool {
     false
 }
 
-const MIX_CLASSES: [char; 6] = ['~', '～', '—', '－', '–', '-'];
+const MIX_CLASSES: [char; 6] = ['~', '～', '—', '－', '–', '-']; // langspec:allow 守卫判据机制常量
 
 pub fn range_symbol_mix_gate(input: &super::named::GuardInput<'_>) -> bool {
     let slice = input
@@ -339,7 +344,7 @@ pub fn statement_question_gate(input: &super::named::GuardInput<'_>) -> bool {
         at += 1;
     }
     let tail = chars.get(at..).unwrap_or(&[]);
-    !starts_with_any_str(tail, &["还是", "或是", "或者"])
+    !starts_with_any_str(tail, &["还是", "或是", "或者"]) // langspec:allow 守卫判据机制常量
 }
 
 fn starts_with_any_str(tail: &[char], words: &[&str]) -> bool {
@@ -360,6 +365,7 @@ pub fn unit_a_gate(input: &super::named::GuardInput<'_>) -> bool {
         return false;
     }
     if !matches!(char_after(chars, end, 0), Some('、') | Some('，')) {
+        // langspec:allow 守卫判据机制常量
         return true;
     }
     let mut at = end + 1;
@@ -417,6 +423,7 @@ pub fn ellipsis_lone_gate(input: &super::named::GuardInput<'_>) -> bool {
     }
     let neighbor_blocked =
         char_before(chars, start, 0).is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '…');
+    // langspec:allow 守卫判据机制常量
     let after_blocked = char_after(chars, end, 0) == Some('…');
     !neighbor_blocked && !after_blocked
 }

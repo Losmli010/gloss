@@ -1,6 +1,6 @@
-"""约束门禁·语言规范域的单测：字符事实单源逐条覆盖——判罚树里的数据源字
-符面字面量即违规，注释与文档字符串、派生模块与测试文件、放行标记三路豁免
-不误报，数据源缺失与损坏失败关闭，判罚模式随数据源走。
+"""约束门禁·语言规范域的单测：字符事实单源逐条覆盖——判罚面里的事实面字
+符字面量即违规，注释与文档字符串、派生模块与测试文件、放行标记三路豁免不
+误报，事实表目录缺席与判据面缺失失败关闭，判罚模式随事实表走。
 """
 
 from __future__ import annotations
@@ -11,23 +11,6 @@ import pytest
 
 from constraints import fixtures, langspec
 
-# 带顿号与浪纹线的判罚数据面：覆盖基线夹具面外的成员，锁定模式随数据源走；
-# 注记括号锚点判定面是必读面，缺席按损坏处置
-DATA_TOML = (
-    '[zh]\npunct = "，、～"\nattached_after_digit = "℃"\nattached_before_digit = "￥"\n\n'
-    '[zh.gloss_anchor]\nfunction_words = "的是"\nexempt_runs = "目的"\n\n'
-    '[en]\npunct = "."\n\n[shared]\nmath = "="\n'
-    'attached_after_digit = "%"\nattached_before_digit = "¥"\n'
-    'attached_between_digits = "."\ndash_ellipsis = "…"\ncurly_quotes = "“”"\n'
-    'sentence_finals = "。!"\nemoji_bare = "✅"\nemoji_variants = "\\uFE0F"\n'
-)
-
-
-def seed_data(root: Path, toml: str = DATA_TOML) -> None:
-    base = root / "crates/gloss-core/langspec"
-    base.mkdir(parents=True, exist_ok=True)
-    (base / "zh_en.toml").write_text(toml, encoding="utf-8")
-
 
 def write_gate(root: Path, body: str) -> None:
     gate = root / "crates/gloss-core/src/pipeline/lang_gate.rs"
@@ -35,9 +18,15 @@ def write_gate(root: Path, body: str) -> None:
     gate.write_text(body, encoding="utf-8")
 
 
+def write_engine(root: Path, name: str, body: str) -> None:
+    engine = root / "crates/gloss-plumb/src" / name
+    engine.parent.mkdir(parents=True, exist_ok=True)
+    engine.write_text(body, encoding="utf-8")
+
+
 def write_scripts(root: Path, **files: str) -> None:
     scripts = root / "scripts/hooks/language_spec"
-    scripts.mkdir(parents=True)
+    scripts.mkdir(parents=True, exist_ok=True)
     for name, body in files.items():
         (scripts / name).write_text(body, encoding="utf-8")
 
@@ -46,9 +35,10 @@ def test_judgment_files_without_face_literals_pass(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
         write_gate(
             root,
-            "//! 正文判定：字符事实自数据源派生。\n"
+            "//! 正文判定：字符事实自事实表派生。\n"
             "pub fn judge(c: char, punct: &[char]) -> bool {\n    punct.contains(&c)\n}\n",
         )
+        write_engine(root, "engine/mod.rs", "pub fn run() -> bool { true }\n")
         write_scripts(
             root,
             **{
@@ -61,12 +51,23 @@ def test_judgment_files_without_face_literals_pass(tmp_path: Path) -> None:
     fixtures.assert_pass(langspec, tmp_path, mutate, needle="language spec literals single-sourced")
 
 
-def test_face_literal_in_production_judgment_flags(tmp_path: Path) -> None:
+def test_face_literal_in_engine_judgment_flags(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        write_engine(
+            root, "match/complement.rs", "pub fn judge(c: char) -> bool {\n    c == '，'\n}\n"
+        )
+
+    fixtures.assert_fail(
+        langspec, tmp_path, mutate, "language character literal outside the fact tables"
+    )
+
+
+def test_face_literal_in_adapter_judgment_flags(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
         write_gate(root, "pub fn judge(c: char) -> bool {\n    c == '，'\n}\n")
 
     fixtures.assert_fail(
-        langspec, tmp_path, mutate, "language character literal outside the data source"
+        langspec, tmp_path, mutate, "language character literal outside the fact tables"
     )
 
 
@@ -74,7 +75,7 @@ def test_face_literal_in_dev_judgment_flags(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
         write_scripts(root, **{"chinese.py": 'PUNCT = "，。"\n', "english.py": 'BAD = "。"\n'})
 
-    oks, fails = fixtures.run_case(langspec, tmp_path, mutate)
+    _oks, fails = fixtures.run_case(langspec, tmp_path, mutate)
     assert fails
     joined = "\n".join(fails)
     assert "scripts/hooks/language_spec/english.py" in joined
@@ -89,6 +90,13 @@ def test_comments_docstrings_and_test_modules_stay_out(tmp_path: Path) -> None:
             "#[cfg(test)]\nmod tests {\n    #[test]\n"
             '    fn sample_text_keeps_its_faces() {\n        assert_eq!("，。", "，。");\n    }\n}\n',
         )
+        write_engine(
+            root,
+            "scan/pairing.rs",
+            "//! 配对栈：注释里的、顿号不判。\n"
+            "#[cfg(test)]\nmod tests {\n    #[test]\n"
+            '    fn samples_hold_faces() {\n        assert_eq!("，。", "，。");\n    }\n}\n',
+        )
         write_scripts(
             root,
             **{
@@ -102,7 +110,6 @@ def test_comments_docstrings_and_test_modules_stay_out(tmp_path: Path) -> None:
 
 def test_allow_marker_with_reason_skips_the_line(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
-        seed_data(root)
         write_scripts(root, **{"coderef.py": 'LIST = r"\\d+[.、]"\nOTHER = "。"\n'})
         scripts = root / "scripts/hooks/language_spec/coderef.py"
         lines = scripts.read_text(encoding="utf-8").split("\n")
@@ -116,8 +123,7 @@ def test_allow_marker_with_reason_skips_the_line(tmp_path: Path) -> None:
 
 def test_allow_marker_without_reason_flags(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
-        seed_data(root)
-        write_scripts(root, **{"coderef.py": 'LIST = "、"\n'})
+        write_scripts(root, **{"coderef.py": 'LIST = "，"\n'})
         scripts = root / "scripts/hooks/language_spec/coderef.py"
         lines = scripts.read_text(encoding="utf-8").split("\n")
         lines[0] += "  # langspec:allow"
@@ -127,21 +133,33 @@ def test_allow_marker_without_reason_flags(tmp_path: Path) -> None:
 
 
 def test_missing_data_source_fails_closed(tmp_path: Path) -> None:
+    (tmp_path / "crates/gloss-plumb/pack").mkdir(parents=True)
     with pytest.raises(SystemExit) as exc:
         langspec.run(str(tmp_path))
     assert exc.value.code == 3
 
 
-def test_broken_data_source_fails_closed(tmp_path: Path) -> None:
+def test_missing_face_table_fails_closed(tmp_path: Path) -> None:
     def mutate(root: Path) -> None:
-        seed_data(root, toml="not [valid toml")
+        (root / "crates/gloss-plumb/pack/facts/sentence_finals.toml").unlink()
 
     with pytest.raises(SystemExit) as exc:
         fixtures.run_case(langspec, tmp_path, mutate)
     assert exc.value.code == 3
 
 
-def test_face_pattern_follows_the_data_source(tmp_path: Path) -> None:
-    seed_data(tmp_path)
+def test_broken_data_source_fails_closed(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        path = root / "crates/gloss-plumb/pack/facts/zh_chars.toml"
+        path.write_text("not [valid toml", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc:
+        fixtures.run_case(langspec, tmp_path, mutate)
+    assert exc.value.code == 3
+
+
+def test_face_pattern_follows_the_fact_tables(tmp_path: Path) -> None:
+    fixtures.new_fixture(tmp_path)
     faces = langspec.face_chars(str(tmp_path))
-    assert "～" in faces and "、" in faces and "＝" not in faces
+    assert "，" in faces and "”" in faces and "…" in faces
+    assert "～" not in faces and "＝" not in faces and "″" not in faces

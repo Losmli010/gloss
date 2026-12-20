@@ -33,15 +33,17 @@ const SCALE_APPROX_SUFFIX: [char; 7] = ['万', '亿', '兆', '多', '余', '几'
 const MEASURE_UNIT_WORDS: [char; 57] = [
     '米', '厘', '毫', '公', '千', '里', '吨', '克', '斤', '两', '升', '斗', '石', '寸', '尺', '磅',
     '度', '贝', '瓦', '赫', '帕', '牛', '焦', '安', '伏', '欧', '库', '卡', '摩', '坎', '尔', '斯',
-    '天', '号', '元', '角', '个', '项', '章', '节', '条', '款', '页', '行', '卷', '篇', '位', '名',
-    '次', '遍', '回', '趟', '步', '种', '家', '层', '辆',
+    '天', '号', '元', '角',
+    '个', // langspec:allow 与事实表镜像互指的机制常量，改面先改表再同步
+    '项', '章', '节', '条', '款', '页', '行', '卷', '篇', '位', '名', '次', '遍', '回', '趟', '步',
+    '种', '家', '层', '辆',
 ];
 
 const ORDINAL_PREFIX: [char; 4] = ['第', '图', '表', '式'];
 
-const GLOSS_FUNCTION_WORDS: [char; 3] = ['的', '是', '个'];
+const GLOSS_FUNCTION_WORDS: [char; 3] = ['的', '是', '个']; // langspec:allow 与事实表镜像互指的机制常量，改面先改表再同步
 
-const GLOSS_EXEMPT_RUNS: [&str; 2] = ["目的", "标的"];
+const GLOSS_EXEMPT_RUNS: [&str; 2] = ["目的", "标的"]; // langspec:allow 与事实表镜像互指的机制常量，改面先改表再同步
 
 pub fn pangu_pair_gate(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;

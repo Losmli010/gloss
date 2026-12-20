@@ -15,10 +15,9 @@
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 
-use crate::langspec;
 use crate::model::Lang;
 
-use super::tables::{self, ScriptClass};
+use super::contract;
 
 pub(crate) struct FieldDocument {
     pub(crate) markdown_forbidden: bool,
@@ -29,6 +28,7 @@ pub(crate) struct FieldDocument {
 pub(crate) fn parse_field(
     markdown_allowed: bool,
     quote_container: bool,
+    facts: &contract::Facts,
     target: &Lang,
     raw: &str,
 ) -> FieldDocument {
@@ -55,7 +55,7 @@ pub(crate) fn parse_field(
     if markdown_allowed {
         external.extend(footnote_regions(&chars, &mask));
     }
-    external.extend(source_quotes(&chars, &mask, quote_container, target));
+    external.extend(source_quotes(&chars, &mask, facts, quote_container, target));
     external.extend(gloss_plumb::engine::field::reference_block_spans(&chars));
     FieldDocument {
         markdown_forbidden: walk.markdown_forbidden,
@@ -63,6 +63,13 @@ pub(crate) fn parse_field(
         external: merge_spans(external),
     }
 }
+
+const LATIN_EXTENDED: [(u32, u32); 4] = [
+    (0x00C0, 0x024F),
+    (0x1E00, 0x1EFF),
+    (0x2C60, 0x2C7F),
+    (0xA720, 0xA7FF),
+];
 
 struct WalkState {
     markdown_allowed: bool,
@@ -306,13 +313,14 @@ fn masked(mask: &[bool], start: usize, end: usize) -> bool {
 fn source_quotes(
     chars: &[char],
     mask: &[bool],
+    facts: &contract::Facts,
     quotes_enabled: bool,
     target: &Lang,
 ) -> Vec<(usize, usize)> {
     if !quotes_enabled {
         return Vec::new();
     }
-    let (curly_open, curly_close) = langspec::spec().curly_quotes;
+    let (curly_open, curly_close) = facts.curly;
     let mut out = Vec::new();
     let mut stack: Vec<(QuoteKind, usize)> = Vec::new();
     for (index, &c) in chars.iter().enumerate() {
@@ -322,13 +330,22 @@ fn source_quotes(
         if c == curly_open {
             stack.push((QuoteKind::Curly, index));
         } else if c == curly_close {
-            close_quote(&mut stack, &mut out, chars, QuoteKind::Curly, index, target);
+            close_quote(
+                &mut stack,
+                &mut out,
+                chars,
+                facts,
+                QuoteKind::Curly,
+                index,
+                target,
+            );
         } else if c == '"' {
             if matches!(stack.last(), Some((QuoteKind::Straight, _))) {
                 close_quote(
                     &mut stack,
                     &mut out,
                     chars,
+                    facts,
                     QuoteKind::Straight,
                     index,
                     target,
@@ -355,6 +372,7 @@ fn close_quote(
     stack: &mut Vec<(QuoteKind, usize)>,
     out: &mut Vec<(usize, usize)>,
     chars: &[char],
+    facts: &contract::Facts,
     kind: QuoteKind,
     close: usize,
     target: &Lang,
@@ -363,17 +381,34 @@ fn close_quote(
         return;
     };
     let body = chars.get(open + 1..close).unwrap_or(&[]);
-    if !body.iter().copied().any(|c| is_target_script(c, target)) {
+    if !body
+        .iter()
+        .copied()
+        .any(|c| is_target_script(c, facts, target))
+    {
         out.push((open, close + 1));
     }
 }
 
-fn is_target_script(c: char, target: &Lang) -> bool {
-    let wanted = match target {
-        Lang::Zh => ScriptClass::Han,
-        Lang::En => ScriptClass::Latin,
-    };
-    tables::script_class(c) == wanted
+fn is_target_script(c: char, facts: &contract::Facts, target: &Lang) -> bool {
+    match target {
+        Lang::Zh => is_han(c, facts),
+        Lang::En => c.is_ascii_alphabetic() || in_ranges(&LATIN_EXTENDED, c as u32),
+    }
+}
+
+fn is_han(c: char, facts: &contract::Facts) -> bool {
+    let code = c as u32;
+    facts
+        .han
+        .iter()
+        .any(|&(start, end)| code >= start && code <= end)
+}
+
+fn in_ranges(ranges: &[(u32, u32)], code: u32) -> bool {
+    ranges
+        .iter()
+        .any(|&(start, end)| code >= start && code <= end)
 }
 
 fn merge_spans(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
@@ -448,11 +483,12 @@ pub(crate) fn odd_markdown_pairs(markdown_allowed: bool, raw: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests_fixtures::contract_facts;
     use super::parse_field;
     use crate::model::Lang;
 
     fn regions(raw: &str, target: Lang) -> Vec<(usize, usize)> {
-        parse_field(true, true, &target, raw).external
+        parse_field(true, true, &contract_facts(), &target, raw).external
     }
 
     fn plain(raw: &str) -> Vec<(usize, usize)> {
@@ -484,7 +520,13 @@ mod tests {
 
     #[test]
     fn code_tasks_do_not_region_quotes() {
-        let document = parse_field(true, false, &Lang::Zh, "术语“serendipity”成立。");
+        let document = parse_field(
+            true,
+            false,
+            &contract_facts(),
+            &Lang::Zh,
+            "术语“serendipity”成立。",
+        );
         assert!(document.external.is_empty());
     }
 
@@ -559,6 +601,7 @@ mod tests {
         let document = parse_field(
             false,
             true,
+            &contract_facts(),
             &Lang::Zh,
             "结论见正文。[^1]\n\n[^1]: 参见手册（2024 版）。",
         );
@@ -585,6 +628,7 @@ mod tests {
         let document = parse_field(
             false,
             true,
+            &contract_facts(),
             &Lang::Zh,
             "执行 `printf(\"%s\", x)` 输出结果。",
         );
@@ -597,11 +641,11 @@ mod tests {
 
     #[test]
     fn markdown_forbidden_flags_track_the_task_switch() {
-        let allowed = parse_field(true, true, &Lang::Zh, "**重点**正文。");
+        let allowed = parse_field(true, true, &contract_facts(), &Lang::Zh, "**重点**正文。");
         assert!(!allowed.markdown_forbidden);
-        let forbidden = parse_field(false, true, &Lang::Zh, "**重点**正文。");
+        let forbidden = parse_field(false, true, &contract_facts(), &Lang::Zh, "**重点**正文。");
         assert!(forbidden.markdown_forbidden);
-        let plain_text = parse_field(false, true, &Lang::Zh, "纯正文一句话。");
+        let plain_text = parse_field(false, true, &contract_facts(), &Lang::Zh, "纯正文一句话。");
         assert!(!plain_text.markdown_forbidden);
     }
 

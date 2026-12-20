@@ -106,6 +106,7 @@ pub fn bare_sentence_gate(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
     let (start, end) = (input.span.start(), input.span.end());
     if char_before(chars, start, 0) == Some('“') || char_after(chars, end, 0) == Some('”') {
+        // langspec:allow 守卫判据机制常量
         return false;
     }
     if char_before(chars, start, 0).is_some_and(is_han) {
@@ -125,8 +126,10 @@ pub fn bare_sentence_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const PARALLEL_LEAD: [char; 20] = [
-    '。', '、', '，', '；', '：', '？', '！', '…', '—', '―', '·', '”', '’', '》', '〉', '」', '』',
-    '】', '〕', '）',
+    '。', '、', '，', '；', '：', '？', // langspec:allow 守卫判据机制常量
+    '！', '…', '—', '―', '·', // langspec:allow 守卫判据机制常量
+    '”', '’', '》', '〉', '」', '』', '】', '〕', // langspec:allow 守卫判据机制常量
+    '）',
 ];
 
 pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -150,8 +153,10 @@ pub fn parallel_comma_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const BRACE_SET: [char; 22] = [
-    '—', '―', '…', '·', '“', '”', '‘', '’', '〈', '〉', '《', '》', '「', '」', '『', '』', '【',
-    '】', '〔', '〕', '（', '）',
+    '—', '―', '…', '·', '“', '”', // langspec:allow 守卫判据机制常量
+    '‘', '’', '〈', '〉', '《', '》', '「', '」', '『', '』', '【', '】',
+    '〔', // langspec:allow 守卫判据机制常量
+    '〕', '（', '）',
 ];
 
 pub fn cn_punct_space_side(input: &super::named::GuardInput<'_>) -> bool {
@@ -166,6 +171,7 @@ pub fn cn_punct_space_side(input: &super::named::GuardInput<'_>) -> bool {
     let sandwich = sandwiched_brace_run(chars, start);
     let branch2 = before
         .is_some_and(|ch| BRACE_SET.contains(&ch) && !matches!(ch, '“' | '”' | '‘' | '’'))
+    // langspec:allow 守卫判据机制常量
         && after.is_some_and(|ch| ch.is_ascii_alphabetic())
         && !sandwich;
     branch1 || branch2
@@ -229,11 +235,11 @@ fn resumes_with_curly(chars: &[char], from: usize) -> bool {
     }
     matches!(
         chars.get(at).copied(),
-        Some('“') | Some('”') | Some('‘') | Some('’')
+        Some('“') | Some('”') | Some('‘') | Some('’') // langspec:allow 守卫判据机制常量
     )
 }
 
-const SENTENCE_STOPS: [char; 6] = ['。', '！', '？', '；', '…', '—'];
+const SENTENCE_STOPS: [char; 6] = ['。', '！', '？', '；', '…', '—']; // langspec:allow 守卫判据机制常量
 
 pub fn sentence_start_capital_gate(input: &super::named::GuardInput<'_>) -> bool {
     let chars = input.chars;
@@ -263,7 +269,7 @@ pub fn en_book_title_gate(input: &super::named::GuardInput<'_>) -> bool {
     for window in slice.windows(3) {
         if let [head, middle, tail] = window
             && head.is_ascii_digit()
-            && matches!(*middle, '—' | '–' | '-')
+            && matches!(*middle, '—' | '–' | '-') // langspec:allow 守卫判据机制常量
             && tail.is_ascii_digit()
         {
             return false;
@@ -273,8 +279,8 @@ pub fn en_book_title_gate(input: &super::named::GuardInput<'_>) -> bool {
 }
 
 const SUBTITLE_LEAD: [char; 17] = [
-    '，', '。', '、', '；', '：', '？', '！', '…', '—', '（', '）', '《', '》', '〈', '〉', '【',
-    '】',
+    '，', '。', '、', '；', '：', // langspec:allow 守卫判据机制常量
+    '？', '！', '…', '—', '（', '）', '《', '》', '〈', '〉', '【', '】',
 ];
 
 pub fn subtitle_dash_gate(input: &super::named::GuardInput<'_>) -> bool {
@@ -303,6 +309,7 @@ pub fn article_subtitle_gate(input: &super::named::GuardInput<'_>) -> bool {
         .get(input.span.start()..input.span.end())
         .unwrap_or(&[]);
     let Some(colon) = slice.iter().position(|ch| matches!(ch, '：' | ':')) else {
+        // langspec:allow 守卫判据机制常量
         return false;
     };
     let head = slice.get(..colon).unwrap_or(&[]);

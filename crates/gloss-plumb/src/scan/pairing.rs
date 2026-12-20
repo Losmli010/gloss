@@ -12,7 +12,7 @@ use crate::core::span::{Span, SpanError};
 
 use super::class::Sheets;
 
-const SINGLE_CURLY: (char, char) = ('‘', '’');
+const SINGLE_CURLY: (char, char) = ('‘', '’'); // langspec:allow 引号家族的中性记号机制常量
 const STRAIGHT_DOUBLE_NEUTRAL: [char; 3] = ['"', '＂', '″'];
 const STRAIGHT_SINGLE_NEUTRAL: [char; 3] = ['\'', '＇', '′'];
 const LINE_INITIAL_BLANKS: [char; 3] = [' ', '\t', '\u{3000}'];

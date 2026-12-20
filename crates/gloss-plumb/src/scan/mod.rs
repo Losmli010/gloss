@@ -366,7 +366,7 @@ fn paren_annotations(chars: &[char]) -> Vec<Span> {
     let mut pairs = Vec::new();
     let mut at = 0usize;
     while at < chars.len() {
-        if chars.get(at) == Some(&'（')
+        if chars.get(at) == Some(&'（') // langspec:allow 注记括号检出的结构判据常量，与事实表括号对镜像互指
             && let Some(close) = matching_paren(chars, at)
             && let Ok(span) = Span::new(at, close + 1)
         {
@@ -383,7 +383,7 @@ fn matching_paren(chars: &[char], open: usize) -> Option<usize> {
     let mut depth = 1usize;
     for (offset, ch) in chars.iter().enumerate().skip(open + 1) {
         match ch {
-            '（' => depth += 1,
+            '（' => depth += 1, // langspec:allow 注记括号检出的结构判据常量，与事实表括号对镜像互指
             '）' => {
                 depth -= 1;
                 if depth == 0 {
@@ -414,7 +414,7 @@ fn quote_annotations(
             continue;
         }
         let after = span.end() - 1 + 1;
-        if chars.get(after) == Some(&'（')
+        if chars.get(after) == Some(&'（') // langspec:allow 注记括号检出的结构判据常量，与事实表括号对镜像互指
             && let Some(close) = matching_paren(chars, after)
             && let Ok(region) = Span::new(span.start(), close + 1)
         {

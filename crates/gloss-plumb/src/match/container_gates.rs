@@ -99,7 +99,7 @@ pub fn han_outside_container_gate(input: &super::named::GuardInput<'_>) -> bool 
         close: None,
         neutral: vec!['"'],
     };
-    let full = Family::bracket('（', '）');
+    let full = Family::bracket('（', '）'); // langspec:allow 全角括号对的守卫机制常量
     let half = Family::bracket('(', ')');
     for family in [&curly, &straight, &full, &half] {
         let convention = pairing::Convention {

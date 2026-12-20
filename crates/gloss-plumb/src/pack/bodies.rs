@@ -125,6 +125,7 @@ fn scene_faces(
     let zh_punct = fact_face(facts, path, "zh_chars", "match")?;
     let en_punct = fact_face(facts, path, "en_chars", "match")?;
     let math = fact_face(facts, path, "shared_math", "match")?;
+    let family = fact_face(facts, path, "dash_ellipsis", "match")?;
     let after_shared = attached_face(facts, path, "after_shared")?;
     let before_shared = attached_face(facts, path, "before_shared")?;
     let scene = SceneFaces {
@@ -142,6 +143,7 @@ fn scene_faces(
         .collect(),
         attached_before_en: before_shared.chars().collect(),
         attached_between: attached_face(facts, path, "between")?.chars().collect(),
+        dash_ellipsis: family.chars().collect(),
     };
     Ok(scene)
 }

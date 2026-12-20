@@ -21,6 +21,7 @@ use crate::scan::class::Sheets;
 use super::bodies::compile_body;
 use super::emit::compile_emit;
 use super::error::{PackError, PackFailure};
+use super::fact_source::FactKind;
 use super::fingerprint::fingerprint;
 use super::profile_source::{AutoApply, BudgetSource, target_of};
 use super::rule_source::{AuthorityName, SeverityName};
@@ -32,6 +33,7 @@ pub struct CompiledPack {
     rules: Vec<CompiledRule>,
     profiles: Vec<CompiledProfile>,
     sheets: Sheets,
+    sentence_finals: Vec<char>,
     fingerprint: u64,
 }
 
@@ -52,6 +54,10 @@ impl CompiledPack {
         &self.sheets
     }
 
+    pub fn sentence_finals(&self) -> &[char] {
+        &self.sentence_finals
+    }
+
     pub fn fingerprint(&self) -> u64 {
         self.fingerprint
     }
@@ -59,6 +65,7 @@ impl CompiledPack {
 
 pub fn compile(validated: ValidatedPack) -> Result<CompiledPack, PackError> {
     let sheets = sheets(&validated.facts)?;
+    let sentence_finals = sentence_finals(&validated.facts)?;
     let rules = compile_rules(&validated)?;
     let profiles = compile_profiles(&validated)?;
     let fingerprint = fingerprint(&validated.texts);
@@ -66,8 +73,41 @@ pub fn compile(validated: ValidatedPack) -> Result<CompiledPack, PackError> {
         rules,
         profiles,
         sheets,
+        sentence_finals,
         fingerprint,
     })
+}
+
+fn sentence_finals(facts: &[super::parse::FactFile]) -> Result<Vec<char>, PackError> {
+    let fact = facts
+        .iter()
+        .find(|fact| {
+            fact.source.meta.name == "sentence_finals" && fact.source.kind == FactKind::CharSets
+        })
+        .ok_or_else(|| PackError {
+            file: String::new(),
+            field: String::new(),
+            failure: PackFailure::FaceCount {
+                face: "sentence_finals".to_owned(),
+                count: 0,
+            },
+        })?;
+    let faces = fact.source.faces.as_ref().ok_or_else(|| PackError {
+        file: fact.path.clone(),
+        field: "faces".to_owned(),
+        failure: PackFailure::FaceCount {
+            face: "sentence_finals".to_owned(),
+            count: 0,
+        },
+    })?;
+    let face = faces.get("finals").ok_or_else(|| PackError {
+        file: fact.path.clone(),
+        field: "faces.finals".to_owned(),
+        failure: PackFailure::DanglingFace {
+            name: "sentence_finals.finals".to_owned(),
+        },
+    })?;
+    Ok(face.chars().collect())
 }
 
 fn compile_rules(validated: &ValidatedPack) -> Result<Vec<CompiledRule>, PackError> {

@@ -13,14 +13,12 @@
 //! 自行组装；数据集与提示词资产也只允许被本包的编译期嵌入使用。
 
 pub mod asset;
-pub mod compare;
 pub mod contract;
 pub mod dataset;
 pub mod detail;
 pub mod execute;
 pub mod flow;
 pub mod gate;
-pub mod gold;
 pub mod history;
 pub mod quality;
 pub mod regression;
@@ -37,7 +35,4 @@ pub mod assets {
     pub const CURATED_DATASET: &str = include_str!("../datasets/curated.jsonl");
     pub const LANG_GATE_DATASET: &str = include_str!("../datasets/lang_gate.jsonl");
     pub const LANG_GATE_REMEDY_DATASET: &str = include_str!("../datasets/lang_gate_remedy.jsonl");
-    pub const LANG_GATE_GOLDEN_DATASET: &str = include_str!("../datasets/lang_gate_golden.jsonl");
-    pub const LANG_GATE_DIFF_ATTRIBUTIONS: &str =
-        include_str!("../datasets/lang_gate_diff_attributions.toml");
 }

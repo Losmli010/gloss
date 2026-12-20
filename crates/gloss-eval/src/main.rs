@@ -66,31 +66,12 @@ fn usage() -> &'static str {
                          as a Markdown table
   history [--dir PATH]   redraw history.svg from the existing history.jsonl (no
                          evaluation run)
-  gate [--judge] [--limit N] [--gold-out | --gold-check | --gold-compare-new]
+  gate [--judge] [--limit N]
                          offline language-gate verdicts over the gate dataset (precision/recall)
                          plus the rule-level diff (registered rule sets vs the production gate)
                          and the remedy convergence table (violation → mechanical repair →
                          re-check); --judge additionally samples cases for an LLM second opinion
-                         (needs GLOSS_LIVE_* credentials); writes eval-state/gate.md;
-                         --gold-out pins the current judge's verdicts for every gate and
-                         remedy case plus every sample of the corpus clean/multi/adversarial
-                         sets into datasets/lang_gate_golden.jsonl as one row per sample
-                         (case id or text digest plus the category set, never the sample
-                         text); corpus sets load from PLUMB_WORKSPACE and are skipped with
-                         a note when the variable is absent — regeneration without the
-                         corpus is refused while corpus rows stay pinned;
-                         --gold-check re-runs the same verdicts and compares them against
-                         the committed golden (eval groups always, corpus groups only with
-                         the corpus present); missing, extra or category-changed rows fail
-                         the command;
-                         --gold-compare-new runs the migration-era old-versus-new comparison
-                         (work package 4.2): the committed golden, pinned by the old judge, is
-                         re-judged sample by sample with the production adapter and the
-                         category-set differences are checked against the attribution manifest
-                         (datasets/lang_gate_diff_attributions.toml); any unattributed bucket
-                         or budget drift fails the command and the output carries only sample
-                         ids or digests plus category sets; all three gold modes run fully
-                         offline and reject --judge/--limit"
+                         (needs GLOSS_LIVE_* credentials); writes eval-state/gate.md"
 }
 
 fn run_iterate_cli(args: &[String]) -> Result<(), String> {
@@ -223,9 +204,6 @@ fn run_history_cli(args: &[String]) -> Result<(), String> {
 
 fn run_gate_cli(args: &[String]) -> Result<(), String> {
     let parsed = parse_gate_args(args)?;
-    if let Some(flag) = parsed.gold {
-        return run_gate_gold(flag);
-    }
     let cases = gloss_eval::gate::load_gate_cases(gloss_eval::assets::LANG_GATE_DATASET)
         .map_err(|error| format!("load gate dataset: {error}"))?;
     let mut markdown = gloss_eval::gate::run_gate(&cases).render_markdown();
@@ -257,183 +235,28 @@ fn run_gate_cli(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum GateGoldFlag {
-    Out,
-    Check,
-    CompareNew,
-}
-
 #[derive(Debug, PartialEq)]
 struct GateArgs {
     judge: bool,
     limit: usize,
-    gold: Option<GateGoldFlag>,
 }
 
 fn parse_gate_args(args: &[String]) -> Result<GateArgs, String> {
     let mut judge = false;
     let mut limit = 8usize;
-    let mut limit_set = false;
-    let mut gold = None;
     let mut index = 0;
     while let Some(arg) = args.get(index) {
         match arg.as_str() {
             "--judge" => judge = true,
             "--limit" => {
                 limit = parse_usize(args, index, "--limit")?;
-                limit_set = true;
                 index += 1;
-            }
-            "--gold-out" | "--gold-check" | "--gold-compare-new" => {
-                let flag = match arg.as_str() {
-                    "--gold-out" => GateGoldFlag::Out,
-                    "--gold-check" => GateGoldFlag::Check,
-                    _ => GateGoldFlag::CompareNew,
-                };
-                if gold.replace(flag).is_some() {
-                    return Err("gold flags are mutually exclusive".into());
-                }
             }
             other => return Err(format!("unknown option {other:?}\n{}", usage())),
         }
         index += 1;
     }
-    if gold.is_some() && (judge || limit_set) {
-        return Err("gold modes run fully offline: --judge and --limit do not apply".into());
-    }
-    Ok(GateArgs { judge, limit, gold })
-}
-
-const CORPUS_SKIP_NOTE: &str = "corpus sets skipped: PLUMB_WORKSPACE is not set";
-
-fn is_corpus_group(group: &str) -> bool {
-    matches!(
-        group,
-        gloss_eval::gold::GROUP_CORPUS_CLEAN
-            | gloss_eval::gold::GROUP_CORPUS_MULTI
-            | gloss_eval::gold::GROUP_CORPUS_ADVERSARIAL
-    )
-}
-
-fn run_gate_gold(flag: GateGoldFlag) -> Result<(), String> {
-    let corpus = corpus_workspace_dir()?;
-    match flag {
-        GateGoldFlag::Out => run_gate_gold_out(corpus.as_deref()),
-        GateGoldFlag::Check => run_gate_gold_check(corpus.as_deref()),
-        GateGoldFlag::CompareNew => run_gate_gold_compare(corpus.as_deref()),
-    }
-}
-
-fn run_gate_gold_out(corpus: Option<&Path>) -> Result<(), String> {
-    let pinned_corpus_rows =
-        gloss_eval::gold::count_corpus_rows(gloss_eval::assets::LANG_GATE_GOLDEN_DATASET)?;
-    let Some(corpus) = corpus else {
-        if pinned_corpus_rows > 0 {
-            return Err(format!(
-                "refusing to regenerate the golden without the corpus: \
-                 {pinned_corpus_rows} corpus row(s) are pinned and would be dropped; \
-                 set PLUMB_WORKSPACE, or remove the pinned corpus rows deliberately"
-            ));
-        }
-        println!("note: {CORPUS_SKIP_NOTE}");
-        return regenerate_golden(None);
-    };
-    regenerate_golden(Some(corpus))
-}
-
-fn run_gate_gold_check(corpus: Option<&Path>) -> Result<(), String> {
-    let report =
-        gloss_eval::gold::check_golden(gloss_eval::assets::LANG_GATE_GOLDEN_DATASET, corpus)?;
-    if !report.diff.is_empty() {
-        return Err(report.render_mismatch());
-    }
-    println!(
-        "gold check ok: {} row(s) compared across {} group(s)",
-        report.compared.values().sum::<usize>(),
-        report.compared.len()
-    );
-    if corpus.is_none() {
-        println!(
-            "note: {CORPUS_SKIP_NOTE} ({} golden row(s) not compared)",
-            report.skipped_rows
-        );
-    }
-    Ok(())
-}
-
-fn run_gate_gold_compare(corpus: Option<&Path>) -> Result<(), String> {
-    let report = gloss_eval::compare::compare_adapter(
-        gloss_eval::assets::LANG_GATE_GOLDEN_DATASET,
-        corpus,
-        gloss_eval::assets::LANG_GATE_DIFF_ATTRIBUTIONS,
-    )?;
-    println!("{report}");
-    if !report.is_clean() {
-        return Err(
-            "old-versus-new comparison has unattributed differences or budget drift; \
-             attribute them in the divergence ledger and the manifest"
-                .into(),
-        );
-    }
-    println!(
-        "gold compare-new ok: {} row(s) compared across {} group(s), all \
-         differences attributed",
-        report.compared.values().sum::<usize>(),
-        report.compared.len()
-    );
-    if corpus.is_none() {
-        let skipped = count_uncompared_groups(&report.compared);
-        println!(
-            "note: {CORPUS_SKIP_NOTE} ({} golden group(s) not compared)",
-            skipped
-        );
-    }
-    Ok(())
-}
-
-fn count_uncompared_groups(compared: &std::collections::BTreeMap<String, usize>) -> usize {
-    compared
-        .keys()
-        .filter(|group| !is_corpus_group(group))
-        .count()
-}
-
-fn regenerate_golden(corpus: Option<&Path>) -> Result<(), String> {
-    let collection = gloss_eval::gold::collect_golden_rows(corpus)?;
-    let path = golden_dataset_path();
-    gloss_eval::gold::write_golden(&path, &collection.rows)
-        .map_err(|error| format!("write {}: {error}", path.display()))?;
-    println!(
-        "golden written: {} ({} row(s))",
-        path.display(),
-        collection.rows.len()
-    );
-    for (group, count) in &collection.counts {
-        println!("  {group}: {count} row(s)");
-    }
-    Ok(())
-}
-
-fn corpus_workspace_dir() -> Result<Option<PathBuf>, String> {
-    let Some(workspace) = env_value("PLUMB_WORKSPACE") else {
-        return Ok(None);
-    };
-    let dir = PathBuf::from(workspace).join("corpus").join("out");
-    if !dir.is_dir() {
-        return Err(format!(
-            "PLUMB_WORKSPACE corpus dir is missing: {} — point PLUMB_WORKSPACE \
-             at the plumb workspace holding corpus/out",
-            dir.display()
-        ));
-    }
-    Ok(Some(dir))
-}
-
-fn golden_dataset_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("datasets")
-        .join(gloss_eval::gold::GOLDEN_FILE)
+    Ok(GateArgs { judge, limit })
 }
 
 fn parse_usize(args: &[String], index: usize, flag: &str) -> Result<usize, String> {
@@ -467,7 +290,6 @@ fn env_value(name: &str) -> Option<String> {
 mod tests {
     use std::path::Path;
 
-    use super::GateGoldFlag::{Check, CompareNew, Out};
     use super::{GateArgs, REPORT_DIR, parse_gate_args};
 
     fn args(values: &[&str]) -> Vec<String> {
@@ -475,55 +297,28 @@ mod tests {
     }
 
     #[test]
-    fn gate_args_parse_gold_flags_and_reject_conflicting_options() {
+    fn gate_args_parse_judge_and_limit_and_reject_unknown_options() {
         assert_eq!(
             parse_gate_args(&args(&[])).expect("bare args parse"),
             GateArgs {
                 judge: false,
                 limit: 8,
-                gold: None
             }
         );
         assert_eq!(
-            parse_gate_args(&args(&["--gold-out"]))
-                .expect("gold-out parses")
-                .gold,
-            Some(Out)
-        );
-        assert_eq!(
-            parse_gate_args(&args(&["--gold-check"]))
-                .expect("gold-check parses")
-                .gold,
-            Some(Check)
-        );
-        assert_eq!(
-            parse_gate_args(&args(&["--gold-compare-new"]))
-                .expect("gold-compare-new parses")
-                .gold,
-            Some(CompareNew)
+            parse_gate_args(&args(&["--judge"])).expect("judge parses"),
+            GateArgs {
+                judge: true,
+                limit: 8,
+            }
         );
         assert_eq!(
             parse_gate_args(&args(&["--limit", "4"])).expect("bare limit parses"),
             GateArgs {
                 judge: false,
                 limit: 4,
-                gold: None
             }
         );
-
-        for conflicting in [
-            vec!["--gold-out", "--gold-check"],
-            vec!["--gold-compare-new", "--gold-out"],
-            vec!["--gold-check", "--gold-out"],
-            vec!["--gold-out", "--judge"],
-            vec!["--gold-check", "--limit", "4"],
-            vec!["--gold-out", "--limit", "8"],
-        ] {
-            assert!(
-                parse_gate_args(&args(&conflicting)).is_err(),
-                "gold flags reject {conflicting:?}"
-            );
-        }
         assert!(parse_gate_args(&args(&["--nope"])).is_err());
         assert!(parse_gate_args(&args(&["--limit"])).is_err());
     }

@@ -10,7 +10,7 @@ use crate::core::span::Span;
 
 use super::class::Sheets;
 
-const MEASURE_MARKS: [char; 2] = ['′', '″'];
+const MEASURE_MARKS: [char; 2] = ['′', '″']; // langspec:allow 括注区的结构判据常量，与事实表括号对镜像互指
 const SUBSCRIPT_DOT: char = '.';
 const TERM_INNER: [char; 3] = ['.', '-', '+'];
 

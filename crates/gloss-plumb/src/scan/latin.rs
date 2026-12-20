@@ -19,9 +19,10 @@ use crate::core::span::{Span, SpanError};
 use super::class::{Glyph, Sheets};
 
 const INNER_PUNCT: [char; 15] = [
-    '\'', '’', '-', '_', '.', '+', '/', '&', '#', '@', ',', ';', ':', '?', '!',
+    '\'', '’', // langspec:allow 拉丁片段的桥接与修剪记号机制常量
+    '-', '_', '.', '+', '/', '&', '#', '@', ',', ';', ':', '?', '!',
 ];
-const TRAIL_KEEP: [char; 5] = ['.', '\'', '’', '?', '!'];
+const TRAIL_KEEP: [char; 5] = ['.', '\'', '’', '?', '!']; // langspec:allow 拉丁片段的桥接与修剪记号机制常量
 const TRIM_EDGES: [char; 4] = ['.', '\'', '’', '-'];
 const GAP_PUNCT: [char; 6] = [',', ';', ':', '!', '?', '.'];
 const URL_HEADS: [&str; 4] = ["https://", "http://", "ftp://", "www."];
@@ -113,7 +114,7 @@ fn push_bridged(
     Ok(())
 }
 
-const ELLIPSIS: char = '…';
+const ELLIPSIS: char = '…'; // langspec:allow 拉丁片段的桥接与修剪记号机制常量
 const DASH_BRIDGE: [char; 2] = ['—', '―'];
 
 fn bridge_step(chars: &[char], end: usize, span_start: usize, sheets: &Sheets) -> Option<usize> {
