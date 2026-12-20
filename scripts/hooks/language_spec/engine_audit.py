@@ -20,12 +20,13 @@ import plumb_engine  # noqa: E402
 
 
 class Audit:
-    """一次门禁的引擎审计批：待审文本去重登记成行，整批解析回发现映射。"""
+    """一次门禁的引擎审计批：待审文本去重登记成行，整批解析回发现映射；行可
+    带整篇标题标记，逐行记录不带。"""
 
     def __init__(self, profile: str, target: str) -> None:
         self._profile = profile
         self._target = target
-        self._row_of_text: dict[str, str] = {}
+        self._row_of_text: dict[tuple, str] = {}
         self._rows: list[dict] = []
 
     def reset(self) -> None:
@@ -33,13 +34,17 @@ class Audit:
         self._row_of_text = {}
         self._rows = []
 
-    def row_of(self, text: str) -> str:
-        """待审文本去重登记成行：同文共享同行身份，返回身份供发现回配。"""
-        known = self._row_of_text.get(text)
+    def row_of(self, text: str, headings: tuple[tuple[int, int, int], ...] = ()) -> str:
+        """待审文本去重登记成行：同文同标记共享同行身份，返回身份供发现回配；
+        整篇记录的标题标记（起、止、层级三元组）随行携带，逐行记录不带。"""
+        known = self._row_of_text.get((text, headings))
         if known is None:
             known = "row-%d" % len(self._rows)
-            self._row_of_text[text] = known
-            self._rows.append({"id": known, "text": text, "opaque": [], "target": self._target})
+            self._row_of_text[(text, headings)] = known
+            row = {"id": known, "text": text, "opaque": [], "target": self._target}
+            if headings:
+                row["headings"] = [list(mark) for mark in headings]
+            self._rows.append(row)
         return known
 
     def flush(self) -> dict[str, list[dict]]:

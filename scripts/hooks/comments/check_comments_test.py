@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from comments import check_comments, check_rust_comments
 
 HEADER = "//! 中文文件头：负责演示。"
@@ -859,3 +861,40 @@ def test_header_remedy_texts_match_the_stage_one_wording() -> None:
         " machine symbols take a translated-name bracket annotation too"
         " (backticks are penalized in headers)"
     )
+
+
+# ---- 整篇记录经路由聚合（工作包 7.4：仓库文档档）----
+
+
+def write_plumb_stub(target: Path) -> str:
+    """整篇审计的行协议替身：带标题标记的行回一条文档体例发现，其余回空。"""
+    body = (
+        "#!/usr/bin/env python3\n"
+        "import json\n"
+        "import sys\n"
+        "for line in sys.stdin:\n"
+        "    if not line.strip():\n"
+        "        continue\n"
+        "    row = json.loads(line)\n"
+        '    findings = [{"rule": "C4-003.style.number-repeat", "start": 2, "end": 7}]'
+        ' if row.get("headings") else []\n'
+        '    print(json.dumps({"id": row["id"], "findings": findings}))\n'
+    )
+    target.write_text(body, encoding="utf-8")
+    target.chmod(0o755)
+    return str(target)
+
+
+def test_document_record_advisories_route_through_collect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = write_plumb_stub(tmp_path / "plumb-stub")
+    monkeypatch.setenv("PLUMB_BIN", stub)
+    rel = "docs/note.md"
+    (tmp_path / "docs").mkdir()
+    (tmp_path / rel).write_text("# 1. 总则\n\n中文正文一段。\n", encoding="utf-8")
+    _oks, found, advisories = check_comments.collect(str(tmp_path), [rel])
+    assert found == []
+    assert [(f.rule, f.path, f.advisory) for f in advisories if f.rule == "PROSE-DOCUMENT"] == [
+        ("PROSE-DOCUMENT", rel, True)
+    ]

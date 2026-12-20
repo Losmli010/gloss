@@ -28,6 +28,15 @@ HEADER = """\
 
 FIELDS = ("path", "rule", "max", "registered")
 
+# 文档规范基线（PROSE-DOCUMENT）的登记头注：面随基线自带，文档适配器与体
+# 检入口共用；形态与散文头注同构，登记口径说明随面各自成文
+DOCUMENT_HEADER = """\
+# 文档规范基线：文档提示级标识（PROSE-DOCUMENT）的存量放行面，条目按文档
+# 路径加规范包规则号冻结发现合计上限。上限之内静默，超出即照报新增；基线
+# 只缩不涨——清理走体检入口（scripts/hooks/prose_norm_doctor.py）的文档面，
+# 不手工放宽。每条目四字段：文档路径、规范包规则号、发现合计上限与登记日期。
+"""
+
 # 整批解析的原始计数累计：文件加规则号到发现合计，过滤之前统计、跨批合并
 # ——体检入口一次实跑多域门禁，合计取并集；判罚路径不读它。
 LAST_TALLY: dict[tuple[str, str], int] = {}
@@ -105,9 +114,10 @@ def stale(entries: list[Entry], tally: dict[tuple[str, str], int]) -> list[Entry
     return [entry for entry in entries if entry.max > tally.get((entry.path, entry.rule), 0)]
 
 
-def render(entries: list[Entry]) -> str:
-    """基线的落盘文本：头注加按文件与规则号排序的条目，字段次序固定。"""
-    lines = [HEADER]
+def render(entries: list[Entry], header: str | None = None) -> str:
+    """基线的落盘文本：头注加按文件与规则号排序的条目，字段次序固定；头注
+    缺省取散文规范的登记头注，文档规范基线随面自带头注。"""
+    lines = [header if header is not None else HEADER]
     for entry in sorted(entries, key=lambda item: (item.path, item.rule)):
         lines.append("[[entry]]")
         lines.append("path = %s" % _quote(entry.path))
@@ -118,12 +128,12 @@ def render(entries: list[Entry]) -> str:
     return "\n".join(lines)
 
 
-def write(entries: list[Entry], path: str | None = None) -> None:
+def write(entries: list[Entry], path: str | None = None, header: str | None = None) -> None:
     """基线落盘：路径缺省取登记的基线文件；体检入口的重置与清理共用，门禁
     判罚路径不经此写。"""
     path = path if path is not None else BASELINE_PATH
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write(render(entries))
+        handle.write(render(entries, header))
 
 
 def _quote(value: str) -> str:

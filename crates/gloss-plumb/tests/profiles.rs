@@ -197,7 +197,7 @@ fn the_phonetic_profile_names_exactly_the_phonetic_rule_across_targets() {
 }
 
 #[test]
-fn every_shipped_profile_is_the_popup_five_plus_two_repo_prose_declarations() {
+fn every_shipped_profile_is_the_popup_five_plus_three_repo_declarations() {
     let mut names: Vec<&str> = shipped()
         .profiles()
         .iter()
@@ -212,11 +212,48 @@ fn every_shipped_profile_is_the_popup_five_plus_two_repo_prose_declarations() {
             "popup_phonetic",
             "popup_zh_markup",
             "popup_zh_plain",
+            "repo_doc",
             "repo_en",
             "repo_zh",
         ],
-        "工作包 6.2 落仓库散文档档一份，6.3 落仓库英文区档一份；文档档随 7.4，没有消费方的档案不入库"
+        "工作包 6.2 落仓库散文档档一份，6.3 落仓库英文区档一份，7.4 落仓库文档档一份；没有消费方的档案不入库"
     );
+}
+
+#[test]
+fn the_repo_document_profile_carries_the_whole_document_face_report_only() {
+    use gloss_plumb::engine::Status;
+    let doc = profile("repo_doc");
+    assert_eq!(doc.target, Some(TargetLang::Zh), "仓库文档档声明目标中文");
+    assert_eq!(
+        doc.scopes,
+        [Scope::Document],
+        "整篇记录走文档作用面，行内散文档随逐行记录照旧"
+    );
+    assert!(
+        doc.threshold.is_none(),
+        "只审计：机械通道门槛缺席即不自动应用"
+    );
+    assert!(doc.advised.is_empty(), "文档作用面发现恒为只报，无只报名单");
+    let mut enabled: Vec<&str> = doc.enabled.iter().map(|id| id.as_str()).collect();
+    enabled.sort_unstable();
+    let document_rules: Vec<&str> = shipped()
+        .rules()
+        .iter()
+        .filter(|rule| rule.rule.scope() == Scope::Document && rule.status == Status::Active)
+        .map(|rule| rule.rule.id().as_str())
+        .collect();
+    let mut expected = document_rules.clone();
+    expected.sort_unstable();
+    assert_eq!(
+        enabled, expected,
+        "启用面恰为文档作用面的在册规则全集，档案零取舍"
+    );
+    assert!(
+        enabled.iter().all(|id| id.starts_with("C4-")),
+        "文献面规则随第八批进档，本档只收文档体例"
+    );
+    assert!(!enabled.is_empty(), "文档体例规则在册是本判据的前提");
 }
 
 #[test]

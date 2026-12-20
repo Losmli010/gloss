@@ -7,7 +7,9 @@
 受检面：源码只留中文文件头，注释主体全中文、专名只进括号注记，不变量注
 释纯英文；脚本与配置注释逐块同规，脚本文件头统一模块级文档字符串；标记
 语言文档逐行受检，注释记录目录与使用手册目录不在书写受检面而由记录标点
-门禁单独受检，提示词模板入受检面，英文模板目录的行文按路径分派英文区判据。违规经统一
+门禁单独受检，提示词模板入受检面，英文模板目录的行文按路径分派英文区判
+据；中文区文档与使用手册目录另走整篇记录送仓库文档档，发现折入提示级标
+识只报不改。违规经统一
 诊断出口带规则标识即时打印，退出码按全脚本统一约定；跟踪清单为空按失败
 关闭退出，文件不可读属无法完成判定，同样失败关闭。
 
@@ -26,7 +28,7 @@ if _HOOKS not in sys.path:
     sys.path.insert(0, _HOOKS)
 
 import gate_report  # noqa: E402
-from language_spec import chinese, english  # noqa: E402
+from language_spec import chinese, document, english  # noqa: E402
 
 from comments import (  # noqa: E402
     check_docs,
@@ -92,7 +94,7 @@ def collect(
         sys.exit(gate_report.EXIT_INFRA)
     found: list[gate_report.Finding] = []
     advisories: list[gate_report.Finding] = []
-    with chinese.engine_session(), english.engine_session():
+    with chinese.engine_session(), english.engine_session(), document.engine_session():
         for path in paths:
             rel = os.path.relpath(path, root)
             gate = next((gate for gate in gates if gate.handles(rel)), None)
@@ -112,7 +114,13 @@ def collect(
                     advisories.append(gate_report.warn(finding))
                 else:
                     found.append(gate_report.fail(finding))
-        for findings in (chinese.flush_pending(), english.flush_pending()):
+            if check_docs.handles_document_record(rel):
+                check_docs.register_document_record(rel, src)
+        for findings in (
+            chinese.flush_pending(),
+            english.flush_pending(),
+            document.flush_pending(),
+        ):
             for finding in findings:
                 if finding.advisory:
                     advisories.append(gate_report.warn(finding))

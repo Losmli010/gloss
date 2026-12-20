@@ -20,3 +20,9 @@
   `crates/gloss-platform/src/windows/memory.rs` → `windows_memory`——两侧平台
   目录的镜像实现同名撞名，与快捷方式装配（macos_shortcut）同策按家族前缀
   消歧，平台实现族各自持一套决策口径。
+
+## 文档适配器的家族前缀（2026-12-20，整篇记录接进文档门禁）
+
+- 语言规范库文档适配器与核心库语言门整篇件撞名（裸名 document 已归语言门
+  件），适配器按家族前缀登记（language_spec_document）；文档测试件裸名
+  （document_test）无撞名，不登记前缀。

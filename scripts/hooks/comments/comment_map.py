@@ -83,10 +83,11 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-app/src/ui/style/palette.rs": "style_palette",
     "crates/gloss-app/src/ui/code_hl/palette.rs": "code_hl_palette",
     # 核心库语言门整篇件、规范分包结构层文档要素表与闭环层整篇输入面三方撞名：
-    # 语言门件保持裸名，两件新件按家族前缀登记（批七文档场景新增）
+    # 语言门件保持裸名，新件按家族前缀登记（批七文档场景新增）
     "crates/gloss-core/src/pipeline/lang_gate/document.rs": "document",
     "crates/gloss-plumb/src/scan/document.rs": "scan_document",
     "crates/gloss-plumb/src/engine/document.rs": "engine_document",
+    "scripts/hooks/language_spec/document.py": "language_spec_document",
     # 性能指标脚本（评测指标模块已随执行编排收编退役，无撞名）
     "scripts/perf/metrics.py": "metrics",
     # 核心库数据源派生模块与约束门禁语言规范域撞名：约束域带家族前缀
