@@ -10,7 +10,7 @@
 use serde::Deserialize;
 
 pub use crate::engine::rule::{AvoidName, NormalizeName, PreferByName, Status};
-pub use crate::r#match::{ElementName, KeyName, PredicateName};
+pub use crate::r#match::{ElementName, KeyName, KindFilter, PredicateName};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -144,8 +144,13 @@ pub struct MatchSource {
     pub predicate: Option<PredicateName>,
     pub key: Option<KeyName>,
     pub expected: Option<u32>,
+    pub of_kind: Option<KindFilter>,
+    pub min_segments: Option<u32>,
+    pub max_segments: Option<u32>,
+    pub ceiling: Option<u32>,
     pub min_each: Option<u32>,
     pub max_minority: Option<u32>,
+    pub camps: Option<Vec<u32>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

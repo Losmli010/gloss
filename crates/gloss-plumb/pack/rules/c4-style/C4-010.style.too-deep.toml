@@ -1,0 +1,41 @@
+id = "C4-010.style.too-deep"
+version = 1
+name = "层级过深"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "heading"
+predicate = "skip"
+key = "level"
+ceiling = 5
+
+[[basis]]
+standard = "编写格式惯例（无标准条款）"
+clause = "编号不超过五级"
+quote = "标题编号一般不超过五级，更深层次改用段内序次语。\n"
+
+[[tests]]
+name = "正例·六级编号"
+input = "1.1.1.1.1.1 职责分工\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·五级编号（惯例上限，在面内不报）"
+input = "1.1.1.1.1 职责分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·版本号不判（编号不在行首）"
+input = "版本号v1.2.3.4.5.6已发布。"
+expect_no_change = true
+expect_diagnostics = 0

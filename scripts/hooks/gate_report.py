@@ -286,6 +286,7 @@ ALLOW_REASON_MARKERS = (
     "deps:allow",
     "style:allow",
     "langspec:allow",
+    "bootstrap:allow",
 )
 
 

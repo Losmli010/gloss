@@ -1,0 +1,70 @@
+id = "C4-046.style.figure-ref-missing"
+version = 2
+name = "引用了不存在的图"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "reference"
+predicate = "mismatch"
+of_kind = "figure"
+
+[[basis]]
+standard = "GB/T 7713.1—2025"
+clause = "5.3.2（图）"
+quote = "图应具有“自明性”，且随文出现。图应有编号。图的编号由“图”和从“1”开始的\n阿拉伯数字组成，图较多时，可分章编号。图宜有图题，图题即图的名称，\n置于图的编号之后。图的编号和图题应置于图下方。\n"
+
+[[tests]]
+name = "正例·章前缀引用悬空"
+input = "见图3-1。\n图2-1 流程\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·章前缀引用在场"
+input = "见图3-1。\n图3-1 流程\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·引用悬空"
+input = "如图1所示。\n图1 流程\n如图3所示。\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·图序最大为三的清单原例"
+input = "各梯队构成如图1所示。\n图1 构成\n如图2所示。\n图2 分布\n如图4所示。\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·引用有图（题注在后）"
+input = "如图2所示。\n图2 流程\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·题注在前的倒装版式"
+input = "图2 流程\n如图2所示。\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·章前缀题注计入存在性"
+input = "如图2所示。\n图2-1 全国人口数量变化趋势\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·表引用不归本条"
+input = "图1 流程\n见表3所示。\n"
+expect_no_change = true
+expect_diagnostics = 0

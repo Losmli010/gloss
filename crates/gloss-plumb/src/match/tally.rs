@@ -22,6 +22,7 @@ pub struct TallyBody {
     key: KeyName,
     min_each: u32,
     max_minority_permille: u32,
+    camps: Option<Vec<u32>>,
 }
 
 impl TallyBody {
@@ -30,6 +31,7 @@ impl TallyBody {
         key: KeyName,
         min_each: u32,
         max_minority_permille: u32,
+        camps: Option<Vec<u32>>,
     ) -> Result<Self, TallyError> {
         if key == KeyName::Number || !scalar_key_applies(element, key) {
             return Err(TallyError::KeyNotScalable { element, key });
@@ -42,11 +44,17 @@ impl TallyBody {
                 permille: max_minority_permille,
             });
         }
+        if let Some(list) = &camps
+            && list.is_empty()
+        {
+            return Err(TallyError::CampsEmpty);
+        }
         Ok(Self {
             element,
             key,
             min_each,
             max_minority_permille,
+            camps,
         })
     }
 
@@ -66,13 +74,25 @@ impl TallyBody {
         self.max_minority_permille
     }
 
+    pub fn declared_camps(&self) -> Option<&[u32]> {
+        self.camps.as_deref()
+    }
+
     pub fn camps(&self, doc: &DocumentElements) -> Vec<(u32, usize)> {
-        count_camps(scalar_rows(self.element, self.key, doc).values())
+        count_camps(&self.votes(doc))
     }
 
     pub fn run(&self, doc: &DocumentElements) -> Vec<Span> {
         let rows = scalar_rows(self.element, self.key, doc);
-        let counts = count_camps(rows.values());
+        let mut spans: Vec<Span> = Vec::new();
+        let mut votes: Vec<u32> = Vec::new();
+        for (span, value) in rows.spans().iter().zip(rows.values()) {
+            if self.camps.as_ref().is_none_or(|list| list.contains(value)) {
+                spans.push(*span);
+                votes.push(*value);
+            }
+        }
+        let counts = count_camps(&votes);
         let (leading, leaders) = leading_camp(&counts);
         let Some(majority) = leading.filter(|_| leaders == 1) else {
             return Vec::new();
@@ -82,10 +102,9 @@ impl TallyBody {
             .find(|&&(camp, _)| camp == majority)
             .map(|&(_, count)| count)
             .unwrap_or(0);
-        let minority: Vec<Span> = rows
-            .spans()
+        let minority: Vec<Span> = spans
             .iter()
-            .zip(rows.values())
+            .zip(votes.iter())
             .filter(|&(_, &vote)| vote != majority)
             .map(|(span, _)| *span)
             .collect();
@@ -94,11 +113,24 @@ impl TallyBody {
         if floor > majority_count || floor > minority_count {
             return Vec::new();
         }
-        let total = rows.values().len();
+        let total = votes.len();
         if minority_count as u64 * PERMILLE > u64::from(self.max_minority_permille) * total as u64 {
             return Vec::new();
         }
         minority
+    }
+
+    fn votes(&self, doc: &DocumentElements) -> Vec<u32> {
+        let rows = scalar_rows(self.element, self.key, doc);
+        match &self.camps {
+            None => rows.values().to_vec(),
+            Some(list) => rows
+                .values()
+                .iter()
+                .filter(|&value| list.contains(value))
+                .copied()
+                .collect(),
+        }
     }
 }
 
@@ -130,6 +162,7 @@ pub enum TallyError {
     KeyNotScalable { element: ElementName, key: KeyName },
     MinEachZero,
     MinorityThresholdOutOfRange { permille: u32 },
+    CampsEmpty,
 }
 
 impl core::fmt::Display for TallyError {
@@ -138,11 +171,14 @@ impl core::fmt::Display for TallyError {
             Self::KeyNotScalable { element, key } => {
                 write!(f, "the key {key:?} carries no vote on {element:?} elements")
             }
-            Self::MinEachZero => write!(f, "each camp needs at least one vote"),
-            Self::MinorityThresholdOutOfRange { permille } => write!(
-                f,
-                "the minority threshold {permille} permille is outside 1 to 1000"
-            ),
+            Self::MinEachZero => write!(f, "the per-camp floor must be at least one"),
+            Self::MinorityThresholdOutOfRange { permille } => {
+                write!(
+                    f,
+                    "the minority threshold {permille} permille is outside 1 to 1000"
+                )
+            }
+            Self::CampsEmpty => write!(f, "the declared camp list must not be empty"),
         }
     }
 }
@@ -163,7 +199,18 @@ mod tests {
     }
 
     fn body(element: ElementName, key: KeyName, min_each: u32, permille: u32) -> TallyBody {
-        TallyBody::try_new(element, key, min_each, permille)
+        TallyBody::try_new(element, key, min_each, permille, None)
+            .unwrap_or_else(|error| panic!("fixture tally body must build: {error}"))
+    }
+
+    fn body_with_camps(
+        element: ElementName,
+        key: KeyName,
+        min_each: u32,
+        permille: u32,
+        camps: Vec<u32>,
+    ) -> TallyBody {
+        TallyBody::try_new(element, key, min_each, permille, Some(camps))
             .unwrap_or_else(|error| panic!("fixture tally body must build: {error}"))
     }
 
@@ -212,19 +259,41 @@ mod tests {
     }
 
     #[test]
+    fn declared_camps_keep_off_list_values_off_the_ballot() {
+        let doc = scanned(
+            "　　（一）加强领导；\n　　（二）落实责任；\n    （三）督促检查。\n（一）顶格对照。\n",
+        );
+        let open = body(ElementName::Item, KeyName::Indent, 1, 500);
+        assert!(
+            !open.run(&doc).is_empty(),
+            "without declared camps the zero-indent item joins the vote"
+        );
+        let listed = body_with_camps(ElementName::Item, KeyName::Indent, 1, 500, vec![2, 4]);
+        assert_eq!(
+            listed.run(&doc).len(),
+            1,
+            "with declared camps only the two listed indent forms vote; \
+             the top-aligned item stays off the ballot and the minority spans report"
+        );
+        let rejected =
+            TallyBody::try_new(ElementName::Item, KeyName::Indent, 1, 500, Some(Vec::new()));
+        assert!(matches!(rejected, Err(TallyError::CampsEmpty)));
+    }
+
+    #[test]
     fn constructor_refuses_unscalable_keys_and_out_of_range_parameters() {
-        let rejected = TallyBody::try_new(ElementName::Heading, KeyName::Number, 2, 500);
+        let rejected = TallyBody::try_new(ElementName::Heading, KeyName::Number, 2, 500, None);
         assert!(matches!(rejected, Err(TallyError::KeyNotScalable { .. })));
-        let rejected = TallyBody::try_new(ElementName::Toc, KeyName::Marker, 2, 500);
+        let rejected = TallyBody::try_new(ElementName::Toc, KeyName::Marker, 2, 500, None);
         assert!(matches!(rejected, Err(TallyError::KeyNotScalable { .. })));
-        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 0, 500);
+        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 0, 500, None);
         assert!(matches!(rejected, Err(TallyError::MinEachZero)));
-        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 2, 0);
+        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 2, 0, None);
         assert!(matches!(
             rejected,
             Err(TallyError::MinorityThresholdOutOfRange { permille: 0 })
         ));
-        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 2, 1001);
+        let rejected = TallyBody::try_new(ElementName::Item, KeyName::Marker, 2, 1001, None);
         assert!(matches!(
             rejected,
             Err(TallyError::MinorityThresholdOutOfRange { permille: 1001 })
@@ -241,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn tallied_levels_vote_only_over_marked_headings() {
+    fn tallied_levels_read_marks_and_the_inferred_pattern_level() {
         let chars: Vec<char> = "第一章 总则\n2.1 布局\n".chars().collect();
         let marks = [HeadingMark::new(
             Span::new(0, 6).unwrap_or_else(|error| panic!("fixture span: {error}")),
@@ -252,8 +321,10 @@ mod tests {
         let tally = body(ElementName::Heading, KeyName::Level, 1, 1000);
         assert_eq!(
             tally.camps(&doc),
-            vec![(1, 1)],
-            "the pattern heading carries no level and stays off the ballot"
+            vec![(1, 1), (2, 1)],
+            "the marked row votes with its declared level, the pattern row with the \
+             segment count inferred from its number vector; the chapter row stays off \
+             the ballot without a mark"
         );
     }
 }
@@ -309,7 +380,7 @@ mod prop {
             let chars: Vec<char> = raw.chars().collect();
             let doc = document::scan_document(&chars, &[], &[])
                 .unwrap_or_else(|error| panic!("scan must build on arbitrary documents: {error}"));
-            let tally = TallyBody::try_new(element, key, 1, 1000)
+            let tally = TallyBody::try_new(element, key, 1, 1000, None)
                 .unwrap_or_else(|error| panic!("registered combos must build: {error}"));
             let rows = scalar_rows(element, key, &doc);
             let mut folded = std::collections::BTreeMap::new();

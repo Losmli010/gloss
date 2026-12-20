@@ -1,12 +1,16 @@
 //! 要素序列谓词核：六种序列内谓词的纯函数，输入键值序列、输出越界要素的序
 //! 位，区间折算归要素序列匹配器（sequence）。判据逐元素钉死，是性质“序列
 //! 谓词”与证明骨架（predicate）的共同口径：重复——序位的编号向量与任一更
-//! 早序位相同，首现不报；断档——序位（非首）的编号向量不是前一编号向量的紧
-//! 后继，紧后继只有同长末段加一、加深且新增段全一、升层且所升段加一三形；
-//! 回退——序位（非首）的编号向量按字典序小于前一条；越级——序位（非首）的
-//! 层级比前一条深过一级；悬空——序位的键值与前后相邻两条都不同（孤立值，
-//! 序列两端不判）；计数——键值相等的最长连续段段长不等于声明项数，段内全体
-//! 放报。全函数、零输入输出、零浮点，末段与层级的加一都走防溢出的校验加法。
+//! 早序位相同，首现不报；断档——序位的编号向量以尾段计，后文存在尾段加二的
+//! 同父向量、而尾段加一与自身都不再出现（缺号集合判据，工作包 7.3 按规则注
+//! 册语义从相邻比较改为顺序集合判，判型互斥：缺号在后文出现即让位回退，锚号
+//! 在后文重复即让位重号；尾段枚举上限八）；回退——序位之后存在同父同长的更
+//! 小尾段向量（工作包 7.3 同批改为顺序集合判）；越级——序位（非首）的层级
+//! 比前一条深过一级；悬空——序位的键值与前后相邻两条都不同（孤立值，序列两
+//! 端不判）；计数——键值相等的最长连续段段长不等于声明项数，段内全体放报。
+//! 全函数、零输入输出、零浮点，末段与层级的加一都走防溢出的校验加法。
+
+pub(crate) const TAIL_CEILING: u32 = 8;
 
 pub fn repeat_positions(vectors: &[&[u32]]) -> Vec<usize> {
     let mut out = Vec::new();
@@ -23,20 +27,78 @@ pub fn repeat_positions(vectors: &[&[u32]]) -> Vec<usize> {
 }
 
 pub fn gap_positions(vectors: &[&[u32]]) -> Vec<usize> {
-    pair_positions(vectors, |previous, next| !is_successor(previous, next))
+    let mut out = Vec::new();
+    for (index, vector) in vectors.iter().enumerate() {
+        if gap_at(vectors, index, vector) {
+            out.push(index);
+        }
+    }
+    out
+}
+
+fn gap_at(vectors: &[&[u32]], index: usize, vector: &[u32]) -> bool {
+    let Some((tail, parent)) = vector.split_last() else {
+        return false;
+    };
+    let tail = *tail;
+    if tail == 0 || tail > TAIL_CEILING {
+        return false;
+    }
+    let mut missing = false;
+    let mut evidence = false;
+    for later in vectors.iter().skip(index + 1) {
+        if *later == vector {
+            return false;
+        }
+        match successor_of(parent, tail, later) {
+            Successor::Next => missing = true,
+            Successor::OverNext => evidence = true,
+            Successor::Neither => {}
+        }
+    }
+    evidence && !missing
+}
+
+enum Successor {
+    Next,
+    OverNext,
+    Neither,
+}
+
+fn successor_of(parent: &[u32], tail: u32, later: &[u32]) -> Successor {
+    let Some((later_tail, later_parent)) = later.split_last() else {
+        return Successor::Neither;
+    };
+    if later_parent != parent {
+        return Successor::Neither;
+    }
+    let later_tail = *later_tail;
+    if tail.checked_add(1).is_some_and(|next| later_tail == next) {
+        return Successor::Next;
+    }
+    if tail.checked_add(2).is_some_and(|next| later_tail == next) {
+        return Successor::OverNext;
+    }
+    Successor::Neither
 }
 
 pub fn regress_positions(vectors: &[&[u32]]) -> Vec<usize> {
-    pair_positions(vectors, |previous, next| next < previous)
-}
-
-fn pair_positions(vectors: &[&[u32]], breaks: fn(&[u32], &[u32]) -> bool) -> Vec<usize> {
     let mut out = Vec::new();
-    for (index, pair) in vectors.windows(2).enumerate() {
-        if let [previous, next] = pair
-            && breaks(previous, next)
-        {
-            out.push(index + 1);
+    for (index, vector) in vectors.iter().enumerate() {
+        let Some((tail, parent)) = vector.split_last() else {
+            continue;
+        };
+        let tail = *tail;
+        if tail == 0 || tail > TAIL_CEILING {
+            continue;
+        }
+        let smaller = vectors.iter().skip(index + 1).any(|later| {
+            later.len() == vector.len()
+                && later.starts_with(parent)
+                && later.last().is_some_and(|&later_tail| later_tail < tail)
+        });
+        if smaller {
+            out.push(index);
         }
     }
     out
@@ -91,31 +153,6 @@ pub fn count_positions(values: &[u32], expected: u32) -> Vec<usize> {
     out
 }
 
-fn is_successor(previous: &[u32], next: &[u32]) -> bool {
-    if next.len() == previous.len() {
-        return increment_tail(previous, next);
-    }
-    if next.len() > previous.len() {
-        return next.starts_with(previous)
-            && next.iter().skip(previous.len()).all(|&value| value == 1);
-    }
-    previous
-        .get(..next.len())
-        .is_some_and(|raised_prefix| increment_tail(raised_prefix, next))
-}
-
-fn increment_tail(previous: &[u32], next: &[u32]) -> bool {
-    match (previous.split_last(), next.split_last()) {
-        (Some((last, head)), Some((next_last, next_head))) => {
-            head == next_head
-                && last
-                    .checked_add(1)
-                    .is_some_and(|incremented| *next_last == incremented)
-        }
-        _ => false,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,22 +172,57 @@ mod tests {
     #[test]
     fn gap_accepts_the_three_successor_forms_and_reports_the_rest() {
         let chain = vectors(&[&[2], &[2, 1], &[2, 1, 1], &[2, 1, 2], &[2, 2], &[3], &[5]]);
-        assert_eq!(gap_positions(&chain), vec![6]);
+        assert_eq!(
+            gap_positions(&chain),
+            vec![5],
+            "the set semantics report at the anchor row, not the following one"
+        );
         let same_depth = vectors(&[&[2, 3], &[2, 5]]);
-        assert_eq!(gap_positions(&same_depth), vec![1]);
-        assert_eq!(gap_positions(&vectors(&[&[9], &[1, 1]])), vec![1]);
+        assert_eq!(
+            gap_positions(&same_depth),
+            vec![0],
+            "the anchor carries the report under the set semantics"
+        );
+        let mixed = vectors(&[&[2, 1], &[2, 3], &[2, 2]]);
+        assert!(
+            gap_positions(&mixed).is_empty(),
+            "the missing number reappears later, the gap defers to the regress face"
+        );
+        let repeated = vectors(&[&[2, 1], &[2, 1], &[2, 3]]);
+        assert_eq!(
+            gap_positions(&repeated),
+            vec![1],
+            "the anchor with a later twin defers to the repeat face; the twin still carries the gap"
+        );
+        assert!(
+            gap_positions(&vectors(&[&[2, 9], &[2, 11]])).is_empty(),
+            "tails beyond the enumeration ceiling stay unjudged"
+        );
     }
 
     #[test]
-    fn regress_follows_lexicographic_order_across_depths() {
-        let rows = vectors(&[&[2, 3], &[2], &[1, 9], &[2, 3]]);
-        assert_eq!(regress_positions(&rows), vec![1, 2]);
-        let prefix = vectors(&[&[2, 3], &[2, 3, 1]]);
-        assert!(regress_positions(&prefix).is_empty());
+    fn regress_reports_anchors_with_a_smaller_same_parent_tail_later() {
+        let rows = vectors(&[&[2, 3], &[2, 1], &[2]]);
+        assert_eq!(regress_positions(&rows), vec![0]);
+        let deeper = vectors(&[&[2, 3], &[2, 3, 1]]);
+        assert!(
+            regress_positions(&deeper).is_empty(),
+            "deepening is not a regress"
+        );
         let equal = vectors(&[&[2, 3], &[2, 3]]);
         assert!(
             regress_positions(&equal).is_empty(),
             "equals do not regress"
+        );
+        let shifted_parent = vectors(&[&[2, 3], &[1, 9]]);
+        assert!(
+            regress_positions(&shifted_parent).is_empty(),
+            "a different parent is another series, not a regress"
+        );
+        let tail = vectors(&[&[2, 9], &[2, 1]]);
+        assert!(
+            regress_positions(&tail).is_empty(),
+            "anchors beyond the enumeration ceiling stay unjudged"
         );
     }
 
@@ -199,12 +271,22 @@ mod tests {
             "no level goes past the ceiling"
         );
         let top = vectors(&[&[u32::MAX], &[u32::MAX]]);
-        assert_eq!(gap_positions(&top), vec![1]);
+        assert_eq!(
+            gap_positions(&top),
+            Vec::<usize>::new(),
+            "tails beyond the enumeration ceiling stay unjudged"
+        );
         let over = vectors(&[&[u32::MAX - 1], &[u32::MAX]]);
         assert_eq!(
             gap_positions(&over),
             Vec::<usize>::new(),
             "the tail increment still reads"
+        );
+        let wide = vectors(&[&[u32::MAX, 1], &[u32::MAX, 3]]);
+        assert_eq!(
+            gap_positions(&wide),
+            vec![0],
+            "multi-segment parents judge inside the vector domain, no component overflow"
         );
     }
 }
@@ -248,30 +330,65 @@ mod prop {
             out
         }
 
-        pub(super) fn successor(previous: &[u32], next: &[u32]) -> bool {
-            if next.len() == previous.len() {
-                let head_same = previous[..previous.len() - 1] == next[..next.len() - 1];
-                return head_same && Some(previous[previous.len() - 1] + 1) == next.last().copied();
-            }
-            if next.len() > previous.len() {
-                return next[..previous.len()] == *previous
-                    && next[previous.len()..].iter().all(|&v| v == 1);
-            }
-            let head = &previous[..next.len()];
-            let raised = previous[next.len() - 1] + 1;
-            head[..next.len() - 1] == next[..next.len() - 1] && next[next.len() - 1] == raised
+        pub(super) fn gap(vectors: &[Vec<u32>]) -> Vec<usize> {
+            (0..vectors.len())
+                .filter(|index| gap_at(vectors, *index))
+                .collect()
         }
 
-        pub(super) fn gap(vectors: &[Vec<u32>]) -> Vec<usize> {
-            (1..vectors.len())
-                .filter(|&index| !successor(&vectors[index - 1], &vectors[index]))
-                .collect()
+        fn gap_at(vectors: &[Vec<u32>], index: usize) -> bool {
+            let vector = &vectors[index];
+            let (tail, parent) = match vector.split_last() {
+                Some(split) => split,
+                None => return false,
+            };
+            let tail = *tail;
+            if tail == 0 || tail > 8 {
+                return false;
+            }
+            let mut missing = false;
+            let mut evidence = false;
+            for later in &vectors[index + 1..] {
+                if later == vector {
+                    return false;
+                }
+                let Some((later_tail, later_parent)) = later.split_last() else {
+                    continue;
+                };
+                if later_parent != parent {
+                    continue;
+                }
+                if *later_tail == tail.saturating_add(1) {
+                    missing = true;
+                }
+                if *later_tail == tail.saturating_add(2) {
+                    evidence = true;
+                }
+            }
+            evidence && !missing
         }
 
         pub(super) fn regress(vectors: &[Vec<u32>]) -> Vec<usize> {
-            (1..vectors.len())
-                .filter(|&index| vectors[index] < vectors[index - 1])
+            (0..vectors.len())
+                .filter(|index| regress_at(vectors, *index))
                 .collect()
+        }
+
+        fn regress_at(vectors: &[Vec<u32>], index: usize) -> bool {
+            let vector = &vectors[index];
+            let (tail, parent) = match vector.split_last() {
+                Some(split) => split,
+                None => return false,
+            };
+            let tail = *tail;
+            if tail == 0 || tail > 8 {
+                return false;
+            }
+            vectors[index + 1..].iter().any(|later| {
+                later.len() == vector.len()
+                    && later.starts_with(parent)
+                    && later.last().is_some_and(|&later_tail| later_tail < tail)
+            })
         }
 
         pub(super) fn skip(levels: &[u32]) -> Vec<usize> {

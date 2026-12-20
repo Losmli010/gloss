@@ -1,0 +1,23 @@
+[meta]
+kind = "document_diff_attributions"
+description = "文档差分预言的归因清单：工作包 7.3 的文档差分（语料成品五集全量样本与仓库 Markdown 整篇，Python 原引擎对规范引擎按迁移规则计数多重集）按（差类、规则号）对差异做机器归因；任一差异对不上清单、或带预算条目的计数越预算，配方即红。每行 note 指向 docs/comments/norm_divergence_ledger_comment.md 的归因叙述，两处同源维护；差异清零或全部归因是唯一验收口径。"
+maintenance = "改规则、改扫描器或重跑语料后重跑配方；计数变化先在归因记录里定性，再同步本清单的 expected_rows。清单条目之间不重叠（同一差类与规则号只登记一行）。"
+deletion = "迁移期脚手架：随 scripts/plumb/document_diff.py 与规范工作区的文档差分驱动在生产切换收尾（工作包 10.1）一并删除。"
+
+[[entry]]
+kind = "extra_diag"
+rule = "C4-002.style.number-gap"
+note = "存在性核查从原式的字符级记号检索改为要素表成员判定（设计 5.10 的模型变更）：不可见字符污染的行进不了要素表，Python 的记号检索却穿透它，标题编号断档的缺号集合判据因此多报；语料里全部七类污染差分同源（归因记录第九节）。"
+expected_rows = 1
+
+[[entry]]
+kind = "extra_diag"
+rule = "C4-042.style.figure-serial-gap"
+note = "同上：要素表成员判定对字符材质缺陷敏感，图序断档的缺号集合判据在污染行上多报（归因记录第九节）。"
+expected_rows = 3
+
+[[entry]]
+kind = "extra_diag"
+rule = "C4-046.style.figure-ref-missing"
+note = "同上：图引用存在性核查按题注要素表判定，污染行上的题注缺席而 Python 的记号检索穿透，多报（归因记录第九节）。"
+expected_rows = 5

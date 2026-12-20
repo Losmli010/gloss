@@ -163,6 +163,27 @@ fn the_english_profile_takes_the_curly_quotes_into_its_allowed_face() {
 }
 
 #[test]
+fn check_routes_headings_marked_lines_through_the_document_path() {
+    let plain = r#"{"id":"h1","text":"光泽　测试","target":"zh"}"#;
+    let marked = r#"{"id":"h2","text":"光泽　测试","headings":[[0,5,1]],"target":"zh"}"#;
+    let (plain_out, _, plain_code) = feed(&mut check(), &format!("{plain}\n"));
+    let (marked_out, _, marked_code) = feed(&mut check(), &format!("{marked}\n"));
+    assert_eq!(plain_code, 0);
+    assert_eq!(marked_code, 0);
+    assert_eq!(
+        plain_out.trim(),
+        marked_out.trim().replace("\"id\":\"h2\"", "\"id\":\"h1\""),
+        "the document path reproduces the field findings on a field-only profile"
+    );
+    let bad = r#"{"id":"h3","text":"甲","headings":[[9,3,1]],"target":"zh"}"#;
+    let (_, stderr, bad_code) = feed(&mut check(), &format!("{bad}\n"));
+    assert_eq!(
+        bad_code, 64,
+        "reversed heading marks are a usage error: {stderr}"
+    );
+}
+
+#[test]
 fn check_masks_findings_inside_opaque_regions() {
     let input = r#"{"id":"o1","text":"光泽　测试","opaque":[[2,3]],"target":"zh"}"#;
     let (stdout, _, code) = feed(&mut check(), input);

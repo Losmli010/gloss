@@ -88,6 +88,11 @@ plumb-diff:
     cargo build --release --manifest-path "${PLUMB_WORKSPACE:?PLUMB_WORKSPACE 未设置}/wp-3-7-diff/diff_driver/Cargo.toml"
     {{py}} scripts/plumb/corpus_diff.py --driver "${PLUMB_WORKSPACE}/wp-3-7-diff/diff_driver/target/release/diff_driver"
 
+# 文档差分预言（迁移期配方，工作包 7.3）：构建住规范工作区的文档差分驱动，语料成品五集全量样本与仓库标记语言文档整篇（经适配层取散文流）上，原解释器引擎对规范引擎的文档作用面规则按计数多重集整篇对跑；验收是差异清零或全部归因（归因清单在库，叙述随差异归因记录）；规范工作区缺席按无法判定退出
+plumb-doc-diff:
+    cargo build --release --manifest-path "${PLUMB_WORKSPACE:?PLUMB_WORKSPACE 未设置}/wp-7-3-diff/doc_driver/Cargo.toml"
+    {{py}} scripts/plumb/document_diff.py --driver "${CARGO_TARGET_DIR:-$PWD/target}/release/doc_driver"
+
 # 克隆后一键环境初始化：工具链校验加可选工具清点加仓库钩子安装（幂等）
 setup:
     {{py}} scripts/dev/setup_dev.py

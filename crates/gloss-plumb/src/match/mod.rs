@@ -26,6 +26,7 @@ pub(crate) mod predicates;
 pub(crate) mod prescreen;
 pub(crate) mod prose_guards;
 pub(crate) mod sequence;
+mod sequence_shape;
 pub(crate) mod structure;
 pub(crate) mod tally;
 pub(crate) mod text_guards;
@@ -36,7 +37,8 @@ pub use lexicon::{CharsBody, LexiconError, TermsBody, TextBody};
 pub use named::{GuardFn, GuardId, GuardIdError, GuardInput, GuardRegistry, GuardRegistryError};
 pub use pattern::{PatternBody, PatternError};
 pub use predicates::repeat_positions;
-pub use sequence::{ElementName, KeyName, PredicateName, SequenceBody, SequenceError};
+pub use sequence::{ElementName, KeyName, KindFilter, PredicateName, SequenceBody, SequenceParams};
+pub use sequence_shape::SequenceError;
 pub use structure::{PairsBody, PairsError, PairsGroup, RangeBody, RangeError};
 pub use tally::{TallyBody, TallyError};
 

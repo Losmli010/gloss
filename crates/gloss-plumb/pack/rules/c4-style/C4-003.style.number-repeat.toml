@@ -1,0 +1,47 @@
+id = "C4-003.style.number-repeat"
+version = 1
+name = "标题编号重号"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "heading"
+predicate = "repeat"
+key = "number"
+min_segments = 2
+
+[[basis]]
+standard = "结构完整性体例（无标准条款）"
+clause = "章条编号不重复"
+quote = "章、条编号应连续，不空缺、不重复。\n"
+
+[[tests]]
+name = "正例·两个同号"
+input = "2.1 总则\n2.1 分工\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·编号连续"
+input = "2.1 总则\n2.2 分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·正文行内引用"
+input = "2.1 总则\n按2.1所述执行。\n2.2 分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两位尾号不冒充一位"
+input = "2.1 总则\n2.11 附则\n"
+expect_no_change = true
+expect_diagnostics = 0

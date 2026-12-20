@@ -20,6 +20,12 @@ const REF_TRIGGERS: [char; 6] = ['见', '如', '按', '参', '详', '对']; // l
 const MATH_MARKS: [char; 8] = ['=', '≠', '≈', '±', '≤', '≥', '×', '÷']; // langspec:allow 式题注判据记号，文档结构判据常量
 const BODY_PUNCT: [char; 9] = [':', '：', ';', '；', ',', '，', '。', '！', '？']; // langspec:allow 目次标题排除标点，文档结构判据常量
 
+pub(super) fn leader_marked(chars: &[char], text: Span) -> bool {
+    chars
+        .get(text.start()..text.end())
+        .is_some_and(|slice| slice.contains(&'…')) // langspec:allow 题注行点线守卫，文档结构判据常量
+}
+
 pub(super) struct Line {
     pub(super) span: Span,
     pub(super) text: Span,
@@ -139,6 +145,9 @@ fn sentence_end(mark: Option<char>) -> SentenceEnd {
 }
 
 pub(super) fn parse_caption(chars: &[char], text: Span, index: usize) -> Option<Caption> {
+    if leader_marked(chars, text) {
+        return None;
+    }
     match at(chars, text.start()) {
         Some('图') => figure_table_caption(chars, text, CaptionKind::Figure, index),
         Some('表') => figure_table_caption(chars, text, CaptionKind::Table, index),
@@ -243,6 +252,10 @@ pub(super) fn parse_toc_entry(chars: &[char], text: Span) -> Option<TocEntry> {
     }
     let title = chars.get(text.start()..title_end)?;
     if title.iter().any(|c| BODY_PUNCT.contains(c)) {
+        return None;
+    }
+    if title.iter().all(|c| c.is_ascii_digit() || *c == '.') {
+        // langspec:allow 目次题名非空守卫，文档结构判据常量
         return None;
     }
     Some(TocEntry {

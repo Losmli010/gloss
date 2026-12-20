@@ -1,0 +1,58 @@
+id = "C4-047.style.table-ref-missing"
+version = 2
+name = "引用了不存在的表"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "reference"
+predicate = "mismatch"
+of_kind = "table"
+
+[[basis]]
+standard = "GB/T 7713.1—2025"
+clause = "5.3.3（表）"
+quote = "表应具有“自明性”，且随文出现。表应有编号。表的编号由“表”和从“1”开始的\n阿拉伯数字组成，表较多时，可分章编号。表宜有表题，表题即表的名称，\n置于表的编号之后。表的编号和表题应置于表上方。\n"
+
+[[tests]]
+name = "正例·章前缀表引用悬空"
+input = "见表3-1。\n表2-1 数据\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·章前缀表引用在场"
+input = "见表3-1。\n表3-1 数据\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·表引用悬空"
+input = "见表1所示。\n表1 数据\n见表3所示。\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·引用有表"
+input = "见表2所示。\n表2 数据\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·题注在前的倒装版式"
+input = "表2 数据\n见表2所示。\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·图引用不归本条"
+input = "表1 数据\n如图3所示。\n"
+expect_no_change = true
+expect_diagnostics = 0
