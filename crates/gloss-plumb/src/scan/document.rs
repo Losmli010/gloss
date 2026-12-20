@@ -1,6 +1,6 @@
-//! 文档要素扫描：整篇文档读成五张有序的要素表——标题、列举项、题注、目次
-//! 项与引注（工作包 7.1），每行带字符区间与结构属性；文献条目随文献批次接
-//! 入。入口收三样：适配器等长掩蔽后的全文、外部区域、标题层级与区间，标记
+//! 文档要素扫描：整篇文档读成六张有序的要素表——标题、列举项、题注、目次
+//! 项、引注（工作包 7.1）与文献条目（工作包 8.1），每行带字符区间与结构属
+//! 性。入口收三样：适配器等长掩蔽后的全文、外部区域、标题层级与区间，标记
 //! 语言本身不进引擎——标题层级来自适配器标记，编号向量、序次形式、点号形
 //! 态从标题文字的行首编号模式解析；无标记文本按行首模式识别标题，认章体、
 //! 多段点分阿拉伯与“数字加下脚点加空白”的单段三形（工作包 7.3 扩单段形：
@@ -8,8 +8,13 @@
 //! 标题的层级按段数折算，章体不折；汉字序数行归列举项（有意判定，见记录文
 //! 件）。逐行分类一次走定：目次区、题注、模式标题、列举，行级表每行至多一
 //! 行，天然有序互不相交；引注按字符扫取，遇外部区域整段跳过；行级识别全部
-//! 落在要素识别子模块。坐标是字符下标，与掩蔽后的全文逐位对齐；适配器标记
-//! 与外部区域越界、乱序或重叠交回类型化错误，不静默截断、不静默排序。
+//! 落在要素识别子模块；文献条目随文献子模块解析——参考文献区的逐条拆项目。
+//! 坐标是字符下标，与掩蔽后的全文逐位对齐；适配器标记与外部区域越界、乱序
+//! 或重叠交回类型化错误，不静默截断、不静默排序。
+
+mod bib;
+
+pub use bib::{BibEntry, BibItem, BibItemName, BibKind};
 
 mod elements;
 mod ordinals;
@@ -47,6 +52,7 @@ pub struct DocumentElements {
     captions: Vec<Caption>,
     toc: Vec<TocEntry>,
     refs: Vec<Reference>,
+    bib: Vec<BibEntry>,
 }
 
 impl DocumentElements {
@@ -68,6 +74,10 @@ impl DocumentElements {
 
     pub fn references(&self) -> &[Reference] {
         &self.refs
+    }
+
+    pub fn bib_entries(&self) -> &[BibEntry] {
+        &self.bib
     }
 }
 
@@ -388,6 +398,7 @@ pub fn scan_document(
         }
     }
     out.refs = elements::scan_references(chars, external);
+    out.bib = bib::scan(chars, external);
     out.headings
         .sort_by_key(|row| (row.span.start(), row.span.end()));
     Ok(out)
