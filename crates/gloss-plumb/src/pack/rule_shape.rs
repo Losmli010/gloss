@@ -111,8 +111,38 @@ fn match_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         MatchKindName::Pairing => pairing_shape(path, rule),
         MatchKindName::Range => range_shape(path, rule),
         MatchKindName::Guard => guard_shape(path, rule),
+        MatchKindName::Sequence => sequence_shape(path, rule),
+        MatchKindName::Tally => tally_shape(path, rule),
     }?;
     strays(path, rule)
+}
+
+fn sequence_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    document_scope(path, rule)?;
+    nonempty(path, rule.r#match.element.is_some(), "match.element")?;
+    nonempty(path, rule.r#match.predicate.is_some(), "match.predicate")
+}
+
+fn tally_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    document_scope(path, rule)?;
+    nonempty(path, rule.r#match.element.is_some(), "match.element")?;
+    nonempty(path, rule.r#match.key.is_some(), "match.key")
+}
+
+fn document_scope(path: &str, rule: &RuleSource) -> Result<(), PackError> {
+    if matches!(
+        rule.scope,
+        super::rule_source::ScopeName::Document | super::rule_source::ScopeName::Refs
+    ) {
+        return Ok(());
+    }
+    Err(PackError {
+        file: path.to_owned(),
+        field: "scope".to_owned(),
+        failure: PackFailure::Syntax {
+            message: "a document matcher declares the document or refs scope".to_owned(),
+        },
+    })
 }
 
 fn pad_shape(path: &str, rule: &RuleSource) -> Result<(), PackError> {
@@ -255,6 +285,12 @@ fn strays(path: &str, rule: &RuleSource) -> Result<(), PackError> {
         owned(m.allow_percent.is_some()).map(|_| "match.allow_percent"),
         owned(m.exemptions.is_some()).map(|_| "match.exemptions"),
         owned(m.protects.is_some()).map(|_| "match.protects"),
+        owned(m.element.is_some()).map(|_| "match.element"),
+        owned(m.predicate.is_some()).map(|_| "match.predicate"),
+        owned(m.key.is_some()).map(|_| "match.key"),
+        owned(m.expected.is_some()).map(|_| "match.expected"),
+        owned(m.min_each.is_some()).map(|_| "match.min_each"),
+        owned(m.max_minority.is_some()).map(|_| "match.max_minority"),
     ]
     .into_iter()
     .flatten()
@@ -327,6 +363,14 @@ fn own_field(kind: MatchKindName, field: &str) -> bool {
         MatchKindName::Guard => matches!(
             field,
             "match.pattern" | "match.context" | "match.exemptions" | "match.protects"
+        ),
+        MatchKindName::Sequence => matches!(
+            field,
+            "match.element" | "match.predicate" | "match.key" | "match.expected"
+        ),
+        MatchKindName::Tally => matches!(
+            field,
+            "match.element" | "match.key" | "match.min_each" | "match.max_minority"
         ),
     }
 }

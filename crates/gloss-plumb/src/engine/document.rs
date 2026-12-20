@@ -1,15 +1,16 @@
 //! 整篇输入面与整篇审计入口：结构化输入（Structured）在字段之上带适配器送入的标题层级
 //! 与区间（等长掩蔽的全文、外部区域随字段承载），标记语言本身不进引擎；整
 //! 篇审计先验输入面（标记越界、乱序、重叠、零级交回类型化错误），再扫要素
-//! 表，最后跑行内规则——整篇作用面的判定在要素序列匹配批次接入本入口，本
-//! 批次不预造来源。整篇记录只审计：闭环（normalize）只对字段开放。
+//! 表，然后两段判定——行内规则照字段路径跑一遍，文档与文献作用面的要素序
+//! 列与全文计票规则在要素表上逐条只报（区间即要素区间，发现恒为只报，整篇
+//! 记录不做修正）。整篇记录只审计：闭环（normalize）只对字段开放。
 
 use crate::core::span::{Span, SpanError};
 use crate::engine::field::Field;
 use crate::engine::report::{Finding, order};
 use crate::engine::run::{Engine, RunError, Selection};
-use crate::r#match::EntryKind;
-use crate::scan::document::{self, HeadingMark};
+use crate::r#match::{Entry, EntryKind, Matcher};
+use crate::scan::document::{self, DocumentElements, HeadingMark};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Structured {
@@ -141,10 +142,42 @@ impl Engine<'_> {
         sel: &Selection<'_>,
     ) -> Result<Vec<Finding>, RunError> {
         let field = doc.field();
-        document::scan_document(field.chars(), field.external(), doc.headings())
+        let elements = document::scan_document(field.chars(), field.external(), doc.headings())
             .map_err(RunError::Document)?;
-        let round = self.round(field.chars(), field.external(), sel, None, EntryKind::Field)?;
-        Ok(order(round.findings))
+        let mut findings = self
+            .round(field.chars(), field.external(), sel, None, EntryKind::Field)?
+            .findings;
+        findings.extend(self.judge_elements(field.chars(), &elements, sel));
+        Ok(order(findings))
+    }
+
+    fn judge_elements(
+        &self,
+        chars: &[char],
+        elements: &DocumentElements,
+        sel: &Selection<'_>,
+    ) -> Vec<Finding> {
+        let entry = Entry {
+            lang: sel.lang,
+            kind: EntryKind::Document,
+        };
+        let mut out = Vec::new();
+        for compiled in self.selected(sel) {
+            if !compiled.rule.admits(&entry) {
+                continue;
+            }
+            let spans = match compiled.rule.body() {
+                Matcher::Sequence(body) => body.run(chars, elements),
+                Matcher::Tally(body) => body.run(elements),
+                _ => continue,
+            };
+            out.extend(
+                spans
+                    .into_iter()
+                    .map(|span| Finding::report(compiled, span, sel.lang, true)),
+            );
+        }
+        out
     }
 }
 
@@ -156,7 +189,10 @@ mod tests {
     use crate::core::ids::RuleId;
     use crate::core::weight::{Authority, Confidence, Severity};
     use crate::engine::rule::{CompiledConstraints, CompiledEmit, CompiledRule, Status};
-    use crate::r#match::{CharsBody, Matcher, Rule, Scope, TargetLang};
+    use crate::r#match::{
+        CharsBody, ElementName, KeyName, Matcher, PredicateName, Rule, Scope, SequenceBody,
+        TallyBody, TargetLang,
+    };
     use crate::scan::class::Sheets;
 
     fn rule_id(raw: &str) -> RuleId {
@@ -200,6 +236,53 @@ mod tests {
 
     fn selection<'a>(enabled: &'a [RuleId]) -> Selection<'a> {
         Selection::field(TargetLang::Zh, enabled, &[], None)
+    }
+
+    fn document_rule(raw: &str, body: Matcher) -> CompiledRule {
+        let rule = Rule::try_new(rule_id(raw), vec![TargetLang::Zh], Scope::Document, body)
+            .unwrap_or_else(|error| panic!("fixture rule must build: {error}"));
+        CompiledRule {
+            rule,
+            version: 1,
+            name: "fixture".to_owned(),
+            category: "document".to_owned(),
+            status: Status::Active,
+            severity: Severity::Warning,
+            authority: Authority::B,
+            confidence: Confidence::new(95)
+                .unwrap_or_else(|error| panic!("fixture confidence must be valid: {error}")),
+            auto_fixable: false,
+            emit: CompiledEmit::None,
+            constraints: CompiledConstraints::empty(),
+            guide: None,
+            protects: Vec::new(),
+            cases: Vec::new(),
+        }
+    }
+
+    fn sequence_body(
+        element: ElementName,
+        predicate: PredicateName,
+        key: Option<KeyName>,
+    ) -> Matcher {
+        Matcher::Sequence(
+            SequenceBody::try_new(element, predicate, key, None)
+                .unwrap_or_else(|error| panic!("fixture sequence body must build: {error}")),
+        )
+    }
+
+    fn tally_body(element: ElementName, key: KeyName) -> Matcher {
+        Matcher::Tally(
+            TallyBody::try_new(element, key, 2, 500)
+                .unwrap_or_else(|error| panic!("fixture tally body must build: {error}")),
+        )
+    }
+
+    fn span_bounds(findings: &[Finding]) -> Vec<(usize, usize)> {
+        findings
+            .iter()
+            .map(|finding| (finding.start(), finding.end()))
+            .collect()
     }
 
     #[test]
@@ -260,5 +343,84 @@ mod tests {
         assert_eq!(doc.headings()[1].level(), 1);
         assert_eq!(doc.field().chars().len(), 14);
         assert!(Structured::plain(Field::plain("甲")).headings().is_empty());
+    }
+
+    #[test]
+    fn document_audit_judges_sequence_rules_over_the_element_tables() {
+        let rule = document_rule(
+            "C4-048.style.fixture-heading-repeat",
+            sequence_body(
+                ElementName::Heading,
+                PredicateName::Repeat,
+                Some(KeyName::Number),
+            ),
+        );
+        let enabled = [rule_id("C4-048.style.fixture-heading-repeat")];
+        let sel = selection(&enabled);
+        let sheets = Sheets::minimal();
+        let rules = [rule];
+        let engine = Engine::new(&rules, &[], &sheets);
+        let doc = Structured::plain(Field::plain("2.3 职责\n2.3 职责\n"));
+        let findings = engine
+            .audit_document(&doc, &sel)
+            .unwrap_or_else(|error| panic!("document audit must run: {error}"));
+        assert_eq!(
+            span_bounds(&findings),
+            vec![(7, 13)],
+            "the later twin is reported on its own element span"
+        );
+        assert!(findings[0].advisory(), "element findings are report-only");
+    }
+
+    #[test]
+    fn document_audit_judges_tally_rules_by_whole_document_vote() {
+        let rule = document_rule(
+            "C4-049.style.fixture-marker-tally",
+            tally_body(ElementName::Item, KeyName::Marker),
+        );
+        let enabled = [rule_id("C4-049.style.fixture-marker-tally")];
+        let sel = selection(&enabled);
+        let sheets = Sheets::minimal();
+        let rules = [rule];
+        let engine = Engine::new(&rules, &[], &sheets);
+        let doc = Structured::plain(Field::plain("1、甲\n1、乙\n1、丙\n一、丁\n一、戊\n"));
+        let findings = engine
+            .audit_document(&doc, &sel)
+            .unwrap_or_else(|error| panic!("document audit must run: {error}"));
+        assert_eq!(
+            span_bounds(&findings),
+            vec![(12, 15), (16, 19)],
+            "the minority camp items are reported in document order"
+        );
+    }
+
+    #[test]
+    fn document_audit_judges_mismatch_rules_across_the_tables() {
+        let rule = document_rule(
+            "C4-050.style.fixture-ref-mismatch",
+            sequence_body(ElementName::Reference, PredicateName::Mismatch, None),
+        );
+        let enabled = [rule_id("C4-050.style.fixture-ref-mismatch")];
+        let sel = selection(&enabled);
+        let sheets = Sheets::minimal();
+        let rules = [rule];
+        let engine = Engine::new(&rules, &[], &sheets);
+        let orphan = Structured::plain(Field::plain("正文一行\n如图9所示\n"));
+        let findings = engine
+            .audit_document(&orphan, &sel)
+            .unwrap_or_else(|error| panic!("document audit must run: {error}"));
+        assert_eq!(
+            span_bounds(&findings),
+            vec![(5, 10)],
+            "a reference without its caption is reported"
+        );
+        let matched = Structured::plain(Field::plain("图9 架构\n如图9所示\n"));
+        let findings = engine
+            .audit_document(&matched, &sel)
+            .unwrap_or_else(|error| panic!("document audit must run: {error}"));
+        assert!(
+            findings.is_empty(),
+            "a matched reference and caption stay silent: {findings:?}"
+        );
     }
 }

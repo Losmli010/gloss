@@ -206,7 +206,7 @@ impl<'a> Engine<'a> {
             .and_then(|position| self.rules.get(*position))
     }
 
-    fn selected<'s>(&'s self, sel: &Selection<'_>) -> Vec<&'s CompiledRule> {
+    pub(super) fn selected<'s>(&'s self, sel: &Selection<'_>) -> Vec<&'s CompiledRule> {
         self.rules
             .iter()
             .filter(|compiled| {

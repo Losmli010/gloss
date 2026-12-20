@@ -11,6 +11,7 @@
 
 mod bodies;
 mod compile;
+mod document_bodies;
 mod embed;
 mod emit;
 mod emit_shape;
@@ -39,6 +40,9 @@ pub use validate::ValidatedPack;
 pub fn load(raw: RawPack) -> Result<CompiledPack, PackError> {
     compile::compile(validate::validate(parse::parse(raw)?)?)
 }
+
+#[cfg(test)]
+mod document_tests;
 
 #[cfg(test)]
 mod guide_tests;

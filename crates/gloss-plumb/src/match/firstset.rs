@@ -23,6 +23,14 @@ impl FirstSet {
         }
     }
 
+    pub fn empty() -> &'static Self {
+        static EMPTY: std::sync::OnceLock<FirstSet> = std::sync::OnceLock::new();
+        EMPTY.get_or_init(|| Self {
+            ranges: Vec::new(),
+            any: false,
+        })
+    }
+
     pub fn from_chars(chars: impl IntoIterator<Item = char>) -> Self {
         let mut ranges: Vec<(u32, u32)> =
             chars.into_iter().map(|ch| (ch as u32, ch as u32)).collect();

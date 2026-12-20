@@ -10,6 +10,7 @@
 use serde::Deserialize;
 
 pub use crate::engine::rule::{AvoidName, NormalizeName, PreferByName, Status};
+pub use crate::r#match::{ElementName, KeyName, PredicateName};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -55,6 +56,8 @@ pub enum MatchKindName {
     Pairing,
     Range,
     Guard,
+    Sequence,
+    Tally,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -137,6 +140,12 @@ pub struct MatchSource {
     pub allow_percent: Option<bool>,
     pub exemptions: Option<Vec<ExemptionSource>>,
     pub protects: Option<Vec<String>>,
+    pub element: Option<ElementName>,
+    pub predicate: Option<PredicateName>,
+    pub key: Option<KeyName>,
+    pub expected: Option<u32>,
+    pub min_each: Option<u32>,
+    pub max_minority: Option<u32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

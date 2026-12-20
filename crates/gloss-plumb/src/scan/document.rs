@@ -681,13 +681,13 @@ mod tests {
 }
 
 #[cfg(test)]
-mod prop {
+pub(crate) mod prop {
     use super::HeadingMark;
     use super::Span;
     use super::scan_document;
     use proptest::prelude::*;
 
-    fn document_text() -> impl Strategy<Value = String> {
+    pub(crate) fn document_text() -> impl Strategy<Value = String> {
         let token = prop_oneof![
             2 => Just("1.2 ".to_owned()),
             2 => Just("2.3.1 ".to_owned()),
@@ -699,6 +699,7 @@ mod prop {
             2 => Just("表3：".to_owned()),
             2 => Just("如图2-1所示".to_owned()),
             2 => Just("见表3".to_owned()),
+            2 => Just("见第2章".to_owned()),
             2 => Just("目次".to_owned()),
             2 => Just("总则……12".to_owned()),
             2 => Just("职责　　8".to_owned()),
