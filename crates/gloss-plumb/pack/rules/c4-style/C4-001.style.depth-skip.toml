@@ -1,0 +1,52 @@
+id = "C4-001.style.depth-skip"
+version = 2
+name = "层次跳级"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "heading"
+predicate = "skip"
+key = "level"
+
+[[basis]]
+standard = "编写格式惯例（无标准条款）"
+clause = "层次逐级展开"
+quote = "标题层次按级展开：一级之下先出二级，再出三级；直接跳到更深层次会让读者失去定位参照。\n"
+
+[[tests]]
+name = "反例·正文段首裸数字"
+input = "3 个月以来，项目进展顺利。\n1.1.1.1 职责分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·一级下直接三级"
+input = "1. 总则\n1.1.1 编制依据\n1.2 分工\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·隔正文行仍判"
+input = "1. 总则\n本部分规定适用范围。\n1.1.1.1 职责分工\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·逐级展开"
+input = "1. 总则\n1.1 人员\n1.1.1 职责\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·一级下直接二级"
+input = "1. 总则\n1.1 编制依据\n"
+expect_no_change = true
+expect_diagnostics = 0

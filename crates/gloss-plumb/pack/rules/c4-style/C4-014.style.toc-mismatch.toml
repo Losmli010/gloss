@@ -1,0 +1,33 @@
+id = "C4-014.style.toc-mismatch"
+version = 1
+name = "目次与标题不符"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "toc"
+predicate = "mismatch"
+
+[[basis]]
+standard = "编写格式惯例（无标准条款）"
+clause = "目次以正文为准"
+quote = "目次条目的编号与题名应与正文标题一致，正文修改后目次应同步更新。\n"
+
+[[tests]]
+name = "正例·目次题名与正文不符"
+input = "目次\n2.3 旧标题……12\n2.4 附则……15\n2.3 新标题\n2.4 附则\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·目次与正文一致（编号与题名都能对上）"
+input = "目次\n2.3 总则……12\n2.3 总则\n"
+expect_no_change = true
+expect_diagnostics = 0

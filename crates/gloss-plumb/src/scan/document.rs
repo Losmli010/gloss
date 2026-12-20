@@ -2,12 +2,14 @@
 //! 项与引注（工作包 7.1），每行带字符区间与结构属性；文献条目随文献批次接
 //! 入。入口收三样：适配器等长掩蔽后的全文、外部区域、标题层级与区间，标记
 //! 语言本身不进引擎——标题层级来自适配器标记，编号向量、序次形式、点号形
-//! 态从标题文字的行首编号模式解析；无标记文本按行首模式识别标题，只认章体
-//! 与多段点分阿拉伯两形，汉字序数行归列举项（有意判定，见记录文件）。逐行
-//! 分类一次走定：目次区、题注、列举、模式标题，行级表每行至多一行，天然有
-//! 序互不相交；引注按字符扫取，遇外部区域整段跳过；行级识别全部落在要素识
-//! 别子模块。坐标是字符下标，与掩蔽后的全文逐位对齐；适配器标记与外部区域
-//! 越界、乱序或重叠交回类型化错误，不静默截断、不静默排序。
+//! 态从标题文字的行首编号模式解析；无标记文本按行首模式识别标题，认章体、
+//! 多段点分阿拉伯与“数字加下脚点加空白”的单段三形（工作包 7.3 扩单段形：
+//! 浅层标题的行首形态进标题面，题名带句读或顿号、紧排形态归列举项），编号
+//! 标题的层级按段数折算，章体不折；汉字序数行归列举项（有意判定，见记录文
+//! 件）。逐行分类一次走定：目次区、题注、模式标题、列举，行级表每行至多一
+//! 行，天然有序互不相交；引注按字符扫取，遇外部区域整段跳过；行级识别全部
+//! 落在要素识别子模块。坐标是字符下标，与掩蔽后的全文逐位对齐；适配器标记
+//! 与外部区域越界、乱序或重叠交回类型化错误，不静默截断、不静默排序。
 
 mod elements;
 mod ordinals;
@@ -377,12 +379,12 @@ pub fn scan_document(
             out.captions.push(row);
             continue;
         }
-        if let Some(row) = elements::parse_item(chars, line) {
-            out.items.push(row);
-            continue;
-        }
         if let Some(row) = ordinals::parse_pattern_heading(chars, line.text) {
             out.headings.push(row);
+            continue;
+        }
+        if let Some(row) = elements::parse_item(chars, line) {
+            out.items.push(row);
         }
     }
     out.refs = elements::scan_references(chars, external);
@@ -523,18 +525,26 @@ mod tests {
                 MarkerForm::Han,
                 MarkerForm::Paren,
                 MarkerForm::Digit,
-                MarkerForm::Digit,
                 MarkerForm::Bullet,
                 MarkerForm::Digit,
-            ]
+            ],
+            "the dotted single-segment line is a heading under the 7.3 classification, \
+             not a list item"
         );
+        let heading = out
+            .headings()
+            .iter()
+            .find(|row| slice(raw, row.span()) == "3. 草莓")
+            .unwrap_or_else(|| panic!("the dotted single-segment line is a heading"));
+        assert_eq!(heading.level(), Some(1));
+        assert_eq!(heading.number(), &[3]);
         assert_eq!(out.items()[0].final_punct(), SentenceEnd::Semicolon);
         assert_eq!(out.items()[1].final_punct(), SentenceEnd::Period);
         assert_eq!(out.items()[2].final_punct(), SentenceEnd::Unmarked);
         assert_eq!(out.items()[3].final_punct(), SentenceEnd::Unmarked);
-        assert_eq!(out.items()[5].final_punct(), SentenceEnd::Question);
+        assert_eq!(out.items()[4].final_punct(), SentenceEnd::Question);
         assert_eq!(
-            out.items()[5].indent(),
+            out.items()[4].indent(),
             2,
             "fullwidth blanks count as indent"
         );

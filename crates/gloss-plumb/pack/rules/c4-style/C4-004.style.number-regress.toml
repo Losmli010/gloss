@@ -1,0 +1,47 @@
+id = "C4-004.style.number-regress"
+version = 1
+name = "标题编号回退"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "heading"
+predicate = "regress"
+key = "number"
+min_segments = 2
+
+[[basis]]
+standard = "结构完整性体例（无标准条款）"
+clause = "章条编号不倒序"
+quote = "章、条编号应按顺序排列，后项编号不小于前项。\n"
+
+[[tests]]
+name = "正例·混合串判型互斥"
+input = "2.1 总则\n2.3 分工\n2.2 附则\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·直接倒序"
+input = "3.2 甲\n3.1 乙\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·顺序正常"
+input = "2.1 总则\n2.2 分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·缺号不判回退"
+input = "2.1 总则\n2.3 分工\n"
+expect_no_change = true
+expect_diagnostics = 0

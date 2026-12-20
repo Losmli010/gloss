@@ -19,6 +19,10 @@ use crate::scan::document::{
 };
 
 use super::predicates;
+use super::sequence_shape::{
+    SequenceError, ceiling_shape, counterpart_shape, kind_shape, level_shape, numbered_shape,
+    run_shape, segment_shape,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -58,12 +62,34 @@ pub enum KeyName {
     Object,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum KindFilter {
+    Figure,
+    Table,
+    Formula,
+    Section,
+}
+
 #[derive(Debug, Clone)]
 pub struct SequenceBody {
     element: ElementName,
     predicate: PredicateName,
     key: Option<KeyName>,
     expected: Option<u32>,
+    of_kind: Option<KindFilter>,
+    min_segments: Option<u32>,
+    max_segments: Option<u32>,
+    ceiling: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SequenceParams {
+    pub expected: Option<u32>,
+    pub of_kind: Option<KindFilter>,
+    pub min_segments: Option<u32>,
+    pub max_segments: Option<u32>,
+    pub ceiling: Option<u32>,
 }
 
 impl SequenceBody {
@@ -71,8 +97,15 @@ impl SequenceBody {
         element: ElementName,
         predicate: PredicateName,
         key: Option<KeyName>,
-        expected: Option<u32>,
+        params: SequenceParams,
     ) -> Result<Self, SequenceError> {
+        let SequenceParams {
+            expected,
+            of_kind,
+            min_segments,
+            max_segments,
+            ceiling,
+        } = params;
         if expected.is_some_and(|count| count == 0) {
             return Err(SequenceError::ExpectedZero);
         }
@@ -86,11 +119,18 @@ impl SequenceBody {
             }
             PredicateName::Mismatch => counterpart_shape(element, key, expected)?,
         }
+        kind_shape(element, predicate, of_kind)?;
+        segment_shape(predicate, min_segments, max_segments)?;
+        ceiling_shape(element, predicate, key, ceiling)?;
         Ok(Self {
             element,
             predicate,
             key,
             expected,
+            of_kind,
+            min_segments,
+            max_segments,
+            ceiling,
         })
     }
 
@@ -110,6 +150,22 @@ impl SequenceBody {
         self.expected
     }
 
+    pub fn of_kind(&self) -> Option<KindFilter> {
+        self.of_kind
+    }
+
+    pub fn min_segments(&self) -> Option<u32> {
+        self.min_segments
+    }
+
+    pub fn max_segments(&self) -> Option<u32> {
+        self.max_segments
+    }
+
+    pub fn ceiling(&self) -> Option<u32> {
+        self.ceiling
+    }
+
     pub fn run(&self, chars: &[char], doc: &DocumentElements) -> Vec<Span> {
         match self.predicate {
             PredicateName::Gap | PredicateName::Repeat | PredicateName::Regress => {
@@ -125,7 +181,10 @@ impl SequenceBody {
                     .filter_map(|index| rows.get(index).map(|row| row.0))
                     .collect()
             }
-            PredicateName::Skip => self.run_scalar(doc, predicates::skip_positions),
+            PredicateName::Skip => match self.ceiling {
+                Some(depth) => self.run_ceiling(doc, depth),
+                None => self.run_scalar(doc, predicates::skip_positions),
+            },
             PredicateName::Dangling => self.run_scalar(doc, predicates::dangling_positions),
             PredicateName::Count => self.run_count(doc),
             PredicateName::Mismatch => self.mismatch_spans(chars, doc),
@@ -140,6 +199,16 @@ impl SequenceBody {
             .collect()
     }
 
+    fn run_ceiling(&self, doc: &DocumentElements, depth: u32) -> Vec<Span> {
+        let rows = scalar_rows(self.element, self.key.unwrap_or(KeyName::Level), doc);
+        rows.spans()
+            .iter()
+            .zip(rows.values())
+            .filter(|&(_, &level)| level > depth)
+            .map(|(span, _)| *span)
+            .collect()
+    }
+
     fn run_count(&self, doc: &DocumentElements) -> Vec<Span> {
         let rows = scalar_rows(self.element, self.key.unwrap_or(KeyName::Marker), doc);
         let expected = self.expected.unwrap_or(1);
@@ -150,7 +219,7 @@ impl SequenceBody {
     }
 
     fn vector_rows(&self, doc: &DocumentElements) -> Vec<(Span, Vec<u32>)> {
-        match self.element {
+        let rows: Vec<(Span, Vec<u32>)> = match self.element {
             ElementName::Heading => doc
                 .headings()
                 .iter()
@@ -160,142 +229,66 @@ impl SequenceBody {
             ElementName::Caption => doc
                 .captions()
                 .iter()
+                .filter(|row| kind_admits(self.of_kind, row.kind()))
                 .map(|row| (row.span(), super::counterpart::caption_vector(row)))
                 .collect(),
             ElementName::Reference => doc
                 .references()
                 .iter()
+                .filter(|row| object_admits(self.of_kind, row.object()))
                 .map(|row| (row.span(), row.number().to_vec()))
                 .collect(),
             _ => Vec::new(),
-        }
+        };
+        rows.into_iter()
+            .filter(|(_, vector)| {
+                self.min_segments
+                    .is_none_or(|floor| vector.len() as u32 >= floor)
+                    && self
+                        .max_segments
+                        .is_none_or(|roof| vector.len() as u32 <= roof)
+            })
+            .collect()
     }
 
     fn mismatch_spans(&self, chars: &[char], doc: &DocumentElements) -> Vec<Span> {
-        super::counterpart::mismatch_spans(self.element, chars, doc)
+        let in_bounds = |vector: &[u32]| {
+            self.min_segments
+                .is_none_or(|floor| vector.len() as u32 >= floor)
+                && self
+                    .max_segments
+                    .is_none_or(|roof| vector.len() as u32 <= roof)
+        };
+        super::counterpart::mismatch_rows(self.element, self.of_kind, chars, doc)
+            .into_iter()
+            .filter(|(_, vector)| in_bounds(vector))
+            .map(|(span, _)| span)
+            .collect()
     }
 }
 
-fn numbered_shape(
-    element: ElementName,
-    key: Option<KeyName>,
-    predicate: PredicateName,
-) -> Result<(), SequenceError> {
-    if !matches!(
-        element,
-        ElementName::Heading | ElementName::Caption | ElementName::Reference
-    ) {
-        return Err(SequenceError::ElementMismatch { element, predicate });
-    }
-    if key != Some(KeyName::Number) {
-        return Err(SequenceError::KeyMismatch { predicate, key });
-    }
-    Ok(())
+fn kind_admits(filter: Option<KindFilter>, kind: crate::scan::document::CaptionKind) -> bool {
+    use crate::scan::document::CaptionKind as K;
+    matches!(
+        (filter, kind),
+        (None, _)
+            | (Some(KindFilter::Figure), K::Figure)
+            | (Some(KindFilter::Table), K::Table)
+            | (Some(KindFilter::Formula), K::Formula)
+    )
 }
 
-fn level_shape(
-    element: ElementName,
-    key: Option<KeyName>,
-    predicate: PredicateName,
-) -> Result<(), SequenceError> {
-    if element != ElementName::Heading {
-        return Err(SequenceError::ElementMismatch { element, predicate });
-    }
-    if key != Some(KeyName::Level) {
-        return Err(SequenceError::KeyMismatch { predicate, key });
-    }
-    Ok(())
+fn object_admits(filter: Option<KindFilter>, object: crate::scan::document::RefObject) -> bool {
+    use crate::scan::document::RefObject as O;
+    matches!(
+        (filter, object),
+        (None, _)
+            | (Some(KindFilter::Figure), O::Figure)
+            | (Some(KindFilter::Table), O::Table)
+            | (Some(KindFilter::Formula), O::Formula)
+            | (Some(KindFilter::Section), O::Section)
+    )
 }
-
-fn run_shape(
-    element: ElementName,
-    key: Option<KeyName>,
-    predicate: PredicateName,
-    expected: Option<u32>,
-) -> Result<(), SequenceError> {
-    if element != ElementName::Item {
-        return Err(SequenceError::ElementMismatch { element, predicate });
-    }
-    if key != Some(KeyName::Marker) {
-        return Err(SequenceError::KeyMismatch { predicate, key });
-    }
-    if predicate == PredicateName::Count && expected.is_none() {
-        return Err(SequenceError::CountNeedsExpected);
-    }
-    if predicate == PredicateName::Dangling && expected.is_some() {
-        return Err(SequenceError::ExpectedStray);
-    }
-    Ok(())
-}
-
-fn counterpart_shape(
-    element: ElementName,
-    key: Option<KeyName>,
-    expected: Option<u32>,
-) -> Result<(), SequenceError> {
-    if !matches!(
-        element,
-        ElementName::Toc | ElementName::Reference | ElementName::Caption
-    ) {
-        return Err(SequenceError::ElementMismatch {
-            element,
-            predicate: PredicateName::Mismatch,
-        });
-    }
-    if key.is_some() {
-        return Err(SequenceError::KeyOnMismatch);
-    }
-    if expected.is_some() {
-        return Err(SequenceError::ExpectedStray);
-    }
-    Ok(())
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SequenceError {
-    ElementMismatch {
-        element: ElementName,
-        predicate: PredicateName,
-    },
-    KeyMismatch {
-        predicate: PredicateName,
-        key: Option<KeyName>,
-    },
-    CountNeedsExpected,
-    ExpectedStray,
-    ExpectedZero,
-    KeyOnMismatch,
-}
-
-impl core::fmt::Display for SequenceError {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            Self::ElementMismatch { element, predicate } => write!(
-                f,
-                "the {predicate:?} predicate does not judge {element:?} elements"
-            ),
-            Self::KeyMismatch { predicate, key } => {
-                write!(
-                    f,
-                    "the {predicate:?} predicate does not read the key {key:?}"
-                )
-            }
-            Self::CountNeedsExpected => {
-                write!(
-                    f,
-                    "the count predicate must declare the expected run length"
-                )
-            }
-            Self::ExpectedStray => {
-                write!(f, "the expected length rides on the count predicate only")
-            }
-            Self::ExpectedZero => write!(f, "the expected length must be at least one"),
-            Self::KeyOnMismatch => write!(f, "the mismatch predicate reads no key"),
-        }
-    }
-}
-
-impl std::error::Error for SequenceError {}
 
 #[derive(Default)]
 pub(crate) struct KeyRows {
@@ -494,8 +487,16 @@ mod tests {
         key: Option<KeyName>,
         expected: Option<u32>,
     ) -> SequenceBody {
-        SequenceBody::try_new(element, predicate, key, expected)
-            .unwrap_or_else(|error| panic!("fixture sequence body must build: {error}"))
+        SequenceBody::try_new(
+            element,
+            predicate,
+            key,
+            SequenceParams {
+                expected,
+                ..SequenceParams::default()
+            },
+        )
+        .unwrap_or_else(|error| panic!("fixture sequence body must build: {error}"))
     }
 
     fn bounds(chars: &[char], spans: &[Span]) -> Vec<String> {
@@ -506,29 +507,22 @@ mod tests {
     }
 
     #[test]
-    fn constructor_refuses_mismatched_elements_and_keys() {
+    fn constructor_refuses_elements_the_predicates_do_not_judge() {
         let rejected = SequenceBody::try_new(
             ElementName::Item,
             PredicateName::Repeat,
             Some(KeyName::Number),
-            None,
+            SequenceParams::default(),
         );
         assert!(matches!(
             rejected,
             Err(SequenceError::ElementMismatch { .. })
         ));
         let rejected = SequenceBody::try_new(
-            ElementName::Heading,
-            PredicateName::Repeat,
-            Some(KeyName::Level),
-            None,
-        );
-        assert!(matches!(rejected, Err(SequenceError::KeyMismatch { .. })));
-        let rejected = SequenceBody::try_new(
             ElementName::Item,
             PredicateName::Skip,
             Some(KeyName::Level),
-            None,
+            SequenceParams::default(),
         );
         assert!(matches!(
             rejected,
@@ -538,17 +532,28 @@ mod tests {
             ElementName::Item,
             PredicateName::Mismatch,
             Some(KeyName::Marker),
-            None,
+            SequenceParams::default(),
         );
         assert!(matches!(
             rejected,
             Err(SequenceError::ElementMismatch { .. })
         ));
+    }
+
+    #[test]
+    fn constructor_refuses_keys_the_predicates_do_not_read() {
+        let rejected = SequenceBody::try_new(
+            ElementName::Heading,
+            PredicateName::Repeat,
+            Some(KeyName::Level),
+            SequenceParams::default(),
+        );
+        assert!(matches!(rejected, Err(SequenceError::KeyMismatch { .. })));
         let rejected = SequenceBody::try_new(
             ElementName::Toc,
             PredicateName::Mismatch,
             Some(KeyName::Leader),
-            None,
+            SequenceParams::default(),
         );
         assert!(matches!(rejected, Err(SequenceError::KeyOnMismatch)));
         let message = SequenceError::KeyOnMismatch.to_string();
@@ -564,21 +569,30 @@ mod tests {
             ElementName::Item,
             PredicateName::Count,
             Some(KeyName::Marker),
-            None,
+            SequenceParams {
+                expected: None,
+                ..SequenceParams::default()
+            },
         );
         assert!(matches!(rejected, Err(SequenceError::CountNeedsExpected)));
         let rejected = SequenceBody::try_new(
             ElementName::Item,
             PredicateName::Dangling,
             Some(KeyName::Marker),
-            Some(3),
+            SequenceParams {
+                expected: Some(3),
+                ..SequenceParams::default()
+            },
         );
         assert!(matches!(rejected, Err(SequenceError::ExpectedStray)));
         let rejected = SequenceBody::try_new(
             ElementName::Item,
             PredicateName::Count,
             Some(KeyName::Marker),
-            Some(0),
+            SequenceParams {
+                expected: Some(0),
+                ..SequenceParams::default()
+            },
         );
         assert!(matches!(rejected, Err(SequenceError::ExpectedZero)));
         let kept = body(
@@ -621,8 +635,9 @@ mod tests {
         );
         assert_eq!(
             bounds(&chars, &gap.run(&chars, &doc)),
-            vec!["2.3 职责", "2.5 保障", "2.5 附则", "2.4 附表"],
-            "every row that is not the immediate successor is reported"
+            vec!["2.1 布局"],
+            "set semantics report the anchor whose missing successor never reappears; \
+             the mixed tail defers to the regress face and the twin to the repeat face"
         );
         let regress = body(
             ElementName::Heading,
@@ -632,8 +647,8 @@ mod tests {
         );
         assert_eq!(
             bounds(&chars, &regress.run(&chars, &doc)),
-            vec!["2.4 附表"],
-            "the row after the twin regresses"
+            vec!["2.5 保障", "2.5 附则"],
+            "each anchor with a smaller same-parent tail later is reported once"
         );
     }
 
@@ -744,7 +759,7 @@ mod tests {
 mod prop {
     use super::{
         CaptionKind, DocumentElements, ElementName, KeyName, PredicateName, RefObject,
-        SequenceBody, Span,
+        SequenceBody, SequenceParams, Span,
     };
     use crate::scan::document;
     use crate::scan::document::prop::document_text;
@@ -760,6 +775,17 @@ mod prop {
         ]
     }
 
+    fn carries_reference(caption: &crate::scan::document::Caption, number: &[u32]) -> bool {
+        match number {
+            [bare] => caption.number() == *bare || caption.chapter() == Some(*bare),
+            [chapter, ..] => {
+                caption.chapter() == Some(*chapter)
+                    || crate::r#match::counterpart::caption_vector(caption) == number
+            }
+            _ => crate::r#match::counterpart::caption_vector(caption) == number,
+        }
+    }
+
     fn title_is_suffix(chars: &[char], outer: Span, inner: Span) -> bool {
         let inner_len = inner.end() - inner.start();
         inner_len > 0
@@ -772,52 +798,70 @@ mod prop {
             ElementName::Toc => doc
                 .toc_entries()
                 .iter()
-                .filter(|entry| {
-                    !doc.headings()
-                        .iter()
-                        .any(|heading| title_is_suffix(chars, entry.title(), heading.title()))
-                })
+                .filter(|entry| !oracle_toc_covered(chars, doc, entry.title()))
                 .map(|entry| entry.span())
                 .collect(),
             ElementName::Reference => doc
                 .references()
                 .iter()
-                .filter(|reference| match reference.object() {
-                    RefObject::Section => !doc
-                        .headings()
-                        .iter()
-                        .any(|heading| heading.number() == reference.number()),
-                    object => !doc.captions().iter().any(|caption| {
-                        let kind = match object {
-                            RefObject::Figure => CaptionKind::Figure,
-                            RefObject::Table => CaptionKind::Table,
-                            _ => CaptionKind::Formula,
-                        };
-                        caption.kind() == kind
-                            && crate::r#match::counterpart::caption_vector(caption)
-                                == reference.number()
-                    }),
-                })
+                .filter(|reference| !oracle_reference_covered(doc, reference))
                 .map(|reference| reference.span())
                 .collect(),
             ElementName::Caption => doc
                 .captions()
                 .iter()
-                .filter(|caption| {
-                    let identity = crate::r#match::counterpart::caption_vector(caption);
-                    let want = match caption.kind() {
-                        CaptionKind::Figure => RefObject::Figure,
-                        CaptionKind::Table => RefObject::Table,
-                        CaptionKind::Formula => RefObject::Formula,
-                    };
-                    !doc.references().iter().any(|reference| {
-                        reference.object() == want && reference.number() == identity
-                    })
-                })
+                .filter(|caption| !oracle_caption_covered(doc, caption))
                 .map(|caption| caption.span())
                 .collect(),
             _ => Vec::new(),
         }
+    }
+
+    fn oracle_toc_covered(chars: &[char], doc: &DocumentElements, title: Span) -> bool {
+        doc.headings()
+            .iter()
+            .any(|heading| title_is_suffix(chars, title, heading.title()))
+    }
+
+    fn oracle_reference_covered(
+        doc: &DocumentElements,
+        reference: &crate::scan::document::Reference,
+    ) -> bool {
+        match reference.object() {
+            RefObject::Section => {
+                let parent_len = reference.number().len().saturating_sub(1);
+                doc.headings().iter().any(|heading| {
+                    heading.span().start() >= reference.span().end()
+                        && heading.number().len() == reference.number().len()
+                        && heading
+                            .number()
+                            .starts_with(&reference.number()[..parent_len])
+                })
+            }
+            object => doc.captions().iter().any(|caption| {
+                let kind = match object {
+                    RefObject::Figure => CaptionKind::Figure,
+                    RefObject::Table => CaptionKind::Table,
+                    _ => CaptionKind::Formula,
+                };
+                caption.kind() == kind && carries_reference(caption, reference.number())
+            }),
+        }
+    }
+
+    fn oracle_caption_covered(
+        doc: &DocumentElements,
+        caption: &crate::scan::document::Caption,
+    ) -> bool {
+        let identity = crate::r#match::counterpart::caption_vector(caption);
+        let want = match caption.kind() {
+            CaptionKind::Figure => RefObject::Figure,
+            CaptionKind::Table => RefObject::Table,
+            CaptionKind::Formula => RefObject::Formula,
+        };
+        doc.references()
+            .iter()
+            .any(|reference| reference.object() == want && reference.number() == identity)
     }
 
     proptest! {
@@ -829,7 +873,13 @@ mod prop {
             let chars: Vec<char> = raw.chars().collect();
             let doc = document::scan_document(&chars, &[], &[])
                 .unwrap_or_else(|error| panic!("scan must build on arbitrary documents: {error}"));
-            let judged = SequenceBody::try_new(element, PredicateName::Mismatch, None, None);
+            let judged =
+                SequenceBody::try_new(
+                element,
+                PredicateName::Mismatch,
+                None,
+                SequenceParams::default(),
+            );
             let outcome = match judged {
                 Ok(body) => body.run(&chars, &doc),
                 Err(_) => Vec::new(),
@@ -847,11 +897,14 @@ mod prop {
             let doc = document::scan_document(&chars, &[], &[])
                 .unwrap_or_else(|error| panic!("scan must build on arbitrary documents: {error}"));
             let body = SequenceBody::try_new(
-                ElementName::Heading,
-                PredicateName::Repeat,
-                Some(KeyName::Number),
-                None,
-            )
+            ElementName::Heading,
+            PredicateName::Repeat,
+            Some(KeyName::Number),
+            SequenceParams {
+                expected: None,
+                ..SequenceParams::default()
+            },
+        )
             .unwrap_or_else(|error| panic!("the heading repeat body must build: {error}"));
             let rows: Vec<Vec<u32>> = doc
                 .headings()

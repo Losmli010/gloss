@@ -1,0 +1,53 @@
+id = "C4-002.style.number-gap"
+version = 1
+name = "标题编号断档"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "heading"
+predicate = "gap"
+key = "number"
+min_segments = 2
+
+[[basis]]
+standard = "结构完整性体例（无标准条款）"
+clause = "章条编号不空缺"
+quote = "章、条编号应连续，不空缺、不重复。\n"
+
+[[tests]]
+name = "正例·同层缺号"
+input = "2.1 总则\n2.3 分工\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·多段父编号下缺号"
+input = "2.3.1 总则\n2.3.3 附则\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·连续编号"
+input = "2.1 总则\n2.2 分工\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·混合串判型让位回退"
+input = "2.1 总则\n2.3 分工\n2.2 附则\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·两位尾号不冒充一位"
+input = "2.1 总则\n2.20 附则\n2.3 分工\n"
+expect_no_change = true
+expect_diagnostics = 1

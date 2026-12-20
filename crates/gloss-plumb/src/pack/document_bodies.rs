@@ -5,7 +5,7 @@
 //! 面声明由形状核验件先判，本环不问。
 
 use crate::r#match::Matcher;
-use crate::r#match::sequence::SequenceBody;
+use crate::r#match::sequence::{SequenceBody, SequenceParams};
 use crate::r#match::tally::{DEFAULT_MAX_MINORITY_PERMILLE, DEFAULT_MIN_EACH, TallyBody};
 
 use super::error::{PackError, PackFailure};
@@ -34,8 +34,19 @@ pub(super) fn sequence_body(file: &super::parse::RuleFile) -> Result<Matcher, Pa
             "the predicate must be declared".to_owned(),
         )
     })?;
-    let body = SequenceBody::try_new(element, predicate, source.key, source.expected)
-        .map_err(|error| matcher_error(file, "match", error.to_string()))?;
+    let body = SequenceBody::try_new(
+        element,
+        predicate,
+        source.key,
+        SequenceParams {
+            expected: source.expected,
+            of_kind: source.of_kind,
+            min_segments: source.min_segments,
+            max_segments: source.max_segments,
+            ceiling: source.ceiling,
+        },
+    )
+    .map_err(|error| matcher_error(file, "match", error.to_string()))?;
     Ok(Matcher::Sequence(body))
 }
 
@@ -57,7 +68,7 @@ pub(super) fn tally_body(file: &super::parse::RuleFile) -> Result<Matcher, PackE
     })?;
     let min_each = source.min_each.unwrap_or(DEFAULT_MIN_EACH);
     let max_minority = source.max_minority.unwrap_or(DEFAULT_MAX_MINORITY_PERMILLE);
-    let body = TallyBody::try_new(element, key, min_each, max_minority)
+    let body = TallyBody::try_new(element, key, min_each, max_minority, source.camps.clone())
         .map_err(|error| matcher_error(file, "match", error.to_string()))?;
     Ok(Matcher::Tally(body))
 }

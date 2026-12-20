@@ -1,0 +1,45 @@
+id = "C4-037.style.list-indent-consistency"
+version = 2
+name = "列举缩进不一致"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "E"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "tally"
+element = "item"
+key = "indent"
+min_each = 1
+max_minority = 500
+camps = [2, 4]
+
+[[basis]]
+standard = "排版惯例（无标准条款）"
+clause = "列举项缩进的体例一致性"
+quote = "列举项的段首缩进应全文统一（如两全角空格或四半角空格取其一）；\n忽深忽浅说明缩进未统一，应按多数体例归一。\n"
+
+[[tests]]
+name = "正例·两派并见未成派"
+input = "任务分解如下：\n　　（一）加强领导；\n　　（二）落实责任；\n    （三）督促检查。\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·单侧缩进（全文统一）"
+input = "任务分解如下：\n　　（一）加强领导；\n　　（二）落实责任。\n"
+expect_no_change = true
+
+[[tests]]
+name = "反例·无缩进"
+input = "任务分解如下：\n（一）加强领导；\n（二）落实责任。\n"
+expect_no_change = true
+
+[[tests]]
+name = "反例·普通段首缩进不构成命中"
+input = "会议听取了汇报。\n　　下一步要抓紧落实。\n    同步做好记录。\n"
+expect_no_change = true

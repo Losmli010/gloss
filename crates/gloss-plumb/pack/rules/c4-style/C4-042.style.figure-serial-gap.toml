@@ -1,0 +1,61 @@
+id = "C4-042.style.figure-serial-gap"
+version = 1
+name = "图序断档"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "caption"
+predicate = "gap"
+key = "number"
+of_kind = "figure"
+min_segments = 1
+max_segments = 1
+
+[[basis]]
+standard = "GB/T 7713.1—2025"
+clause = "5.3.2（图）"
+quote = "图应具有“自明性”，且随文出现。图应有编号。图的编号由“图”和从“1”开始的\n阿拉伯数字组成，图较多时，可分章编号。图宜有图题，图题即图的名称，\n置于图的编号之后。图的编号和图题应置于图下方。\n"
+
+[[tests]]
+name = "正例·纯缺号"
+input = "图1 流程\n图2 流程\n图4 流程\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·引用行隔断的断档"
+input = "各梯队构成如下图。\n图1 构成\n见下图。\n图2 分布\n见下图。\n图4 变化\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·连续系列不报"
+input = "图1 流程\n图2 流程\n图3 流程\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·混合串集合判据让位"
+input = "图1 流程\n图3 流程\n图2 流程\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·表系列不归本条"
+input = "表1 数据\n表2 数据\n表4 数据\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·目次行不作题注判型"
+input = "图1 流程……12\n图2 流程……15\n图4 流程……20\n"
+expect_no_change = true
+expect_diagnostics = 0

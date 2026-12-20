@@ -211,6 +211,7 @@ FREE_STANDING_RECORDS = frozenset(
         "kani_selective_proofs",
         "lookahead_rewrite_ledger",
         "norm_divergence_ledger",
+        "c4_style_migration_ledger",
     }
 )
 

@@ -136,7 +136,7 @@ TAG_FENCE_LANGS = frozenset({"html", "xml", "svg"})
 FENCE_COMMENT_LANGS = HASH_FENCE_LANGS | SLASH_FENCE_LANGS | TAG_FENCE_LANGS
 
 # 各门禁共用的行尾放行标记：紧贴所在行并注明缘由即豁免
-MARKER = re.compile(r"\b(?:secrets|lines|i18n|constraints|deps|langspec):allow\b")
+MARKER = re.compile(r"\b(?:secrets|lines|i18n|constraints|deps|langspec|bootstrap):allow\b")
 
 # 列表与引用记号：段落头的有序列表记号，顿号是中文序号的点形态——结构记号
 # 正则住代码（计划 §7.3），字面量随 langspec:allow 放行

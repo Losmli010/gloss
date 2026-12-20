@@ -1,0 +1,41 @@
+id = "C4-015.style.xref-mismatch"
+version = 1
+name = "交叉引用编号悬空"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "info"
+authority = "E"
+confidence = 85
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "reference"
+predicate = "mismatch"
+of_kind = "section"
+min_segments = 2
+
+[[basis]]
+standard = "编写格式惯例（无标准条款）"
+clause = "交叉引用应指向实际存在的编号"
+quote = "正文中「见X.X节」一类引用所指编号应在文中实际存在。\n"
+
+[[tests]]
+name = "正例·引用层后文无承接"
+input = "2.3 考核办法\n见2.3.1节。\n3.1 附则\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·目标层仍在后文"
+input = "2.1 总则\n见2.3节。\n2.3 考核办法\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·同父其他标题仍在后文"
+input = "2.1 总则\n见2.3节。\n2.4 附则\n"
+expect_no_change = true
+expect_diagnostics = 0

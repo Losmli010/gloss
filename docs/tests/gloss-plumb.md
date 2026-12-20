@@ -331,7 +331,7 @@
 | --- | --- | --- | --- |
 | repeat_reports_every_later_twin_and_spares_first_occurrences | 判据·重复 | 给定含两对同值编号向量的序列与单条、空序列，当 `repeat_positions`，则后现的每个同值序位放报、首现与独条不报——首序位无前驱 | 2026-12-20 |
 | gap_accepts_the_three_successor_forms_and_reports_the_rest | 判据·断档 | 给定同长末段加一、加深段全一、升层加一三形紧后继链与同深跳号、越段回跳的反例，当 `gap_positions`，则三形链不报、跳号与回跳各在后者放报 | 2026-12-20 |
-| regress_follows_lexicographic_order_across_depths | 判据·回退 | 给定降号、降层、跨层回退与加深前缀、等值两形正例，当 `regress_positions`，则字典序更小者在后者放报、前缀加深与等值不报 | 2026-12-20 |
+| regress_reports_anchors_with_a_smaller_same_parent_tail_later | 判据·回退（顺序集合判） | 给定同父降号、加深前缀、等值、换父与超枚举界尾段五形，当 `regress_positions`，则锚位之后存在同父同长更小尾段的锚位放报、加深前缀与等值与换父不报、界外尾段不判 | 2026-12-20 |
 | skip_reports_only_deeper_than_one_level | 判据·越级 | 给定逐级、回退与跳两级的层级串，当 `skip_positions`，则只跳过一级以上者在后者放报，逐级与回退不报；单条与空序列空态 | 2026-12-20 |
 | dangling_reports_isolated_values_but_never_at_the_ends | 判据·悬空 | 给定孤立键值夹在两异值之间的序列、两端异值与全同值序列，当 `dangling_positions`，则只前后皆异者放报——序列两端不判 | 2026-12-20 |
 | count_reports_whole_runs_whose_length_misses_the_declared_count | 判据·计数 | 给定三段等值连续段与期望项数三、二、一各一遍，当 `count_positions`，则段长不等于期望的整段放报、相等段静默——不挑首项 | 2026-12-20 |
@@ -356,7 +356,8 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| constructor_refuses_mismatched_elements_and_keys | 要素×谓词×键相称矩阵 | 给定五类不相称组合（编号族认列举项、重复读层级、越级认列举项、对不上认列举项、对不上带键），当 `SequenceBody::try_new`，则各交回点名的类型化错误且消息可读 | 2026-12-20 |
+| constructor_refuses_elements_the_predicates_do_not_judge | 相称矩阵的要素拒绝 | 给定列举项上的重号、越级与对不上三类错配构造，当 `SequenceBody::try_new`，则各交回要素不相称的类型化错误 | 2026-12-20 |
+| constructor_refuses_keys_the_predicates_do_not_read | 相称矩阵的键拒绝 | 给定重号带层级键与对不上带引导键的两类错配构造，当 `SequenceBody::try_new`，则各交回键不相称的类型化错误且消息点名谓词 | 2026-12-20 |
 | constructor_refuses_parameter_violations_and_keeps_the_legal_shape | 参数规则与合法构造 | 给定计数缺期望项数、悬空带期望项数与期望项数为零三类组合加一类合法构造，当 `SequenceBody::try_new`，则各交回点名的类型化错误、合法者逐字段读回 | 2026-12-20 |
 | sequence_projection_runs_gap_and_repeat_over_scanned_headings | 要素表投影与谓词衔接 | 给定含重复、跳号与回退的标题序列，当投影编号向量并跑三谓词，则报出区间即要素行区间、内容逐条对上 | 2026-12-20 |
 | sequence_runs_over_scanned_items_for_dangling_and_counts | 列举项上的悬空与计数 | 给定孤立标记夹在两异值之间与各长度连续段的列举序列，当悬空与计数判定，则孤立项放报、段长不等于期望的整段放报 | 2026-12-20 |
@@ -384,9 +385,10 @@
 | tally_reports_the_qualifying_minority_elements | 开票报少数派 | 给定三票多数派加两票少数派的列举标记分布（每派下限二、门槛五百千分），当全文计票，则少数派各要素的区间按文档序放报、两派计数按首见序读回 | 2026-12-20 |
 | tally_stays_silent_without_a_clear_majority | 开票·并列不开票 | 给定两派各两票的并列分布，当全文计票，则最高票并列时静默——无明确多数派不判谁改谁 | 2026-12-20 |
 | tally_stays_silent_when_a_camp_misses_the_per_camp_floor | 开票·每派下限 | 给定三票加一票的分布（单票不成派），当全文计票，则不足每派下限的分布静默——孤例不是第二种写法 | 2026-12-20 |
+| declared_camps_keep_off_list_values_off_the_ballot | 参判票值声明 | 给定两全角、四半角与顶格列举项混排的文档，当按缩进键计票，则无声明时顶格项参与投票、声明票值二与四后只有两派投票且少数派区间放报、空声明清单交回类型化错误 | 2026-12-20 |
 | tally_respects_the_permille_ceiling_on_the_minority_share | 开票·千分门槛 | 给定少数派占比九分之四的分布，当门槛五百千分时放报、门槛四百千分时静默，则占比判定逐档成立——门槛是千分数，不用浮点 | 2026-12-20 |
 | constructor_refuses_unscalable_keys_and_out_of_range_parameters | 构造拒收面 | 给定编号键、要素与键不相称、每派下限为零、门槛为零与越过千分的组合，当 `TallyBody::try_new`，则各交回点名的类型化错误且消息点名界；合法者逐字段读回 | 2026-12-20 |
-| tallied_levels_vote_only_over_marked_headings | 票面归属缺键不投票 | 给定带标记标题加模式标题的文档，当按层级键计票，则无层级的行不上选票、计数只含带键行 | 2026-12-20 |
+| tallied_levels_read_marks_and_the_inferred_pattern_level | 票面归属随层级来源 | 给定带标记标题加模式标题加章体标题的文档，当按层级键计票，则标记行按声明层级、模式行按段数折算层级上选票，章体行无层级不上选票 | 2026-12-20 |
 | tally_camps_count_exactly_the_per_element_attribution | 性质·计票一致 | 给定随机文档与全部可计票键组合，当全文计票的两派计数与逐要素归属折叠对拍，则逐派计数相同且总票数等于要素数——每要素恰投一票 | 2026-12-20 |
 
 ### `crates/gloss-plumb/src/pack/document_tests.rs`
@@ -528,7 +530,7 @@
 | --- | --- | --- | --- |
 | marked_headings_carry_level_number_vector_and_forms | 适配器标记标题的属性折出 | 给定掩蔽文本与两枚标题标记，当扫描文档要素，则每枚标记一行标题：层级原样读回、编号向量按段折出、序次形式与点号形态按分隔记号归类、编号与题名间空格读回、题名区间取编号后首个非空白起 | 2026-12-20 |
 | pattern_headings_detect_chapter_and_dotted_numbering_without_marks | 无标记文本的模式标题 | 给定章体行与多段点分阿拉伯行加一行正文，当无标记扫描，则两行各出一行标题（层级未知置空）、正文行不认领，单段与汉字序数行不进标题表 | 2026-12-20 |
-| list_items_read_marker_form_indent_and_final_punct | 列举项的三件属性 | 给定数字、汉字序数、括号序次与圆点四形加缩进行的列举文本，当逐行识别，则标记形态、缩进宽度（全角空格计一）与句末标点逐行读回，无标点行记未标 | 2026-12-20 |
+| list_items_read_marker_form_indent_and_final_punct | 列举标记缩进与句末标点的读出面 | 给定顿号、括号、数字加点、圈点与缩进列举行的文档，当扫描，则各标记形态与缩进逐位读回；单段下脚点加空白的行归标题（工作包 7.3 分类次序调整），题名带句读或顿号收尾的照归列举 | 2026-12-20 |
 | captions_read_kind_chapter_prefix_ending_and_formula_tail | 题注行的事实行 | 给定图表行首题注（带章前缀、冒号结尾、空格结尾与行尾收束）与含数学记号的行尾括号编号行，当识别，则种类、编号、章前缀、行序与结尾形态逐行读回，行尾括号编号折出章前缀 | 2026-12-20 |
 | toc_entries_open_at_the_region_marker_and_read_leader_and_page | 目次区的开合与条目 | 给定“目次”开行加点线引导与空格引导两形条目、一条正文与一行题注，当逐行走定，则开行后两条目读出标题文字、页码与引导形态，正文行闭合目次区，其后题注行归题注表 | 2026-12-20 |
 | references_read_object_number_pairs_and_skip_opaque_regions | 引注的触发词判读与掩蔽 | 给定如图、详见、按式、见第几章与见几几节五形加反引号掩蔽区，当字符级扫描，则五种被引对象与编号向量逐条读回，掩蔽区内的触发词不产出，命中区间不越入掩蔽 | 2026-12-20 |
@@ -662,6 +664,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、语义通道规则的引导动作随行下发、缺引导的机械规则不带动作字段逐字节符合 | 2026-12-15 |
+| check_routes_headings_marked_lines_through_the_document_path | 整篇输入行的路由 | 给定字段档案加标题标记非空与空的两行同文本，当逐行审计，则两行发现逐位一致（整篇路径重现字段发现）、标记起止倒置交回用法错退出六十四 | 2026-12-20 |
 | check_masks_findings_inside_opaque_regions | 外部区域随行压制发现 | 给定命中完全被外部区域覆盖的输入行，当喂进程，则发现行空——诊断不在外部区域里报 | 2026-12-14 |
 | check_rejects_unknown_profiles_with_the_usage_exit | 档案不在包内归用法错 | 给定包内不存在的档案号，当喂进程，则退出码六十四、标准错误点名档案 | 2026-12-14 |
 | check_rejects_malformed_input_lines_with_the_usage_exit | 行形态问题归用法错 | 给定缺字段、目标语言表外、外部区域倒置与越界四类输入行，当喂进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-14 |

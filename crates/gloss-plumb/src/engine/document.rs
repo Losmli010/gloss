@@ -191,7 +191,7 @@ mod tests {
     use crate::engine::rule::{CompiledConstraints, CompiledEmit, CompiledRule, Status};
     use crate::r#match::{
         CharsBody, ElementName, KeyName, Matcher, PredicateName, Rule, Scope, SequenceBody,
-        TallyBody, TargetLang,
+        SequenceParams, TallyBody, TargetLang,
     };
     use crate::scan::class::Sheets;
 
@@ -266,14 +266,14 @@ mod tests {
         key: Option<KeyName>,
     ) -> Matcher {
         Matcher::Sequence(
-            SequenceBody::try_new(element, predicate, key, None)
+            SequenceBody::try_new(element, predicate, key, SequenceParams::default())
                 .unwrap_or_else(|error| panic!("fixture sequence body must build: {error}")),
         )
     }
 
     fn tally_body(element: ElementName, key: KeyName) -> Matcher {
         Matcher::Tally(
-            TallyBody::try_new(element, key, 2, 500)
+            TallyBody::try_new(element, key, 2, 500, None)
                 .unwrap_or_else(|error| panic!("fixture tally body must build: {error}")),
         )
     }

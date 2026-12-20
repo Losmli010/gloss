@@ -12,6 +12,7 @@ use super::elements::{at, title_span};
 
 const HAN_DIGITS: [char; 10] = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']; // langspec:allow 汉字序数用字，文档结构判据常量非字符判定事实
 const CHAPTER_TAILS: [char; 3] = ['章', '节', '篇']; // langspec:allow 章体收尾字，文档结构判据常量
+const TITLE_PUNCT: [char; 5] = ['，', '。', '！', '？', '；']; // langspec:allow 单段标题题名排除句读，文档结构判据常量
 
 pub(super) struct OrdinalTail {
     pub(super) tail: usize,
@@ -30,18 +31,54 @@ pub(super) fn parse_ordinal(chars: &[char], text: Span) -> Option<OrdinalTail> {
 
 pub(super) fn parse_pattern_heading(chars: &[char], text: Span) -> Option<Heading> {
     let (start, end) = (text.start(), text.end());
-    let found =
-        chapter_ordinal(chars, start, end).or_else(|| digit_ordinal(chars, start, end, 2))?;
+    if super::elements::leader_marked(chars, Span::new(start, end).ok()?) {
+        return None;
+    }
+    let found = chapter_ordinal(chars, start, end).or_else(|| digit_heading(chars, start, end))?;
+    let level = match found.form {
+        OrdinalForm::Chapter => None,
+        _ => Some(u32::try_from(found.number.len()).ok()?),
+    };
     let spaced = at(chars, found.tail).is_some_and(char::is_whitespace);
+    let title = title_span(chars, found.tail, end)?;
+    if title.end() > title.start()
+        && chars
+            .get(title.start()..title.end())?
+            .iter()
+            .all(|mark| mark.is_ascii_digit() || *mark == '.')
+    {
+        // langspec:allow 标题题名非空守卫，文档结构判据常量
+        return None;
+    }
     Some(Heading {
         span: text,
-        level: None,
+        level,
         number: found.number,
         ordinal: found.form,
         dot_form: found.dot,
         spaced,
-        title: title_span(chars, found.tail, end)?,
+        title,
     })
+}
+
+fn digit_heading(chars: &[char], start: usize, end: usize) -> Option<OrdinalTail> {
+    let found = digit_ordinal(chars, start, end, 1)?;
+    if found.number.len() == 1 {
+        if !matches!(found.dot, DotForm::Dot | DotForm::FullStop) {
+            return None;
+        }
+        if !at(chars, found.tail).is_some_and(char::is_whitespace) {
+            return None;
+        }
+        if chars
+            .get(found.tail..end)?
+            .iter()
+            .any(|mark| TITLE_PUNCT.contains(mark))
+        {
+            return None;
+        }
+    }
+    Some(found)
 }
 
 fn chapter_ordinal(chars: &[char], start: usize, end: usize) -> Option<OrdinalTail> {

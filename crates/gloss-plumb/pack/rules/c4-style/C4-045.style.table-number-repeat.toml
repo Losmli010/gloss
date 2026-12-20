@@ -1,0 +1,43 @@
+id = "C4-045.style.table-number-repeat"
+version = 1
+name = "表号重复"
+category = "format"
+targets = ["zh"]
+scope = "document"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 90
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "caption"
+predicate = "repeat"
+key = "number"
+of_kind = "table"
+min_segments = 1
+max_segments = 1
+
+[[basis]]
+standard = "GB/T 7713.1—2025"
+clause = "5.3.3（表）"
+quote = "表应具有“自明性”，且随文出现。表应有编号。表的编号由“表”和从“1”开始的\n阿拉伯数字组成，表较多时，可分章编号。表宜有表题，表题即表的名称，\n置于表的编号之后。表的编号和表题应置于表上方。\n"
+
+[[tests]]
+name = "正例·同号重复"
+input = "表1 数据\n表2 数据\n表2 复核\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·连续编号不报"
+input = "表1 数据\n表2 数据\n表3 数据\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·图系列不归本条"
+input = "图1 流程\n图2 流程\n图2 汇总\n"
+expect_no_change = true
+expect_diagnostics = 0
