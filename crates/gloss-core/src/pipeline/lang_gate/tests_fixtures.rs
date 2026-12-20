@@ -1,8 +1,11 @@
-//! 判定器测试夹具：适配器测试模块共用的最小构造器——判定结果到类别集合
-//! 的折算、两类结构化产物的构造与在场断言。仅在测试编译（声明点开关测试
-//! 编译）可见，生产构建不含本件；测试的验收意图随测试模块的记录文件。
+//! 判定器测试夹具：判定器各内联测试模块共用的最小构造器——判定结果到类别
+//! 集合的折算、两类结构化产物的构造、在场断言与任务契约字符事实的替身。
+//! 仅在测试编译（声明点开关测试编译）可见，生产构建不含本件；测试的验收
+//! 意图随测试模块的记录文件。
 
 use crate::task::{OutcomeStructured, TaskInput, TaskOutcome};
+
+use super::contract;
 
 pub(crate) fn outcome(
     kind: crate::task::TaskKind,
@@ -15,6 +18,15 @@ pub(crate) fn outcome(
         structured,
         degraded: false,
         lang_violations: Vec::new(),
+    }
+}
+
+pub(crate) fn contract_facts() -> contract::Facts {
+    contract::Facts {
+        curly: ('“', '”'), // i18n:allow 字符事实替身数据，非界面文案——镜像事实表的测试夹具
+        brackets: &[('（', '）'), ('(', ')')], // i18n:allow 字符事实替身数据，非界面文案——镜像事实表的测试夹具
+        finals: &['。', '！', '？', '.', '!', '?'], // i18n:allow 字符事实替身数据，非界面文案——镜像事实表的测试夹具
+        han: &[(0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF)],
     }
 }
 

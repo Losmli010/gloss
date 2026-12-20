@@ -343,7 +343,14 @@ fn attach_normalized(audit: &mut ReplyAudit, outcome: &TaskOutcome) {
 
 fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyAudit) {
     let (kind, target, task) = (ctx.kind, ctx.target, &ctx.task);
-    let document = document::parse_field(task.markdown_allowed, task.quote_container, target, raw);
+    let facts = contract::facts();
+    let document = document::parse_field(
+        task.markdown_allowed,
+        task.quote_container,
+        facts,
+        target,
+        raw,
+    );
     let chars: Vec<char> = raw.chars().collect();
     if document.markdown_forbidden {
         audit.record_task_contract(field, LangCategory::MarkdownForbidden);
@@ -370,17 +377,11 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
             super::category_of(finding.rule.as_str()),
         ));
     }
-    let mask = document::mask_of(chars.len(), &document.external);
-    let scan = contract::scan_containers(&chars, &mask, contract::facts(), task.quote_container);
-    let contents: Vec<(usize, usize)> = scan
-        .containers
-        .iter()
-        .map(|container| (container.open + 1, container.close - 1))
-        .collect();
-    if kind == TaskKind::TranslateSentence {
-        sentence_parens(field, &chars, &scan, &document.math, audit);
+    let (body, sentence_hit) = task_contract_shapes(task, &chars, &document, facts, kind);
+    if let Some(category) = sentence_hit {
+        audit.record_task_contract(field, category);
+        audit.violations.push(LangViolation::new(field, category));
     }
-    let body = contract::overlap_body(task, &chars, &document, &contents);
     audit.fields.push(FieldAudit {
         field,
         external: verdict.external,
@@ -391,25 +392,43 @@ fn scan_field(ctx: &ScanCtx<'_>, field: LangField, raw: &str, audit: &mut ReplyA
     });
 }
 
+fn task_contract_shapes(
+    task: &tables::TaskPolicy,
+    chars: &[char],
+    document: &document::FieldDocument,
+    facts: &contract::Facts,
+    kind: TaskKind,
+) -> (String, Option<LangCategory>) {
+    let mask = document::mask_of(chars.len(), &document.external);
+    let scan = contract::scan_containers(chars, &mask, facts, task.quote_container);
+    let contents: Vec<(usize, usize)> = scan
+        .containers
+        .iter()
+        .map(|container| (container.open + 1, container.close - 1))
+        .collect();
+    let hit = if kind == TaskKind::TranslateSentence {
+        sentence_parens(chars, &scan, &document.math, facts)
+    } else {
+        None
+    };
+    let body = contract::overlap_body(task, chars, document, &contents, facts);
+    (body, hit)
+}
+
 fn sentence_parens(
-    field: LangField,
     chars: &[char],
     scan: &contract::Scan,
     math: &[(usize, usize)],
-    audit: &mut ReplyAudit,
-) {
-    let facts = contract::facts();
+    facts: &contract::Facts,
+) -> Option<LangCategory> {
     for container in scan.containers.iter().filter(|c| !c.is_quote) {
         let direct =
             contract::subtract_math(&contract::direct_ranges(&scan.containers, container), math);
         if contract::ends_with_sentence_final(chars, &direct, facts.finals) {
-            audit
-                .violations
-                .push(LangViolation::new(field, LangCategory::SentenceInParens));
-            audit.record_task_contract(field, LangCategory::SentenceInParens);
-            return;
+            return Some(LangCategory::SentenceInParens);
         }
     }
+    None
 }
 
 fn scan_phonetic(ctx: &ScanCtx<'_>, phonetic: &str, audit: &mut ReplyAudit) {

@@ -203,8 +203,8 @@ pub(crate) fn overlap_body(
     chars: &[char],
     document: &FieldDocument,
     contents: &[(usize, usize)],
+    facts: &Facts,
 ) -> String {
-    let facts = facts();
     let mut masked: Vec<(usize, usize)> = contents.to_vec();
     masked.extend(document.external.iter().copied());
     let ranges = body_ranges(chars.len(), &document.math, &masked);
@@ -258,21 +258,13 @@ fn is_delimiter(facts: &Facts, task: &TaskPolicy, c: char) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests_fixtures::contract_facts;
     use super::*;
-
-    fn fixture() -> Facts {
-        Facts {
-            curly: ('“', '”'),
-            brackets: &[('（', '）'), ('(', ')')],
-            finals: &['。', '！', '？', '.', '!', '?'],
-            han: &[(0x4E00, 0x9FFF)],
-        }
-    }
 
     fn scan_of(raw: &str, quotes: bool) -> Scan {
         let chars: Vec<char> = raw.chars().collect();
         let mask = vec![false; chars.len()];
-        scan_containers(&chars, &mask, &fixture(), quotes)
+        scan_containers(&chars, &mask, &contract_facts(), quotes)
     }
 
     #[test]
@@ -331,12 +323,20 @@ mod tests {
         let scan = scan_of("整句进括号（你好 there。）收尾。", true);
         let container = &scan.containers[0];
         let direct = subtract_math(&direct_ranges(&scan.containers, container), &[]);
-        assert!(ends_with_sentence_final(&chars, &direct, fixture().finals));
+        assert!(ends_with_sentence_final(
+            &chars,
+            &direct,
+            contract_facts().finals
+        ));
 
         let chars: Vec<char> = "短语级括注（你好 there）放行。".chars().collect();
         let scan = scan_of("短语级括注（你好 there）放行。", true);
         let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
-        assert!(!ends_with_sentence_final(&chars, &direct, fixture().finals));
+        assert!(!ends_with_sentence_final(
+            &chars,
+            &direct,
+            contract_facts().finals
+        ));
     }
 
     #[test]
@@ -345,7 +345,7 @@ mod tests {
         let scan = scan_of("括注(you there.)收尾。", true);
         let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
         assert!(
-            ends_with_sentence_final(&chars, &direct, fixture().finals),
+            ends_with_sentence_final(&chars, &direct, contract_facts().finals),
             "the halfwidth pair is a container and its interior closing final reads"
         );
 
@@ -353,7 +353,7 @@ mod tests {
         let scan = scan_of("短语括注(you there)收尾。", true);
         let direct = subtract_math(&direct_ranges(&scan.containers, &scan.containers[0]), &[]);
         assert!(
-            !ends_with_sentence_final(&chars, &direct, fixture().finals),
+            !ends_with_sentence_final(&chars, &direct, contract_facts().finals),
             "phrase-level halfwidth annotation without a final stays clean"
         );
     }
@@ -377,7 +377,7 @@ mod tests {
             markdown_allowed: false,
             quote_container: true,
         };
-        let body = overlap_body(&task, &chars, &document, &contents);
+        let body = overlap_body(&task, &chars, &document, &contents, &contract_facts());
         assert!(
             !body.contains("serendipity"),
             "container interior rides out"
@@ -409,7 +409,7 @@ mod tests {
             markdown_allowed: false,
             quote_container: true,
         };
-        let body = overlap_body(&task, &chars, &document, &contents);
+        let body = overlap_body(&task, &chars, &document, &contents, &contract_facts());
         assert!(
             !body.contains("serendipity") && !body.contains("译文"),
             "cross-target bracket interiors ride out: {body:?}"
