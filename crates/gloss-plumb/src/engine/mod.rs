@@ -10,6 +10,7 @@
 
 pub mod apply;
 mod case_run;
+pub mod compose;
 pub mod document;
 pub mod field;
 pub mod fold;
@@ -24,6 +25,7 @@ mod samples;
 
 pub use crate::core::weight::Severity;
 pub use crate::r#match::TargetLang;
+pub use compose::AppliedChange;
 pub use document::{LayoutError, Structured};
 pub use field::{Field, FieldError};
 pub use report::Finding;

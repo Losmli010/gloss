@@ -78,6 +78,10 @@ facts-compat:
 facts-variants:
     {{py}} scripts/plumb/facts_variants.py
 
+# 仓库文档机械修复（可选配方，显式选择，不进门禁）：受检面文档逐行送规范引擎的修复子命令，机械修正按净变更的原文坐标回写，剩余诊断报规则号与动作措辞交编码代理按引导修；干跑旗标只报告不写回，原文改动经版本库差异审阅
+prose-fix:
+    {{py}} scripts/hooks/prose_fix.py
+
 # 语料工具链：构建规范引擎（复用构建配方的发布版），现生成语料（嵌入与嫁接加引擎复验）过覆盖、纯净、自洽三道门并产机械改写样例集，成品落在被忽略的构建目录；构建产物经旗标显式透传，新鲜度由配方保证
 plumb-corpus: plumb-build
     {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/release/plumb"

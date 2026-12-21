@@ -6,7 +6,7 @@
 use gloss_plumb::engine::{Budget, DEFAULT_MAX_ROUNDS, Engine};
 
 use super::Failure;
-use super::protocol::{CaseOut, CaseSummary};
+use super::protocol::{self, CaseOut, CaseSummary};
 
 pub fn run(engine: &Engine<'_>) -> Result<u8, Failure> {
     let budget = Budget {
@@ -22,29 +22,18 @@ pub fn run(engine: &Engine<'_>) -> Result<u8, Failure> {
             pass: result.pass,
             detail: result.detail.as_deref(),
         };
-        emit(&row, &mut out)?;
+        protocol::emit(&row, &mut out)?;
     }
     let failed = results.iter().filter(|result| !result.pass).count();
     let summary = CaseSummary {
         cases: results.len(),
         failed,
     };
-    emit(&summary, &mut out)?;
+    protocol::emit(&summary, &mut out)?;
     if failed > 0 {
         return Err(Failure::Internal(format!(
             "规则用例失败 {failed} 条，判据见结果行"
         )));
     }
     Ok(0)
-}
-
-fn emit(row: &impl serde::Serialize, out: &mut impl std::io::Write) -> Result<(), Failure> {
-    let mut line = serde_json::to_string(row)
-        .map_err(|error| Failure::Internal(format!("输出行无法序列化：{error}")))?;
-    line.push('\n');
-    out.write_all(line.as_bytes())
-        .map_err(|error| Failure::Internal(format!("输出写入失败：{error}")))?;
-    out.flush()
-        .map_err(|error| Failure::Internal(format!("输出写入失败：{error}")))?;
-    Ok(())
 }

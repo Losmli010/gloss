@@ -8,6 +8,7 @@
 //! 排序也住本件：发现按起点、终点、规则号排序，排序是全函数。
 
 use super::apply::{ApplyError, NetChange, apply};
+use super::compose::AppliedChange;
 use super::rule::CompiledRule;
 use crate::core::ids::RuleId;
 use crate::core::span::Span;
@@ -94,6 +95,7 @@ pub struct RunOutcome {
     pub(super) rounds: u32,
     pub(super) text: Vec<char>,
     pub(super) external: Vec<Span>,
+    pub(super) edits: Vec<AppliedChange>,
     pub(super) findings: Vec<Finding>,
 }
 
@@ -114,8 +116,65 @@ impl RunOutcome {
         &self.external
     }
 
+    pub fn edits(&self) -> &[AppliedChange] {
+        &self.edits
+    }
+
     pub fn findings(&self) -> &[Finding] {
         &self.findings
+    }
+
+    pub(super) fn converged(
+        round: super::run::RoundOutcome,
+        text: Vec<char>,
+        external: Vec<Span>,
+        edits: Vec<AppliedChange>,
+        rounds: u32,
+    ) -> Self {
+        Self {
+            termination: Termination::Converged,
+            rounds,
+            text,
+            external,
+            edits,
+            findings: order(round.findings),
+        }
+    }
+}
+
+impl super::run::Engine<'_> {
+    pub(super) fn yield_fallback_findings(
+        &self,
+        verdict: &Verdict,
+        mut findings: Vec<Finding>,
+        report_claims: Vec<(RuleId, Span)>,
+    ) -> Vec<Finding> {
+        let mut claims: Vec<(RuleId, Span)> = verdict
+            .edits
+            .edits()
+            .iter()
+            .zip(verdict.owners.iter())
+            .map(|(edit, owner)| (owner.clone(), edit.span()))
+            .collect();
+        claims.extend(
+            verdict
+                .diagnostics
+                .iter()
+                .map(|diagnostic| (diagnostic.rule.clone(), diagnostic.span)),
+        );
+        claims.extend(report_claims);
+        findings.retain(|finding| {
+            let fallback = self
+                .compiled(&finding.rule)
+                .is_some_and(|compiled| compiled.constraints.fallback);
+            if !fallback {
+                return true;
+            }
+            !claims
+                .iter()
+                .any(|(rule, span)| *rule != finding.rule && span.intersects(&finding.span))
+        });
+        findings
     }
 }
 

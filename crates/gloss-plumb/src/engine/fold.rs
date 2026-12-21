@@ -331,6 +331,12 @@ pub(super) fn external_shift(external: &[Span], changes: &[NetChange]) -> Vec<Sp
     out
 }
 
+pub(super) fn identical_replacement(chars: &[char], edit: &Edit) -> bool {
+    chars
+        .get(edit.span().start()..edit.span().end())
+        .is_some_and(|slice| slice.iter().copied().eq(edit.replacement().iter().copied()))
+}
+
 pub(crate) fn merge_spans(mut spans: Vec<Span>) -> Vec<Span> {
     spans.sort_by_key(|span| (span.start(), span.end()));
     let mut merged: Vec<Span> = Vec::with_capacity(spans.len());

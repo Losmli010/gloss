@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c0675e36105c12a4e37b1f3605762fd044a28d76c7f489e8729b6da7dc2e851b # shrinks to (text, first, second) = (['a', '兹', 's'], [Edit { span: Span { start: 1, end: 3 }, replacement: ['，', '。', '！', '乙'] }], [Edit { span: Span { start: 1, end: 4 }, replacement: [] }])
+cc 3b791c0e4f7be6b1474af188c29f1a32e4ef7ca3cb56f57d087534ea70b40d03 # shrinks to (text, proven) = (['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a'], DisjointEdits { edits: [Edit { span: Span { start: 0, end: 4 }, replacement: [] }, Edit { span: Span { start: 4, end: 5 }, replacement: [] }] })
+cc a39943c9542c533b09462ee5c865662f0a29b5e26692fa723071647b26b67aba # shrinks to (text, proven) = (['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a'], DisjointEdits { edits: [Edit { span: Span { start: 2, end: 5 }, replacement: [] }, Edit { span: Span { start: 11, end: 12 }, replacement: [] }] })
