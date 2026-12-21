@@ -61,7 +61,8 @@ fn test() -> Command {
 const QUOTE_INPUT: &str = r#"{"id":"q1","text":"他说:\"好的。\"","target":"zh"}"#;
 const QUOTE_OUTPUT: &str = concat!(
     r#"{"id":"q1","findings":[{"rule":"C1-010.character.colon-halfwidth","#,
-    r#""category":"character","start":2,"end":3,"severity":"error","advisory":false},"#,
+    r#""category":"character","start":2,"end":3,"severity":"error","advisory":false,"#,
+    r#""action":"中文语境中的半角冒号应为全角"},"#,
     r#"{"rule":"C2-022.punctuation.quote-straight","category":"punctuation","start":3,"#,
     r#""end":8,"severity":"error","advisory":true,"action":"把直引号换成中文弯引号，先按语境判断方向再改：起引一侧紧贴引文的头，用前引号“；收引一侧紧贴引文的尾，用后引号”；逐对判断，不成对就不动。判断依据：引文起头的那只才是前引号，收尾的那只才是后引号，左右不分时看引号与引文的邻接关系。英文词内撇号（don't、user's 一类缩略与所有格）是正字法，不是引号，不碰。"}]}"#,
 );
@@ -76,7 +77,8 @@ const SPACE_OUTPUT: &str = concat!(
 const PERIOD_INPUT: &str = r#"{"id":"p1","text":"写完了。。","target":"zh"}"#;
 const PERIOD_OUTPUT: &str = concat!(
     r#"{"id":"p1","findings":[{"rule":"C2-002.punctuation.period-run","#,
-    r#""category":"punctuation","start":3,"end":5,"severity":"error","advisory":false}]}"#,
+    r#""category":"punctuation","start":3,"end":5,"severity":"error","advisory":false,"#,
+    r#""action":"句号连用"}]}"#,
 );
 
 #[test]
@@ -295,5 +297,193 @@ fn help_prints_the_usage_and_exits_zero() {
     assert!(
         stderr.contains("plumb check"),
         "the usage lists the commands: {stderr}"
+    );
+}
+
+fn fix() -> Command {
+    let mut command = plumb();
+    command.args(["fix", "--profile", "popup_zh_plain"]);
+    command
+}
+
+fn verify() -> Command {
+    let mut command = plumb();
+    command.args(["verify", "--profile", "popup_zh_plain"]);
+    command
+}
+
+#[test]
+fn fix_rewrites_a_line_and_reports_the_net_change_on_original_coordinates() {
+    let input = format!("{PERIOD_INPUT}\n");
+    let (stdout, stderr, code) = feed(&mut fix(), &input);
+    assert_eq!(code, 0, "fix completes with data: {stderr}");
+    assert_eq!(
+        stdout,
+        concat!(
+            r#"{"id":"p1","text":"写完了。","termination":"converged","rounds":2,"#,
+            r#""edits":[{"rule":"C2-002.punctuation.period-run","start":3,"end":5,"#,
+            r#""before":"。。","after":"。"}],"findings":[]}"#,
+            '\n'
+        ),
+        "the final text rides with the composed change on input coordinates"
+    );
+}
+
+#[test]
+fn fix_lands_several_disjoint_edits_and_keeps_advised_findings_as_leftovers() {
+    let input = r#"{"id":"x1","text":"他说:\"好的。\"。。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut fix(), input);
+    assert_eq!(code, 0);
+    let row: serde_json::Value = serde_json::from_str(stdout.trim())
+        .unwrap_or_else(|error| panic!("the fix row must parse: {error}"));
+    assert_eq!(
+        row["text"], "他说：\"好的。\"。",
+        "the mechanical fixes land"
+    );
+    assert_eq!(
+        row["edits"]
+            .as_array()
+            .unwrap_or_else(|| panic!("the row must carry edits"))
+            .len(),
+        2,
+        "the colon and the period run land as two disjoint changes"
+    );
+    assert_eq!(
+        row["termination"], "converged",
+        "the loop converges within the budget"
+    );
+    let findings = row["findings"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the row must carry findings"));
+    assert_eq!(findings.len(), 1, "the advised quote pair stays a leftover");
+    assert_eq!(findings[0]["rule"], "C2-022.punctuation.quote-straight");
+    assert!(
+        findings[0]["action"]
+            .as_str()
+            .is_some_and(|action| !action.is_empty()),
+        "the leftover carries its action wording"
+    );
+}
+
+#[test]
+fn fix_keeps_masked_regions_intact_and_rejects_document_marks() {
+    let masked = r#"{"id":"m1","text":"光泽　测试","opaque":[[2,3]],"target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut fix(), masked);
+    assert_eq!(code, 0);
+    let row: serde_json::Value = serde_json::from_str(stdout.trim())
+        .unwrap_or_else(|error| panic!("the fix row must parse: {error}"));
+    assert_eq!(
+        row["text"], "光泽　测试",
+        "the masked region's content never moves"
+    );
+    assert!(
+        row["edits"]
+            .as_array()
+            .unwrap_or_else(|| panic!("the row must carry edits"))
+            .is_empty(),
+        "the guarded hit is skipped"
+    );
+    let marked = r#"{"id":"m2","text":"写完了。。","headings":[[0,6,1]],"target":"zh"}"#;
+    let (_, stderr, code) = feed(&mut fix(), marked);
+    assert_eq!(code, 64, "documents are audited, never rewritten: {stderr}");
+    assert!(
+        stderr.contains("只收字段行"),
+        "the refusal names the field-only contract: {stderr}"
+    );
+}
+
+#[test]
+fn fix_rejects_unknown_profiles_with_the_usage_exit() {
+    let mut command = plumb();
+    command.args(["fix", "--profile", "absent_zh"]);
+    let (_, stderr, code) = feed(&mut command, "");
+    assert_eq!(code, 64, "an absent profile is a usage problem");
+    assert!(
+        stderr.contains("档案不在包内"),
+        "the refusal names the profile: {stderr}"
+    );
+}
+
+#[test]
+fn verify_clears_when_the_revision_fixes_every_named_finding() {
+    let input = r#"{"id":"v1","text":"写完了。。","revised":"写完了。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut verify(), input);
+    assert_eq!(code, 0);
+    assert_eq!(
+        stdout, "{\"id\":\"v1\",\"outcome\":\"cleared\",\"findings\":[]}\n",
+        "a clean revision clears the named diagnostics"
+    );
+}
+
+#[test]
+fn verify_improves_when_only_part_of_the_named_findings_survive() {
+    let input = r#"{"id":"v2","text":"他说:\"好的。\"。。","revised":"他说：\"好的。\"。。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut verify(), input);
+    assert_eq!(code, 0);
+    let row: serde_json::Value = serde_json::from_str(stdout.trim())
+        .unwrap_or_else(|error| panic!("the verify row must parse: {error}"));
+    assert_eq!(
+        row["outcome"], "improved",
+        "one of three named rules cleared"
+    );
+    let rules: Vec<&str> = row["findings"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the row must carry findings"))
+        .iter()
+        .filter_map(|finding| finding["rule"].as_str())
+        .collect();
+    assert_eq!(
+        rules,
+        vec![
+            "C2-022.punctuation.quote-straight",
+            "C2-002.punctuation.period-run",
+        ],
+        "the survivors ride as the reasons with their action wording"
+    );
+}
+
+#[test]
+fn verify_worsens_when_the_revision_leaves_or_grows_findings() {
+    let unchanged = r#"{"id":"v3","text":"写完了。。","revised":"写完了。。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut verify(), unchanged);
+    assert_eq!(code, 0);
+    let row: serde_json::Value = serde_json::from_str(stdout.trim())
+        .unwrap_or_else(|error| panic!("the verify row must parse: {error}"));
+    assert_eq!(
+        row["outcome"], "worse",
+        "a no-op revision leaves the named finding standing"
+    );
+    let stray = r#"{"id":"v4","text":"光泽　测试。。","revised":"光泽 测试。。","target":"zh"}"#;
+    let (stdout, _, code) = feed(&mut verify(), stray);
+    assert_eq!(code, 0);
+    let row: serde_json::Value = serde_json::from_str(stdout.trim())
+        .unwrap_or_else(|error| panic!("the verify row must parse: {error}"));
+    assert_eq!(
+        row["outcome"], "worse",
+        "a revision that grows a new rule's diagnostics is never a pass"
+    );
+}
+
+#[test]
+fn verify_rejects_document_marks_and_malformed_rows_with_the_usage_exit() {
+    let marked = r#"{"id":"v5","text":"写完了。。","revised":"写完了。","target":"zh","headings":[[0,5,1]]}"#;
+    let (_, stderr, code) = feed(&mut verify(), marked);
+    assert_eq!(code, 64, "verify judges fields, not documents: {stderr}");
+    assert!(
+        stderr.contains("无法解析"),
+        "the refusal names the line: {stderr}"
+    );
+    let (_, _, code) = feed(
+        &mut verify(),
+        "{\"id\":\"v6\",\"text\":\"甲\",\"revised\":\"乙\",\"opaque\":[[2,1]],\"target\":\"zh\"}\n",
+    );
+    assert_eq!(code, 64, "a reversed opaque region is a usage problem");
+    let mut command = plumb();
+    command.args(["verify", "--profile", "absent_zh"]);
+    let (_, stderr, code) = feed(&mut command, "");
+    assert_eq!(code, 64, "an absent profile is a usage problem");
+    assert!(
+        stderr.contains("档案不在包内"),
+        "the refusal names the profile: {stderr}"
     );
 }

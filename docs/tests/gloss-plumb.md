@@ -124,6 +124,29 @@
 | regions_partially_overlapping_an_edit_are_dropped | 部分重叠的区域丢弃 | 给定与修正部分重叠的区域，当前移，则区域被丢弃——宁可少保护区，不可错位保护区 | 2026-12-14 |
 | regions_survive_several_edits_with_cumulative_shifts | 多条修正累计平移 | 给定两条缩短修正与其后的区域，当前移，则按累计长度差平移 | 2026-12-14 |
 
+### `crates/gloss-plumb/src/engine/compose.rs`
+
+净变更合成（闭环逐轮净变更向原文坐标系的折算账本，工作包 9.1）的单元测试
+（`L1`）。逐轮裁决只证当轮候选互不相交，轮与轮之间的同位重写由分段账本收
+拾：修正段的原文区间没有逐位映射，起点或终点落进修正段就把该段整段并入，
+段内前缀后缀跟随本轮替换文、署名让位末位规则；保留段从切点分裂，未覆盖的
+部分各留原位。同轮编辑共享同一底座坐标系，账本按跨度降序逐条落账，低坐标
+不受高位拼接移位影响。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| one_round_yields_the_rounds_own_net_changes | 单轮账本即当轮净变更 | 给定两条修正及其署名规则的单轮裁决，当吸收并结算，则两条净变更按原文区间升序携带署名、改前取原文切片 | 2026-12-21 |
+| a_later_round_biting_an_earlier_fix_rides_under_one_new_owner | 后轮咬住前轮修正并成一段 | 给定两轮同位重写的裁决（后轮覆盖前轮产物），当逐轮吸收并结算，则并成一条原文区间上的净变更、署名末位规则、回放到达终稿 | 2026-12-21 |
+| a_round_editing_part_of_an_earlier_fix_keeps_the_fix_whole_under_the_new_owner | 部分咬住的修正段整段易主 | 给定后轮只咬住前轮修正段一部分的裁决，当吸收并结算，则修正段带段内前缀后缀整段易主末位规则、回放到达终稿——修正段原文区间无逐位映射，不分裂 | 2026-12-21 |
+| a_round_biting_part_of_an_earlier_fix_swallows_that_fix_whole | 加长替换被部分咬住同样整段易主 | 给定前轮加长替换与后轮咬住其一段的裁决，当逐轮吸收并结算，则被咬段整段易主、前缀后缀随行、回放到达终稿 | 2026-12-21 |
+| kept_frames_around_fixes_stay_untouched_in_the_book | 保留段不浮成净变更 | 给定两条修正夹保留帧的裁决，当吸收并结算，则账本只有两条修正、保留帧的原文区间不入账 | 2026-12-21 |
+| an_empty_verdict_leaves_the_book_empty | 空裁决账本为空 | 给定无候选的裁决，当吸收并结算，则账本为空 | 2026-12-21 |
+| identical_absorptions_land_on_identical_books | 同轮账本逐位相同 | 给定同两轮裁决的两本账，当各自吸收并结算，则净变更逐位相同——判定确定 | 2026-12-21 |
+| composed_changes_of_one_round_replay_to_the_applied_text | 性质·单轮账本回放 | 给定任意文本与互不相交候选集（署名随条），当吸收并按账回放，则到达应用层落出的同一终稿 | 2026-12-21 |
+| two_composed_rounds_replay_from_the_original_to_the_final_text | 性质·两轮账本回放 | 给定首轮互不相交候选集与落在其现文坐标系里的第二轮候选集，当逐轮吸收并按账回放，则从原文直达两轮级联的终稿 | 2026-12-21 |
+| composed_books_ascend_without_sharing_original_coordinates | 性质·账本升序不共坐标 | 给定任意单轮账本，当逐条比较，则净变更按原文区间升序且两两不交 | 2026-12-21 |
+| repeated_absorption_of_identical_rounds_stays_identical | 性质·吸收可复现 | 给定同一裁决的两次吸收，当各自结算，则账本逐位相同 | 2026-12-21 |
+
 ### `crates/gloss-plumb/src/engine/origin.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -156,6 +179,7 @@
 | advised_straight_pairs_report_per_candidate | 只报直引号对逐候选报出 | 给定只报点名的引号条与平衡直引号对，当审计，则逐候选出建议性发现（设计 5.7 的只报语义字面落位） | 2026-12-16 |
 | audit_skips_hits_inside_external_regions | 外部区域里的命中整条跳过 | 给定命中完全落在外部区域内的字段，当审计，则发现为空——诊断不在外部区域里报 | 2026-12-14 |
 | normalize_converges_through_several_rounds_and_delivers_the_final_text | 闭环多轮收敛交付终稿 | 给定句号连用文本与缺省轮数预算，当闭环，则逐轮删重至收敛、终稿为删净文本、发现为空 | 2026-12-14 |
+| converged_normalization_carries_net_changes_that_replay_to_the_final_text | 收敛闭环携带可回放的净变更 | 给定多轮收敛的闭环，当读净变更，则逐条带署名规则与原文坐标、改前取原文切片，账本回放到达交付的终稿（工作包 9.1） | 2026-12-21 |
 | normalize_reverts_to_the_original_and_reaudits_when_the_budget_exhausts | 耗尽作废退回原文重审 | 给定轮数不足以走完收敛的文本，当闭环，则终止态为耗尽、文本退回原文、发现对原文重出且坐标对齐 | 2026-12-14 |
 | normalize_silences_the_identity_replacement | 恒等替换静默收敛 | 给定替换等于原文的规则命中，当闭环，则收敛、零发现、终稿不变——恒等候选按原引擎同约静默丢弃，不产发现也不破坏停滞检测 | 2026-12-14 |
 | declared_diagnostics_count_is_judged_against_delivered_findings | 用例按声明核对诊断数 | 给定声明期望诊断数（expect_diagnostics）的用例，当逐条运行，则建议性发现（只报、被拦降级、未闭合、超限）计数与声明一致，已落地修正不计；计数不符的用例失败并点名差异 | 2026-12-14 |
@@ -733,11 +757,11 @@
 | --- | --- | --- | --- |
 | char_map_rules_change_only_mapped_positions | 性质·逐字符归一 | 给定任意偏置混合文本（汉字序数字母数字标点空白加任意统一码字符与高频繁体字形含反引号），当嵌入包内产出面为字符表的每条规则单规则闭环，则终稿与原文等长且逐位保持原字或按表换字（保持支含规则声明避让的区，如码片区；换字支沿映射链取不动点），表外字符位不动 | 2026-12-15 |
 
-文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
+文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`fix` 与 `verify` 修复核验协议（工作包 9.1，可选配方的后端）、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、语义通道规则的引导动作随行下发、缺引导的机械规则不带动作字段逐字节符合 | 2026-12-15 |
+| check_reports_findings_line_by_line_reusing_the_input_id | 逐行协议按身份回配 | 给定可修命中、只报点名命中与模式命中三类输入行（弹窗纯文本档），当喂进程，则发现行逐行回配输入身份、只报标记按档案面逐位区分、每条发现必带动作措辞——引导段优先、缺引导以规则名兜底、再缺席退规则号（工作包 9.1 的措辞链）逐字节符合 | 2026-12-21 |
 | check_routes_headings_marked_lines_through_the_document_path | 整篇输入行的路由 | 给定字段档案加标题标记非空与空的两行同文本，当逐行审计，则两行发现逐位一致（整篇路径重现字段发现）、标记起止倒置交回用法错退出六十四 | 2026-12-20 |
 | check_masks_findings_inside_opaque_regions | 外部区域随行压制发现 | 给定命中完全被外部区域覆盖的输入行，当喂进程，则发现行空——诊断不在外部区域里报 | 2026-12-14 |
 | check_rejects_unknown_profiles_with_the_usage_exit | 档案不在包内归用法错 | 给定包内不存在的档案号，当喂进程，则退出码六十四、标准错误点名档案 | 2026-12-14 |
@@ -745,10 +769,18 @@
 | the_popup_profile_advises_quote_pairs_instead_of_applying_them | 弹窗档引号只报不落地 | 给定含直角引号对的中文字段行（弹窗纯文本档），当喂进程，则引号条按只报点名给出发现、只报标记为真、引导动作带语境判断依据、正文零改动——引号处置走修复轮不走机械替换 | 2026-12-15 |
 | the_phonetic_profile_serves_both_target_languages_without_declaring_one | 音标档不限目标共用一份 | 给定同段音标行携带中英两种目标语言（音标档），当喂进程，则两种目标各得一行、出界字符同位同判——目标语言缺席即不限由协议面验证 | 2026-12-15 |
 | the_english_profile_takes_the_curly_quotes_into_its_allowed_face | 英文档弯引号入允许表 | 给定弯引号与直引号加汉字残留两类英文行（弹窗纯文本档），当喂进程，则弯引号行零发现、直引号行得只报点名加汉字残留——补集对正确形态静默 | 2026-12-15 |
+| fix_rewrites_a_line_and_reports_the_net_change_on_original_coordinates | 修复行多出终稿与净变更 | 给定句号连用输入行（弹窗纯文本档），当喂修复进程，则改后文本、终止态、轮数与净变更（署名规则、原文起止、改前改后）逐字节符合——同一个闭环调用多输出终稿与净变更 | 2026-12-21 |
+| fix_lands_several_disjoint_edits_and_keeps_advised_findings_as_leftovers | 修复落多条净变更、剩余诊断随行 | 给定半角冒号、直引号对与句号连用并存的输入行，当喂修复进程，则机械面两条净变更落地、终止态收敛、只报点名的引号条作为剩余诊断随行且动作措辞非空 | 2026-12-21 |
+| fix_keeps_masked_regions_intact_and_rejects_document_marks | 修复不碰掩蔽区、拒收整篇标记 | 给定命中被外部区域覆盖与带标题标记的两行，当喂修复进程，则前者零净变更、掩蔽区内容原位，后者交回用法错退出六十四并点名只收字段行——整篇只审计不修复 | 2026-12-21 |
+| fix_rejects_unknown_profiles_with_the_usage_exit | 修复的档案不在包内归用法错 | 给定包内不存在的档案号，当喂修复进程，则退出码六十四、标准错误点名档案 | 2026-12-21 |
+| verify_clears_when_the_revision_fixes_every_named_finding | 核验清零档 | 给定修复前带句号连用、修复后删净的两份文本，当喂核验进程，则结论清零、修复后审计零发现——点名全部消失且未点名面未动 | 2026-12-21 |
+| verify_improves_when_only_part_of_the_named_findings_survive | 核验改善档 | 给定三项点名修复其一的修复前后两份文本，当喂核验进程，则结论改善、两条残余诊断按序带规则号与动作措辞随行——诊断只减不增 | 2026-12-21 |
+| verify_worsens_when_the_revision_leaves_or_grows_findings | 核验劣化档 | 给定纹丝不动的修复对与修一处添一处的修复对，当喂核验进程，则两者结论都劣化——点名未消或诊断有增都不过 | 2026-12-21 |
+| verify_rejects_document_marks_and_malformed_rows_with_the_usage_exit | 核验的行形态问题归用法错 | 给定带标题标记字段、外部区域倒置与档案不在包内三类输入行，当喂核验进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-21 |
 | fingerprint_prints_a_stable_sixteen_digit_digest | 指纹行稳定且十六位 | 给定连续两次指纹命令，当比对，则退出码零、两次摘要逐位相同、十六位十六进制 | 2026-12-14 |
 | test_runs_every_pack_case_and_reports_a_summary_line | 用例运行器逐条加汇总 | 给定当前嵌入包，当跑用例命令，则每条用例一行结果全过、末行汇总的条数与结果行数一致且失败数为零、退出码零（条数不写死，随包内用例增删演化） | 2026-12-14 |
 | missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
-| help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列三个子命令、退出码零 | 2026-12-14 |
+| help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列五个子命令、退出码零 | 2026-12-21 |
 
 ### `crates/gloss-plumb/tests/facts.rs`
 

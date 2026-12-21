@@ -7,37 +7,22 @@
 //! 二。输出按行落盘后立即冲刷，调用方可以按行消费；判例正文与选区内容不进
 //! 错误消息。
 
-use std::io::{self, BufRead, Write};
-
-use gloss_plumb::engine::{Engine, Field, Selection, Structured, TargetLang};
+use gloss_plumb::engine::{CompiledRule, Engine, Structured};
 
 use super::Failure;
-use super::protocol::{CheckLine, CheckOut, FindingOut};
+use super::protocol::{self, CheckLine, CheckOut, FindingOut};
 
-pub fn run(args: &mut impl Iterator<Item = String>, engine: &Engine<'_>) -> Result<(), Failure> {
-    let profile_id = profile_id(args)?;
-    let profile = engine
-        .profile(&profile_id)
-        .ok_or_else(|| Failure::Usage(format!("档案不在包内：{profile_id}")))?;
-    let stdin = io::stdin();
-    let mut out = io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let line = line.map_err(|error| Failure::Internal(format!("输入读取失败：{error}")))?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let parsed: CheckLine = serde_json::from_str(&line)
+pub fn run(
+    args: &mut impl Iterator<Item = String>,
+    rules: &'static [CompiledRule],
+    engine: &Engine<'_>,
+) -> Result<(), Failure> {
+    protocol::scan_field_lines(args, engine, rules, "check", |profile, names, line, out| {
+        let parsed: CheckLine = serde_json::from_str(line)
             .map_err(|error| Failure::Usage(format!("输入行无法解析：{error}")))?;
-        let target = TargetLang::parse(&parsed.target)
-            .map_err(|error| Failure::Usage(format!("输入行的目标语言不接受：{error}")))?;
-        let field = Field::with_opaque(&parsed.text, &parsed.opaque)
-            .map_err(|error| Failure::Usage(format!("输入行的外部区域不接受：{error}")))?;
-        let sel = Selection::field(
-            target,
-            &profile.enabled,
-            &profile.advised,
-            profile.threshold,
-        );
+        let target = protocol::target_of(&parsed.target)?;
+        let field = protocol::field_of(&parsed.text, &parsed.opaque)?;
+        let sel = protocol::selection_of(profile, target);
         let findings = if parsed.headings.is_empty()
             && !profile
                 .scopes
@@ -55,33 +40,11 @@ pub fn run(args: &mut impl Iterator<Item = String>, engine: &Engine<'_>) -> Resu
         };
         let row = CheckOut {
             id: &parsed.id,
-            findings: findings.iter().map(FindingOut::of).collect(),
+            findings: findings
+                .iter()
+                .map(|finding| FindingOut::of(finding, names))
+                .collect(),
         };
-        emit(&row, &mut out)?;
-    }
-    Ok(())
-}
-
-fn profile_id(args: &mut impl Iterator<Item = String>) -> Result<String, Failure> {
-    let flag = args
-        .next()
-        .ok_or_else(|| Failure::Usage("check 需要 --profile <档案号>".to_owned()))?;
-    match flag.strip_prefix("--profile=") {
-        Some(value) => Ok(value.to_owned()),
-        None if flag == "--profile" => args
-            .next()
-            .ok_or_else(|| Failure::Usage("--profile 需要一个档案号".to_owned())),
-        None => Err(Failure::Usage(format!("未知旗标：{flag}"))),
-    }
-}
-
-fn emit(row: &CheckOut<'_>, out: &mut impl Write) -> Result<(), Failure> {
-    let mut line = serde_json::to_string(row)
-        .map_err(|error| Failure::Internal(format!("输出行无法序列化：{error}")))?;
-    line.push('\n');
-    out.write_all(line.as_bytes())
-        .map_err(|error| Failure::Internal(format!("输出写入失败：{error}")))?;
-    out.flush()
-        .map_err(|error| Failure::Internal(format!("输出写入失败：{error}")))?;
-    Ok(())
+        protocol::emit(&row, out)
+    })
 }

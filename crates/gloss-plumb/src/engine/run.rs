@@ -10,9 +10,10 @@
 
 use std::collections::HashMap;
 
-use super::apply::{self, ApplyError};
+use super::apply::ApplyError;
+use super::compose::Composition;
 use super::field::Field;
-use super::fold::{constraint_of, convert, external_shift, merge_spans};
+use super::fold::{constraint_of, convert, identical_replacement, merge_spans};
 use super::report::{Finding, RunOutcome, Termination, order};
 use super::rule::{Budget, CompiledEmit, CompiledProfile, CompiledRule, Status};
 use crate::core::ids::RuleId;
@@ -145,6 +146,7 @@ impl<'a> Engine<'a> {
             return self.judge_only(field, sel);
         }
         let mut chars = field.chars().to_vec();
+        let mut composed = Composition::new(field.chars().len());
         let mut external = field.external().to_vec();
         let mut rounds = 0u32;
         let mut stalled = false;
@@ -152,31 +154,42 @@ impl<'a> Engine<'a> {
             rounds += 1;
             let round = self.round(&chars, &external, sel, variant, EntryKind::Field)?;
             if round.verdict.edits.edits().is_empty() {
-                return Ok(RunOutcome {
-                    termination: Termination::Converged,
-                    rounds,
-                    text: chars,
-                    external,
-                    findings: order(round.findings),
-                });
+                let edits = composed.take(field.chars()).map_err(RunError::Apply)?;
+                return Ok(RunOutcome::converged(round, chars, external, edits, rounds));
             }
-            let changes =
-                apply::net_changes(&chars, &round.verdict.edits).map_err(RunError::Apply)?;
-            let application =
-                apply::apply(&chars, &round.verdict.edits).map_err(RunError::Apply)?;
-            let (text, _, _) = application.into_parts();
-            if text == chars {
+            if !composed
+                .step(&mut chars, &mut external, &round.verdict)
+                .map_err(RunError::Apply)?
+            {
                 stalled = true;
                 break;
             }
-            external = external_shift(&external, &changes);
-            chars = text;
         }
+        self.reverted_outcome(field, sel, variant, stalled, rounds)
+    }
+
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "作废面一次交齐：取舍的输入（停滞旗标与轮数）与重审的三参不可省"
+    )]
+    fn reverted_outcome(
+        &self,
+        field: &Field,
+        sel: &Selection<'_>,
+        variant: Option<&str>,
+        stalled: bool,
+        rounds: u32,
+    ) -> Result<RunOutcome, RunError> {
         Ok(RunOutcome {
-            termination: stalled_outcome(stalled),
+            termination: if stalled {
+                Termination::Stalled
+            } else {
+                Termination::Exhausted
+            },
             rounds,
             text: field.chars().to_vec(),
             external: field.external().to_vec(),
+            edits: Vec::new(),
             findings: order(
                 self.round(
                     field.chars(),
@@ -196,6 +209,7 @@ impl<'a> Engine<'a> {
             rounds: 1,
             text: field.chars().to_vec(),
             external: field.external().to_vec(),
+            edits: Vec::new(),
             findings: self.audit(field, sel)?,
         })
     }
@@ -268,40 +282,6 @@ impl<'a> Engine<'a> {
             findings: self.assemble_findings(&verdict, findings, sel),
             verdict,
         })
-    }
-
-    fn yield_fallback_findings(
-        &self,
-        verdict: &crate::solve::Verdict,
-        mut findings: Vec<Finding>,
-        report_claims: Vec<(RuleId, Span)>,
-    ) -> Vec<Finding> {
-        let mut claims: Vec<(RuleId, Span)> = verdict
-            .edits
-            .edits()
-            .iter()
-            .zip(verdict.owners.iter())
-            .map(|(edit, owner)| (owner.clone(), edit.span()))
-            .collect();
-        claims.extend(
-            verdict
-                .diagnostics
-                .iter()
-                .map(|diagnostic| (diagnostic.rule.clone(), diagnostic.span)),
-        );
-        claims.extend(report_claims);
-        findings.retain(|finding| {
-            let fallback = self
-                .compiled(&finding.rule)
-                .is_some_and(|compiled| compiled.constraints.fallback);
-            if !fallback {
-                return true;
-            }
-            !claims
-                .iter()
-                .any(|(rule, span)| *rule != finding.rule && span.intersects(&finding.span))
-        });
-        findings
     }
 
     fn partition_guard_hits(
@@ -463,12 +443,6 @@ impl<'a> Engine<'a> {
     }
 }
 
-fn identical_replacement(chars: &[char], edit: &crate::core::edit::Edit) -> bool {
-    chars
-        .get(edit.span().start()..edit.span().end())
-        .is_some_and(|slice| slice.iter().copied().eq(edit.replacement().iter().copied()))
-}
-
 struct Hits<'a> {
     list: &'a [crate::r#match::Hit],
     built: &'a crate::scan::Structure,
@@ -481,14 +455,6 @@ struct Folded {
     candidates: Vec<Candidate>,
     reports: Vec<SolvedReport>,
     findings: Vec<Finding>,
-}
-
-fn stalled_outcome(stalled: bool) -> Termination {
-    if stalled {
-        Termination::Stalled
-    } else {
-        Termination::Exhausted
-    }
 }
 
 pub(super) struct RoundOutcome {
@@ -726,6 +692,43 @@ mod tests {
         assert_eq!(final_text, "写完了。");
         assert_eq!(outcome.termination(), Termination::Converged);
         assert!(outcome.findings().is_empty(), "the final text is clean");
+    }
+
+    #[test]
+    fn converged_normalization_carries_net_changes_that_replay_to_the_final_text() {
+        let rule = pattern_rule(PATTERN, "。。");
+        let rules = vec![rule];
+        let enabled = [rule_id(PATTERN)];
+        let sel = selection(&enabled, &[]);
+        let sheets = Sheets::minimal();
+        let engine = Engine::new(&rules, &[], &sheets);
+        let outcome = engine
+            .normalize(&Field::plain("写完了。。。。。"), &sel, budget(4, None))
+            .unwrap_or_else(|error| panic!("normalize must run: {error}"));
+        let original: Vec<char> = "写完了。。。。。".chars().collect();
+        assert_eq!(outcome.edits().len(), 1, "the rounds net out to one change");
+        let change = &outcome.edits()[0];
+        assert_eq!(
+            change.rule().as_str(),
+            PATTERN,
+            "the owner rides the change"
+        );
+        let before: String = change.before().iter().collect();
+        let after: String = change.after().iter().collect();
+        assert_eq!((before.as_str(), after.as_str()), ("。。。。。", "。"));
+        let net = crate::engine::apply::NetChange::try_new(
+            &original,
+            change.span(),
+            change.after().to_vec(),
+        )
+        .unwrap_or_else(|error| panic!("the change must rebuild: {error}"));
+        let replayed = crate::engine::apply::replay(&original, &[net])
+            .unwrap_or_else(|error| panic!("the change must replay: {error}"));
+        assert_eq!(
+            replayed,
+            outcome.text(),
+            "replay reaches the delivered final text"
+        );
     }
 
     #[test]
