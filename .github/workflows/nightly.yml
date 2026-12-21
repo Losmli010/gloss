@@ -123,10 +123,13 @@ jobs:
     strategy:
       # 单个骨架失败不取消其余骨架的作业
       fail-fast: false
-      # 行切分（sse）骨架按降级判定移出夜间：换宿主后连续两次撞预算上限被取消，
-      # 超时与技术性失败同计降级；手动入口与恢复口径见任务配方（just kani）
+      # 行切分（sse）、区间调度（schedule）与应用回放（apply-replay）骨架按降级
+      # 判定移出夜间：行切分换宿主后连续两次撞预算上限被取消；区间调度与应用回
+      # 放自引入起每轮作业都在十五分钟预算整被取消（十二月十五日至十八日连续四
+      # 轮，本地限内收缩尝试亦不收敛），超时与技术性失败同计降级；手动入口与恢
+      # 复口径见任务配方（just kani）
       matrix:
-        harness: [cap-slice, cache-key, schedule, apply-replay, predicate]
+        harness: [cap-slice, cache-key, predicate]
     steps:
       - name: Checkout
         uses: actions/checkout@v7

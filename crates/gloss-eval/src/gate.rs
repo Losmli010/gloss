@@ -303,30 +303,8 @@ pub fn violations_for(
     note: &str,
     structured: &OutcomeStructured,
 ) -> Vec<LangViolation> {
-    violations_with(
-        gloss_core::lang_gate::check,
-        kind,
-        target,
-        text,
-        note,
-        structured,
-    )
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "判定入口的参数化形态：判定器与样本五元组一次交齐，金样与对拍共用"
-)]
-pub(crate) fn violations_with(
-    judge: impl Fn(TaskKind, &Lang, &TaskInput, &TaskOutcome) -> Vec<LangViolation>,
-    kind: TaskKind,
-    target: Lang,
-    text: &str,
-    note: &str,
-    structured: &OutcomeStructured,
-) -> Vec<LangViolation> {
     let (input, outcome) = case_payload(kind, text, note, structured);
-    judge(kind, &target, &input, &outcome)
+    gloss_core::lang_gate::check(kind, &target, &input, &outcome)
 }
 
 pub(crate) fn case_payload(

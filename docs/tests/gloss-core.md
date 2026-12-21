@@ -290,7 +290,6 @@
 | language_repair_merges_same_field_and_rule_into_one_row | 同字段同规则并一行 | 给定同字段同规则的多处命中（含重复位置）与另一规则，当经 `build_request` 渲染，则前者和成一行（位置并列升序去重）、另一规则独立成行——聚合的单一事实源在修复件 | 2026-12-16 |
 | language_repair_sorts_rows_by_severity_then_first_position | 行按严重度与首位位置排序 | 给定同字段的警告行（位置在后）与错误行（位置居中），当渲染，则错误行在前、警告行在后（修复件排序契约经渲染面锁定） | 2026-12-16 |
 | language_repair_falls_back_to_rule_names_then_category_names | 动作兜底链引导到规则名到类别名 | 给定带引导与缺引导两条规则的行，当渲染，则前者动作逐字上指令、后者落注册表规则名册且无残留占位符（按类别动作区已删，动作单源归规则文件引导段） | 2026-12-16 |
-| language_repair_rows_cover_the_legacy_rendering_item_by_item | 新旧行清单逐条对拍（迁移期一次性） | 给定跨四字段的发现夹具，当渲染新行清单并与旧渲染（类别级聚合、字段序）逐条对拍，则旧行的每对（位置词、类别）在新清单里按规则号映射回类别后逐一被覆盖，且每行都解析出非空动作段（引导、规则名或类别名） | 2026-12-16 |
 | language_repair_caps_rows_and_appends_the_truncated_note | 语言清单封顶并附截断注 | 给定聚合后 13 组违约，当渲染，则清单恰 12 行、截断注一行在场、第 13 组丢弃不溢出 | 2026-10-29 |
 | language_repair_within_the_cap_carries_no_truncated_note | 清单未超限无截断注 | 给定聚合后 12 组违约，当渲染，则无截断注（清单不挤占修复轮上下文的口径只在超限时生效） | 2026-10-29 |
 | language_repair_degrades_to_position_and_rule_lines_without_the_registry | 注册表缺席降级为位置与规则标识行 | 给定骨架缺席的修复件行清单，当渲染，则每行回落为位置词、半角冒号加规则标识的行（语言中立） | 2026-12-16 |
