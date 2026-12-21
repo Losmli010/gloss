@@ -441,6 +441,12 @@
 | tallied_levels_read_marks_and_the_inferred_pattern_level | 票面归属随层级来源 | 给定带标记标题加模式标题加章体标题的文档，当按层级键计票，则标记行按声明层级、模式行按段数折算层级上选票，章体行无层级不上选票 | 2026-12-20 |
 | tally_camps_count_exactly_the_per_element_attribution | 性质·计票一致 | 给定随机文档与全部可计票键组合，当全文计票的两派计数与逐要素归属折叠对拍，则逐派计数相同且总票数等于要素数——每要素恰投一票 | 2026-12-20 |
 
+### `crates/gloss-plumb/src/pack/agent_tests.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| compile_stage_requires_exactly_one_agent_definition | 代理定义的恰一约束 | 给定缺代理定义与两份代理定义的包，当走全链，则分别交回零份与两份的定义数错误——输出面恰一份由装载期成立 | 2026-12-21 |
+
 ### `crates/gloss-plumb/src/pack/document_tests.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -489,8 +495,8 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| raw_pack_accepts_the_three_kinds_and_sorts_the_manifest | 原文环的合法面与清单次序 | 给定三类落点俱全乱序提交的清单，当构造原文，则全收且按路径字典序存放——指纹与装载的次序前提在此登记 | 2026-12-13 |
-| raw_pack_rejects_paths_outside_the_three_kinds | 落点形状的拒收面 | 给定规则缺组目录、事实表带多余段、档案带多余段、登记表落点与错误扩展名五类路径，当构造，则全拒且交回线格式错误 | 2026-12-13 |
+| raw_pack_accepts_the_four_kinds_and_sorts_the_manifest | 原文环的合法面与清单次序 | 给定四类落点俱全乱序提交的清单，当构造原文，则全收且按路径字典序存放——指纹与装载的次序前提在此登记 | 2026-12-21 |
+| raw_pack_rejects_paths_outside_the_four_kinds | 落点形状的拒收面 | 给定规则缺组目录、事实表带多余段、档案带多余段、代理定义带多余段、登记表落点与错误扩展名七类路径，当构造，则全拒且交回线格式错误 | 2026-12-21 |
 | raw_pack_rejects_empty_stems_and_traversal_segments | 路径段的边界 | 给定空文件干与目录穿越段，当构造，则拒收；非英文文件干合法，身份核对归下一环 | 2026-12-13 |
 | raw_pack_enforces_the_file_budget_before_any_parsing | 单文件预算 | 给定超预算单文件，当构造，则交回带文件与上下限的预算错误——解析之前拒绝 | 2026-12-13 |
 | raw_pack_enforces_the_total_budget_across_files | 全包总预算 | 给定合计超预算的多文件清单，当构造，则交回带上限的总预算错误 | 2026-12-13 |
@@ -500,7 +506,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| raw_stage_accepts_legal_manifest_and_rejects_budget | 原文环的正反样本 | 给定最小合法包与超预算文件，当走原文环，则合法包八件全收、超界者交回预算错误 | 2026-12-15 |
+| raw_stage_accepts_legal_manifest_and_rejects_budget | 原文环的正反样本 | 给定最小合法包与超预算文件，当走原文环，则合法包十一件全收、超界者交回预算错误 | 2026-12-21 |
 | parse_stage_accepts_legal_files_and_rejects_unknown_fields | 解析环的正反样本 | 给定最小合法包与带未知字段的规则文件，当走解析环，则合法者三类文件齐备、未知字段者交回点名字段的拒绝 | 2026-12-13 |
 | parse_stage_rejects_identity_and_vocabulary_breaks | 身份文法的拒收面 | 给定文件名与规则号不符的规则文件，当走解析环，则交回身份错误并点名期望形态 | 2026-12-13 |
 | validate_stage_rejects_dangling_forbids_and_cross_group_files | 校验环的悬空与跨组 | 给定禁斥对端不在包内与规则落错组目录两份包，当走全链，则分别交回悬空规则与组目录错误 | 2026-12-13 |
@@ -508,7 +514,7 @@
 | validate_stage_rejects_cyclic_mappings | 词表映射不成环 | 给定两条互指的词表映射，当走全链，则交回点名环点的成环错误 | 2026-12-13 |
 | compile_stage_requires_each_sheet_face_exactly_once | 运行底座的恰一约束 | 给定缺一张底座面与两份同种底座面的包，当走全链，则分别交回缺员与多份的面数错误 | 2026-12-13 |
 | compile_stage_refuses_lookaround_patterns_through_the_linear_gate | 线性门的由构造拒绝 | 给定写进后顾环视的模式规则，当走全链，则交回匹配体编译错误——环视不进包由构造成立 | 2026-12-13 |
-| compiled_pack_carries_rules_profiles_sheets_and_fingerprint | 已编译包的四件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座逐件读回，启用面点名相符规则，句末面与汉字区段随包取面，两次指纹逐位相同 | 2026-12-18 |
+| compiled_pack_carries_rules_profiles_sheets_agent_and_fingerprint | 已编译包的五件读回 | 给定最小合法包两次装载，则规则、档案、字符归类底座、代理定义逐件读回，启用面点名相符规则，句末面与汉字区段随包取面，两次指纹逐位相同 | 2026-12-21 |
 | compiled_pack_drops_disabled_and_foreign_rules_from_the_face | 启用面按目标语言分流 | 给定中文规则与英文规则各一条加中英两份档案，当装载，则各档案的启用面只收目标语言相符者——相符却不该生效的走停用清单 | 2026-12-13 |
 | embedded_pack_loads_with_the_shipped_fact_faces | 嵌入面随入库数据装载 | 给定编译期嵌入的包（命令行批次的最小样例数据），当取嵌入包，则种子规则与种子档案读回非空、包指纹非零——四张底座面恰一约束使嵌入面可装载 | 2026-12-14 |
 | confidence_below_the_review_line_cannot_be_fixable | 置信度评审线的行为面 | 给定置信度七十且标可修复的规则，当走装载链，则交回点名置信度的评审线错误；同一置信改标只报则照常装载——评审线拦的是可修复声明不是低置信本身 | 2026-12-13 |
@@ -757,7 +763,7 @@
 | --- | --- | --- | --- |
 | char_map_rules_change_only_mapped_positions | 性质·逐字符归一 | 给定任意偏置混合文本（汉字序数字母数字标点空白加任意统一码字符与高频繁体字形含反引号），当嵌入包内产出面为字符表的每条规则单规则闭环，则终稿与原文等长且逐位保持原字或按表换字（保持支含规则声明避让的区，如码片区；换字支沿映射链取不动点），表外字符位不动 | 2026-12-15 |
 
-文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`fix` 与 `verify` 修复核验协议（工作包 9.1，可选配方的后端）、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
+文件：`crates/gloss-plumb/tests/cli_protocol.rs`（`L1`，起 `plumb` 二进制进程、喂输入行、比对输出行与退出码——`check` 逐行协议、`fix` 与 `verify` 修复核验协议（工作包 9.1，可选配方的后端）、`agent` 定义转储（工作包 9.2）、`test` 用例运行器、`fingerprint` 指纹行与用法出口）。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
@@ -777,10 +783,11 @@
 | verify_improves_when_only_part_of_the_named_findings_survive | 核验改善档 | 给定三项点名修复其一的修复前后两份文本，当喂核验进程，则结论改善、两条残余诊断按序带规则号与动作措辞随行——诊断只减不增 | 2026-12-21 |
 | verify_worsens_when_the_revision_leaves_or_grows_findings | 核验劣化档 | 给定纹丝不动的修复对与修一处添一处的修复对，当喂核验进程，则两者结论都劣化——点名未消或诊断有增都不过 | 2026-12-21 |
 | verify_rejects_document_marks_and_malformed_rows_with_the_usage_exit | 核验的行形态问题归用法错 | 给定带标题标记字段、外部区域倒置与档案不在包内三类输入行，当喂核验进程，则各自退出码六十四、标准错误点名缘由 | 2026-12-21 |
+| agent_prints_the_packed_definition_verbatim_and_names_its_subcommands | 代理定义的逐字节转储 | 给定代理命令无输入，当跑进程，则退出码零、标准输出与包内定义原文逐字节一致、四步引述的审计与核验子命令加档案号都在场——定义与二进制同版由同包分发成立 | 2026-12-21 |
 | fingerprint_prints_a_stable_sixteen_digit_digest | 指纹行稳定且十六位 | 给定连续两次指纹命令，当比对，则退出码零、两次摘要逐位相同、十六位十六进制 | 2026-12-14 |
 | test_runs_every_pack_case_and_reports_a_summary_line | 用例运行器逐条加汇总 | 给定当前嵌入包，当跑用例命令，则每条用例一行结果全过、末行汇总的条数与结果行数一致且失败数为零、退出码零（条数不写死，随包内用例增删演化） | 2026-12-14 |
 | missing_subcommand_fails_with_the_usage_exit | 缺子命令归用法错 | 给定无参数调用，当喂进程，则退出码六十四、标准错误带用法文本 | 2026-12-14 |
-| help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列五个子命令、退出码零 | 2026-12-21 |
+| help_prints_the_usage_and_exits_zero | 帮助出口零退出 | 给定帮助旗标，当喂进程，则标准错误列六个子命令、退出码零 | 2026-12-21 |
 
 ### `crates/gloss-plumb/tests/facts.rs`
 

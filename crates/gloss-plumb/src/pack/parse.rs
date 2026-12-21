@@ -1,8 +1,9 @@
 //! 已解析：装载链第二环。原文逐文件反序列化成线格式类型——数据结构即模式，
 //! 未知字段由反序列化拒绝，封闭词表由派生枚举钉死；反序列化之后跑各文件类
 //! 的本环文法（种类与字段相称、产出段相称、身份即文件名），任一不过即拒绝。
-//! 本环只看单文件，跨文件的核对是下一环的事。原文随产物一并平移——指纹在
-//! 编译环对原文计，原文是链上各环共同携带的凭据。
+//! 代理定义的行文是散文数据，不进反序列化，按原文平移。本环只看单文件，跨
+//! 文件的核对是下一环的事。原文随产物一并平移——指纹在编译环对原文计，原
+//! 文是链上各环共同携带的凭据。
 
 use serde::de::DeserializeOwned;
 
@@ -39,6 +40,7 @@ pub struct ParsedPack {
     pub rules: Vec<RuleFile>,
     pub facts: Vec<FactFile>,
     pub profiles: Vec<ProfileFile>,
+    pub agents: Vec<(String, String)>,
     pub texts: Vec<(String, String)>,
 }
 
@@ -47,6 +49,7 @@ pub fn parse(raw: RawPack) -> Result<ParsedPack, PackError> {
         rules: Vec::new(),
         facts: Vec::new(),
         profiles: Vec::new(),
+        agents: Vec::new(),
         texts: Vec::new(),
     };
     for (path, text) in raw.into_files() {
@@ -79,6 +82,7 @@ pub fn parse(raw: RawPack) -> Result<ParsedPack, PackError> {
                     source,
                 });
             }
+            "agents" => out.agents.push((path, text)),
             _ => return Err(path_error(&path)),
         }
     }

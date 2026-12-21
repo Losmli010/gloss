@@ -1,10 +1,11 @@
 //! 已编译：装载链的终点。编译环把校验环的产物装成引擎可执行的面——匹配段
 //! 编译成匹配器（模式过线性门，写进环视或反向引用的规则装不进包）、事实表
-//! 组装成字符归类底座、档案求出启用面、对原文算出包指纹。运行面类型（已编
-//! 译的规则与档案）住闭环层（层方向：装载边界依赖闭环），本环只做装配；匹
-//! 配体的编译住匹配体件（bodies），产出面的折算住产出件（emit），字符归类
-//! 底座的组装住底座件（sheets），权重随定级四件折算、偏置由运行入口给。本
-//! 层不写日志、不读时钟、不取随机数、不做输入输出，一切异常都是返回值。
+//! 组装成字符归类底座、档案求出启用面、代理定义核恰一份、对原文算出包指
+//! 纹。运行面类型（已编译的规则与档案）住闭环层（层方向：装载边界依赖闭
+//! 环），本环只做装配；匹配体的编译住匹配体件（bodies），产出面的折算住产
+//! 出件（emit），字符归类底座的组装住底座件（sheets），权重随定级四件折
+//! 算、偏置由运行入口给。本层不写日志、不读时钟、不取随机数、不做输入输
+//! 出，一切异常都是返回值。
 
 use std::collections::BTreeMap;
 
@@ -34,6 +35,7 @@ pub struct CompiledPack {
     profiles: Vec<CompiledProfile>,
     sheets: Sheets,
     sentence_finals: Vec<char>,
+    agents: Vec<(String, String)>,
     fingerprint: u64,
 }
 
@@ -58,6 +60,10 @@ impl CompiledPack {
         &self.sentence_finals
     }
 
+    pub fn agent_definition(&self) -> Option<&(String, String)> {
+        self.agents.first()
+    }
+
     pub fn fingerprint(&self) -> u64 {
         self.fingerprint
     }
@@ -68,14 +74,37 @@ pub fn compile(validated: ValidatedPack) -> Result<CompiledPack, PackError> {
     let sentence_finals = sentence_finals(&validated.facts)?;
     let rules = compile_rules(&validated)?;
     let profiles = compile_profiles(&validated)?;
+    let agents = agent_definitions(&validated)?;
     let fingerprint = fingerprint(&validated.texts);
     Ok(CompiledPack {
         rules,
         profiles,
         sheets,
         sentence_finals,
+        agents,
         fingerprint,
     })
+}
+
+fn agent_definitions(validated: &ValidatedPack) -> Result<Vec<(String, String)>, PackError> {
+    let agents = validated
+        .agents
+        .iter()
+        .map(|(path, text)| (path.clone(), text.clone()))
+        .collect::<Vec<_>>();
+    if agents.len() != 1 {
+        return Err(PackError {
+            file: agents
+                .first()
+                .map(|(path, _)| path.clone())
+                .unwrap_or_default(),
+            field: String::new(),
+            failure: PackFailure::AgentDefinition {
+                count: agents.len(),
+            },
+        });
+    }
+    Ok(agents)
 }
 
 fn sentence_finals(facts: &[super::parse::FactFile]) -> Result<Vec<char>, PackError> {

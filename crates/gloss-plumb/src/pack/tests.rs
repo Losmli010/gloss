@@ -24,6 +24,8 @@ pub(super) const RULE_CHARS: &str = "id = \"C1-001.character.compat-zero\"\nvers
 
 pub(super) const PROFILE_ZH: &str = "id = \"popup_zh_plain\"\ntitle = \"弹窗产物（目标中文，纯文本字段）\"\ntarget = \"zh\"\nscopes = [\"field\"]\nauto_apply_min_authority = \"B\"\n\n[budget]\nmax_rounds = 4\nmax_chars = 65536\n";
 
+pub(super) const AGENT_DEF: &str = "# 代理定义\n\n按四步修复仓库散文。\n";
+
 pub(super) fn legal_files() -> Vec<(String, String)> {
     [
         ("facts/han_ranges.toml", FACT_HAN),
@@ -34,6 +36,7 @@ pub(super) fn legal_files() -> Vec<(String, String)> {
         ("facts/compat_chars.toml", FACT_COMPAT),
         ("facts/sentence_finals.toml", FACT_SENTENCE_FINALS),
         ("facts/dash_ellipsis.toml", FACT_DASH),
+        ("agents/repo-prose.md", AGENT_DEF),
         (
             "rules/c1-character/C1-001.character.compat-zero.toml",
             RULE_CHARS,
@@ -54,7 +57,7 @@ pub(super) fn compiled(files: Vec<(String, String)>) -> CompiledPack {
 fn raw_stage_accepts_legal_manifest_and_rejects_budget() {
     let raw = RawPack::try_new(legal_files())
         .unwrap_or_else(|error| panic!("legal manifest must load: {error}"));
-    assert_eq!(raw.files().len(), 10);
+    assert_eq!(raw.files().len(), 11);
     let over = "x".repeat(super::raw::MAX_FILE_BYTES + 1);
     let error = RawPack::try_new(vec![("facts/big.toml".to_owned(), over)])
         .err()
@@ -197,7 +200,7 @@ fn compile_stage_refuses_lookaround_patterns_through_the_linear_gate() {
 }
 
 #[test]
-fn compiled_pack_carries_rules_profiles_sheets_and_fingerprint() {
+fn compiled_pack_carries_rules_profiles_sheets_agent_and_fingerprint() {
     let pack = compiled(legal_files());
     assert_eq!(pack.rules().len(), 1);
     let rule = &pack.rules()[0];
@@ -226,6 +229,11 @@ fn compiled_pack_carries_rules_profiles_sheets_and_fingerprint() {
         &[(0x3400, 0x4DBF), (0x4E00, 0x9FFF)],
         "the han sheet exposes its loaded range face"
     );
+    let (path, text) = pack
+        .agent_definition()
+        .unwrap_or_else(|| panic!("the agent definition rides the compiled pack"));
+    assert_eq!(path, "agents/repo-prose.md");
+    assert_eq!(text, AGENT_DEF);
     let again = compiled(legal_files());
     assert_eq!(pack.fingerprint(), again.fingerprint());
 }

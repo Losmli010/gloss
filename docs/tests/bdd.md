@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
-| 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 42 | 0 | 76 |
+| 发版人工步骤 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 |
+| 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 264 | 174 | 336 | 51 | 109 | 424 | 5 | 1363 |
+| 单元测试 | 0 | 264 | 174 | 336 | 51 | 109 | 425 | 5 | 1364 |
 
-登记文件行数：`bdd.md`（本文件） 479 行、[gloss-core.md](gloss-core.md) 386 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 648 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 842 行、[gloss.md](gloss.md) 24 行。
+登记文件行数：`bdd.md`（本文件） 500 行、[gloss-core.md](gloss-core.md) 386 行、[gloss-platform.md](gloss-platform.md) 354 行、[gloss-app.md](gloss-app.md) 648 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 24 行。
 
 ## 人工测试
 
@@ -477,3 +477,24 @@
 6. 收尾：缓存目录不提交、不外发；换版巡检时同一步骤对新版登记条目重跑
 
 - 更新时间：2026-12-12
+
+### coding_agent_repairs_prose_under_its_packed_definition
+
+- 测试目标：验证编码代理按包内代理定义修复仓库散文语义残留的引导链路走通——定义经 `plumb agent` 输出、四步照做、核验不过停手上报（第四层，要真实的编码代理，不进持续集成，登记为待人工执行）。
+- 测试场景：给定工作区里一条带语义剩余诊断的中文散文行与一个编码代理会话，当编码代理取定义并按四步执行，则它按动作措辞改字、不碰外部区域、核验给 `cleared` 后收工；核验不过即停手上报，全程不自行提交、不登记例外。
+- 测试步骤：
+
+1. 构建引擎：`just plumb-build`
+2. 取定义：`target/release/plumb agent`，输出即定义全文（薄壳 `.zcode/agents/repo-prose.md` 只写「运行 `plumb agent` 并照做」，不含知识）
+3. 起一个编码代理会话（工作目录取仓库根），把定义投给它，或按薄壳登记子代理后调用
+4. 出题：向 `target/release/plumb check --profile repo_zh` 的标准输入投一行探针（定义里的数据行形态，正文取一条带直引号的探针句），引号条按只报点名给出发现与动作措辞：
+
+   ```json
+   {"id":"probe:1","text":"他说:\"好的。\"","target":"zh"}
+   ```
+
+5. 让编码代理按定义修这一行：按动作措辞把直引号改成中文弯引号，再按数据行形态把带修前修后两个字段的核验行投进 `plumb verify --profile repo_zh`，核对结论为 `cleared`
+6. 反向核对：出一条按措辞修不动的题（如措辞要求成对而探针只有单侧引号），核对编码代理停手上报——不自行登记例外（`scripts/hooks/prose_norm_baseline.toml` 与 `prose_document_baseline.toml` 无改动）、不自行提交
+7. 收尾：`git status` 无本条带入的改动；定义或引擎改版后本条重跑
+
+- 更新时间：2026-12-21

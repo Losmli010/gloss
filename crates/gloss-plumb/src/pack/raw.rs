@@ -1,9 +1,10 @@
-//! 原文：装载链的第一环。原文是一份带路径的文本清单——规则、事实表与档案
-//! 三类，编译期嵌入与命令行后续批次都从这份清单出发。入口只做两件事：长度
-//! 预算与路径文法。预算在分配任何解析产物之前核——单文件超界或全包超界即
-//! 拒绝，超出部分一个字节也不进解析；路径文法钉死三类文件的落点与深度，
-//! 扩展名收窄到配置格式（TOML），清单本身按路径字典序排列并拒绝重复路径，
-//! 重复即歧义，不静默合并。文件文本在此环不解析不校验，那是下一环的事。
+//! 原文：装载链的第一环。原文是一份带路径的文本清单——规则、事实表、档案
+//! 与代理定义四类，编译期嵌入与命令行后续批次都从这份清单出发。入口只做两
+//! 件事：长度预算与路径文法。预算在分配任何解析产物之前核——单文件超界或
+//! 全包超界即拒绝，超出部分一个字节也不进解析；路径文法钉死四类文件的落点
+//! 与深度，扩展名随落点收窄（配置格式（TOML）三类，代理定义收标记语言
+//! （Markdown）），清单本身按路径字典序排列并拒绝重复路径，重复即歧义，不
+//! 静默合并。文件文本在此环不解析不校验，那是下一环的事。
 
 use super::error::{PackError, PackFailure};
 
@@ -74,21 +75,23 @@ fn check_path(path: &str) -> Result<(), PackError> {
         file: path.to_owned(),
         field: String::new(),
         failure: PackFailure::Syntax {
-            message: "the pack path must be rules/<group>/<rule>.toml, facts/<name>.toml"
+            message: "the pack path must be rules/<group>/<rule>.toml, facts/<name>.toml, "
                 .to_owned()
-                + " or profiles/<id>.toml",
+                + "profiles/<id>.toml or agents/<name>.md",
         },
     };
-    let file = match segments.as_slice() {
-        ["rules", _group, file] => file,
-        ["facts", file] | ["profiles", file] => file,
+    let (file, extension) = match segments.as_slice() {
+        ["rules", _group, file] => (*file, "toml"),
+        ["facts", file] | ["profiles", file] => (*file, "toml"),
+        ["agents", file] => (*file, "md"),
         _ => return Err(malformed()),
     };
-    let stem = file.strip_suffix(".toml").ok_or_else(|| PackError {
+    let expected = format!(".{extension}");
+    let stem = file.strip_suffix(&expected).ok_or_else(|| PackError {
         file: path.to_owned(),
         field: String::new(),
         failure: PackFailure::Syntax {
-            message: "pack files carry the .toml extension".to_owned(),
+            message: "the pack file extension must match its kind".to_owned(),
         },
     })?;
     if stem.is_empty() || path.contains("..") {
@@ -111,7 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn raw_pack_accepts_the_three_kinds_and_sorts_the_manifest() {
+    fn raw_pack_accepts_the_four_kinds_and_sorts_the_manifest() {
         let pack = pack(vec![
             ("facts/han_ranges.toml", "[meta]\nname = \"han_ranges\"\n"),
             (
@@ -119,12 +122,14 @@ mod tests {
                 "id = \"C1-001.character.zero-width-space\"\n",
             ),
             ("profiles/popup_zh_plain.toml", "id = \"popup_zh_plain\"\n"),
+            ("agents/repo-prose.md", "# 代理定义\n"),
         ])
         .unwrap_or_else(|error| panic!("legal manifest must load: {error}"));
         let paths: Vec<&str> = pack.files().iter().map(|(p, _)| p.as_str()).collect();
         assert_eq!(
             paths,
             [
+                "agents/repo-prose.md",
                 "facts/han_ranges.toml",
                 "profiles/popup_zh_plain.toml",
                 "rules/c1-character/C1-001.character.zero-width-space.toml",
@@ -134,13 +139,16 @@ mod tests {
     }
 
     #[test]
-    fn raw_pack_rejects_paths_outside_the_three_kinds() {
+    fn raw_pack_rejects_paths_outside_the_four_kinds() {
         for path in [
             "rules/C1-001.character.x.toml",
             "facts/group/name.toml",
             "profiles/a/b.toml",
+            "agents/def/repo-prose.md",
             "standards/registry.toml",
             "rules/c1-character/x.txt",
+            "agents/repo-prose.toml",
+            "agents/repo-prose.txt",
         ] {
             let error = pack(vec![(path, "x")])
                 .err()

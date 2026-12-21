@@ -2,8 +2,8 @@
 //! 出行——审计子命令（check）的逐行协议，发现行按输入行身份回配、只报与
 //! 可修的区分、外部区域压制、用法错与内部错的退出码分界；用例子命令
 //! （test）的用例运行器，逐条结果与汇总行，失败退出非零；指纹子命令
-//! （fingerprint）的指纹行与用法出口。判据只看进程输出与退出码，不碰引擎
-//! 内部状态。
+//! （fingerprint）的指纹行与用法出口；代理子命令（agent）的定义转储与包内
+//! 原文逐字节一致。判据只看进程输出与退出码，不碰引擎内部状态。
 
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
@@ -486,4 +486,33 @@ fn verify_rejects_document_marks_and_malformed_rows_with_the_usage_exit() {
         stderr.contains("档案不在包内"),
         "the refusal names the profile: {stderr}"
     );
+}
+
+fn agent() -> Command {
+    let mut command = plumb();
+    command.arg("agent");
+    command
+}
+
+#[test]
+fn agent_prints_the_packed_definition_verbatim_and_names_its_subcommands() {
+    let (stdout, stderr, code) = feed(&mut agent(), "");
+    assert_eq!(code, 0, "agent completes by printing: {stderr}");
+    let packed = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/pack/agents/repo-prose.md"
+    ));
+    assert_eq!(
+        stdout, packed,
+        "the printed definition is the pack original byte for byte"
+    );
+    for cited in [
+        "plumb check --profile repo_zh",
+        "plumb verify --profile repo_zh",
+    ] {
+        assert!(
+            stdout.contains(cited),
+            "the definition cites the subcommand it steps on: {cited}"
+        );
+    }
 }

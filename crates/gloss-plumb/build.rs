@@ -1,8 +1,10 @@
-//! 构建脚本：枚举规范包目录（规则、事实表、档案三类落点）生成嵌入清单，
-//! 清单随源码编译进嵌入面——包目录是唯一事实源，目录里增删文件重跑构建即
-//! 更新，没有第二份要维护的清单。目录缺席即对应类为空（规则与事实表随迁
-//! 入批次落位），标准登记表不在嵌入面（那是维护工件，不是引擎数据）。脚本
-//! 失败经标准错误退出非零：此刻应用进程尚不存在，日志出口未装配。
+//! 构建脚本：枚举规范包目录（规则、事实表、档案与代理定义四类落点）生成嵌
+//! 入清单，清单随源码编译进嵌入面——包目录是唯一事实源，目录里增删文件重
+//! 跑构建即更新，没有第二份要维护的清单。目录缺席即对应类为空（规则与事实
+//! 表随迁入批次落位），标准登记表不在嵌入面（那是维护工件，不是引擎数据）。
+//! 落点与扩展名相称：配置格式（TOML）三类之外，代理定义落点收标记语言
+//! （Markdown）——定义的行文是散文数据，不是引擎解析的配置。脚本失败经标
+//! 准错误退出非零：此刻应用进程尚不存在，日志出口未装配。
 //!
 //! 清单按路径字典序排列后逐份写死进生成文件：路径与内容都进清单，指纹对
 //! 原文计，内容或落点一变指纹即变；变更监视挂在包目录整树上，目录内增删
@@ -11,7 +13,7 @@
 use std::fs;
 use std::path::Path;
 
-const KINDS: [&str; 3] = ["rules", "facts", "profiles"];
+const KINDS: [&str; 4] = ["rules", "facts", "profiles", "agents"];
 
 fn main() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR")
@@ -20,7 +22,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", display(&pack));
     let mut files = Vec::new();
     for kind in KINDS {
-        collect(&pack, &pack.join(kind), &mut files);
+        collect(&pack, &pack.join(kind), kind, &mut files);
     }
     files.sort();
     let out_dir = std::env::var("OUT_DIR")
@@ -30,18 +32,19 @@ fn main() {
         .unwrap_or_else(|error| fail(&format!("cannot write the pack manifest: {error}")));
 }
 
-fn collect(pack: &Path, dir: &Path, files: &mut Vec<(String, String)>) {
+fn collect(pack: &Path, dir: &Path, kind: &str, files: &mut Vec<(String, String)>) {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(_) => return,
     };
+    let extension = if kind == "agents" { "md" } else { "toml" };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect(pack, &path, files);
+            collect(pack, &path, kind, files);
             continue;
         }
-        if path.extension().and_then(|ext| ext.to_str()) != Some("toml") {
+        if path.extension().and_then(|ext| ext.to_str()) != Some(extension) {
             continue;
         }
         let relative = match path.strip_prefix(pack) {
