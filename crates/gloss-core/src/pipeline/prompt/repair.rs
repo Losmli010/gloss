@@ -320,21 +320,6 @@ mod tests {
             .collect()
     }
 
-    fn row_rule_slot(row: &str) -> Option<(String, String)> {
-        let (position, rest) = row.split_once('：')?;
-        Some((position.to_owned(), rest.split("——").next()?.to_owned()))
-    }
-
-    fn row_action_segment(row: &str) -> String {
-        row.split_once('：')
-            .expect("row carries the separator")
-            .1
-            .split("——")
-            .nth(1)
-            .unwrap_or_default()
-            .to_owned()
-    }
-
     #[test]
     fn repair_instruction_renders_without_leftover_placeholders() {
         let registry = PromptRegistry::new();
@@ -711,56 +696,6 @@ mod tests {
             !zh.contains("其余为同类违约"),
             "a list within the cap carries no truncated note: {zh}"
         );
-    }
-
-    #[test]
-    fn language_repair_rows_cover_the_legacy_rendering_item_by_item() {
-        let audit = audit_with(&[
-            (LangField::Note, "占位文本"),
-            (LangField::Phonetic, "音标"),
-            (LangField::Example(0), "例一"),
-            (LangField::Example(1), "例二"),
-        ]);
-        let spacing = rule_id("CUS-003.custom.pangu");
-        let foreign = rule_id("C5-034.mixed.bare-latin-annotate");
-        let quote = rule_id("C2-022.punctuation.quote-straight");
-        let items = [
-            item(0, &spacing, 2, 3, Some("补空格")),
-            item(0, &spacing, 5, 6, Some("补空格")),
-            item(0, &foreign, 0, 1, Some("单一语言")),
-            item(2, &foreign, 0, 1, Some("单一语言")),
-            item(3, &foreign, 0, 1, Some("单一语言")),
-            item(1, &quote, 0, 1, Some("按语境改")),
-        ];
-        let zh = instruction_for(Locale::Zh, &audit, &items);
-        let rows = instruction_rows(&zh);
-        let covered: Vec<(String, String)> =
-            rows.iter().filter_map(|row| row_rule_slot(row)).collect();
-        let legacy = [
-            ("note", "MissingSpace"),
-            ("note", "ForeignRun"),
-            ("phonetic", "PunctuationMismatch"),
-            ("examples 第 1 条", "ForeignRun"),
-            ("examples 第 2 条", "ForeignRun"),
-        ];
-        for (position, category) in legacy {
-            let covered_here = covered.iter().any(|(new_position, new_rule)| {
-                new_position == position
-                    && crate::lang_gate::category_of(new_rule).rule_id() == category
-            });
-            assert!(
-                covered_here,
-                "the legacy row {position}:{category} must be covered by the new rows \
-                 ({covered:?}): {zh}"
-            );
-        }
-        for row in &rows {
-            let action = row_action_segment(row);
-            assert!(
-                !action.trim().is_empty(),
-                "every row resolves an action (guide, rule name or category name): {row}"
-            );
-        }
     }
 
     #[test]

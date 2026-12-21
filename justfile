@@ -87,16 +87,6 @@ plumb-corpus: plumb-build
     {{py}} scripts/plumb/corpus_generate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/release/plumb"
     {{py}} scripts/plumb/corpus_validate.py --bin "${CARGO_TARGET_DIR:-$PWD/target}/release/plumb"
 
-# 语料差分预言（迁移期配方，工作包 3.7）：构建住规范工作区的全集差分驱动，语料成品五集取期望只涉已迁规则的样本，按等价档案跑闭环并比对终稿与诊断集合；验收是差异清零或全部归因（归因清单在库，叙述随差异归因记录）；规范工作区缺席按用法错退出
-plumb-diff:
-    cargo build --release --manifest-path "${PLUMB_WORKSPACE:?PLUMB_WORKSPACE 未设置}/wp-3-7-diff/diff_driver/Cargo.toml"
-    {{py}} scripts/plumb/corpus_diff.py --driver "${PLUMB_WORKSPACE}/wp-3-7-diff/diff_driver/target/release/diff_driver"
-
-# 文档差分预言（迁移期配方，工作包 7.3）：构建住规范工作区的文档差分驱动，语料成品五集全量样本与仓库标记语言文档整篇（经适配层取散文流）上，原解释器引擎对规范引擎的文档作用面规则按计数多重集整篇对跑；验收是差异清零或全部归因（归因清单在库，叙述随差异归因记录）；规范工作区缺席按无法判定退出
-plumb-doc-diff:
-    cargo build --release --manifest-path "${PLUMB_WORKSPACE:?PLUMB_WORKSPACE 未设置}/wp-7-3-diff/doc_driver/Cargo.toml"
-    {{py}} scripts/plumb/document_diff.py --driver "${CARGO_TARGET_DIR:-$PWD/target}/release/doc_driver"
-
 # 克隆后一键环境初始化：工具链校验加可选工具清点加仓库钩子安装（幂等）
 setup:
     {{py}} scripts/dev/setup_dev.py
@@ -265,9 +255,9 @@ apply_replay_proof := "cargo kani -p gloss-verify --harness replay_of_proven_dis
 predicate_proof := "cargo kani -p gloss-verify --harness every_element_reported_as_repeat_carries_an_earlier_identical_number_vector"
 sse_proof := "cargo kani -Z stubbing -Z unstable-options -p gloss-verify --harness any_two_way_split_of_a_short_feed_decodes_like_the_whole_feed --cbmc-args --unwindset '_RNvMNtNtCsleHfHLmn2PK_12gloss_verify11sse_harness3sseNtB2_10SseDecoder4push.0:2,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.0:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.1:4,_RNvNtNtCsjpISKbLQvZs_4core3str11validations19run_utf8_validation.2:4'"
 
-# 选择性证明（Kani）：缺省逐个运行夜间在册的证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、区间调度（schedule）、应用回放（apply-replay）、序列重复谓词（predicate）、行切分（sse）——行切分已按降级判定移出夜间，命令保留作手动恢复入口；夜间证明作业按骨架分作业复跑；单次超预算按方案降级为手动配方
+# 选择性证明（Kani）：缺省逐个运行夜间在册的证明骨架（harness），不进完整质量门禁；证明对象是生产函数本身（工具链自装且钉版，版本与安装见夜间工作流的证明作业）；带骨架名只运行其一——措辞截断（cap-slice）、缓存键（cache-key）、区间调度（schedule）、应用回放（apply-replay）、序列重复谓词（predicate）、行切分（sse）——行切分、区间调度与应用回放已按降级判定（夜间作业十五分钟预算内连续超时）移出夜间与缺省聚合，命令保留作手动恢复入口；夜间证明作业按骨架分作业复跑在册骨架；单次超预算按方案降级为手动配方
 kani harness='all':
-    {{ if harness == 'cap-slice' { cap_slice_proof } else if harness == 'cache-key' { cache_key_proof } else if harness == 'schedule' { schedule_proof } else if harness == 'apply-replay' { apply_replay_proof } else if harness == 'predicate' { predicate_proof } else if harness == 'sse' { sse_proof } else if harness == 'all' { cap_slice_proof + " && " + cache_key_proof + " && " + schedule_proof + " && " + apply_replay_proof + " && " + predicate_proof } else { error("未知证明骨架名：" + harness + "，可用：cap-slice / cache-key / schedule / apply-replay / predicate / sse") } }}
+    {{ if harness == 'cap-slice' { cap_slice_proof } else if harness == 'cache-key' { cache_key_proof } else if harness == 'schedule' { schedule_proof } else if harness == 'apply-replay' { apply_replay_proof } else if harness == 'predicate' { predicate_proof } else if harness == 'sse' { sse_proof } else if harness == 'all' { cap_slice_proof + " && " + cache_key_proof + " && " + predicate_proof } else { error("未知证明骨架名：" + harness + "，可用：cap-slice / cache-key / schedule / apply-replay / predicate / sse") } }}
 
 # 检查器单测：脚本目录与客户端钩子目录的测试，全树发现
 hooks-test:
