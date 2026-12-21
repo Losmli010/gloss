@@ -1,0 +1,39 @@
+id = "REF-003.refs.missing-publication-j"
+version = 2
+name = "期刊缺刊名"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 72
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "J"
+require = "publication"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 4 期刊析出文献著录项目（印刷页 12）"
+quote = "析出题名、文献类型标识=必备；刊名（连续出版物题名）、年卷期/\n版次标识与页码等=有则必备。\n"
+
+[[tests]]
+name = "正例·期刊缺刊名"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 2020, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·必备项齐全"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 中国科学, 2020, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 王力. 汉语史稿[M]. 1980.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

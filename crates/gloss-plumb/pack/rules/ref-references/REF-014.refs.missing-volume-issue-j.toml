@@ -1,0 +1,51 @@
+id = "REF-014.refs.missing-volume-issue-j"
+version = 1
+name = "期刊条目缺年卷期"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 75
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "J"
+require = "volume_issue"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "8.5.1.1（印刷页 11）"
+quote = "凡是从期刊中析出的文章，应在刊名之后注明其年、卷、期、页码等。\n"
+
+[[tests]]
+name = "正例·缺年卷期"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 中国科学, 2020: 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·卷期在场缺页码"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 中国科学, 2020, 12(3).\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·卷期在场缺年"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 中国科学, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·年卷期齐全"
+input = "正文。\n\n参考文献\n[1] 李四. 论文题名[J]. 中国科学, 2020, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 李四. 论文题名[J]. 2020.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

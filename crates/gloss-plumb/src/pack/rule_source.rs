@@ -1,16 +1,16 @@
 //! 规则文件的线格式：装载链第二环的解析面。数据结构即模式——反序列化带未
 //! 知字段拒绝，结构上能表示的字段就是规范包承认的全部字段，模式工件不另养
 //! 一份；封闭词表（目标语言、作用面、状态、定级、匹配种类、归一函数、范围
-//! 记号、避让区域、字符面与谓词侧）由派生反序列化直接把值钉进封闭枚举，表
-//! 外值装不进来。本件住六段数据的类型与封闭词表；本环文法核验（种类与字段
-//! 相称、产出段与种类相称、用例一端显式、置信度评审线）住形状核验件
-//! （rule_shape）。字段
-//! 名按形态示意自定（设计 7.2 起的样例是形态示意，字段名随实现定）。
+//! 记号、避让区域、字符面、谓词侧、文献类型）由派生反序列化直接把值钉进封
+//! 闭枚举，表外值装不进来。本件住六段数据的类型与封闭词表；本环文法核验
+//! （种类与字段相称、产出段与种类相称、用例一端显式、置信度评审线）住形状
+//! 核验件（rule_shape）。字段名按形态示意自定（设计 7.2 起的样例是形态示
+//! 意，字段名随实现定）。
 
 use serde::Deserialize;
 
 pub use crate::engine::rule::{AvoidName, NormalizeName, PreferByName, Status};
-pub use crate::r#match::{ElementName, KeyName, KindFilter, PredicateName};
+pub use crate::r#match::{BibKindName, ElementName, KeyName, KindFilter, PredicateName};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -58,6 +58,23 @@ pub enum MatchKindName {
     Guard,
     Sequence,
     Tally,
+    Fields,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum RefTypeSource {
+    One(BibKindName),
+    Many(Vec<BibKindName>),
+}
+
+impl RefTypeSource {
+    pub fn kinds(&self) -> Vec<BibKindName> {
+        match self {
+            Self::One(name) => vec![*name],
+            Self::Many(names) => names.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -151,6 +168,9 @@ pub struct MatchSource {
     pub min_each: Option<u32>,
     pub max_minority: Option<u32>,
     pub camps: Option<Vec<u32>>,
+    pub ref_type: Option<RefTypeSource>,
+    pub require: Option<KeyName>,
+    pub reject: Option<Vec<char>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

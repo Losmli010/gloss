@@ -2,8 +2,9 @@
 //! 与区间（等长掩蔽的全文、外部区域随字段承载），标记语言本身不进引擎；整
 //! 篇审计先验输入面（标记越界、乱序、重叠、零级交回类型化错误），再扫要素
 //! 表，然后两段判定——行内规则照字段路径跑一遍，文档与文献作用面的要素序
-//! 列与全文计票规则在要素表上逐条只报（区间即要素区间，发现恒为只报，整篇
-//! 记录不做修正）。整篇记录只审计：闭环（normalize）只对字段开放。
+//! 列、全文计票与著录项目规则在要素表上逐条只报（区间即要素区间，发现恒为
+//! 只报，整篇记录不做修正）。整篇记录只审计：闭环（normalize）只对字段开
+//! 放。
 
 use crate::core::span::{Span, SpanError};
 use crate::engine::field::Field;
@@ -169,6 +170,7 @@ impl Engine<'_> {
             let spans = match compiled.rule.body() {
                 Matcher::Sequence(body) => body.run(chars, elements),
                 Matcher::Tally(body) => body.run(elements),
+                Matcher::Fields(body) => body.run(chars, elements),
                 _ => continue,
             };
             out.extend(

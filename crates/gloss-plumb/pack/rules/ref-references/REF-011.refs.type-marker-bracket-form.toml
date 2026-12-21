@@ -1,0 +1,77 @@
+id = "REF-011.refs.type-marker-bracket-form"
+version = 6
+name = "文献类型标识全角方括号"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 95
+auto_fixable = false
+
+[match]
+kind = "sequence"
+element = "bib"
+predicate = "misform"
+key = "type_marker"
+reject = ["［", "］", "／"]
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "6.2 著录用符号（印刷页 3）"
+quote = "方括号 [ ] 为规定标识符，用于文献序号、文献类型和载体标识、\n引用日期、自拟信息；顺序编码制序号用方括号 [1][2]…。\n"
+
+[[tests]]
+name = "正例·全角方括号类型标识"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿［J］. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "正例·全角斜杠载体标识"
+input = "正文。\n\n参考文献\n[1] 张三. 电子文献题名［EB／OL］. (2024-01-01)[2025-05-01]. https://example.com/a.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·已用半角方括号"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[J]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·条目序号不是类型标识"
+input = "正文。\n\n参考文献\n［1］ 王力. 汉语史稿[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·题名里的全角方括号缩写保留、只改类型标识"
+input = "正文。\n\n参考文献\n[1] 张三. 基于［AI］的研究［J］. 中国科学, 2020, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·题名里的全角方括号缩写不是类型标识"
+input = "正文。\n\n参考文献\n[1] 张三. 基于［AI］的汉语研究[M]. 北京: 中华书局, 1980.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无真类型标识时题名方括号不是标识"
+input = "正文。\n\n参考文献\n[1] 张三. 论［J］的用法. 中国科学, 2020, 12(3): 45-56.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·降级条目不产字形编辑"
+input = "正文。\n\n参考文献\n[1] 王力. 1980［Ｍ］. 汉语史稿. 北京: 中华书局.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·正文里的全角类型标识示例"
+input = "正文演示 ［J］ 的写法，不是参考文献著录。\n"
+expect_no_change = true
+expect_diagnostics = 0

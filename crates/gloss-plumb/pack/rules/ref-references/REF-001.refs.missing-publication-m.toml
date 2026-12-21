@@ -1,0 +1,39 @@
+id = "REF-001.refs.missing-publication-m"
+version = 2
+name = "专著缺出版社"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 72
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "M"
+require = "publication"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 1 专著著录项目（印刷页 9）"
+quote = "题名、文献类型标识=必备；主要责任者、版本、出版地、出版者、出版年、\n引文页码=有则必备；其他责任者=可选；载体标识、获取路径=电子资源必备；\n永久标识符=电子资源可选。\n"
+
+[[tests]]
+name = "正例·专著缺出版者"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 1980.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·必备项齐全"
+input = "正文。\n\n参考文献\n[1] 王力. 汉语史稿[M]. 北京: 中华书局, 1980: 12-15.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 王力. 汉语史稿[M]. 1980.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

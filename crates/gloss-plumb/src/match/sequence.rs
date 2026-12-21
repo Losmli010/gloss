@@ -1,27 +1,28 @@
 //! 要素序列匹配器：规则声明“要素、谓词、参数”，匹配层在要素表上按谓词取
 //! 越界要素的区间。要素与谓词与键都是封闭词表：八种序列谓词在此落七种（断
 //! 档、重复、回退、越级、悬空、对不上、计数不符），多数派归全文计票匹配器
-//! （tally），缺项随文献批次补。序列内六种的判据口径住谓词核（predicates），
-//! 本件做两件事：按要素与键把要素表投影成键值序列，与跨表核对——“对不上”
-//! 按封闭配对查对应面：目次项对标题（标题文字为目次标题的后缀即对上）、引注
-//! 对题注或标题（种类与编号向量都对上才算对上）、题注对引注（反方向查引）。
-//! 构造期拒绝不相称的要素、谓词与键组合，运行期全函数：键缺位的要素不参与
-//! 序列，键值的票面折算逐型固定。整篇作用面只判不改，产出区间交运行入口折
-//! 成只报发现；本层不写日志、不读时钟、不取随机数、不做输入输出。
+//! （tally）；文献族两支随文献批次落位——缺项（missing）报条目缺声明的著
+//! 录项目，出形（misform）报条目项目的字形出声明的拒绝面，都判在文献条目表
+//! 上，缺项守卫（bib_guard）先行挡掉畸形条目。序列内六种的判据口径住谓词核
+//! （predicates），本件做两件事：按要素与键把要素表投影成键值序列，与跨表
+//! 核对——“对不上”按封闭配对查对应面：目次项对标题（标题文字为目次标题的
+//! 后缀即对上）、引注对题注或标题（种类与编号向量都对上才算对上）、题注对
+//! 引注（反方向查引）。构造期拒绝不相称的要素、谓词与键组合，运行期全函
+//! 数：键缺位的要素不参与序列，键值的票面折算逐型固定。整篇作用面只判不
+//! 改，产出区间交运行入口折成只报发现；本层不写日志、不读时钟、不取随机
+//! 数、不做输入输出。
 
 use serde::Deserialize;
 
 use crate::core::span::Span;
-use crate::scan::document::Reference as RefRow;
-use crate::scan::document::{
-    Caption, CaptionEnd, CaptionKind, DocumentElements, DotForm, Heading, LeaderForm, ListItem,
-    MarkerForm, OrdinalForm, RefObject, SentenceEnd, TocEntry,
-};
+use crate::scan::document::DocumentElements;
 
+use super::bib_guard;
+use super::key_rows::scalar_rows;
 use super::predicates;
 use super::sequence_shape::{
-    SequenceError, ceiling_shape, counterpart_shape, kind_shape, level_shape, numbered_shape,
-    run_shape, segment_shape,
+    SequenceError, bib_param_shape, ceiling_shape, counterpart_shape, kind_shape, level_shape,
+    misform_shape, missing_shape, numbered_shape, run_shape, segment_shape,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -32,6 +33,7 @@ pub enum ElementName {
     Caption,
     Toc,
     Reference,
+    Bib,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -44,6 +46,8 @@ pub enum PredicateName {
     Dangling,
     Mismatch,
     Count,
+    Missing,
+    Misform,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -60,6 +64,36 @@ pub enum KeyName {
     Ending,
     Kind,
     Object,
+    #[serde(rename = "authors")]
+    BibAuthors,
+    #[serde(rename = "title")]
+    BibTitle,
+    #[serde(rename = "type_marker")]
+    BibTypeMarker,
+    #[serde(rename = "publication")]
+    BibPublication,
+    #[serde(rename = "place")]
+    BibPlace,
+    #[serde(rename = "standard_number")]
+    BibStandardNumber,
+    #[serde(rename = "patent_number")]
+    BibPatentNumber,
+    #[serde(rename = "issue_date")]
+    BibIssueDate,
+    #[serde(rename = "year")]
+    BibYear,
+    #[serde(rename = "volume_issue")]
+    BibVolumeIssue,
+    #[serde(rename = "pages")]
+    BibPages,
+    #[serde(rename = "edition")]
+    BibEdition,
+    #[serde(rename = "url")]
+    BibUrl,
+    #[serde(rename = "access_date")]
+    BibAccessDate,
+    #[serde(rename = "update_date")]
+    BibUpdateDate,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -81,6 +115,8 @@ pub struct SequenceBody {
     min_segments: Option<u32>,
     max_segments: Option<u32>,
     ceiling: Option<u32>,
+    ref_type: Option<Vec<crate::scan::document::BibKind>>,
+    reject: Option<Vec<char>>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -90,6 +126,8 @@ pub struct SequenceParams {
     pub min_segments: Option<u32>,
     pub max_segments: Option<u32>,
     pub ceiling: Option<u32>,
+    pub ref_type: Option<Vec<crate::scan::document::BibKind>>,
+    pub reject: Option<Vec<char>>,
 }
 
 impl SequenceBody {
@@ -105,6 +143,8 @@ impl SequenceBody {
             min_segments,
             max_segments,
             ceiling,
+            ref_type,
+            reject,
         } = params;
         if expected.is_some_and(|count| count == 0) {
             return Err(SequenceError::ExpectedZero);
@@ -118,10 +158,18 @@ impl SequenceBody {
                 run_shape(element, key, predicate, expected)?
             }
             PredicateName::Mismatch => counterpart_shape(element, key, expected)?,
+            PredicateName::Missing => missing_shape(element, key)?,
+            PredicateName::Misform => misform_shape(element, key, reject.as_deref())?,
         }
         kind_shape(element, predicate, of_kind)?;
         segment_shape(predicate, min_segments, max_segments)?;
         ceiling_shape(element, predicate, key, ceiling)?;
+        bib_param_shape(predicate, ref_type.is_some(), reject.is_some())?;
+        if let Some(types) = &ref_type
+            && types.contains(&crate::scan::document::BibKind::Unknown)
+        {
+            return Err(SequenceError::RefTypeUnknown);
+        }
         Ok(Self {
             element,
             predicate,
@@ -131,6 +179,8 @@ impl SequenceBody {
             min_segments,
             max_segments,
             ceiling,
+            ref_type,
+            reject,
         })
     }
 
@@ -166,6 +216,14 @@ impl SequenceBody {
         self.ceiling
     }
 
+    pub fn ref_type(&self) -> Option<&[crate::scan::document::BibKind]> {
+        self.ref_type.as_deref()
+    }
+
+    pub fn reject(&self) -> Option<&[char]> {
+        self.reject.as_deref()
+    }
+
     pub fn run(&self, chars: &[char], doc: &DocumentElements) -> Vec<Span> {
         match self.predicate {
             PredicateName::Gap | PredicateName::Repeat | PredicateName::Regress => {
@@ -188,7 +246,46 @@ impl SequenceBody {
             PredicateName::Dangling => self.run_scalar(doc, predicates::dangling_positions),
             PredicateName::Count => self.run_count(doc),
             PredicateName::Mismatch => self.mismatch_spans(chars, doc),
+            PredicateName::Missing => self.bib_missing_spans(chars, doc),
+            PredicateName::Misform => self.bib_misform_spans(chars, doc),
         }
+    }
+
+    fn bib_missing_spans(&self, chars: &[char], doc: &DocumentElements) -> Vec<Span> {
+        let Some(key) = self.bib_key() else {
+            return Vec::new();
+        };
+        bib_guard::admitted(chars, doc.bib_entries())
+            .into_iter()
+            .filter(|entry| {
+                self.ref_type
+                    .as_ref()
+                    .is_none_or(|set| set.contains(&entry.kind()))
+            })
+            .filter(|entry| entry.item(key).is_none())
+            .map(crate::scan::document::BibEntry::span)
+            .collect()
+    }
+
+    fn bib_misform_spans(&self, chars: &[char], doc: &DocumentElements) -> Vec<Span> {
+        let (Some(key), Some(reject)) = (self.bib_key(), self.reject.as_deref()) else {
+            return Vec::new();
+        };
+        bib_guard::admitted(chars, doc.bib_entries())
+            .into_iter()
+            .filter_map(|entry| entry.item(key))
+            .filter(|span| {
+                chars
+                    .get(span.start()..span.end())
+                    .unwrap_or(&[])
+                    .iter()
+                    .any(|ch| reject.contains(ch))
+            })
+            .collect()
+    }
+
+    fn bib_key(&self) -> Option<crate::scan::document::BibItemName> {
+        self.key.and_then(super::fields::bib_item_of)
     }
 
     fn run_scalar(&self, doc: &DocumentElements, judge: fn(&[u32]) -> Vec<usize>) -> Vec<Span> {
@@ -288,169 +385,6 @@ fn object_admits(filter: Option<KindFilter>, object: crate::scan::document::RefO
             | (Some(KindFilter::Formula), O::Formula)
             | (Some(KindFilter::Section), O::Section)
     )
-}
-
-#[derive(Default)]
-pub(crate) struct KeyRows {
-    spans: Vec<Span>,
-    values: Vec<u32>,
-}
-
-impl KeyRows {
-    pub(crate) fn spans(&self) -> &[Span] {
-        &self.spans
-    }
-
-    pub(crate) fn values(&self) -> &[u32] {
-        &self.values
-    }
-
-    fn extend(&mut self, rows: impl Iterator<Item = (Span, u32)>) {
-        for (span, value) in rows {
-            self.spans.push(span);
-            self.values.push(value);
-        }
-    }
-}
-
-fn gather<T>(
-    rows: &mut KeyRows,
-    table: &[T],
-    span_of: impl Fn(&T) -> Span,
-    vote_of: impl Fn(&T) -> u32,
-) {
-    rows.extend(table.iter().map(|row| (span_of(row), vote_of(row))));
-}
-
-pub(crate) fn scalar_rows(element: ElementName, key: KeyName, doc: &DocumentElements) -> KeyRows {
-    use ElementName as E;
-    use KeyName as K;
-
-    let mut rows = KeyRows::default();
-    match (element, key) {
-        (E::Item, K::Marker) => gather(&mut rows, doc.items(), ListItem::span, |row| {
-            marker_vote(row.marker())
-        }),
-        (E::Item, K::Indent) => gather(&mut rows, doc.items(), ListItem::span, ListItem::indent),
-        (E::Item, K::FinalPunct) => gather(&mut rows, doc.items(), ListItem::span, |row| {
-            punct_vote(row.final_punct())
-        }),
-        (E::Heading, K::DotForm) => gather(&mut rows, doc.headings(), Heading::span, |row| {
-            dot_vote(row.dot_form())
-        }),
-        (E::Heading, K::Ordinal) => gather(&mut rows, doc.headings(), Heading::span, |row| {
-            ordinal_vote(row.ordinal())
-        }),
-        (E::Heading, K::Level) => rows.extend(
-            doc.headings()
-                .iter()
-                .filter_map(|row| Some((row.span(), row.level()?))),
-        ),
-        (E::Caption, K::Kind) => gather(&mut rows, doc.captions(), Caption::span, |row| {
-            kind_vote(row.kind())
-        }),
-        (E::Caption, K::Ending) => gather(&mut rows, doc.captions(), Caption::span, |row| {
-            ending_vote(row.ending())
-        }),
-        (E::Toc, K::Leader) => gather(&mut rows, doc.toc_entries(), TocEntry::span, |row| {
-            leader_vote(row.leader())
-        }),
-        (E::Reference, K::Object) => gather(&mut rows, doc.references(), RefRow::span, |row| {
-            object_vote(row.object())
-        }),
-        _ => {}
-    }
-    rows
-}
-
-pub(crate) fn scalar_key_applies(element: ElementName, key: KeyName) -> bool {
-    matches!(
-        (element, key),
-        (ElementName::Item, KeyName::Marker)
-            | (ElementName::Item, KeyName::Indent)
-            | (ElementName::Item, KeyName::FinalPunct)
-            | (ElementName::Heading, KeyName::DotForm)
-            | (ElementName::Heading, KeyName::Ordinal)
-            | (ElementName::Heading, KeyName::Level)
-            | (ElementName::Caption, KeyName::Kind)
-            | (ElementName::Caption, KeyName::Ending)
-            | (ElementName::Toc, KeyName::Leader)
-            | (ElementName::Reference, KeyName::Object)
-    )
-}
-
-fn marker_vote(form: MarkerForm) -> u32 {
-    match form {
-        MarkerForm::Digit => 1,
-        MarkerForm::Han => 2,
-        MarkerForm::Paren => 3,
-        MarkerForm::Bullet => 4,
-    }
-}
-
-fn punct_vote(form: SentenceEnd) -> u32 {
-    match form {
-        SentenceEnd::Period => 1,
-        SentenceEnd::Exclaim => 2,
-        SentenceEnd::Question => 3,
-        SentenceEnd::Semicolon => 4,
-        SentenceEnd::Colon => 5,
-        SentenceEnd::Comma => 6,
-        SentenceEnd::Dunhao => 7,
-        SentenceEnd::Unmarked => 8,
-    }
-}
-
-fn dot_vote(form: DotForm) -> u32 {
-    match form {
-        DotForm::Dot => 1,
-        DotForm::FullStop => 2,
-        DotForm::Dunhao => 3,
-        DotForm::CloseParen => 4,
-        DotForm::Absent => 5,
-    }
-}
-
-fn ordinal_vote(form: OrdinalForm) -> u32 {
-    match form {
-        OrdinalForm::Arabic => 1,
-        OrdinalForm::Han => 2,
-        OrdinalForm::Paren => 3,
-        OrdinalForm::Chapter => 4,
-        OrdinalForm::Absent => 5,
-    }
-}
-
-fn leader_vote(form: LeaderForm) -> u32 {
-    match form {
-        LeaderForm::Dots => 1,
-        LeaderForm::Blanks => 2,
-    }
-}
-
-fn ending_vote(form: CaptionEnd) -> u32 {
-    match form {
-        CaptionEnd::Colon => 1,
-        CaptionEnd::Space => 2,
-        CaptionEnd::Absent => 3,
-    }
-}
-
-fn kind_vote(form: CaptionKind) -> u32 {
-    match form {
-        CaptionKind::Figure => 1,
-        CaptionKind::Table => 2,
-        CaptionKind::Formula => 3,
-    }
-}
-
-fn object_vote(form: RefObject) -> u32 {
-    match form {
-        RefObject::Figure => 1,
-        RefObject::Table => 2,
-        RefObject::Formula => 3,
-        RefObject::Section => 4,
-    }
 }
 
 #[cfg(test)]
@@ -753,16 +687,163 @@ mod tests {
             "only the marked row carries a level, so no pair is judged"
         );
     }
+
+    fn bib_body(predicate: PredicateName, key: KeyName, params: SequenceParams) -> SequenceBody {
+        SequenceBody::try_new(ElementName::Bib, predicate, Some(key), params)
+            .unwrap_or_else(|error| panic!("fixture bib body must build: {error}"))
+    }
+
+    fn bib_scanned(raw: &str) -> (Vec<char>, DocumentElements) {
+        let chars: Vec<char> = raw.chars().collect();
+        let doc = document::scan_document(&chars, &[], &[])
+            .unwrap_or_else(|error| panic!("fixture scan must build: {error}"));
+        (chars, doc)
+    }
+
+    #[test]
+    fn constructor_anchors_missing_and_misform_on_bib_items() {
+        let rejected = SequenceBody::try_new(
+            ElementName::Heading,
+            PredicateName::Missing,
+            Some(KeyName::BibTypeMarker),
+            SequenceParams::default(),
+        );
+        assert!(matches!(
+            rejected,
+            Err(SequenceError::ElementMismatch { .. })
+        ));
+        let rejected = SequenceBody::try_new(
+            ElementName::Bib,
+            PredicateName::Missing,
+            Some(KeyName::Number),
+            SequenceParams::default(),
+        );
+        assert!(matches!(rejected, Err(SequenceError::KeyMismatch { .. })));
+        let rejected = SequenceBody::try_new(
+            ElementName::Bib,
+            PredicateName::Missing,
+            None,
+            SequenceParams::default(),
+        );
+        assert!(matches!(rejected, Err(SequenceError::BibKeyRequired)));
+        let rejected = SequenceBody::try_new(
+            ElementName::Bib,
+            PredicateName::Misform,
+            Some(KeyName::BibTypeMarker),
+            SequenceParams::default(),
+        );
+        assert!(matches!(rejected, Err(SequenceError::RejectFaceRequired)));
+        let rejected = SequenceBody::try_new(
+            ElementName::Item,
+            PredicateName::Count,
+            Some(KeyName::Marker),
+            SequenceParams {
+                expected: Some(3),
+                ref_type: Some(vec![crate::scan::document::BibKind::M]),
+                ..SequenceParams::default()
+            },
+        );
+        assert!(matches!(
+            rejected,
+            Err(SequenceError::RefTypeOnPredicate { .. })
+        ));
+        let message = SequenceError::BibKeyRequired.to_string();
+        assert!(message.contains("must name the judged item"), "{message}");
+    }
+
+    #[test]
+    fn missing_predicate_reports_bib_rows_lacking_the_declared_item() {
+        let raw = "参考文献\n[1] 王力. 汉语史稿. 北京: 中华书局, 1980.\n[2] 李四. 论文[J]. 中国科学, 2020, 12(3): 45-56.\n";
+        let (chars, doc) = bib_scanned(raw);
+        let missing_marker = bib_body(
+            PredicateName::Missing,
+            KeyName::BibTypeMarker,
+            SequenceParams {
+                ref_type: Some(vec![
+                    crate::scan::document::BibKind::M,
+                    crate::scan::document::BibKind::J,
+                    crate::scan::document::BibKind::D,
+                    crate::scan::document::BibKind::C,
+                    crate::scan::document::BibKind::P,
+                    crate::scan::document::BibKind::N,
+                    crate::scan::document::BibKind::R,
+                    crate::scan::document::BibKind::A,
+                    crate::scan::document::BibKind::Z,
+                    crate::scan::document::BibKind::Eb,
+                    crate::scan::document::BibKind::Db,
+                    crate::scan::document::BibKind::Cp,
+                    crate::scan::document::BibKind::Cm,
+                    crate::scan::document::BibKind::Ds,
+                    crate::scan::document::BibKind::G,
+                    crate::scan::document::BibKind::Pp,
+                ]),
+                ..SequenceParams::default()
+            },
+        );
+        let spans = missing_marker.run(&chars, &doc);
+        assert_eq!(spans.len(), 1, "the marked journal row stays silent");
+        let text: String = chars[spans[0].start()..spans[0].end()].iter().collect();
+        assert!(
+            text.starts_with("[1]"),
+            "the unmarked monograph row is reported"
+        );
+        let missing_pages = bib_body(
+            PredicateName::Missing,
+            KeyName::BibPages,
+            SequenceParams {
+                ref_type: Some(vec![crate::scan::document::BibKind::J]),
+                ..SequenceParams::default()
+            },
+        );
+        assert!(
+            missing_pages.run(&chars, &doc).is_empty(),
+            "the journal row carries pages"
+        );
+    }
+
+    #[test]
+    fn misform_predicate_reports_bib_items_off_the_declared_face() {
+        let raw = "参考文献\n[1] 王力. 汉语史稿［J］. 北京: 中华书局, 1980.\n[2] 李四. 论文[J]. 中国科学, 2020, 12(3): 45-56.\n";
+        let (chars, doc) = bib_scanned(raw);
+        let misform = bib_body(
+            PredicateName::Misform,
+            KeyName::BibTypeMarker,
+            SequenceParams {
+                reject: Some(vec!['［', '］', '／']),
+                ..SequenceParams::default()
+            },
+        );
+        let spans = misform.run(&chars, &doc);
+        assert_eq!(spans.len(), 1, "the half-width marker stays silent");
+        assert_eq!(
+            chars[spans[0].start()..spans[0].end()]
+                .iter()
+                .collect::<String>(),
+            "［J］",
+            "the item span, not the entry span, is reported"
+        );
+        let separators = bib_body(
+            PredicateName::Misform,
+            KeyName::BibAuthors,
+            SequenceParams {
+                reject: Some(vec!['，', '、']),
+                ..SequenceParams::default()
+            },
+        );
+        assert!(
+            separators.run(&chars, &doc).is_empty(),
+            "half-width author separators stay silent"
+        );
+    }
 }
 
 #[cfg(test)]
 mod prop {
     use super::{
-        CaptionKind, DocumentElements, ElementName, KeyName, PredicateName, RefObject,
-        SequenceBody, SequenceParams, Span,
+        DocumentElements, ElementName, KeyName, PredicateName, SequenceBody, SequenceParams, Span,
     };
-    use crate::scan::document;
     use crate::scan::document::prop::document_text;
+    use crate::scan::document::{self, CaptionKind, RefObject};
     use proptest::prelude::*;
 
     fn element() -> impl Strategy<Value = ElementName> {

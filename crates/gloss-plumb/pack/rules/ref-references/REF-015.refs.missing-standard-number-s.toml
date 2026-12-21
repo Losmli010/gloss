@@ -1,0 +1,51 @@
+id = "REF-015.refs.missing-standard-number-s"
+version = 1
+name = "标准条目缺标准编号"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 63
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "S"
+require = "standard_number"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 8 标准著录项目（印刷页 16）"
+quote = "标准编号、标准名称=必备；文献类型标识=必备/可选（脚注：标准化\n文件中为可选项）；著录项目表中没有出版地/出版者/出版年。\n"
+
+[[tests]]
+name = "正例·标准缺标准编号"
+input = "正文。\n\n参考文献\n[1] 信息与文献 参考文献著录规则[S].\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·标准编号在场"
+input = "正文。\n\n参考文献\n[1] GB/T 3792—2021 信息与文献 资源描述[S].\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "正例·带著者的标准条目缺编号"
+input = "正文。\n\n参考文献\n[1] 王力. 标准化法[S]. 北京: 中国标准出版社, 2018.\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·无显式标识的推断面"
+input = "正文。\n\n参考文献\n[1] 信息与文献 参考文献著录规则. 中国标准出版社, 2025.\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 标准化法[S]. 2018.但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

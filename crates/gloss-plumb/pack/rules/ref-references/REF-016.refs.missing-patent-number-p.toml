@@ -1,0 +1,39 @@
+id = "REF-016.refs.missing-patent-number-p"
+version = 1
+name = "专利条目缺专利申请号"
+category = "format"
+targets = ["zh"]
+scope = "refs"
+status = "active"
+severity = "warning"
+authority = "B"
+confidence = 64
+auto_fixable = false
+
+[match]
+kind = "fields"
+ref_type = "P"
+require = "patent_number"
+
+[[basis]]
+standard = "GB/T 7714—2025"
+clause = "表 9 专利著录项目（印刷页 17）"
+quote = "专利申请者/所有者、题名、专利申请号、类型标识=必备；公告日期或\n公开日期、引文页码=有则必备。\n"
+
+[[tests]]
+name = "正例·专利缺申请号"
+input = "正文。\n\n参考文献\n[1] 张三. 一种检测方法[P].\n"
+expect_no_change = true
+expect_diagnostics = 1
+
+[[tests]]
+name = "反例·申请号在场"
+input = "正文。\n\n参考文献\n[1] 张三. 一种检测方法: CN101234567[P].\n"
+expect_no_change = true
+expect_diagnostics = 0
+
+[[tests]]
+name = "反例·无参考文献段"
+input = "正文里提到[1] 张三. 一种检测方法[P].但不是文后参考文献。\n"
+expect_no_change = true
+expect_diagnostics = 0

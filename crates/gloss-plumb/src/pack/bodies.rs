@@ -1,8 +1,9 @@
-//! 匹配体编译：六种字段族匹配器的装配面。模式体过线性门——写进环视或反
-//! 向引用的规则装不进包，由构造成立；词表键面引事实表或内联，编译成长键优
-//! 先的交替式；配对家族逐家族装配成组；范围体按种类、分隔号与百分号声明
-//! 折算；谓词与守卫随模式体装配，锚定子模式同过线性门。触发表读各自键面，
-//! 预筛与匹配同源编译。构造错误折成带文件与字段的匹配体错误，不静默代修。
+//! 匹配体编译：字段族六种与文档、文献两族各体的装配面。模式体过线性门——
+//! 写进环视或反向引用的规则装不进包，由构造成立；词表键面引事实表或内联，
+//! 编译成长键优先的交替式；配对家族逐家族装配成组；范围体按种类、分隔号与
+//! 百分号声明折算；谓词与守卫随模式体装配，锚定子模式同过线性门；文档与文
+//! 献族的体随装配面（document_bodies）折算。触发表读各自键面，预筛与匹配
+//! 同源编译。构造错误折成带文件与字段的匹配体错误，不静默代修。
 
 use std::collections::BTreeMap;
 
@@ -44,6 +45,7 @@ pub(super) fn compile_body(
         MatchKindName::Guard => guard_body(file),
         MatchKindName::Sequence => super::document_bodies::sequence_body(file),
         MatchKindName::Tally => super::document_bodies::tally_body(file),
+        MatchKindName::Fields => super::document_bodies::fields_body(file),
     }
 }
 
