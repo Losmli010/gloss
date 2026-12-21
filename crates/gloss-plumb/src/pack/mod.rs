@@ -42,6 +42,9 @@ pub fn load(raw: RawPack) -> Result<CompiledPack, PackError> {
 }
 
 #[cfg(test)]
+mod agent_tests;
+
+#[cfg(test)]
 mod document_tests;
 
 #[cfg(test)]

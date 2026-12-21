@@ -29,6 +29,7 @@ __pycache__/
 .zcode/*
 !.zcode/config.json
 !.zcode/hooks/
+!.zcode/agents/
 .zcodeignore
 
 # 快照对比的临时产物

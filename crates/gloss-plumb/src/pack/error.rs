@@ -56,6 +56,9 @@ pub enum PackFailure {
         face: String,
         count: usize,
     },
+    AgentDefinition {
+        count: usize,
+    },
     Sheets {
         message: String,
     },
@@ -126,6 +129,12 @@ fn cross_file(failure: &PackFailure, f: &mut fmt::Formatter<'_>) -> fmt::Result 
             write!(
                 f,
                 "the fact face {face} appears {count} times, expected exactly one"
+            )
+        }
+        PackFailure::AgentDefinition { count } => {
+            write!(
+                f,
+                "the pack carries {count} agent definitions, expected exactly one"
             )
         }
         PackFailure::Sheets { message } => write!(f, "the fact faces do not assemble: {message}"),

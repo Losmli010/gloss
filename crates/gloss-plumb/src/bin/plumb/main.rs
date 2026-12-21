@@ -3,14 +3,15 @@
 //! 的身份回配，退出码只区分跑完与否，发现与否都是数据；修复子命令（fix）
 //! 与核验子命令（verify）是显式选择的可选配方（仓库文档机械修复）的后端，
 //! 不进任何门禁：前者走同一个闭环调用多输出终稿与净变更，后者读修复前后的
-//! 两份文本输出验收判据的结论；用例子命令（test）逐条运行规则自带用例，用
-//! 例失败是包缺陷，退出非零让脚本可感知；指纹子命令（fingerprint）打印包指
-//! 纹。退出码契约：零是跑完，六十四是用法错（旗标、档案号、输入行与外部区
-//! 域的形态问题），二是内部错或嵌入包装载失败（装载链的类型化错误原样转
-//! 述，带文件与字段）。输出经标准输出的显式锁写入，不取日志宏——本包零日
-//! 志纪律在命令行侧同样成立；判例正文与选区内容不进任何错误消息，错误只带
-//! 治理标识。
+//! 两份文本输出验收判据的结论；代理子命令（agent）打印修复代理的定义，给编
+//! 码代理照做；用例子命令（test）逐条运行规则自带用例，用例失败是包缺陷，
+//! 退出非零让脚本可感知；指纹子命令（fingerprint）打印包指纹。退出码契约：
+//! 零是跑完，六十四是用法错（旗标、档案号、输入行与外部区域的形态问题），
+//! 二是内部错或嵌入包装载失败（装载链的类型化错误原样转述，带文件与字
+//! 段）。输出经标准输出的显式锁写入，不取日志宏——本包零日志纪律在命令行
+//! 侧同样成立；判例正文与选区内容不进任何错误消息，错误只带治理标识。
 
+mod agent;
 mod check;
 mod fingerprint;
 mod fix;
@@ -29,7 +30,7 @@ pub enum Failure {
     Internal(String),
 }
 
-const USAGE: &str = "用法：plumb check --profile <档案号>  逐行审计（输入行进，发现行出）\n      plumb fix --profile <档案号>    逐行修复（改后文本、净变更与剩余诊断；可选配方的后端，不进门禁）\n      plumb verify --profile <档案号> 逐行核验（修复前后两份文本进，验收结论出）\n      plumb test                运行规则自带用例\n      plumb fingerprint         打印包指纹\n退出码：0 跑完（发现与否都是数据）；64 用法错；2 内部错或嵌入包损坏";
+const USAGE: &str = "用法：plumb check --profile <档案号>  逐行审计（输入行进，发现行出）\n      plumb fix --profile <档案号>    逐行修复（改后文本、净变更与剩余诊断；可选配方的后端，不进门禁）\n      plumb verify --profile <档案号> 逐行核验（修复前后两份文本进，验收结论出）\n      plumb agent                打印修复代理的定义（编码代理照做）\n      plumb test                运行规则自带用例\n      plumb fingerprint         打印包指纹\n退出码：0 跑完（发现与否都是数据）；64 用法错；2 内部错或嵌入包损坏";
 
 fn main() -> ExitCode {
     match run() {
@@ -61,6 +62,10 @@ fn run() -> Result<u8, Failure> {
         Some("verify") => {
             let (pack, engine) = loaded()?;
             verify::run(&mut args, pack.rules(), &engine).map(|()| 0u8)
+        }
+        Some("agent") => {
+            let (pack, _) = loaded()?;
+            agent::run(pack).map(|()| 0u8)
         }
         Some("test") => {
             let (_, engine) = loaded()?;
