@@ -25,11 +25,12 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
-# 编码助手（ZCode）共享配置与钩子随仓库跟踪；本地会话状态不进仓库
+# 编码助手（ZCode）共享配置、钩子与技能随仓库跟踪；本地会话状态不进仓库
 .zcode/*
 !.zcode/config.json
 !.zcode/hooks/
 !.zcode/agents/
+!.zcode/skills/
 .zcodeignore
 
 # 快照对比的临时产物

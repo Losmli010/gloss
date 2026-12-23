@@ -10,7 +10,9 @@
 改；记录目录不进整篇面，使用手册目录与中文区文档在册。违规以带规则标识的
 条目返回。受检面策略：注释记录目录与使用手册目录不在书写受检面，由标点
 门禁单独受检；提示词模板入受检面，英文模板目录的行文按路径分派英文区判
-据。由注释门禁路由调用，与语言规范库同源共用；本模块自身注释同规。
+据；编码助手目录的点标记文件是带前置元数据的协议件，字段名与取值由客户
+端解析约定，不入书写受检面。由注释门禁路由调用，与语言规范库同源共用；
+本模块自身注释同规。
 """
 
 from __future__ import annotations
@@ -31,23 +33,33 @@ EXEMPT_DIRS = (
     "docs" + os.sep + "manual" + os.sep,
 )
 
+# 编码助手（ZCode）的共享目录：技能与命令是带前置元数据的协议件，不入书写
+# 受检面，机械修复面随同一谓词收敛
+ASSISTANT_DIR = ".zcode" + os.sep
+
 # 整篇记录的手册目录：使用手册不在书写受检面（逐行交标点门禁），但带编号标
 # 题的成篇文档正在这里，整篇记录单独纳入
 MANUAL_DIR = "docs" + os.sep + "manual" + os.sep
 
 
 def handles(rel: str) -> bool:
-    """文件类型是否归本门禁：标记语言文档，记录目录与使用手册目录除外。"""
+    """文件类型是否归本门禁：标记语言文档，编码助手目录、记录目录与使用手
+    册目录除外。"""
     if os.path.splitext(os.path.basename(rel))[1] != ".md":
+        return False
+    if rel.startswith(ASSISTANT_DIR):
         return False
     return not rel.startswith(EXEMPT_DIRS)
 
 
 def handles_document_record(rel: str) -> bool:
-    """文件是否进整篇记录的受检面：标记语言文档，记录目录除外；使用手册目录
-    在册（成篇文档带编号标题，逐行豁免不连带整篇豁免），其余按表述区归属只
-    收中文区——文档族规则是中文体例，英文模板目录不送整篇记录。"""
+    """文件是否进整篇记录的受检面：标记语言文档，编码助手目录与记录目录除
+    外；使用手册目录在册（成篇文档带编号标题，逐行豁免不连带整篇豁免），其
+    余按表述区归属只收中文区——文档族规则是中文体例，英文模板目录不送整篇
+    记录。"""
     if os.path.splitext(os.path.basename(rel))[1] != ".md":
+        return False
+    if rel.startswith(ASSISTANT_DIR):
         return False
     if rel.startswith(EXEMPT_DIRS[0]):
         return False
