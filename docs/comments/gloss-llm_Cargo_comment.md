@@ -27,8 +27,8 @@
 - 此前 2026-09-18 的取舍（选环后端避开 aws-lc-rs 的 cmake/NASM 构建链）按代价
   重估后反转：本机与持续集成都能补齐 cmake（pip wheel 即可，NASM 限 Windows 且
   托管运行器自带），构建链成本一次性；量子对手的截获风险随流量逐日累积。
-- 无内建提供方特性下 reqwest 构建客户端时若缺省提供方未就位会直接报错
-  （源码实证，不再静默回落），故装配函数见 lib.rs 的 `ensure_tls_provider`。
+- 无内建提供方特性下 reqwest 构建客户端时若缺省提供方未就位会直接中止
+  （`panic!`，源码实证，不再静默回落），故装配函数见 lib.rs 的 `ensure_tls_provider`。
 - 环后端（ring）仍留在锁定文件属正常：按全部目标（含 wasm32）解析时 reqwest 的
   网页汇编变体仍取环后端，锁定条目按全目标并集记录；宿主目标的依赖图已无
   ring（`cargo tree -i ring` 零命中），不会被编译进桌面产物。

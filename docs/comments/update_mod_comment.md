@@ -28,7 +28,7 @@
   `SettingsAction::Update` → `env.update.send`，`check_now` 的“设置页手动检查”描述
   不准确，待另行清理。
 - **测试客户端构建前装配密码提供方（2026-12-23）**：reqwest 按“无内建提供方”
-  特性接入 rustls 后，构建客户端时缺省提供方未就位会直接报错；线级用例直建
+  特性接入 rustls 后，构建客户端时缺省提供方未就位会直接中止（`panic!`）；线级用例直建
   reqwest 客户端（不经 `shared_client`），先调 `net::ensure_tls_provider`——缘由
   同 net_comment.md。
 
