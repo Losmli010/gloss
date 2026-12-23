@@ -1,11 +1,11 @@
 //! 系统字体发现与注入：给界面库（egui）补上中日韩（CJK）后备字形、经注疏的宋楷字族与
-//! 音标的等宽字族。
+//! 音标的等宽字族，并给全族补数学字体（STIX Two Math）后备——字形字节内嵌于
+//! 公式渲染库分发，渲染与后备字形同源同版。
 //!
 //! 界面库内置字体只覆盖拉丁与常见符号，中文会渲染成豆腐块；这里用按目标分派的
 //! 系统发现器——系统（macOS）走系统文本栈（CoreText），系统（Windows）走
 //! 字体栈（DirectWrite）枚举加字体目录固定候选探测——从系统里定位一个中日韩
-//! 字体，以“最低优先级后备”追加进界面库的字体族——
-//! 拉丁字形仍走内置字体，缺的字形才落到系统字体上。家族候选名单跨目标共用、
+//! 字体，以“最低优先级后备”追加进界面库的字体族——拉丁字形仍走内置字体，缺的字形才落到系统字体上。家族候选名单跨目标共用、
 //! 按序探测，各目标只命中自己系统里的家族名。经注疏的宋楷两族与
 //! 等宽族
 //! 按“命名字体族”注册，不进后备链：只有显式点名的文字（经注疏分区正文、
@@ -19,6 +19,18 @@
 //! 解包。查找失败只降级不阻塞启动：中日韩后备缺席出警告痕，比例与等宽族不接
 //! 系统字形（中文不可读）；命名字体族仍恒注册、兜底到内置字形——
 //! 排版引擎（epaint）对未绑定的字体族直接崩溃，族必须永远存在。
+//!
+//! 数学字体不进系统发现：字形字节来自公式渲染库内嵌的数学字体（STIX Two Math）
+//! 静态切片，确定性可用，也因此自检与快照测试同样覆盖。挂载策略是五条族链尾的
+//! 最低优先级后备（比例与等宽两条内置族、宋楷与命名等宽三条命名族），只接住
+//! 前序字面都缺的数学符号（∑∫√≤∈、上下标），不改变任何既有字形的解析。宋楷等命名族同时补齐两条既有缺口：中日韩
+//! 后备与内置拉丁尾后备——此前命名族是单面零后备，族内缺字形直接渲染替换问号。
+//!
+//! 不做字形微调（FontTweak）校准：界面库（epaint）0.36 的行高恒取族链主字面（混排
+//! 行高因此统一），回退字形按“两侧行高差居中”落到公共基线——实测系统字体
+//! （PingFang）行高约 1.40 倍字号、内置字体（Ubuntu-Light）约 1.12 倍字号，混排的
+//! 基线偏差在 0.2px 量级，视觉无感；错位的实体来源是缺字形与命名族零后备，本文件
+//! 的链补齐即修复。
 
 use std::borrow::Cow;
 use std::sync::{Arc, OnceLock};
@@ -32,6 +44,7 @@ pub(super) const FONT_NAME: &str = "gloss-cjk";
 pub(super) const FONT_SERIF_NAME: &str = "gloss-songti";
 pub(super) const FONT_KAITI_NAME: &str = "gloss-kaiti";
 pub(super) const FONT_MONO_NAME: &str = "gloss-mono";
+pub(super) const FONT_MATH_NAME: &str = "gloss-math";
 
 pub(super) fn zhu_family() -> FontFamily {
     FontFamily::Name(FONT_KAITI_NAME.into())
@@ -54,6 +67,33 @@ fn insert_face(font: &'static FamilyFont, definitions: &mut FontDefinitions, nam
             tweak: FontTweak::default(),
         }),
     );
+}
+
+fn insert_math_face(definitions: &mut FontDefinitions) {
+    definitions.font_data.insert(
+        FONT_MATH_NAME.to_owned(),
+        Arc::new(FontData {
+            font: Cow::Borrowed(latex_rust::STIX_TWO_MATH_OTF),
+            index: 0,
+            tweak: FontTweak::default(),
+        }),
+    );
+}
+
+fn append_math_fallback(definitions: &mut FontDefinitions) {
+    for family in [
+        FontFamily::Proportional,
+        FontFamily::Monospace,
+        FontFamily::Name(FONT_SERIF_NAME.into()),
+        FontFamily::Name(FONT_KAITI_NAME.into()),
+        FontFamily::Name(FONT_MONO_NAME.into()),
+    ] {
+        definitions
+            .families
+            .entry(family)
+            .or_default()
+            .push(FONT_MATH_NAME.to_owned());
+    }
 }
 
 static CJK_FONT: OnceLock<Option<FamilyFont>> = OnceLock::new();
@@ -99,6 +139,12 @@ pub(in crate::ui) fn definitions() -> (FontDefinitions, bool) {
     register_named_or_builtin(&mut definitions, FONT_SERIF_NAME, serif_font);
     register_named_or_builtin(&mut definitions, FONT_KAITI_NAME, kaiti_font);
     register_mono_family(&mut definitions, mono_font(), cjk);
+    if cjk.is_some() {
+        append_cjk_to_named(&mut definitions);
+    }
+    insert_math_face(&mut definitions);
+    append_math_fallback(&mut definitions);
+    append_builtin_tail_to_named(&mut definitions);
     (definitions, cjk.is_some())
 }
 
@@ -110,6 +156,8 @@ pub(in crate::ui) fn builtin_definitions() -> FontDefinitions {
             vec![BUILTIN_FALLBACK_FONT.to_owned()],
         );
     }
+    insert_math_face(&mut definitions);
+    append_math_fallback(&mut definitions);
     definitions
 }
 
@@ -144,6 +192,33 @@ fn append_fallback(definitions: &mut FontDefinitions) {
             .entry(family)
             .or_default()
             .push(FONT_NAME.to_owned());
+    }
+}
+
+fn append_cjk_to_named(definitions: &mut FontDefinitions) {
+    for family in [
+        FontFamily::Name(FONT_SERIF_NAME.into()),
+        FontFamily::Name(FONT_KAITI_NAME.into()),
+    ] {
+        definitions
+            .families
+            .entry(family)
+            .or_default()
+            .push(FONT_NAME.to_owned());
+    }
+}
+
+fn append_builtin_tail_to_named(definitions: &mut FontDefinitions) {
+    for family in [
+        FontFamily::Name(FONT_SERIF_NAME.into()),
+        FontFamily::Name(FONT_KAITI_NAME.into()),
+        FontFamily::Name(FONT_MONO_NAME.into()),
+    ] {
+        definitions
+            .families
+            .entry(family)
+            .or_default()
+            .push(BUILTIN_FALLBACK_FONT.to_owned());
     }
 }
 
@@ -460,8 +535,84 @@ mod tests {
                 .families
                 .get(&FontFamily::Name(name.into()))
                 .expect("named family must stay bound");
-            assert_eq!(bound, &[BUILTIN_FALLBACK_FONT.to_owned()]);
+            assert_eq!(
+                bound,
+                &[BUILTIN_FALLBACK_FONT.to_owned(), FONT_MATH_NAME.to_owned()],
+                "the family must stay bound with the math tail, or epaint panics on first use"
+            );
         }
         assert!(!definitions.font_data.contains_key(FONT_NAME));
+    }
+
+    #[test]
+    fn math_face_is_registered_in_both_definition_paths() {
+        for definitions in [definitions().0, builtin_definitions()] {
+            assert_eq!(
+                registered_bytes(&definitions, FONT_MATH_NAME),
+                latex_rust::STIX_TWO_MATH_OTF,
+                "the math face rides the renderer's embedded bytes, one copy per process"
+            );
+        }
+    }
+
+    #[test]
+    fn math_fallback_appends_after_cjk_in_proportional() {
+        let (definitions, _cjk) = definitions();
+        let proportional = &definitions.families[&FontFamily::Proportional];
+        let math_pos = proportional
+            .iter()
+            .position(|name| name == FONT_MATH_NAME)
+            .expect("proportional chain must carry the math tail");
+        if let Some(cjk_pos) = proportional.iter().position(|name| name == FONT_NAME) {
+            assert!(
+                cjk_pos < math_pos,
+                "math glyphs must resolve after the system CJK face"
+            );
+        }
+    }
+
+    #[test]
+    fn named_chains_take_cjk_math_then_the_builtin_tail() {
+        let (definitions, cjk) = definitions();
+        let chain = &definitions.families[&FontFamily::Name(FONT_KAITI_NAME.into())];
+        let tail: Vec<&str> = chain.iter().skip(1).map(String::as_str).collect();
+        let expected: Vec<&str> = if cjk {
+            vec![FONT_NAME, FONT_MATH_NAME, BUILTIN_FALLBACK_FONT]
+        } else {
+            vec![FONT_MATH_NAME, BUILTIN_FALLBACK_FONT]
+        };
+        assert_eq!(tail, expected, "named family fallback order is fixed");
+    }
+
+    #[test]
+    fn mono_chain_takes_cjk_once_math_then_the_builtin_tail() {
+        let (definitions, cjk) = definitions();
+        let chain = definitions.families[&FontFamily::Name(FONT_MONO_NAME.into())]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let expected: Vec<&str> = match (mono_font().is_some(), cjk) {
+            (true, true) => vec![
+                FONT_MONO_NAME,
+                FONT_NAME,
+                FONT_MATH_NAME,
+                BUILTIN_FALLBACK_FONT,
+            ],
+            (true, false) => vec![FONT_MONO_NAME, FONT_MATH_NAME, BUILTIN_FALLBACK_FONT],
+            (false, _) => vec![BUILTIN_FALLBACK_FONT, FONT_MATH_NAME, BUILTIN_FALLBACK_FONT],
+        };
+        assert_eq!(
+            chain, expected,
+            "mono family chain is fixed and free of duplicate faces"
+        );
+    }
+
+    #[test]
+    fn embedded_math_bytes_match_the_published_digest() {
+        assert_eq!(
+            latex_rust::MathFont::sha256_hex(latex_rust::STIX_TWO_MATH_OTF),
+            latex_rust::STIX_TWO_MATH_SHA256,
+            "the embedded font digest must match the renderer's lock"
+        );
     }
 }

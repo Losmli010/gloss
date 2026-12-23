@@ -59,6 +59,7 @@ pub(crate) use outcome::annotation_text;
 pub use resize::{OverlayResize, OverlaySizing, ResizeEdges};
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Frame, Stroke};
@@ -84,8 +85,17 @@ pub struct RenderState {
     resizing: Cell<bool>,
     icon: RefCell<Option<(u32, Option<egui::TextureHandle>)>>,
     attached: RefCell<Option<AttachedTexture>>,
+    math_textures: RefCell<HashMap<MathTextureKey, Option<(egui::TextureHandle, egui::Vec2)>>>,
     copied_at: Cell<Option<f64>>,
     copied_source: Cell<Option<String>>,
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct MathTextureKey {
+    latex: String,
+    font_px_milli: u32,
+    ppp_milli: u32,
+    rgb: u32,
 }
 
 struct AttachedTexture {
@@ -101,6 +111,7 @@ impl Default for RenderState {
             resizing: Cell::new(false),
             icon: RefCell::new(None),
             attached: RefCell::new(None),
+            math_textures: RefCell::new(HashMap::new()),
             copied_at: Cell::new(None),
             copied_source: Cell::new(None),
         }
@@ -154,7 +165,41 @@ impl RenderState {
     fn drop_attached(&self) {
         *self.attached.borrow_mut() = None;
     }
+
+    pub(crate) fn math_texture(
+        &self,
+        ctx: &egui::Context,
+        latex: &str,
+        font_px: f32,
+        color: (u8, u8, u8),
+    ) -> Option<(egui::TextureHandle, egui::Vec2)> {
+        let ppp = ctx.pixels_per_point();
+        let key = MathTextureKey {
+            latex: latex.to_owned(),
+            font_px_milli: (font_px * 1000.0).round() as u32,
+            ppp_milli: (ppp * 1000.0).round() as u32,
+            rgb: u32::from(color.0) << 16 | u32::from(color.1) << 8 | u32::from(color.2),
+        };
+        let mut cache = self.math_textures.borrow_mut();
+        if let Some(hit) = cache.get(&key) {
+            return hit.clone();
+        }
+        let rendered =
+            crate::ui::math::display_math_image(latex, font_px, color, ppp).map(|(image, size)| {
+                (
+                    ctx.load_texture("gloss_math_display", image, egui::TextureOptions::LINEAR),
+                    size,
+                )
+            });
+        if cache.len() >= MATH_TEXTURE_CAP && !cache.is_empty() {
+            cache.clear();
+        }
+        cache.insert(key, rendered.clone());
+        rendered
+    }
 }
+
+const MATH_TEXTURE_CAP: usize = 64;
 
 pub struct PopupOutput {
     pub action: Option<OverlayAction>,
@@ -1355,6 +1400,87 @@ mod kittest_tests {
         );
     }
 
+    fn math_inline_view_en() -> OverlayView {
+        OverlayView::Outcome {
+            source: String::new(),
+            outcome: TaskOutcome {
+                kind: TaskKind::TranslateSentence,
+                note: "The energy formula is $E=mc^2$ in the text.".into(),
+                structured: OutcomeStructured::Plain {
+                    examples: Vec::new(),
+                },
+                degraded: false,
+                lang_violations: Vec::new(),
+            },
+        }
+    }
+
+    fn math_display_view_en() -> OverlayView {
+        OverlayView::Outcome {
+            source: String::new(),
+            outcome: TaskOutcome {
+                kind: TaskKind::TranslateSentence,
+                note: "Below the sum:\n\n$$\\sum_{i=0}^{n} i$$\n\nAbove the sum.".into(),
+                structured: OutcomeStructured::Plain {
+                    examples: Vec::new(),
+                },
+                degraded: false,
+                lang_violations: Vec::new(),
+            },
+        }
+    }
+
+    #[test]
+    fn inline_math_is_transcribed_into_selectable_text() {
+        let (mut harness, _clicked) = harness_for_locale(math_inline_view_en(), Locale::En);
+        harness.run();
+        harness.get_by_label_contains("E=mc²");
+        assert!(
+            harness
+                .query_all_by_label_contains("E=mc^2")
+                .next()
+                .is_none(),
+            "raw latex must not survive into the rendered note: E=mc^2"
+        );
+    }
+
+    #[test]
+    fn display_math_renders_between_the_surrounding_paragraphs() {
+        let (mut harness, _clicked) = harness_for_locale(math_display_view_en(), Locale::En);
+        harness.run();
+        let before = harness.get_by_label_contains("Below the sum:").rect();
+        let after = harness.get_by_label_contains("Above the sum.").rect();
+        assert!(
+            before.bottom() < after.top(),
+            "块级公式落在前后两段之间，且上下两段都完整可见: {before:?} {after:?}"
+        );
+    }
+
+    #[test]
+    fn math_display_texture_is_reused_across_frames() {
+        let state = RenderState::default();
+        let text = Text::get(Locale::En);
+        let installed = Cell::new(false);
+        let view = math_display_view_en();
+        let mut harness = Harness::new_ui(move |ui| {
+            if font_first_frame(&installed, ui.ctx()) {
+                return;
+            }
+            let _ = draw(ui, Some(&view), None, &state, text, Locale::En);
+        });
+        harness.run();
+        harness.run();
+        let settled = harness.ctx.tex_manager().read().num_allocated();
+        for _ in 0..5 {
+            harness.run();
+        }
+        assert_eq!(
+            harness.ctx.tex_manager().read().num_allocated(),
+            settled,
+            "同公式逐帧复用同一纹理：帧数增长不得新装纹理（逐帧栅格化即失败）"
+        );
+    }
+
     #[test]
     fn selfcheck_view_exposes_texts_to_accesskit() {
         let state = RenderState::default();
@@ -1684,6 +1810,12 @@ mod kittest_tests {
             case(
                 "popup_degraded_outcome",
                 Some(degraded_outcome_view_en()),
+                Locale::En,
+                Run::Settle,
+            ),
+            case(
+                "popup_math_display",
+                Some(math_display_view_en()),
                 Locale::En,
                 Run::Settle,
             ),

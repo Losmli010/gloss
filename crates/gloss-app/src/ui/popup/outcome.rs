@@ -200,8 +200,37 @@ fn code_badge(ui: &mut egui::Ui, lang: Option<&str>) {
 }
 
 pub(super) fn render_markdown(ui: &mut egui::Ui, state: &RenderState, text: &str) {
+    for chunk in crate::ui::math::chunks(text) {
+        match chunk {
+            crate::ui::math::Chunk::Markdown(markdown) => {
+                render_markdown_chunk(ui, state, &markdown);
+            }
+            crate::ui::math::Chunk::DisplayMath(latex) => render_display_math(ui, state, &latex),
+        }
+    }
+}
+
+fn render_markdown_chunk(ui: &mut egui::Ui, state: &RenderState, markdown: &str) {
     let mut cache = state.cache.borrow_mut();
-    CommonMarkViewer::new().show(ui, &mut cache, text);
+    CommonMarkViewer::new().show(ui, &mut cache, markdown);
+}
+
+fn render_display_math(ui: &mut egui::Ui, state: &RenderState, latex: &str) {
+    let font_px = ui
+        .style()
+        .text_styles
+        .get(&egui::TextStyle::Body)
+        .map_or(15.0, |font| font.size);
+    let rgb = {
+        let [r, g, b, _] = ui.visuals().text_color().to_array();
+        (r, g, b)
+    };
+    match state.math_texture(ui.ctx(), latex, font_px, rgb) {
+        Some((texture, size)) => {
+            ui.add(egui::Image::new(&texture).fit_to_exact_size(size));
+        }
+        None => render_markdown_chunk(ui, state, &crate::ui::math::fenced_block(latex)),
+    }
 }
 
 pub(super) fn is_code(kind: Option<TaskKind>) -> bool {
@@ -320,6 +349,12 @@ pub(super) fn selfcheck_body(ui: &mut egui::Ui) {
     ui.add_space(space::SECTION);
     ui.label(
         RichText::new("中文渲染自检：划词翻译、代码解释、图片识别。") // i18n:allow 自检字样，字体链路夹具
+            .size(size::NOTICE)
+            .color(weak),
+    );
+    ui.add_space(space::SECTION);
+    ui.label(
+        RichText::new("混排 abc 123，符号 ±∑√≤ α² βᵢ。") // i18n:allow 自检样张，字体链路夹具
             .size(size::NOTICE)
             .color(weak),
     );
