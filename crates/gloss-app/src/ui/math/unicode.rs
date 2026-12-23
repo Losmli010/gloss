@@ -24,7 +24,9 @@ fn render(node: &MathNode) -> Option<String> {
             .collect::<Option<Vec<_>>>()
             .map(|parts| parts.concat()),
         MathNode::Symbol(name) => latex_rust::glyph_char(&format!("\\{name}")).map(String::from),
-        MathNode::Operator(name, _) => Some(name.clone()),
+        MathNode::Operator(name, _) => {
+            latex_rust::glyph_char(&format!("\\{name}")).map(String::from)
+        }
         MathNode::Space(_) => Some(" ".to_owned()),
         MathNode::Color(_, inner) | MathNode::TextColor(_, inner) => render(inner),
         other => render_composed(other),
@@ -200,6 +202,15 @@ mod tests {
             transcribe("\\int_0^1 f(x) \\, dx").as_deref(),
             Some("∫₀¹f(x) dx")
         );
+    }
+
+    #[test]
+    fn big_operators_resolve_from_the_symbol_table() {
+        assert_eq!(
+            transcribe("\\bigcup_{i=1}^{n} A_i").as_deref(),
+            Some("⋃ᵢ₌₁ⁿAᵢ")
+        );
+        assert_eq!(transcribe("\\bigcap S").as_deref(), Some("⋂S"));
     }
 
     #[test]

@@ -16,7 +16,7 @@ pub(crate) fn display_math_image(
 ) -> Option<(egui::ColorImage, egui::Vec2)> {
     let font = math_font()?;
     let options = SvgOptions {
-        font_size_pt: latex_rust::Dim::ratio((font_px * 3.0) as i64, 4),
+        font_size_pt: latex_rust::Dim::ratio((font_px * 3.0).round() as i64, 4),
         color: latex_rust::Color {
             r: color.0,
             g: color.1,

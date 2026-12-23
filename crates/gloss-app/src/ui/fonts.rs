@@ -21,9 +21,9 @@
 //! 排版引擎（epaint）对未绑定的字体族直接崩溃，族必须永远存在。
 //!
 //! 数学字体不进系统发现：字形字节来自公式渲染库内嵌的数学字体（STIX Two Math）
-//! 静态切片，确定性可用，也因此自检与快照测试同样覆盖。挂载策略是四条族链尾的
-//! 最低优先级后备（比例、等宽、宋、楷），只接住前序字面都缺的数学符号（∑∫√≤∈、
-//! 上下标），不改变任何既有字形的解析。宋楷等命名族同时补齐两条既有缺口：中日韩
+//! 静态切片，确定性可用，也因此自检与快照测试同样覆盖。挂载策略是五条族链尾的
+//! 最低优先级后备（比例与等宽两条内置族、宋楷与命名等宽三条命名族），只接住
+//! 前序字面都缺的数学符号（∑∫√≤∈、上下标），不改变任何既有字形的解析。宋楷等命名族同时补齐两条既有缺口：中日韩
 //! 后备与内置拉丁尾后备——此前命名族是单面零后备，族内缺字形直接渲染替换问号。
 //!
 //! 不做字形微调（FontTweak）校准：界面库（epaint）0.36 的行高恒取族链主字面（混排
@@ -199,7 +199,6 @@ fn append_cjk_to_named(definitions: &mut FontDefinitions) {
     for family in [
         FontFamily::Name(FONT_SERIF_NAME.into()),
         FontFamily::Name(FONT_KAITI_NAME.into()),
-        FontFamily::Name(FONT_MONO_NAME.into()),
     ] {
         definitions
             .families
@@ -583,6 +582,29 @@ mod tests {
             vec![FONT_MATH_NAME, BUILTIN_FALLBACK_FONT]
         };
         assert_eq!(tail, expected, "named family fallback order is fixed");
+    }
+
+    #[test]
+    fn mono_chain_takes_cjk_once_math_then_the_builtin_tail() {
+        let (definitions, cjk) = definitions();
+        let chain = definitions.families[&FontFamily::Name(FONT_MONO_NAME.into())]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let expected: Vec<&str> = match (mono_font().is_some(), cjk) {
+            (true, true) => vec![
+                FONT_MONO_NAME,
+                FONT_NAME,
+                FONT_MATH_NAME,
+                BUILTIN_FALLBACK_FONT,
+            ],
+            (true, false) => vec![FONT_MONO_NAME, FONT_MATH_NAME, BUILTIN_FALLBACK_FONT],
+            (false, _) => vec![BUILTIN_FALLBACK_FONT, FONT_MATH_NAME, BUILTIN_FALLBACK_FONT],
+        };
+        assert_eq!(
+            chain, expected,
+            "mono family chain is fixed and free of duplicate faces"
+        );
     }
 
     #[test]

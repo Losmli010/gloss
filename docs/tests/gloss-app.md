@@ -430,6 +430,7 @@
 | math_face_is_registered_in_both_definition_paths | 数学字体两条定义路径恒注册 | 给定真实系统路径与内置快路径两条定义路径，当各取字体定义，则比例族含数学字体面（`gloss-math`），系统缺席的内置路径同样挂载（自检与快照测试确定性覆盖数学后备） | 2026-12-23 |
 | math_fallback_appends_after_cjk_in_proportional | 数学后备排在中日韩（CJK）后备之后 | 给定含系统字节的字体定义，当接入比例族，则族链为内置在前、系统（CJK）后备居中、数学后备在尾（数学只接住前序字面都缺的字形，不改变既有解析） | 2026-12-23 |
 | named_chains_take_cjk_math_then_the_builtin_tail | 命名族补中日韩与数学后备 | 给定宋楷等命名字体族的注册，当检查族链，则链为系统族在前、中日韩（CJK）后备与数学后备居中、内置拉丁在后（族内缺字形不再渲染替换问号） | 2026-12-23 |
+| mono_chain_takes_cjk_once_math_then_the_builtin_tail | 命名等宽族链各面只入一次 | 给定真实系统的字体定义，当取命名等宽族链，则链形随宿主分支为系统等宽在前、中日韩（CJK）后备居中与否、数学后备、内置拉丁收尾三形之一，且中日韩后备不重复入链（评审修复，2026-12-23） | 2026-12-23 |
 | embedded_math_bytes_match_the_published_digest | 内嵌数学字体字节与发布摘要一致 | 给定公式渲染库内嵌的数学字体静态切片，当按发布摘要校验，则字节逐位一致（字体后备与公式渲染字形同源同版有据） | 2026-12-23 |
 
 ### `crates/gloss-app/src/ui/i18n.rs`
@@ -495,6 +496,7 @@
 | atoms_and_symbols_transcribe | 原子与符号转写 | 给定原子公式（质能方程、希腊字母、运算符），当转写，则得上标、希腊与运算符字形（`E=mc^2` 落 `E=mc²`） | 2026-12-23 |
 | greek_and_operators_resolve_from_the_symbol_table | 符号表解析希腊与数学算符 | 给定求和、根式、分式等命名符号，当转写，则符号表字形与线性记法就位（`\sum` 落 ∑、分式落 `(1)/(2)`） | 2026-12-23 |
 | big_operators_take_scripts_when_mappable | 大算符带可映射上下标 | 给定带上下限的求和与积分，当转写，则上下标映射为统一码（Unicode）上下标字形（∑ᵢ₌₀ⁿ、∫₀¹） | 2026-12-23 |
+| big_operators_resolve_from_the_symbol_table | 大型算符走符号表不回显命令名 | 给定 `\bigcup` 等解析为算符节点的大型算符（带上下限与不带），当转写，则符号表字形就位（⋃ᵢ₌₁ⁿ、⋂），不出现命令名残缺记号（评审修复，2026-12-23） | 2026-12-23 |
 | delimiters_pass_through_the_body | 定界符透传内容 | 给定 `\left..\right` 定界公式，当转写，则定界符与内容原样成行（`(x+y)`） | 2026-12-23 |
 | complex_exponents_make_the_whole_formula_untranscribable | 复合上标整段放弃 | 给定上标内含分式的公式，当转写，则整段返回不可转写（上层降级，不产残缺记号） | 2026-12-23 |
 | matrices_and_environments_are_not_inline_transcribable | 矩阵环境不可行内转写 | 给定矩阵环境公式，当转写，则返回不可转写（线性记法保不了矩阵布局） | 2026-12-23 |
