@@ -14,3 +14,21 @@
   trait）；tokio 生产面只留时间特性（空闲看门狗与重试退避）。
 - 开发依赖：异步测试宏与虚拟时钟（test-util），futures 供按路径属性并入的共享测试
   桩库（源在核心库 tests/stubs/，K5 定案的单源消费）。
+
+## 传输安全提供方切换（2026-12-23，后量子密钥交换）
+
+- reqwest 特性从 `rustls-tls-native-roots` 换成 `rustls-tls-native-roots-no-provider`，
+  并新增 rustls 直接依赖（`aws_lc_rs` + `prefer-post-quantum` + `std` + `tls12`，
+  关默认集写法不变）：原特性隐式钉死环后端（ring），而 ring 无 ML-KEM 实现，
+  密钥交换只有经典组——对“先截获后解密”（harvest now, decrypt later）无防护。
+- aws-lc-rs 后端自带混合组 X25519MLKEM768，“优先后量子”特性（rustls 0.23.27 起
+  进默认集）使其在握手中排第一；对只支持经典组的服务端，客户端以混合组内经典半
+  （X25519）作第二密钥份额一轮完成协商，无额外往返。
+- 此前 2026-09-18 的取舍（选环后端避开 aws-lc-rs 的 cmake/NASM 构建链）按代价
+  重估后反转：本机与持续集成都能补齐 cmake（pip wheel 即可，NASM 限 Windows 且
+  托管运行器自带），构建链成本一次性；量子对手的截获风险随流量逐日累积。
+- 无内建提供方特性下 reqwest 构建客户端时若缺省提供方未就位会直接报错
+  （源码实证，不再静默回落），故装配函数见 lib.rs 的 `ensure_tls_provider`。
+- 环后端（ring）仍留在锁定文件属正常：按全部目标（含 wasm32）解析时 reqwest 的
+  网页汇编变体仍取环后端，锁定条目按全目标并集记录；宿主目标的依赖图已无
+  ring（`cargo tree -i ring` 零命中），不会被编译进桌面产物。

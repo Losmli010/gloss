@@ -42,3 +42,9 @@
 - `artifact_file_name`：产物文件名：取 URL 路径末段（清单 url 已过 https 校验，这里只防形态异常的段名进文件系统）。
 - `sha256_hex_file`：文件的 sha256（64 位十六进制小写）：分块读入，不整文件进内存。
 - 下标放行缘由（2026-11-20，架构重构 C2）：哈希分块保留下标切片（`&buffer[..read]`）并挂 `#[allow(clippy::indexing_slicing)]`——`Read::read` 至多填满缓冲，`read ≤ buffer.len()` 是读取原语的既有契约；若改 `get`，不可能分支的兜底会把出界静默折算成对空切片哈希（校验形同虚设、数字照常落盘），比崩溃更不可察觉，故取显式放行保留下标语义。
+
+## 测试客户端（2026-12-23，后量子密钥交换）
+
+- 测试客户端构建前调 `super::net::ensure_tls_provider`：reqwest 按“无内建提供方”
+  特性接入 rustls 后，缺省密码提供方未就位时构建直接报错；线级下载用例直建
+  reqwest 客户端（明文回环桩，不经 `shared_client`），装配须自调。

@@ -27,6 +27,10 @@
 - **存量观察（本 PR 不动）**：`check_now` 在生产代码无调用点——设置页手动检查实际走
   `SettingsAction::Update` → `env.update.send`，`check_now` 的“设置页手动检查”描述
   不准确，待另行清理。
+- **测试客户端构建前装配密码提供方（2026-12-23）**：reqwest 按“无内建提供方”
+  特性接入 rustls 后，构建客户端时缺省提供方未就位会直接报错；线级用例直建
+  reqwest 客户端（不经 `shared_client`），先调 `net::ensure_tls_provider`——缘由
+  同 net_comment.md。
 
 ## Pending 的 panic 类 JoinError 降级与 release panic=abort（P2-1，2026-10-13）
 
