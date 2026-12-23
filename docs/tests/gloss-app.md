@@ -43,7 +43,7 @@
 
 ## 快照测试
 
-`popup` 快照基线：`popup_word_card`、`popup_streaming`、`popup_failed`、`popup_failed_auth`、`popup_selfcheck`、`popup_code_streaming`、`popup_code_outcome`、`popup_image_outcome`、`popup_image_streaming`、`popup_image_failed`、`popup_degraded_outcome`、`popup_long_line`、`popup_unverified_outcome`（2026-10-30 随降级批注方案重录：图标自复制钮前移到复制钮后、形制自警告三角改批注气泡、页脚下留批注卡展开余量）、`popup_violation_hint_hover`（2026-10-30 起：降级批注悬停态基线，真实窗口几何下悬停批注图标录得，行文本由结构化树断言另行锁定）；`popup` 待确认卡基线中英双份：`popup_pending_text_zh/en`、`popup_pending_image_zh/en`（发送前确认是用户手按的关键界面，中文形态一并锁定）；`settings` 快照基线（2026-11-10 起随提示文案分平台分套，文件名带 `.macos`/`.windows` 后缀，`snapshot_name` 按构建目标取套）：`settings_main`、`settings_notice`、`settings_invalid`、`settings_update_up_to_date`、`settings_update_available`、`settings_update_downloading`、`settings_update_ready`、`settings_update_failed_install` 各平台一套（`windows` 套随本拉取请求落库，`macos` 套由系统（macOS）腿产出候选、经差异审查后采纳）；`settings_default_kind_disabled` 单套留存（未分平台前录得，改到跨字段规则版式时同步重录）。其余基线统一英文文案加浅色主题渲染（2026-10-01 起）：`kittest` 自建上下文无（CJK）字体，英文基线可读可审；待确认卡基线（2026-10-27 起）经测试内安装（CJK）字体后中英各录一份，浅色主题同规。
+`popup` 快照基线：`popup_word_card`、`popup_streaming`、`popup_failed`、`popup_failed_auth`、`popup_selfcheck`、`popup_code_streaming`、`popup_code_outcome`、`popup_image_outcome`、`popup_image_streaming`、`popup_image_failed`、`popup_degraded_outcome`、`popup_long_line`、`popup_unverified_outcome`（2026-10-30 随降级批注方案重录：图标自复制钮前移到复制钮后、形制自警告三角改批注气泡、页脚下留批注卡展开余量）、`popup_math_display`（2026-12-23 起随数学排印方案新增：块级求和公式带上下限的栅格化基线，块级公式成块渲染的视觉形态锁定）、`popup_violation_hint_hover`（2026-10-30 起：降级批注悬停态基线，真实窗口几何下悬停批注图标录得，行文本由结构化树断言另行锁定）；`popup` 待确认卡基线中英双份：`popup_pending_text_zh/en`、`popup_pending_image_zh/en`（发送前确认是用户手按的关键界面，中文形态一并锁定）；`settings` 快照基线（2026-11-10 起随提示文案分平台分套，文件名带 `.macos`/`.windows` 后缀，`snapshot_name` 按构建目标取套）：`settings_main`、`settings_notice`、`settings_invalid`、`settings_update_up_to_date`、`settings_update_available`、`settings_update_downloading`、`settings_update_ready`、`settings_update_failed_install` 各平台一套（`windows` 套随本拉取请求落库，`macos` 套由系统（macOS）腿产出候选、经差异审查后采纳）；`settings_default_kind_disabled` 单套留存（未分平台前录得，改到跨字段规则版式时同步重录）。其余基线统一英文文案加浅色主题渲染（2026-10-01 起）：`kittest` 自建上下文无（CJK）字体，英文基线可读可审；待确认卡基线（2026-10-27 起）经测试内安装（CJK）字体后中英各录一份，浅色主题同规。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
@@ -427,6 +427,10 @@
 | face_postscript_name_rejects_a_truncated_collection | 截断输入安全返回无名 | 给定被截断的 `ttc` 字节，当解析面目录与 `name` 表，则不越界、返回“无偏移、无名” | 2026-10-09 |
 | face_postscript_name_rejects_an_out_of_range_table_offset | 越界表偏移安全返回无名 | 给定 `name` 表偏移被改写到文件末尾之外的 `ttc`，当解析 `postscript` 名，则返回无名（该候选降级） | 2026-10-09 |
 | builtin_definitions_binds_named_families_without_system_fonts | 内置快路径定义恒绑定命名字体族且不装系统字体 | 当取 `builtin_definitions`，则宋、楷、等宽三族都绑到内置字形且字体表无（CJK）后备条目 | 2026-10-06 |
+| math_face_is_registered_in_both_definition_paths | 数学字体两条定义路径恒注册 | 给定真实系统路径与内置快路径两条定义路径，当各取字体定义，则比例族含数学字体面（`gloss-math`），系统缺席的内置路径同样挂载（自检与快照测试确定性覆盖数学后备） | 2026-12-23 |
+| math_fallback_appends_after_cjk_in_proportional | 数学后备排在中日韩（CJK）后备之后 | 给定含系统字节的字体定义，当接入比例族，则族链为内置在前、系统（CJK）后备居中、数学后备在尾（数学只接住前序字面都缺的字形，不改变既有解析） | 2026-12-23 |
+| named_chains_take_cjk_math_then_the_builtin_tail | 命名族补中日韩与数学后备 | 给定宋楷等命名字体族的注册，当检查族链，则链为系统族在前、中日韩（CJK）后备与数学后备居中、内置拉丁在后（族内缺字形不再渲染替换问号） | 2026-12-23 |
+| embedded_math_bytes_match_the_published_digest | 内嵌数学字体字节与发布摘要一致 | 给定公式渲染库内嵌的数学字体静态切片，当按发布摘要校验，则字节逐位一致（字体后备与公式渲染字形同源同版有据） | 2026-12-23 |
 
 ### `crates/gloss-app/src/ui/i18n.rs`
 
@@ -445,6 +449,57 @@
 | error_text_maps_every_variant_per_locale | 错误文案按变体覆盖两语言 | 给定十一个无诊断文本变体（含 `JSON` 模式不支持与平台未支持；`SelectionEmpty` 未入本组），当取失败卡文案，则各自的两种语言都非空且互不相同；两个带诊断文本的变体按模板填出整句 | 2026-10-11 |
 | each_error_variant_maps_to_its_own_entry | 错误变体各取自己的词条 | 给定十一个无诊断文本变体（含 `JSON` 模式不支持与平台未支持；`SelectionEmpty` 未入本组），当取失败卡文案与错因细节，则各等于本变体对应的词条（两臂对调会被抓住）；带诊断的两个变体按模板填诊断 | 2026-10-11 |
 | error_detail_prefers_the_variant_diagnostic | 复合提示取诊断细节 | 给定带诊断的变体与不带诊断的变体，当取错因细节，则前者只出诊断原文、后者回落本地化整句 | 2026-09-22 |
+
+### `crates/gloss-app/src/ui/math/block.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_fraction_rasterizes_to_a_pixel_container | 简单分式栅格化为像素容器 | 给定分式公式与字号、颜色、像素密度，当栅格化，则得非空像素容器、画布尺寸为正且像素宽与画布尺寸乘密度一致（块级公式出图主路径） | 2026-12-23 |
+| malformed_latex_returns_none | 残缺公式返回空隔离降级 | 给定无法解析的公式串，当栅格化，则返回空（上层降级为围栏代码块原文，不 `panic`） | 2026-12-23 |
+
+### `crates/gloss-app/src/ui/math/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| plain_text_stays_one_chunk | 纯正文不切块 | 给定无公式正文，当切块，则恰为单块标记文档段（原样过通用标记渲染） | 2026-12-23 |
+| inline_math_is_transcribed_into_the_markdown_flow | 行内公式转写进标记流 | 给定含行内公式的正文，当切块，则公式就地转写为统一码（Unicode）文本并入正文段（`E=mc^2` 落 `E=mc²`） | 2026-12-23 |
+| display_math_splits_into_its_own_block | 块级公式独立成块 | 给定前后有正文的块级公式，当切块，则正文段与公式块按序三块（公式块单走栅格化渲染） | 2026-12-23 |
+| inline_math_that_fails_transcription_degrades_to_inline_code | 行内转写失败降级行内码 | 给定含不可转写公式（矩阵）的正文，当切块，则公式带定界符包成行内码原样留正文（原始记号可见） | 2026-12-23 |
+| code_spans_and_fences_keep_dollars_verbatim | 代码区与围栏保美元号原样 | 给定行内码含美元号与围栏代码块（`echo $HOME`）的正文，当切块，则整体单块原样（代码区不做公式识别） | 2026-12-23 |
+| escaped_dollars_stay_literal | 转义美元号原样直过 | 给定反斜杠转义美元号的正文，当切块，则转义对原样保留、不误切公式 | 2026-12-23 |
+| unterminated_delimiters_stay_literal | 未闭合定界符回原文 | 给定行内与块级定界符都未闭合的正文，当切块，则整段回单块原文（宁原文不误切） | 2026-12-23 |
+| inline_math_does_not_cross_lines | 行内公式不跨行 | 给定起界与闭界跨行的正文，当切块，则整段回原文（行内公式定界不得跨行） | 2026-12-23 |
+| display_math_with_a_blank_line_stays_literal | 块级公式遇空行回原文 | 给定块级定界内含空行的正文，当切块，则整段回原文（段落断行即放弃） | 2026-12-23 |
+| a_lone_dollar_stays_literal | 单美元号是普通字符 | 给定孤立美元号的正文，当切块，则原样保留、不误认为定界 | 2026-12-23 |
+| fenced_block_widens_the_fence_past_the_payload | 降级围栏宽于载荷 | 给定含三反引号行的公式原文，当构造降级围栏代码块，则围栏长度取载荷内最长反引号串加一（原文形态保住） | 2026-12-23 |
+
+### `crates/gloss-app/src/ui/math/scan.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| plain_text_is_one_span | 无公式正文单原文段 | 给定无定界符的正文，当扫描，则恰产出单条原文段 | 2026-12-23 |
+| inline_and_display_spans_are_cut_out | 行内与块级公式段切出 | 给定混含行内与块级公式的正文，当扫描，则两类公式段按序切出、原文段补齐空隙（字节切片回原文，零重编码） | 2026-12-23 |
+| code_span_keeps_dollars | 行内码内美元号非定界 | 给定行内码含美元号的正文，当扫描，则码段整体原文（串内不做公式识别） | 2026-12-23 |
+| fenced_block_swallows_dollars_until_the_closing_line | 围栏吞掉栏内公式定界 | 给定围栏内含公式定界的正文，当扫描，则开栏到闭栏间整体原文（代码区保护） | 2026-12-23 |
+| unterminated_fence_swallows_the_rest | 未闭合围栏吞余文 | 给定只有开栏行的正文，当扫描，则围栏吞到文末（通用标记语义） | 2026-12-23 |
+| escaped_dollar_is_verbatim | 转义美元号原样直过 | 给定反斜杠转义美元号的正文，当扫描，则转义对整体原样 | 2026-12-23 |
+| inline_close_rejects_loose_pads_and_crossing_lines | 行内闭界拒松散空白与跨行 | 给定起界后空白、闭界前空白或跨行的正文，当扫描，则不认定界、整段回原文 | 2026-12-23 |
+| display_close_rejects_blank_lines | 块级闭界拒空行 | 给定块级定界内含空行的正文，当扫描，则不认定界（段落断行即放弃） | 2026-12-23 |
+| escaped_dollar_inside_math_does_not_close_it | 公式内转义美元号不闭界 | 给定公式内容含转义美元号的正文，当扫描，则转义不终止公式段（闭界只认真定界符） | 2026-12-23 |
+| consecutive_math_spans_keep_the_text_runs_in_order | 连续公式段间正文保序 | 给定公式与正文交替的正文，当扫描，则各段按原文顺序产出、无丢失无重排 | 2026-12-23 |
+
+### `crates/gloss-app/src/ui/math/unicode.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| atoms_and_symbols_transcribe | 原子与符号转写 | 给定原子公式（质能方程、希腊字母、运算符），当转写，则得上标、希腊与运算符字形（`E=mc^2` 落 `E=mc²`） | 2026-12-23 |
+| greek_and_operators_resolve_from_the_symbol_table | 符号表解析希腊与数学算符 | 给定求和、根式、分式等命名符号，当转写，则符号表字形与线性记法就位（`\sum` 落 ∑、分式落 `(1)/(2)`） | 2026-12-23 |
+| big_operators_take_scripts_when_mappable | 大算符带可映射上下标 | 给定带上下限的求和与积分，当转写，则上下标映射为统一码（Unicode）上下标字形（∑ᵢ₌₀ⁿ、∫₀¹） | 2026-12-23 |
+| delimiters_pass_through_the_body | 定界符透传内容 | 给定 `\left..\right` 定界公式，当转写，则定界符与内容原样成行（`(x+y)`） | 2026-12-23 |
+| complex_exponents_make_the_whole_formula_untranscribable | 复合上标整段放弃 | 给定上标内含分式的公式，当转写，则整段返回不可转写（上层降级，不产残缺记号） | 2026-12-23 |
+| matrices_and_environments_are_not_inline_transcribable | 矩阵环境不可行内转写 | 给定矩阵环境公式，当转写，则返回不可转写（线性记法保不了矩阵布局） | 2026-12-23 |
+| malformed_latex_is_rejected | 残缺公式拒绝转写 | 给定语法残缺公式，当转写，则解析失败返回空（降级路径接管） | 2026-12-23 |
+| subscripts_map_when_the_table_covers_them | 下标表覆盖才映射 | 给定表内下标与表外下标两类公式，当转写，则表内映射成下标字形、表外整段放弃（宁可放弃不产错误记号） | 2026-12-23 |
 
 ### `crates/gloss-app/src/ui/popup/content.rs`
 
@@ -476,6 +531,9 @@
 | degraded_and_streaming_cards_take_no_copy_button | 降级与流式卡无复制钮 | 给定降级完成态与流式两种视图，当渲染，则树上无“复制注疏”节点（复制钮只属于定格完成态卡） | 2026-10-27 |
 | a_card_with_a_different_source_clears_the_copied_feedback | 换不同原文的卡即清复制反馈 | 给定词卡完成态上已点复制翻出“已复制”，当同一段渲染态换到原文不同的另一张完成态卡，则反馈消失、新卡页脚回到“复制注疏”（反馈不串卡） | 2026-10-27 |
 | a_rerender_of_the_same_source_keeps_the_copied_feedback | 同原文重渲染保留复制反馈 | 给定词卡完成态上已点复制翻出“已复制”，当视图以相同原文重渲染一帧，则“已复制”反馈原样保留（原文相同即视为同一张卡） | 2026-10-27 |
+| inline_math_is_transcribed_into_selectable_text | 行内公式转写进可选中正文 | 给定注内行内公式的完成态卡，当渲染，则统一码（Unicode）转写文本入树、裸公式记号不在树中（转写后随正文可选中复制） | 2026-12-23 |
+| display_math_renders_between_the_surrounding_paragraphs | 块级公式落前后段之间 | 给定块级公式夹在两段间的完成态卡，当渲染，则前段矩形底边高于后段矩形顶边（公式成块渲染，两段完整可见） | 2026-12-23 |
+| math_display_texture_is_reused_across_frames | 块级公式纹理跨帧复用 | 给定含块级公式的完成态卡连续多帧渲染，当比对纹理分配数，则前两帧定型后恒定（逐帧重栅格化即失败） | 2026-12-23 |
 | snapshots_match_baseline（popup 代码视图随高亮再录） | 两份代码视图基线随语法着色重录 | 给定 `popup_code_streaming`、`popup_code_outcome` 的英文夹具，当 `wgpu` 渲染并 `diff`，则与基线一致（2026-10-02 随 `T4` 单趟正则六类着色再录：关键字、函数形、字符串着色；其余七份 `popup` 与 `settings` 基线零变化——着色只落代码分支。单趟正则已在 2026-10-19 由 `syntect` 取代，最新沿革见浮层基线 `snapshots_match_baseline` 一行） | 2026-10-02 |
 
 ### `crates/gloss-app/src/ui/popup/note.rs`

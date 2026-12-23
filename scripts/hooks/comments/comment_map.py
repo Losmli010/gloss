@@ -107,6 +107,10 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/common/image.rs": "image",
     "crates/gloss-platform/src/macos/clipboard/image.rs": "macos_clipboard_image",
     "crates/gloss-platform/src/macos/clipboard/mod.rs": "clipboard_mod",
+    # 文案门禁的行扫描件与界面数学排印的定界符扫描件撞名：裸名（scan）留给
+    # 文案门禁，界面侧按家族前缀登记
+    "scripts/hooks/i18n/scan.py": "scan",
+    "crates/gloss-app/src/ui/math/scan.rs": "math_scan",
     # 哨兵共享层上移后与平台绑定文件撞名：共享层持语义裸名，绑定侧带平台前缀
     "crates/gloss-platform/src/macos/clipboard/watch.rs": "macos_clipboard_watch",
     "crates/gloss-platform/src/common/clipboard_watch.rs": "clipboard_watch",

@@ -54,6 +54,10 @@ futures = { version = "0.3", default-features = false, features = ["std"] }
 gloss-core = { path = "../gloss-core" }
 # 剪贴板位图（PNG）附件图像的解码与测试夹具编码。
 image = { version = "0.25", default-features = false, features = ["png"] }
+# 数学公式渲染：排版公式（LaTeX）解析与矢量输出皆纯原生（Rust），只开标准库
+# 特性；内嵌的数学字体字节（STIX Two Math）同时供字体层做数学符号后备，渲染
+# 与后备字形同源同版，进程内仅此一份。
+latex-rust = { version = "2.1.1", default-features = false, features = ["std"] }
 # 系统字体文件的只读内存映射（memmap2），界面库（egui）借用登记的字节背衬。
 memmap2 = { version = "0.9", default-features = false }
 # 任务产物缓存（同步接口即所需，异步面不用）。

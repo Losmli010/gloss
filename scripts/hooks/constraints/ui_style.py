@@ -67,6 +67,8 @@ CONST_WHITELIST = (
     UI_DIR + "i18n.rs",
     UI_DIR + "code_hl/",
     UI_DIR + "popup/icon.rs",
+    UI_DIR + "math/",
+    UI_DIR + "popup/mod.rs",
 )
 
 COLOR_EXPRESSION = r"Color32\s*::\s*from_"
