@@ -48,6 +48,13 @@ pub(super) async fn fetch_manifest(
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 
+pub(super) fn ensure_tls_provider() {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        #[allow(clippy::let_underscore_must_use)]
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+}
+
 pub(super) fn shared_client() -> Result<&'static reqwest::Client, reqwest::Error> {
     let client = match HTTP_CLIENT.get() {
         Some(client) => client,
@@ -60,6 +67,7 @@ pub(super) fn shared_client() -> Result<&'static reqwest::Client, reqwest::Error
 }
 
 fn build_client() -> Result<reqwest::Client, reqwest::Error> {
+    ensure_tls_provider();
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .read_timeout(Duration::from_secs(30))

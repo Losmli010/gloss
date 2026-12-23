@@ -39,6 +39,15 @@
 
 - 2026-09-18 不用默认特性：默认集会拉起整个子树（io/_net 等用不到），按需最小化。
 
+## rustls（2026-12-23，后量子密钥交换）
+
+- 新增直接依赖（`aws_lc_rs` + `prefer-post-quantum` + `std` + `tls12`，关默认集写法
+  同全仓统一）：更新子系统的 reqwest 特性换成“无内建提供方”变体后，密码提供方
+  须由本包显式装配（见 update 模块 net.rs 的 `ensure_tls_provider`）。
+- 特性组合的缘由与全局决策见 gloss-llm_Cargo_comment.md 的“传输安全提供方切换”
+  节：环后端（ring）无 ML-KEM，aws-lc-rs 才有混合后量子密钥交换组；装配函数与
+  gloss-llm 各持一份同形的私有实现，不为此新增 app → llm 的跨包依赖。
+
 ## tokio-util
 
 - 2026-09-18 sync 模块不在特性门后，关默认集即可用，避免 codec / io 等无关子特性。

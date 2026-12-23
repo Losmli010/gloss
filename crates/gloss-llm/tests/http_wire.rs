@@ -200,6 +200,7 @@ fn error_response(
 
 #[allow(clippy::expect_used)]
 fn stub_client() -> reqwest::Client {
+    gloss_llm::ensure_tls_provider();
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())

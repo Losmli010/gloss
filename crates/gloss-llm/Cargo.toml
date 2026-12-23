@@ -18,14 +18,30 @@ futures-core = { version = "0.3", default-features = false }
 gloss-core = { path = "../gloss-core" }
 # 兼容端点（OpenAI）的流式调用。最小特性集：流式事件（SSE）用传输协议
 # （HTTP）第一版足够，传输安全（TLS）走安全传输库（rustls）加系统根证书；
-# 请求体数据格式的特性随原依赖面保留（请求体已预序列化，不取其方法面）。
+# 特性取“无内建提供方”变体——密码提供方由本包显式装配（ensure_tls_provider），
+# 以获得混合后量子密钥交换组（X25519MLKEM768），内建环后端（ring）不支持
+# 后量子算法；请求体数据格式的特性随原依赖面保留（请求体已预序列化，不取
+# 其方法面）。
 reqwest = {
   version = "0.12",
   default-features = false,
   features = [
     "json",
-    "rustls-tls-native-roots",
+    "rustls-tls-native-roots-no-provider",
     "stream",
+  ]
+}
+# 传输安全的密码提供方装配：密码库后端（aws-lc-rs）自带混合后量子密钥交换组
+# （X25519MLKEM768），优先后量子特性使其在握手中排第一；对只支持经典组的
+# 服务端靠混合组内经典半的第二密钥份额一轮完成协商，无额外往返。
+rustls = {
+  version = "0.23",
+  default-features = false,
+  features = [
+    "aws_lc_rs",
+    "prefer-post-quantum",
+    "std",
+    "tls12",
   ]
 }
 # 任务模型与失败信封的序列化（serde）面。

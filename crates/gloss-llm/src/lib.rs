@@ -41,6 +41,13 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 const CHAT_COMPLETIONS_PATH: &str = "chat/completions";
 
+pub fn ensure_tls_provider() {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        #[allow(clippy::let_underscore_must_use)]
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+}
+
 pub struct LlmClient {
     client: reqwest::Client,
     config: Arc<ConfigHandle>,
@@ -49,6 +56,7 @@ pub struct LlmClient {
 
 impl LlmClient {
     pub fn new(config: Arc<ConfigHandle>, store: Arc<dyn SecretStore>) -> Result<Self, GlossError> {
+        ensure_tls_provider();
         let client = reqwest::Client::builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .user_agent(concat!("gloss/", env!("CARGO_PKG_VERSION")))

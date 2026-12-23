@@ -276,6 +276,7 @@ mod tests {
     }
 
     fn client() -> reqwest::Client {
+        crate::update::net::ensure_tls_provider();
         reqwest::Client::builder().build().expect("test client")
     }
 

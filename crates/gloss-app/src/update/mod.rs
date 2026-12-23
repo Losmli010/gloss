@@ -928,6 +928,7 @@ mod tests {
             ),
             body.as_bytes(),
         );
+        net::ensure_tls_provider();
         let client = reqwest::Client::builder().build().expect("client");
         let manifest = fetch_manifest(&client, &url)
             .await
@@ -944,6 +945,7 @@ Connection: close
 ",
             &vec![b'a'; 24 * 64 * 1024],
         );
+        net::ensure_tls_provider();
         let client = reqwest::Client::builder().build().expect("client");
         let result = fetch_manifest(&client, &url).await;
         assert_eq!(result, Err(()), "a 1.5 MiB body must be refused mid-stream");
