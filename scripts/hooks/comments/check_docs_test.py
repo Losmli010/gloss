@@ -133,6 +133,13 @@ def test_document_record_surface_takes_chinese_docs_and_manuals_only() -> None:
     assert not check_docs.handles_document_record(os.path.join("docs", "manual", "guide.txt"))
 
 
+def test_assistant_protocol_dir_leaves_writing_and_record_surface() -> None:
+    skill = os.path.join(".zcode", "skills", "code-reviewer", "SKILL.md")
+    assert not check_docs.handles(skill), "编码助手目录的协议件不入书写受检面"
+    assert not check_docs.handles_document_record(skill), "编码助手目录的协议件不送整篇记录"
+    assert check_docs.handles("README.md"), "豁免只收编码助手目录，仓库文档照常受检"
+
+
 def test_document_record_registers_one_record_per_document(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
