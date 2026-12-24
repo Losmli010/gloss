@@ -79,7 +79,7 @@
 - `classify_violation_matrix_covers_empty_not_json_and_probabilities`：违约
   集换账——`MissingProbabilities` 收编缺失、非对象、无在册键、未知键、
   `ImageExplain`/`General` 键、全非数值、全非正与旧形状 `kind` 对象；
-  `KindNotAllowed` 断言随行退役（变体保留但不再产出）。
+  `KindNotAllowed` 断言随行退役（变体保留但不再产出）；评审整改（2026-12-24，PR #447 首轮评审 F1）补溢出格——两条近 `f64` 上界的值累加溢出为无穷时总和判非有限正数，落 `MissingProbabilities` 进修复轮，不再产出全零分布。
 - 性质组更新：`classify_payloads` 生成器改产概率表对象（在册键随机子集配
   任意整数权重、可选表外噪声键），`legacy_kind_payloads` 保旧形状样本可
   达；`classify_ok_choice_is_normalized_and_argmax_decides` 断言分布非空、

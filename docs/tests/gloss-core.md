@@ -74,7 +74,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | violations_carry_fixed_wording_without_reply_content | 违约措辞固定且不带回复原文 | 给定五类 `Violation`，当取措辞，则非空、固定且不含选区、回复原文、密钥形态（类别进日志与降级产物，永不携带内容；`MissingProbabilities` 措辞固定为无可用类别概率） | 2026-12-24 |
-| classify_violation_matrix_covers_empty_not_json_and_probabilities | 分类违约矩阵 | 给定空回复、纯空白、散文、截断 JSON、围栏输出、JSON 标量各回复，加概率表缺失、非对象、无在册键、未知键、`ImageExplain` 与 `General` 键、全非数值、全非正与旧形状 `kind` 对象各概率表回复，当 `validate_classify`，则分别落 `EmptyReply/NotJson/MissingProbabilities` | 2026-12-24 |
+| classify_violation_matrix_covers_empty_not_json_and_probabilities | 分类违约矩阵 | 给定空回复、纯空白、散文、截断 JSON、围栏输出、JSON 标量各回复，加概率表缺失、非对象、无在册键、未知键、`ImageExplain` 与 `General` 键、全非数值、全非正、钳位总和溢出与旧形状 `kind` 对象各概率表回复，当 `validate_classify`，则分别落 `EmptyReply/NotJson/MissingProbabilities` | 2026-12-24 |
 | classify_accepts_the_template_categories_and_maps_fallback | 分类放行概率表并映射 `Fallback` | 给定概率表回复（含首尾空白），当 `validate_classify`，则归一化分布按模板序随选择携带、`Fallback` 映射 `General`、并列落模板序最先 | 2026-12-24 |
 | normalized_input_keeps_distribution_and_decision | 归一化幂等 | 给定已归一概率表回复，当 `validate_classify` 两遍（第二遍吃首遍分布的原样渲染），则判定类别不变、各点名条目在浮点末位误差内不变 | 2026-12-24 |
 | percent_scale_input_normalizes_to_unit_sum | 百分比写法归一为单位和 | 给定五、九十、三、二的百分比刻度概率表，当 `validate_classify`，则归一为零点零五、零点九、零点零三、零点零二且 `argmax` 与直归一输入一致 | 2026-12-24 |

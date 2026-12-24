@@ -204,7 +204,7 @@ pub fn validate_classify(raw: &str) -> Result<ClassifyChoice, Violation> {
             entries.push((name, probability));
         }
     }
-    if total <= 0.0 {
+    if !total.is_finite() || total <= 0.0 {
         return Err(Violation::MissingProbabilities);
     }
     let probabilities = ClassifyProbabilities {
@@ -485,6 +485,7 @@ mod tests {
             "{\"probabilities\":{\"TranslateWord\":null}}",
             "{\"probabilities\":{\"TranslateWord\":-1}}",
             "{\"probabilities\":{\"ExplainCode\":0,\"TranslateWord\":0}}",
+            "{\"probabilities\":{\"ExplainCode\":1e308,\"TranslateWord\":1e308}}",
             "{\"kind\":\"TranslateWord\"}",
             "{\"kind\":null}",
             "{\"note\":\"正文\"}",
@@ -493,7 +494,8 @@ mod tests {
             assert_eq!(
                 validate_classify(raw),
                 Err(Violation::MissingProbabilities),
-                "{raw}: a missing, non-object, keyless or non-positive table is unusable"
+                "{raw}: a missing, non-object, keyless, non-positive or overflowing table is \
+                 unusable"
             );
         }
     }

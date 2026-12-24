@@ -36,7 +36,7 @@
 ## Violation
 
 - 契约违约类别：措辞固定（`Display`），永不携带回复原文——类别进日志、降级产物与修复指令。serde 形态是变体名本身（评测报告的违约类别计数键）；`Ord` 供按类别的计数表稳定迭代。
-- 变体：`EmptyReply` 回复为空（trim 后零长度）；`NotJson` 回复不是合法的 JSON 对象（含围栏输出——严格裸 JSON，无围栏容错）；`MissingNote` JSON 对象缺 `note` 或 `note` trim 后为空；`KindNotAllowed` 分类回复的 kind 越模板类别清单——**已随概率表改版（2026-12-24）不再产出**，变体与措辞、措辞行保留：违约枚举经评测报告序列化持久化，`history` 读回旧记录需要该键仍可反序列化，保留为公开变体零成本；`MissingProbabilities` 概率表不可用（缺失、非对象、无在册键、无可有限数值、钳位后总和不超过零），`format_detail` 对其返回空（同 `EmptyReply` 先例）。
+- 变体：`EmptyReply` 回复为空（trim 后零长度）；`NotJson` 回复不是合法的 JSON 对象（含围栏输出——严格裸 JSON，无围栏容错）；`MissingNote` JSON 对象缺 `note` 或 `note` trim 后为空；`KindNotAllowed` 分类回复的 kind 越模板类别清单——**已随概率表改版（2026-12-24）不再产出**，变体与措辞、措辞行保留：违约枚举经评测报告序列化持久化，`history` 读回旧记录需要该键仍可反序列化，保留为公开变体零成本；`MissingProbabilities` 概率表不可用（缺失、非对象、无在册键、无可有限数值、钳位后总和不为有限正数——非正与溢出到无穷都算不可用），`format_detail` 对其返回空（同 `EmptyReply` 先例）。
 
 ## ClassifyChoice（2026-12-24 概率表改版后）
 
@@ -47,7 +47,7 @@
 ## validate_classify（2026-12-24 概率表改版后）
 
 - 校验分类回复：裸 JSON 对象携带唯一首字段 `probabilities`（对象），键取 classify 模板的四个类别标识（`TranslateWord` / `TranslateSentence` / `ExplainCode` / `Fallback`；`General` 不在其中——它是执行落点，不是模型可选类别），值是数值；表外键忽略，模型点名的类别才进分布（部分覆盖软容错）。数值写法不限小数或百分比，由程序归一化统一口径；不要求合计为 1。
-- 归一化算法按序：收集（按模板序遍历查值取 `as_f64`，非数值与非有限值跳过该条目）→ 钳位（负值钳为零）→ 判可用（钳位后总和不超过零记 `MissingProbabilities`）→ 除和（线性除和 `p_i = v_i / Σv`，不用 softmax——线性除和对已归一输入幂等，softmax 会扭曲已归一输入）。返回 `ClassifyChoice`，失守给 `Violation`。
+- 归一化算法按序：收集（按模板序遍历查值取 `as_f64`，非数值与非有限值跳过该条目）→ 钳位（负值钳为零）→ 判可用（钳位后总和不为有限正数记 `MissingProbabilities`：非正不可用，条目级虽各有限但累加溢出为无穷同样不可用——总和不设界会让除和产出全零分布，静默破坏“和为 1”不变量）→ 除和（线性除和 `p_i = v_i / Σv`，不用 softmax——线性除和对已归一输入幂等，softmax 会扭曲已归一输入）。返回 `ClassifyChoice`，失守给 `Violation`。
 - argmax 与并列：执行类别 = 归一化分布 argmax 类别经既有映射的 `TaskKind`（`Fallback` → `General`）；遍历按模板顺序、只在严格大于时替换，并列自动取模板序最先；相等判定用精确比较、不设阈值邻域（除以同一正和保相等保序）；四方全并列落 `ExplainCode`，不设特例。
 
 ## validate_task
