@@ -161,7 +161,7 @@ jobs:
             scripts/perf/baselines/perf-latency.svg \
             scripts/perf/baselines/perf-resources.svg \
             scripts/perf/baselines/perf-hotpath.svg
-          git commit -m "chore(perf): 采集 ${HEAD_SHA} 趋势点并重绘三张图"
+          git commit -m "chore(perf): 采集 \`${HEAD_SHA}\` 趋势点并重绘三张图"
           # 数据分支是可再生数据：同一提交重跑时以本次结果覆盖旧分支。
           git push --force origin "$branch"
 
@@ -183,7 +183,7 @@ jobs:
             echo
             echo '```'
             echo "gh pr create --base main --head perf/collect-${HEAD_SHA} \\"
-            echo "  --title \"perf(data): 采集 ${HEAD_SHA} 趋势点\" --body-file pr-body.md"
+            echo "  --title \"perf(data): 采集 \`${HEAD_SHA}\` 趋势点\" --body-file pr-body.md"
             echo '```'
             echo
             echo "启动火焰图不入库：见本 run 的 artifact perf-handoff-${{ github.run_id }} 内 flamegraph-startup.svg。"

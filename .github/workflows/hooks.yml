@@ -206,7 +206,9 @@ jobs:
           # 校验本次拉取请求（PR）引入的所有提交信息，跳过合并提交
           # 拉取请求场景：比较基线与目标分支的实际提交
           # 推送场景：比较推送前后
-          # 机器人提交（依赖机器人）不按中文书写规则判罚，按作者名整段跳过
+          # 豁免只给不可控的外部依赖机器人：仓库自有工作流机器人的消息可受控，
+          # 且压缩合并后会以合并人名义落主支，豁免过宽会把门禁转成事后红牌
+          # （作者名在主支侧变了，此处跳过的消息在推送侧照判）
           # 全部消息落临时目录后一次进程吃进，免逐提交起解释器
           if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
             BASE="${{ github.event.pull_request.base.sha }}"
@@ -220,7 +222,7 @@ jobs:
           rm -rf "$msgdir"
           mkdir -p "$msgdir"
           git log --no-merges --format="%H %an" "$BASE..$HEAD_SHA" | while read sha author; do
-            case "$author" in *"[bot]") continue;; esac
+            case "$author" in "dependabot[bot]" | "dependabot-preview[bot]") continue;; esac
             git log -1 --format=%B "$sha" > "$msgdir/$sha"
           done
           # 压缩合并产生的提交信息取自拉取请求（PR）标题，托管平台（GitHub）追加编号后缀，

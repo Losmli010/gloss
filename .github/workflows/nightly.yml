@@ -47,6 +47,12 @@ jobs:
     # 改用静态链接的目标三元组（musl），地址清理器（ASAN）与静态链接不兼容，
     # 且对应目标的标准库（std）未装；改走宿主目标即不受影响
     runs-on: macos-latest
+    # 宿主串行组：与持续集成的系统专属（macOS）作业同刻至多一个在取运行器，
+    # 机制见持续集成的静态检查作业。
+    concurrency:
+      group: hosted-macos-serial
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -120,6 +126,13 @@ jobs:
     name: Proofs (Kani, ${{ matrix.harness }})
     runs-on: macos-latest
     timeout-minutes: 15
+    # 宿主串行组：骨架分作业互不连带的语义不变，只是时间上依次取运行器——
+    # 证明独占运行器后，十五分钟预算判定不再受同刻争抢干扰。排队等位语义
+    # 与持续集成同款（默认每组只保一个待位，新排队会取消既有待位）。
+    concurrency:
+      group: hosted-macos-serial
+      cancel-in-progress: false
+      queue: max
     strategy:
       # 单个骨架失败不取消其余骨架的作业
       fail-fast: false

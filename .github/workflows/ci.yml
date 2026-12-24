@@ -39,6 +39,15 @@ jobs:
   lint:
     name: Lint (clippy)
     runs-on: macos-latest
+    # 宿主串行组：托管运行器（macOS）容量低谷会把并发获取运行器的作业整批判成
+    # 取消，整个运行记失败——基础设施假失败，不是代码回归。排队语义须显式放开
+    # （默认每组只保一个待位，新排队会取消既有待位，恰是要消除的取消形态）：
+    # 先进先出等位至多一百个，同刻持续集成与夜间至多一个宿主作业在取运行器；
+    # 排队待定不进获取流程，不吃获取超时。绝不设进行中取消。
+    concurrency:
+      group: hosted-macos-serial
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -90,6 +99,12 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # 仅系统（macOS）腿并入宿主串行组（注释见静态检查作业）；系统（Windows）
+    # 腿取运行级独占键，不受串行约束。
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && 'hosted-macos-serial' || format('{0}-hosted-serial-skip-{1}-{2}', github.run_id, github.job, matrix.os) }}
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -128,6 +143,11 @@ jobs:
     name: Coverage (LLVM)
     needs: [fmt, lint]
     runs-on: macos-latest
+    # 同宿主串行组，机制见静态检查作业。
+    concurrency:
+      group: hosted-macos-serial
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -232,6 +252,11 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
+    # 仅系统（macOS）臂并入宿主串行组；系统（Windows）臂取运行级独占键。
+    concurrency:
+      group: ${{ matrix.os == 'macos-latest' && 'hosted-macos-serial' || format('{0}-hosted-serial-skip-{1}-{2}', github.run_id, github.job, matrix.os) }}
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
