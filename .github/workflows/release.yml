@@ -82,6 +82,20 @@ jobs:
           python -m pip install markdown-it-py==$(python scripts/tool_version.py markdown-it-py)
           python -m pip install mdit-py-plugins==$(python scripts/tool_version.py mdit-py-plugins)
 
+      # 工具链提前到脚本单测之前：检查器单测要先经配方构建规范引擎二进制
+      - name: Install Rust toolchain
+        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
+        run: |
+          rustup toolchain install
+          rustup target add ${{ matrix.target }}
+
+      # 规范引擎二进制随本腿就地构建一次：检查器单测的散文引擎审计直调它，
+      # 定位次序与纯文本门禁作业同款；系统（Windows）腿只跑发布桶，用不到
+      - name: Build plumb binary
+        if: runner.os != 'Windows'
+        shell: bash
+        run: just plumb-build
+
       # 检查器单测全树发现跑法与本地及纯文本门禁作业同款，测试文件不再逐腿枚举；
       # 判罚输出是中文，系统（Windows）运行器控制台默认编码放不下——钉统一编码（UTF-8）模式。
       # 系统（Windows）腿暂只发现发布桶：脚本单测的路径分隔与文本换行判罚在该腿有存量缺口，
@@ -107,12 +121,6 @@ jobs:
           # 与本地校验配方共用同一脚本（版本单点在根包清单的工作区段）
           python scripts/release/check_release_tag.py "${TAG}"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust toolchain
-        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
-        run: |
-          rustup toolchain install
-          rustup target add ${{ matrix.target }}
 
       - name: Cache Cargo dependencies
         uses: swatinem/rust-cache@v2
