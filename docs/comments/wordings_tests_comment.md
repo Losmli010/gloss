@@ -43,3 +43,11 @@
 
 - 语言违约一区的双向集合断言随该区删除退役；骨架非空断言扩批注行模板；
   聚合连接符断言随该区删除退役；查键未中留痕测试的动作键换规则名册键。
+
+## 概率表改版的措辞行扩格（2026-12-24）
+
+- `registry_covers_every_format_key_with_worded_rows` 违约级清单收进
+  `MissingProbabilities`（`KindNotAllowed` 旧行保留在清单——变体保留，
+  键空间不缩）；`registry_keys_match_the_enums_exactly_in_both_directions`
+  的格式区键数对账 9 变 10（五个违约级加五个细节级）。新增键漏翻一侧由
+  跨 locale 键集合相等测试当场报。

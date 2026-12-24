@@ -73,20 +73,28 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| violations_carry_fixed_wording_without_reply_content | 违约措辞固定且不带回复原文 | 给定四类 `Violation`，当取措辞，则非空、固定且不含选区、回复原文、密钥形态（类别进日志与降级产物，永不携带内容） | 2026-10-11 |
-| classify_violation_matrix_covers_empty_not_json_and_kind | 分类违约矩阵 | 给定空回复、纯空白、散文、截断 JSON、围栏输出、JSON 标量、缺 `kind/kind` 为 `null`、未知 `kind`、类别外的 `ImageExplain` 与 `General/task` 契约体各类回复，当 `validate_classify`，则分别落 `EmptyReply/NotJson/KindNotAllowed` | 2026-10-20 |
-| classify_accepts_the_template_categories_and_maps_fallback | 分类放行模板类别并映射 `Fallback` | 给定模板四个类别（含首尾空白），当 `validate_classify`，则返回对应 `kind` 且携带模型原始类别（`Fallback` 映射 `General`） | 2026-10-20 |
+| violations_carry_fixed_wording_without_reply_content | 违约措辞固定且不带回复原文 | 给定五类 `Violation`，当取措辞，则非空、固定且不含选区、回复原文、密钥形态（类别进日志与降级产物，永不携带内容；`MissingProbabilities` 措辞固定为无可用类别概率） | 2026-12-24 |
+| classify_violation_matrix_covers_empty_not_json_and_probabilities | 分类违约矩阵 | 给定空回复、纯空白、散文、截断 JSON、围栏输出、JSON 标量各回复，加概率表缺失、非对象、无在册键、未知键、`ImageExplain` 与 `General` 键、全非数值、全非正与旧形状 `kind` 对象各概率表回复，当 `validate_classify`，则分别落 `EmptyReply/NotJson/MissingProbabilities` | 2026-12-24 |
+| classify_accepts_the_template_categories_and_maps_fallback | 分类放行概率表并映射 `Fallback` | 给定概率表回复（含首尾空白），当 `validate_classify`，则归一化分布按模板序随选择携带、`Fallback` 映射 `General`、并列落模板序最先 | 2026-12-24 |
+| normalized_input_keeps_distribution_and_decision | 归一化幂等 | 给定已归一概率表回复，当 `validate_classify` 两遍（第二遍吃首遍分布的原样渲染），则判定类别不变、各点名条目在浮点末位误差内不变 | 2026-12-24 |
+| percent_scale_input_normalizes_to_unit_sum | 百分比写法归一为单位和 | 给定五、九十、三、二的百分比刻度概率表，当 `validate_classify`，则归一为零点零五、零点九、零点零三、零点零二且 `argmax` 与直归一输入一致 | 2026-12-24 |
+| negative_values_clamp_to_zero_before_normalizing | 负值钳零后归一 | 给定负值与正值混合概率表，当 `validate_classify`，则负值条目钳为零参与除和、正值独占归一分布 | 2026-12-24 |
+| partial_coverage_normalizes_over_the_named_categories | 部分覆盖软容错 | 给定只点名两类的概率表，当 `validate_classify`，则对两内条目归一、未点名条目 `get` 返回 `None`、`ImageExplain` 置信度恒 `None` | 2026-12-24 |
+| exact_ties_take_the_earlier_template_category | 并列取模板序最先 | 给定两类同值概率表，当 `validate_classify`，则 `argmax` 按模板序遍历只在严格大于时替换、并列落更早类别 | 2026-12-24 |
+| a_four_way_tie_lands_on_the_first_template_category | 四方全并列落首类别 | 给定四类同值概率表，当 `validate_classify`，则判定落 `ExplainCode`（不设特例） | 2026-12-24 |
+| off_table_keys_and_non_numeric_values_are_skipped | 表外键与非数值跳过 | 给定含表外键、字符串值与 `null` 值的概率表，当 `validate_classify`，则坏条目跳过、余下在册条目照常归一判型 | 2026-12-24 |
+| probabilities_accessors_distinguish_named_unnamed_and_decided | 概率访问器三分语义 | 给定空构造与混合概率表的选择，当 `get/confidence/argmax`，则未点名返回 `None`（区别于点名且为零）、判定类别置信度恒 `Some`、`General` 反查 `Fallback`、空分布 `argmax` 为 `None` | 2026-12-24 |
 | task_violation_matrix_covers_empty_not_json_and_missing_note | 任务违约矩阵 | 给定五个 `kind` 与空回复、散文、JSON 数组、截断 JSON、缺 `note`、`note` 为 `null`、纯空白 `note`、`note` 非字符串各回复的全组合，当 `validate_task`，则分别落 `EmptyReply`、`NotJson`、`MissingNote`（硬约束只此三条） | 2026-10-12 |
 | task_ok_builds_the_three_contract_variants | 任务契约三变体构建 | 给定词卡、代码、句译、图像与通用的嵌套契约（JSON），当 `validate_task`，则 `note` 原样、`structured` 按 `kind` 落 `WordCard/Code/Plain`（坏条目跳过） | 2026-10-12 |
 | task_soft_rules_fall_back_field_by_field | 任务软约束逐级回落 | 给定 `structured` 缺失、非对象、变体内字段类型错、`null` 的回复，当 `validate_task`，则按空变体与缺省回落、`note` 保留、清单外疏证键就地忽略（`kind` 决定变体） | 2026-10-11 |
 | empty_structured_covers_every_kind | 空疏证变体覆盖全 `kind` | 给定五个 `kind`，当 `empty_structured`，则词卡空 `WordCard`、代码空 `Code`（无语言判定）、句译、图像与通用落空 `Plain` | 2026-10-12 |
-| parsers_never_panic_on_arbitrary_strings | 性质·解析器全函数性 | 给定任意字符串（合法任务对象、分类对象、围栏、截断与非（JSON）散文的组合），当 `validate_task`（五个任务各一遍）、`validate_classify` 与 `format_detail`（四类违约各一遍），则一律不 `panic`、不越界，且判定只落在各自固定的违约集与五档细节里 | 2026-12-04 |
+| parsers_never_panic_on_arbitrary_strings | 性质·解析器全函数性 | 给定任意字符串（合法任务对象、概率表对象、旧 `kind` 对象、围栏、截断与非（JSON）散文的组合），当 `validate_task`（五个任务各一遍）、`validate_classify` 与 `format_detail`（五类违约各一遍），则一律不 `panic`、不越界，且判定只落在各自固定的违约集与五档细节里 | 2026-12-24 |
 | task_ok_note_is_nonblank_and_structured_shape_matches_the_kind | 性质·任务 `Ok` 分支形态一致 | 给定任意回复串，当 `validate_task` 对各任务判定为 `Ok`，则注去空白后非空、结构化载荷变体与任务类别一致（词卡、代码、平铺三对应），且注与回复对象 `note` 字段逐字一致 | 2026-12-04 |
-| classify_ok_choice_carries_a_template_category_with_its_kind | 性质·分类 `Ok` 分支形态一致 | 给定任意 `kind` 对象串，当 `validate_classify` 判定为 `Ok`，则类别必属固定模板集，且映射到对应任务（`Fallback` 落通用任务） | 2026-12-04 |
+| classify_ok_choice_is_normalized_and_argmax_decides | 性质·分类 `Ok` 分支形态一致 | 给定任意概率表串，当 `validate_classify` 判定为 `Ok`，则分布非空、按模板序、各条目有限且落在单位区间、和为一（末位误差内），`argmax` 类别映射为判定任务且其置信度等于最大项 | 2026-12-24 |
 | format_detail_maps_fence_truncation_and_non_object_shapes | 格式细节矩阵：围栏、截断与非对象 | 给定围栏包裹、合法非对象（JSON）、中途截断与首字节语法错各原始回复，当 `format_detail`，则分别落 `Fenced`、`NotAnObject`、`Truncated` 与无细节（细节是纯结构事实，围栏内原文不随行） | 2026-10-29 |
 | format_detail_maps_missing_note_shapes_to_key_or_string_details | 格式细节矩阵：注键缺失与非字符串 | 给定缺 `note` 键、`note` 为 `null`、非字符串与纯空白、不可解析的各回复，当 `format_detail`，则分别落 `NoteKeyMissing`、`NoteNotString` 与无细节 | 2026-10-29 |
-| format_detail_returns_none_for_undetailed_violations_and_legal_input | 无细节违约与合法输入无细节 | 给定 `EmptyReply`、`KindNotAllowed` 与契约合法回复，当 `format_detail`，则恒返回无细节（细分只补格式违约的位置，不改硬约束数量与降级语义） | 2026-10-29 |
-| classify_category_names_match_the_validator_exactly | 类别标识集与校验器同源 | 给定类别常量四标识，当逐个过 `validate_classify`，则全部放行且模型原始类别与常量一致（类别段渲染与校验共用同一集合） | 2026-10-29 |
+| format_detail_returns_none_for_undetailed_violations_and_legal_input | 无细节违约与合法输入无细节 | 给定 `EmptyReply`、`KindNotAllowed`、`MissingProbabilities` 与契约合法回复，当 `format_detail`，则恒返回无细节（细分只补格式违约的位置，不改硬约束数量与降级语义） | 2026-12-24 |
+| classify_category_names_match_the_validator_exactly | 类别标识集与校验器同源 | 给定类别常量四标识，当逐个以单条目概率表过 `validate_classify`，则全部放行且 `argmax` 类别与常量一致（类别段渲染与校验共用同一集合） | 2026-12-24 |
 
 ### `crates/gloss-core/src/domain/task.rs`
 
@@ -130,7 +138,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | non_text_input_is_rejected | 非文本输入拒绝分类 | 给定 `Image` 输入，当 `classify`，则 `UnsupportedModality` | 2026-09-26 |
-| bare_json_reply_selects_the_kind | 裸 JSON 回复解析 `kind` | 给定 `{"kind":"TranslateWord"}` 回复，当 `classify`，则得 `TranslateWord` | 2026-09-26 |
+| a_probability_table_reply_selects_the_argmax_kind | 概率表回复取 `argmax` 判型 | 给定 `{"probabilities":{"TranslateWord":1}}` 回复，当 `classify`，则归一化 `argmax` 判得 `TranslateWord` | 2026-12-24 |
 | a_fenced_reply_repairs_then_falls_back | 围栏回复按违约进修复轮再兜底 | 给定模型不守约输出的 `json` 围栏回复（严格裸 `JSON` 契约，无围栏容错），当 `classify`，则按 `NotJson` 违约进修复轮（`1+CLASSIFY_REPAIRS` 次调用）、仍违约落兜底 `General` | 2026-10-12 |
 | a_complete_json_settles_before_the_stream_ends | 完整（JSON）先于流结束定型 | 给定“半截 → 闭合 → 流内错误”的增量序列，当 `classify`，则返回首个完整（JSON）的判定（等流结束就会拿到那个错误） | 2026-09-30 |
 | the_first_complete_json_wins_over_later_deltas | 首个完整（JSON）胜出 | 给定两段各自完整的 JSON 增量，当 `classify`，则返回前者（拼接后两端都解析不过，只有提前退出才拿得到） | 2026-09-30 |
@@ -138,17 +146,17 @@
 | a_request_failure_is_digested_into_the_fallback_without_retry | 分类请求失败内部消化落兜底 | 给定分类请求整体失败（非思考开关类），当 `classify`，则不重试、内部消化后返回 `Ok(General)`（引擎恰 1 次调用） | 2026-10-12 |
 | a_thinking_switch_rejection_resends_with_the_provider_default | 思考开关被拒以默认重发 | 给定首轮请求以诊断提及 `thinking` 的 `EngineResponse` 失败，当 `classify`，则恰一次以 `Follow`（键不上线）原样重发提示词并判出类别（恰 2 次调用） | 2026-11-16 |
 | a_plain_parameter_rejection_is_digested_without_resend | 不点名开关的拒绝不重发 | 给定请求以诊断不提及 `thinking` 的 `EngineResponse` 失败，当 `classify`，则不重发、内部消化后返回 `Ok(General)`（引擎恰 1 次调用） | 2026-11-16 |
-| a_violated_reply_repairs_into_a_kind | 分类违约回复修复后判型 | 给定“散文回复 → 裸 JSON `kind`”脚本队列，当 `classify`，则修复轮对话为 `[system][user][assistant][user]`（原文、坏回复、纠错指令四轮），纠错指令把违约固定措辞作为 `reason` 回灌（无契约行）、不含坏回复与选区原文，修复后返回判定的 `kind` | 2026-10-20 |
-| classify_traced_carries_rounds_and_repairs_for_the_trajectory | 分类全轨迹携带轮次与修复数 | 给定“散文回复 → 裸 JSON `kind`”与“恒散文”两个脚本队列，当 `classify_traced`，则前者 `decision.kind` 为判定的 `kind`、`repairs` 为 1、`rounds` 按轮序携带每轮完整回复；后者耗尽落兜底 `General`、`repairs` 为 `CLASSIFY_REPAIRS`、`rounds` 为 `1+CLASSIFY_REPAIRS` 轮 | 2026-10-12 |
-| an_empty_reply_repairs_by_resending_as_is | 分类空回复原样重发修复 | 给定“空回复 → 裸 JSON `kind`”脚本队列，当 `classify`，则修复轮按 `EmptyReply` 原样重发（消息列表与首轮逐字一致，无 `assistant` 轮无纠错指令）、修复后判出 `kind` | 2026-10-12 |
-| an_empty_completion_enters_the_repair_round_and_resends | 分类零增量空完成进修复轮重发 | 给定“`EmptyCompletion` 错误 → 裸 JSON `kind`”脚本队列，当 `classify`，则空完成按 `EmptyReply` 违约进修复轮、原样重发（消息与首轮逐字一致）、修复后判出 `kind`（恰 2 次调用，与任务段同口径） | 2026-10-21 |
-| classify_requests_disable_thinking | 分类请求关闭思考模式 | 给定“裸 JSON `kind`”脚本队列，当 `classify`，则记录引擎捕获的每个出站请求（含修复轮重发）携带 `thinking=Disabled`（窄输出任务不为思考链付费） | 2026-11-16 |
+| a_violated_reply_repairs_into_a_kind | 分类违约回复修复后判型 | 给定“散文回复 → 裸 JSON 概率表”脚本队列，当 `classify`，则修复轮对话为 `[system][user][assistant][user]`（原文、坏回复、纠错指令四轮），纠错指令把违约固定措辞作为 `reason` 回灌（无契约行）、不含坏回复与选区原文，修复后返回判定的 `kind` | 2026-10-20 |
+| classify_traced_carries_rounds_and_repairs_for_the_trajectory | 分类全轨迹携带轮次与修复数 | 给定“散文回复 → 裸 JSON 概率表”与“恒散文”两个脚本队列，当 `classify_traced`，则前者 `decision.kind` 为判定的 `kind`、`repairs` 为 1、`rounds` 按轮序携带每轮完整回复；后者耗尽落兜底 `General`、`repairs` 为 `CLASSIFY_REPAIRS`、`rounds` 为 `1+CLASSIFY_REPAIRS` 轮 | 2026-10-12 |
+| an_empty_reply_repairs_by_resending_as_is | 分类空回复原样重发修复 | 给定“空回复 → 裸 JSON 概率表”脚本队列，当 `classify`，则修复轮按 `EmptyReply` 原样重发（消息列表与首轮逐字一致，无 `assistant` 轮无纠错指令）、修复后判出 `kind` | 2026-10-12 |
+| an_empty_completion_enters_the_repair_round_and_resends | 分类零增量空完成进修复轮重发 | 给定“`EmptyCompletion` 错误 → 裸 JSON 概率表”脚本队列，当 `classify`，则空完成按 `EmptyReply` 违约进修复轮、原样重发（消息与首轮逐字一致）、修复后判出 `kind`（恰 2 次调用，与任务段同口径） | 2026-10-21 |
+| classify_requests_disable_thinking | 分类请求关闭思考模式 | 给定“裸 JSON 概率表”脚本队列，当 `classify`，则记录引擎捕获的每个出站请求（含修复轮重发）携带 `thinking=Disabled`（窄输出任务不为思考链付费） | 2026-11-16 |
 | a_repeated_empty_completion_exhausts_into_the_fallback | 分类空完成重演耗尽落兜底 | 给定连续两轮 `EmptyCompletion` 脚本，当 `classify`，则修复预算（`CLASSIFY_REPAIRS`）耗尽、恰 1 加预算次调用后落兜底 `General` | 2026-10-21 |
 | exhausted_repairs_fall_back_to_general_with_a_trace | 分类修复耗尽落兜底且有痕 | 给定恒违约的回复脚本，当 `classify`，则恰用尽 `1+CLASSIFY_REPAIRS` 次调用后返回 `Ok(General)`，耗尽 `warn` 只记违约类别（不含回复与选区原文） | 2026-10-12 |
 | a_silent_stream_is_cut_at_the_first_item_deadline | 分类流首条目截止快速失败 | 给定建连后恒不出字的流，当 `classify`（暂停时钟），则首条目截止到点按请求异常收卷、内部消化落兜底 `General`（恰 1 次调用，不重试） | 2026-10-16 |
 | items_after_the_first_flow_without_the_deadline | 截止只武装到首条目 | 给定首条目 2 秒（截止内）、次条目再等 1000 秒的流，当 `classify`（暂停时钟），则两段增量照常累积定型 `TranslateWord`（截止在首条目交付后退役） | 2026-10-16 |
 | the_fallback_kind_is_the_general_template_landing | 兜底常量恒为 `General` | 给定 `CLASSIFY_FALLBACK`，当检查，则恒为 `General`（可渲染可执行的执行落点） | 2026-10-20 |
-| a_fallback_reply_lands_on_the_general_task_with_both_kinds_logged | 模型分类与最终分类同行落日志 | 给定 `{"kind":"Fallback"}` 回复，当 `classify`，则落 `General`，且 `info` 日志同行携带模型类别 `model_kind=Fallback` 与最终 `kind=General`、不含选区内容 | 2026-10-20 |
+| a_fallback_reply_lands_on_the_general_task_with_kind_and_confidence_logged | 执行类别与置信度同行落日志 | 给定 `{"probabilities":{"Fallback":1}}` 回复，当 `classify`，则落 `General`，且 `info` 日志同行携带最终 `kind=General` 与置信度 `confidence=1`、不含选区内容 | 2026-12-24 |
 
 ### `crates/gloss-core/src/pipeline/engine.rs`
 
@@ -259,7 +267,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| classify_prompt_carries_the_template_categories_and_the_text | 分类提示词携带模板类别与原文 | 给定原文，当 `render_classify`（双语），则用户消息为原文、系统指令含模板四个类别标识（含 `Fallback`）与 `kind` 契约、无残留占位符 | 2026-10-20 |
+| classify_prompt_carries_the_template_categories_and_the_text | 分类提示词携带模板类别与原文 | 给定原文，当 `render_classify`（双语），则用户消息为原文、系统指令含模板四个类别标识（含 `Fallback`）与 `probabilities` 契约、无残留占位符 | 2026-12-24 |
 | text_kinds_render_system_and_user_with_kind_content | 文本 `kind` 渲染两段消息 | 给定四个文本 `kind`（词卡、句译、代码、通用），当渲染，则得 `[System, User]` 两段，系统指令含各自关键词（通用落“研究专家”，不带传统名号）与纯（JSON）输出契约，用户消息为原文 | 2026-10-29 |
 | the_general_kind_is_never_named_by_the_classify_template | 分类模板不含 `General` 标识 | 给定双语分类模板渲染，当检查，则系统指令不含 `General` 标识——模板以 `Fallback` 类别指认兜底，到 `General` 的映射在校验层 | 2026-10-20 |
 | output_example_carries_the_kind_fields | 输出示例携带 `kind` 字段 | 给定词卡、句译、代码解释模板（自包含任务书，含输出示例），当渲染并检查系统指令，则系统指令声明 `structured` 与 `note`，词卡示例另带 `phonetic/examples`、代码示例另带 `examples/code_language` | 2026-10-11 |
@@ -281,7 +289,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| repair_instruction_renders_without_leftover_placeholders | `repair` 指令渲染无残留占位符（完整性门禁） | 给定 `locale` 双语、四类违约与无细节加五个细节的全组合，当 `render_repair`，则渲染产物不含 `{{`、非空且含 `json` 字样（注册表骨架的键归注册表完整性测试管，不进本白名单） | 2026-10-29 |
+| repair_instruction_renders_without_leftover_placeholders | `repair` 指令渲染无残留占位符（完整性门禁） | 给定 `locale` 双语、五类违约与无细节加五个细节的全组合，当 `render_repair`，则渲染产物不含 `{{`、非空且含 `json` 字样（注册表骨架的键归注册表完整性测试管，不进本白名单） | 2026-10-29 |
 | repair_conversation_replays_the_history_with_the_bad_reply | 修复对话以历史形态重拼 | 给定首轮 `[system][user]` 与坏回复，当 `repair_conversation`，则拼成 `[system][user][assistant][user]`（首两条逐字保留；`EmptyReply` 不经本函数，原样重发归 `next_round`） | 2026-10-20 |
 | language_repair_instruction_carries_the_row_list_only | 语言修复指令只帧行式清单 | 给定审计夹具加两条修复件行（规则号加位置加动作）与双语，当 `render_language_repair`，则指令以回指句起头（只指称上一条回复的身份）、无残留占位符、行含规范包规则号与字段位置（位置升序在前）、不含回复原文、提及 `JSON`（端点 `JSON` 模式门读取） | 2026-12-16 |
 | repair_instruction_composes_the_detail_wording_onto_the_skeleton | 细节措辞上修复指令 | 给定双 `locale` 与五个细节的全组合，当 `render_repair` 带细节，则指令行含细节位置与动作措辞、带违约规则标识、骨架（头、行、尾）齐备，且只携带结构事实（不含回复内容标记） | 2026-10-29 |
@@ -316,7 +324,7 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | registry_frame_wording_is_present_for_both_locales | 注册表骨架词两语言齐备 | 给定中英两份注册表，当装骨架区与例句位置区，则头、模型行、批注行、尾、截断注与回指句全部非空，例句位置两键携带 {{joined}} 且可渲染、分类段头与分隔符非空、目标语言名两变体非空（嵌入数据可解析由各测试的装载入口前置锁定） | 2026-12-16 |
-| registry_covers_every_format_key_with_worded_rows | 注册表格式区键全覆盖 | 给定四类违约级键与五个细节键的双 `locale` 全组合，当查格式区，则键齐且位置与动作措辞非空 | 2026-10-29 |
+| registry_covers_every_format_key_with_worded_rows | 注册表格式区键全覆盖 | 给定五类违约级键与五个细节键的双 `locale` 全组合，当查格式区，则键齐且位置与动作措辞非空 | 2026-10-29 |
 | registry_covers_every_violation_name_and_classify_definition | 注册表类别名与分类定义全覆盖 | 给定十二个语言违约类别与四个分类类别的双 `locale` 全组合，当查对应区，则规则名（界面语短名）与定义全部在场且非空 | 2026-12-16 |
 | registry_keys_match_the_enums_exactly_in_both_directions | 注册表键与枚举双向集合相等 | 给定注册表三个枚举键区加规则名区，当把每键反解回枚举变体并对账键数，则无多键无缺键（键空间锁死，扩枚举须同步两份表数据） | 2026-10-30 |
 | registry_carries_identical_key_sets_across_locales | 注册表键集中英对齐 | 给定中英两份注册表，当对比各区键集合（含规则名区与规则名册的组号头），则逐键一致（措辞随语言分表，键空间不分语言） | 2026-12-15 |

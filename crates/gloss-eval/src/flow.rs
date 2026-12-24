@@ -210,7 +210,7 @@ mod tests {
     use crate::execute::ExecuteOptions;
     use crate::report::EvalReport;
 
-    const CLASSIFY_REPLY: &str = r#"{"kind":"TranslateWord"}"#;
+    const CLASSIFY_REPLY: &str = r#"{"probabilities":{"TranslateWord":1}}"#;
 
     type Script = Vec<Result<TaskChunk, GlossError>>;
 

@@ -232,8 +232,8 @@ mod tests {
     use crate::detail::{ContractCheck, EvalKind, LabelVerdict, RuleVerdict};
     use crate::regression;
 
-    const CLASSIFY_REPLY: &str = r#"{"kind":"TranslateWord"}"#;
-    const OTHER_CATEGORY_REPLY: &str = r#"{"kind":"ExplainCode"}"#;
+    const CLASSIFY_REPLY: &str = r#"{"probabilities":{"TranslateWord":1}}"#;
+    const OTHER_CATEGORY_REPLY: &str = r#"{"probabilities":{"ExplainCode":1}}"#;
     const WORD_REPLY: &str = r#"{"note":"义","structured":{"phonetic":"yī","examples":["例"]}}"#;
     const FOREIGN_NOTE_REPLY: &str =
         r#"{"note":"中文word混在正文里。","structured":{"phonetic":"yī","examples":["例"]}}"#;

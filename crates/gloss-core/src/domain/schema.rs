@@ -13,9 +13,13 @@
 //! 缺省、坏条目跳过。解析是严格的裸 JSON 对象格式，无围栏容错：
 //! 围栏输出即非法对象违约；注恒为首字段，流式渐进提取不受嵌套影响。
 //!
-//! 分类回复校验：仅含类别的单字段对象，类别取分类模板的
-//! 四个类别标识之一（兜底类别是模型可选的兜底类别，映射到
-//! 通用任务——通用任务模板就是它的执行落点）。类别集由
+//! 分类回复校验：单字段概率表（probabilities），键取分类模板的四个类别
+//! 标识之一（兜底类别是模型可选的兜底类别，映射到通用任务——通用任务
+//! 模板就是它的执行落点），值是数值，小数与百分比写法都收，由程序线性
+//! 归一化统一口径：按模板序收集、非数值与非有限值跳过、负值钳零、除以
+//! 钳位总和，模型点名的类别才进分布。执行类别由归一化分布取最大项
+//! （argmax）推导——按模板顺序遍历、只在严格大于时替换，并列自动落
+//! 模板序最先，最大项判定只在此实现一次，下游永不重复推导。类别集由
 //! 分类模板固定，不再由调用方传清单。所有违约的措辞固定，
 //! 不携带回复原文——违约信息进日志与修复指令都只有类别；
 //! 格式违约的细分细节也只携带结构事实
@@ -33,6 +37,7 @@ pub enum Violation {
     NotJson,
     MissingNote,
     KindNotAllowed,
+    MissingProbabilities,
 }
 
 impl std::fmt::Display for Violation {
@@ -42,6 +47,7 @@ impl std::fmt::Display for Violation {
             Violation::NotJson => "reply is not a bare JSON object",
             Violation::MissingNote => "reply is missing a non-empty note",
             Violation::KindNotAllowed => "reply kind is not one of the classify categories",
+            Violation::MissingProbabilities => "reply carries no usable category probabilities",
         };
         f.write_str(wording)
     }
@@ -54,6 +60,7 @@ impl Violation {
             Self::NotJson => "NotJson",
             Self::MissingNote => "MissingNote",
             Self::KindNotAllowed => "KindNotAllowed",
+            Self::MissingProbabilities => "MissingProbabilities",
         }
     }
 }
@@ -88,7 +95,7 @@ pub fn format_detail(violation: Violation, raw: &str) -> Option<FormatDetail> {
         return None;
     }
     match violation {
-        Violation::EmptyReply | Violation::KindNotAllowed => None,
+        Violation::EmptyReply | Violation::KindNotAllowed | Violation::MissingProbabilities => None,
         Violation::NotJson => {
             if trimmed.starts_with(FENCE_MARKER) {
                 return Some(FormatDetail::Fenced);
@@ -118,10 +125,55 @@ pub const CLASSIFY_CATEGORY_NAMES: [&str; 4] = [
     "Fallback",
 ];
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ClassifyChoice {
-    pub model_kind: String,
     pub kind: TaskKind,
+    pub probabilities: ClassifyProbabilities,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassifyProbabilities {
+    entries: Vec<(&'static str, f64)>,
+}
+
+impl ClassifyProbabilities {
+    pub fn get(&self, name: &str) -> Option<f64> {
+        self.entries
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| *value)
+    }
+
+    pub fn confidence(&self, kind: TaskKind) -> Option<f64> {
+        let name = match kind {
+            TaskKind::TranslateWord => "TranslateWord",
+            TaskKind::TranslateSentence => "TranslateSentence",
+            TaskKind::ExplainCode => "ExplainCode",
+            TaskKind::General => "Fallback",
+            TaskKind::ImageExplain => return None,
+        };
+        self.get(name)
+    }
+
+    pub fn argmax(&self) -> Option<(&'static str, f64)> {
+        let mut best: Option<(&'static str, f64)> = None;
+        for &(name, value) in &self.entries {
+            if best.is_none_or(|(_, top)| value > top) {
+                best = Some((name, value));
+            }
+        }
+        best
+    }
+}
+
+fn classify_kind(name: &str) -> Option<TaskKind> {
+    match name {
+        "TranslateWord" => Some(TaskKind::TranslateWord),
+        "TranslateSentence" => Some(TaskKind::TranslateSentence),
+        "ExplainCode" => Some(TaskKind::ExplainCode),
+        "Fallback" => Some(TaskKind::General),
+        _ => None,
+    }
 }
 
 pub fn validate_classify(raw: &str) -> Result<ClassifyChoice, Violation> {
@@ -135,19 +187,41 @@ pub fn validate_classify(raw: &str) -> Result<ClassifyChoice, Violation> {
     if !value.is_object() {
         return Err(Violation::NotJson);
     }
-    let Some(name) = value.get("kind").and_then(|v| v.as_str()) else {
-        return Err(Violation::KindNotAllowed);
+    let table = value.get("probabilities").filter(|table| table.is_object());
+    let mut entries = Vec::new();
+    let mut total = 0.0;
+    if let Some(table) = table {
+        for name in CLASSIFY_CATEGORY_NAMES {
+            let Some(number) = table
+                .get(name)
+                .and_then(|value| value.as_f64())
+                .filter(|number| number.is_finite())
+            else {
+                continue;
+            };
+            let probability = number.max(0.0);
+            total += probability;
+            entries.push((name, probability));
+        }
+    }
+    if total <= 0.0 {
+        return Err(Violation::MissingProbabilities);
+    }
+    let probabilities = ClassifyProbabilities {
+        entries: entries
+            .into_iter()
+            .map(|(name, probability)| (name, probability / total))
+            .collect(),
     };
-    let kind = match name {
-        "TranslateWord" => TaskKind::TranslateWord,
-        "TranslateSentence" => TaskKind::TranslateSentence,
-        "ExplainCode" => TaskKind::ExplainCode,
-        "Fallback" => TaskKind::General,
-        _ => return Err(Violation::KindNotAllowed),
+    let Some(kind) = probabilities
+        .argmax()
+        .and_then(|(name, _)| classify_kind(name))
+    else {
+        return Err(Violation::MissingProbabilities);
     };
     Ok(ClassifyChoice {
-        model_kind: name.to_owned(),
         kind,
+        probabilities,
     })
 }
 
@@ -231,7 +305,10 @@ fn examples_of(value: Option<&serde_json::Value>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ClassifyChoice, Violation, empty_structured, validate_classify, validate_task};
+    use super::{
+        ClassifyChoice, ClassifyProbabilities, Violation, empty_structured, validate_classify,
+        validate_task,
+    };
     use crate::task::{OutcomeStructured, TaskKind};
 
     #[test]
@@ -301,7 +378,11 @@ mod tests {
         use super::format_detail;
 
         for raw in ["", "   ", "{\"note\":\"义\",\"structured\":{}}"] {
-            for violation in [Violation::EmptyReply, Violation::KindNotAllowed] {
+            for violation in [
+                Violation::EmptyReply,
+                Violation::KindNotAllowed,
+                Violation::MissingProbabilities,
+            ] {
                 assert_eq!(
                     format_detail(violation, raw),
                     None,
@@ -327,9 +408,14 @@ mod tests {
 
         assert_eq!(CLASSIFY_CATEGORY_NAMES.len(), 4);
         for name in CLASSIFY_CATEGORY_NAMES {
-            let choice = validate_classify(&format!("{{\"kind\":\"{name}\"}}"))
+            let raw = format!("{{\"probabilities\":{{\"{name}\":1}}}}");
+            let choice = validate_classify(&raw)
                 .unwrap_or_else(|violation| panic!("{name} must validate: {violation}"));
-            assert_eq!(choice.model_kind, name);
+            assert_eq!(
+                choice.probabilities.argmax().map(|(key, _)| key),
+                Some(name),
+                "{name}: the validator walks the same fixed category set"
+            );
         }
         assert!(
             CLASSIFY_CATEGORY_NAMES.contains(&"Fallback"),
@@ -344,6 +430,7 @@ mod tests {
             Violation::NotJson,
             Violation::MissingNote,
             Violation::KindNotAllowed,
+            Violation::MissingProbabilities,
         ] {
             let wording = violation.to_string();
             assert!(!wording.is_empty(), "{violation:?} must carry wording");
@@ -359,20 +446,24 @@ mod tests {
             Violation::KindNotAllowed.to_string(),
             "reply kind is not one of the classify categories"
         );
+        assert_eq!(
+            Violation::MissingProbabilities.to_string(),
+            "reply carries no usable category probabilities"
+        );
     }
 
     #[test]
-    fn classify_violation_matrix_covers_empty_not_json_and_kind() {
+    fn classify_violation_matrix_covers_empty_not_json_and_probabilities() {
         assert_eq!(validate_classify(""), Err(Violation::EmptyReply));
         assert_eq!(validate_classify("   \n\t"), Err(Violation::EmptyReply));
         assert_eq!(validate_classify("我觉得这是翻译"), Err(Violation::NotJson));
         assert_eq!(
-            validate_classify("{\"kind\":\"TranslateWord\""),
+            validate_classify("{\"probabilities\":{\"TranslateWord\":1"),
             Err(Violation::NotJson),
             "truncated JSON is a violation"
         );
         assert_eq!(
-            validate_classify("```json\n{\"kind\":\"ExplainCode\"}\n```"),
+            validate_classify("```json\n{\"probabilities\":{\"ExplainCode\":1}}\n```"),
             Err(Violation::NotJson),
             "fenced output violates the bare-JSON contract"
         );
@@ -381,67 +472,239 @@ mod tests {
             Err(Violation::NotJson),
             "a bare JSON scalar is not an object"
         );
-        assert_eq!(
-            validate_classify("{}"),
-            Err(Violation::KindNotAllowed),
-            "a missing kind names no template category"
-        );
-        assert_eq!(
-            validate_classify("{\"kind\":null}"),
-            Err(Violation::KindNotAllowed)
-        );
-        assert_eq!(
-            validate_classify("{\"kind\":\"Nonsense\"}"),
-            Err(Violation::KindNotAllowed)
-        );
-        assert_eq!(
-            validate_classify("{\"kind\":\"ImageExplain\"}"),
-            Err(Violation::KindNotAllowed),
-            "an image kind is not a classify category"
-        );
-        assert_eq!(
-            validate_classify("{\"kind\":\"General\"}"),
-            Err(Violation::KindNotAllowed),
-            "the general kind is the execution landing, never a model category"
-        );
-        assert_eq!(
-            validate_classify("{\"note\":\"正文\"}"),
-            Err(Violation::KindNotAllowed)
-        );
+        let unusable = [
+            "{}",
+            "{\"probabilities\":null}",
+            "{\"probabilities\":\"表格\"}",
+            "{\"probabilities\":[]}",
+            "{\"probabilities\":{}}",
+            "{\"probabilities\":{\"Nonsense\":1}}",
+            "{\"probabilities\":{\"ImageExplain\":1}}",
+            "{\"probabilities\":{\"General\":1}}",
+            "{\"probabilities\":{\"TranslateWord\":\"九\"}}",
+            "{\"probabilities\":{\"TranslateWord\":null}}",
+            "{\"probabilities\":{\"TranslateWord\":-1}}",
+            "{\"probabilities\":{\"ExplainCode\":0,\"TranslateWord\":0}}",
+            "{\"kind\":\"TranslateWord\"}",
+            "{\"kind\":null}",
+            "{\"note\":\"正文\"}",
+        ];
+        for raw in unusable {
+            assert_eq!(
+                validate_classify(raw),
+                Err(Violation::MissingProbabilities),
+                "{raw}: a missing, non-object, keyless or non-positive table is unusable"
+            );
+        }
     }
 
     #[test]
     fn classify_accepts_the_template_categories_and_maps_fallback() {
         assert_eq!(
-            validate_classify("{\"kind\":\"TranslateWord\"}"),
+            validate_classify("{\"probabilities\":{\"TranslateWord\":1}}"),
             Ok(ClassifyChoice {
-                model_kind: "TranslateWord".into(),
                 kind: TaskKind::TranslateWord,
+                probabilities: ClassifyProbabilities {
+                    entries: vec![("TranslateWord", 1.0)],
+                },
             })
         );
         assert_eq!(
-            validate_classify("  {\"kind\":\"ExplainCode\"}  \n"),
+            validate_classify("  {\"probabilities\":{\"ExplainCode\":1}}  \n"),
             Ok(ClassifyChoice {
-                model_kind: "ExplainCode".into(),
                 kind: TaskKind::ExplainCode,
+                probabilities: ClassifyProbabilities {
+                    entries: vec![("ExplainCode", 1.0)],
+                },
             }),
             "surrounding whitespace is trimmed"
         );
         assert_eq!(
-            validate_classify("{\"kind\":\"Fallback\"}"),
-            Ok(ClassifyChoice {
-                model_kind: "Fallback".into(),
-                kind: TaskKind::General,
-            }),
+            validate_classify("{\"probabilities\":{\"Fallback\":1}}")
+                .unwrap()
+                .kind,
+            TaskKind::General,
             "the model-facing fallback category lands on the general kind"
         );
         assert_eq!(
-            validate_classify("{\"kind\":\"TranslateSentence\"}").unwrap(),
+            validate_classify("{\"probabilities\":{\"TranslateSentence\":2,\"Fallback\":2}}")
+                .unwrap(),
             ClassifyChoice {
-                model_kind: "TranslateSentence".into(),
                 kind: TaskKind::TranslateSentence,
+                probabilities: ClassifyProbabilities {
+                    entries: vec![("TranslateSentence", 0.5), ("Fallback", 0.5)],
+                },
             },
-            "the raw category rides the choice for the log"
+            "the normalized distribution rides the choice in template order"
+        );
+    }
+
+    #[test]
+    fn normalized_input_keeps_distribution_and_decision() {
+        use super::CLASSIFY_CATEGORY_NAMES;
+
+        let raw = "{\"probabilities\":{\"ExplainCode\":0.05,\"TranslateWord\":0.9,\
+                   \"TranslateSentence\":0.03,\"Fallback\":0.02}}";
+        let first = validate_classify(raw).expect("a normalized reply must validate");
+        assert_eq!(first.kind, TaskKind::TranslateWord);
+        let reraw = format!(
+            "{{\"probabilities\":{{{}}}}}",
+            CLASSIFY_CATEGORY_NAMES
+                .iter()
+                .filter_map(|name| first
+                    .probabilities
+                    .get(name)
+                    .map(|v| format!("\"{name}\":{v:?}")))
+                .collect::<Vec<_>>()
+                .join(",")
+        );
+        let second = validate_classify(&reraw).expect("the rendered distribution revalidates");
+        assert_eq!(
+            second.kind, first.kind,
+            "normalizing twice keeps the decision"
+        );
+        for name in CLASSIFY_CATEGORY_NAMES {
+            let (a, b) = (
+                first.probabilities.get(name),
+                second.probabilities.get(name),
+            );
+            match (a, b) {
+                (Some(a), Some(b)) => assert!(
+                    (a - b).abs() < 1e-12,
+                    "{name}: linear division is idempotent within the last-digit error: {a} vs {b}"
+                ),
+                (None, None) => {}
+                _ => panic!("{name}: idempotent normalization keeps the same named set"),
+            }
+        }
+    }
+
+    #[test]
+    fn percent_scale_input_normalizes_to_unit_sum() {
+        let choice = validate_classify(
+            "{\"probabilities\":{\"ExplainCode\":5,\"TranslateWord\":90,\
+              \"TranslateSentence\":3,\"Fallback\":2}}",
+        )
+        .expect("a percent-scale reply must validate");
+        assert_eq!(choice.kind, TaskKind::TranslateWord);
+        assert_eq!(
+            choice.probabilities,
+            ClassifyProbabilities {
+                entries: vec![
+                    ("ExplainCode", 0.05),
+                    ("TranslateWord", 0.9),
+                    ("TranslateSentence", 0.03),
+                    ("Fallback", 0.02),
+                ],
+            },
+            "90/5/3/2 divides down to the unit-sum distribution, argmax unchanged"
+        );
+    }
+
+    #[test]
+    fn negative_values_clamp_to_zero_before_normalizing() {
+        let choice =
+            validate_classify("{\"probabilities\":{\"TranslateWord\":-3,\"TranslateSentence\":1}}")
+                .expect("negative values clamp instead of failing");
+        assert_eq!(choice.kind, TaskKind::TranslateSentence);
+        assert_eq!(choice.probabilities.get("TranslateWord"), Some(0.0));
+        assert_eq!(choice.probabilities.get("TranslateSentence"), Some(1.0));
+        assert_eq!(
+            choice.probabilities.confidence(TaskKind::TranslateWord),
+            Some(0.0)
+        );
+    }
+
+    #[test]
+    fn partial_coverage_normalizes_over_the_named_categories() {
+        let choice = validate_classify("{\"probabilities\":{\"TranslateWord\":3,\"Fallback\":1}}")
+            .expect("a partially covered table softens into the named entries");
+        assert_eq!(choice.kind, TaskKind::TranslateWord);
+        assert_eq!(choice.probabilities.get("TranslateWord"), Some(0.75));
+        assert_eq!(choice.probabilities.get("Fallback"), Some(0.25));
+        assert_eq!(choice.probabilities.get("ExplainCode"), None);
+        assert_eq!(
+            choice.probabilities.confidence(TaskKind::TranslateWord),
+            Some(0.75)
+        );
+        assert_eq!(
+            choice.probabilities.confidence(TaskKind::ImageExplain),
+            None
+        );
+    }
+
+    #[test]
+    fn exact_ties_take_the_earlier_template_category() {
+        let choice =
+            validate_classify("{\"probabilities\":{\"TranslateWord\":1,\"TranslateSentence\":1}}")
+                .expect("a tie is a normal reply, not a format error");
+        assert_eq!(
+            choice.kind,
+            TaskKind::TranslateWord,
+            "ties fall to the earlier category in the template cascade"
+        );
+        assert_eq!(
+            choice.probabilities.argmax(),
+            Some(("TranslateWord", 0.5)),
+            "the argmax walks template order and replaces only on strictly greater"
+        );
+    }
+
+    #[test]
+    fn a_four_way_tie_lands_on_the_first_template_category() {
+        let choice = validate_classify(
+            "{\"probabilities\":{\"Fallback\":1,\"TranslateSentence\":1,\
+              \"TranslateWord\":1,\"ExplainCode\":1}}",
+        )
+        .expect("an all-tie table still normalizes");
+        assert_eq!(
+            choice.kind,
+            TaskKind::ExplainCode,
+            "the first template category wins a four-way tie"
+        );
+    }
+
+    #[test]
+    fn off_table_keys_and_non_numeric_values_are_skipped() {
+        let choice = validate_classify(
+            "{\"probabilities\":{\"Frobnicator\":9,\"TranslateWord\":\"九十\",\
+              \"ExplainCode\":null,\"Fallback\":3}}",
+        )
+        .expect("off-table keys and non-numeric values soften away");
+        assert_eq!(choice.kind, TaskKind::General);
+        assert_eq!(choice.probabilities.get("Fallback"), Some(1.0));
+        assert_eq!(choice.probabilities.get("TranslateWord"), None);
+        assert_eq!(choice.probabilities.get("ExplainCode"), None);
+    }
+
+    #[test]
+    fn probabilities_accessors_distinguish_named_unnamed_and_decided() {
+        let empty = ClassifyProbabilities {
+            entries: Vec::new(),
+        };
+        assert_eq!(empty.argmax(), None, "the empty construction defends");
+        assert_eq!(empty.get("Fallback"), None);
+        assert_eq!(empty.confidence(TaskKind::General), None);
+
+        let choice = validate_classify(
+            "{\"probabilities\":{\"ExplainCode\":1,\"TranslateWord\":4,\"Fallback\":3}}",
+        )
+        .expect("the mixed table validates");
+        assert_eq!(
+            choice.probabilities.argmax(),
+            Some(("TranslateWord", 0.5)),
+            "4/(1+4+3) tops the table"
+        );
+        assert_eq!(choice.probabilities.confidence(choice.kind), Some(0.5));
+        assert_eq!(
+            choice.probabilities.confidence(TaskKind::General),
+            Some(0.375),
+            "the fallback category reverse-looks-up by its own key"
+        );
+        assert_eq!(
+            choice.probabilities.confidence(TaskKind::ImageExplain),
+            None,
+            "image explain has no category key"
         );
     }
 
@@ -678,15 +941,32 @@ mod prop {
     }
 
     fn classify_payloads() -> impl Strategy<Value = String> {
-        let name = prop_oneof![
-            2 => any::<String>(),
-            1 => Just("TranslateWord".to_owned()),
-            1 => Just("TranslateSentence".to_owned()),
-            1 => Just("ExplainCode".to_owned()),
-            1 => Just("Fallback".to_owned()),
-        ];
-        (name, any::<bool>()).prop_map(|(name, spaced)| {
-            let body = format!("{{\"kind\":\"{name}\"}}");
+        let named = prop::collection::vec((0..CLASSIFY_CATEGORY_NAMES.len(), -99_i64..=99), 0..=4);
+        let noise = prop::option::of((any::<String>(), any::<i64>()));
+        (named, noise, any::<bool>()).prop_map(|(named, noise, spaced)| {
+            let mut parts = Vec::new();
+            for (index, weight) in named {
+                let name = CLASSIFY_CATEGORY_NAMES[index];
+                parts.push(format!("\"{name}\":{weight}"));
+            }
+            if let Some((key, weight)) = noise {
+                let key = key.replace(['"', '\\'], "");
+                if !key.is_empty() {
+                    parts.push(format!("\"{key}\":{weight}"));
+                }
+            }
+            let body = format!("{{\"probabilities\":{{{}}}}}", parts.join(","));
+            if spaced {
+                format!("\n  {body}  ")
+            } else {
+                body
+            }
+        })
+    }
+
+    fn legacy_kind_payloads() -> impl Strategy<Value = String> {
+        (0..CLASSIFY_CATEGORY_NAMES.len(), any::<bool>()).prop_map(|(index, spaced)| {
+            let body = format!("{{\"kind\":\"{}\"}}", CLASSIFY_CATEGORY_NAMES[index]);
             if spaced {
                 format!("\n  {body}  ")
             } else {
@@ -707,6 +987,7 @@ mod prop {
                 body.chars().take(at).collect()
             }),
             2 => classify_payloads(),
+            1 => legacy_kind_payloads(),
             3 => any::<String>(),
         ]
     }
@@ -738,7 +1019,7 @@ mod prop {
                     verdict,
                     Ok(_) | Err(Violation::EmptyReply)
                         | Err(Violation::NotJson)
-                        | Err(Violation::KindNotAllowed)
+                        | Err(Violation::MissingProbabilities)
                 ),
                 "the verdict must stay inside the violation set"
             );
@@ -750,7 +1031,12 @@ mod prop {
             prop_assert_eq!(
                 format_detail(Violation::KindNotAllowed, &raw),
                 None,
-                "the kind violation never carries a detail"
+                "the retired kind violation never carries a detail"
+            );
+            prop_assert_eq!(
+                format_detail(Violation::MissingProbabilities, &raw),
+                None,
+                "the probabilities violation never carries a detail"
             );
             let not_json = format_detail(Violation::NotJson, &raw);
             prop_assert!(
@@ -813,26 +1099,48 @@ mod prop {
         }
 
         #[test]
-        fn classify_ok_choice_carries_a_template_category_with_its_kind(raw in replies()) {
+        fn classify_ok_choice_is_normalized_and_argmax_decides(raw in replies()) {
             if let Ok(choice) = validate_classify(&raw) {
-                prop_assert!(
-                    CLASSIFY_CATEGORY_NAMES.contains(&choice.model_kind.as_str()),
-                    "an accepted category must come from the fixed template set"
-                );
-                let expected = match choice.model_kind.as_str() {
-                    "TranslateWord" => Some(TaskKind::TranslateWord),
-                    "TranslateSentence" => Some(TaskKind::TranslateSentence),
-                    "ExplainCode" => Some(TaskKind::ExplainCode),
-                    "Fallback" => Some(TaskKind::General),
-                    _ => None,
-                };
-                if let Some(kind) = expected {
-                    prop_assert_eq!(choice.kind, kind);
-                } else {
-                    return Err(TestCaseError::fail(
-                        "an accepted category must map onto a task kind",
-                    ));
+                let entries = &choice.probabilities.entries;
+                prop_assert!(!entries.is_empty(), "an accepted table keeps the named entries");
+                let mut sum = 0.0;
+                let mut previous = 0usize;
+                for (name, value) in entries.iter() {
+                    let index = CLASSIFY_CATEGORY_NAMES
+                        .iter()
+                        .position(|key| key == name)
+                        .expect("an accepted entry names a template category");
+                    prop_assert!(
+                        index >= previous,
+                        "entries keep the template order: {name} after position {previous}"
+                    );
+                    previous = index;
+                    prop_assert!(
+                        value.is_finite() && (0.0..=1.0).contains(value),
+                        "every normalized entry is a finite value in the unit range: {value}"
+                    );
+                    sum += value;
                 }
+                prop_assert!(
+                    (sum - 1.0).abs() < 1e-9,
+                    "the distribution sums to one within the last-digit error: {sum}"
+                );
+                let Some((name, top)) = choice.probabilities.argmax() else {
+                    return Err(TestCaseError::fail(
+                        "a non-empty distribution always has an argmax",
+                    ));
+                };
+                let Some(kind) = super::classify_kind(name) else {
+                    return Err(TestCaseError::fail(
+                        "an accepted argmax category must map onto a task kind",
+                    ));
+                };
+                prop_assert_eq!(choice.kind, kind, "the argmax category decides the kind");
+                prop_assert_eq!(
+                    choice.probabilities.confidence(choice.kind),
+                    Some(top),
+                    "the decided category's confidence is the argmax value"
+                );
             }
         }
     }

@@ -1,14 +1,15 @@
 //! 自动任务分类（编排前半程）：文本输入 → 具体任务类型。
 //!
 //! 判定完全交给大语言模型（LLM），只给极小的提示词加分类截断预算，
-//! 产出再走 JSON 格式校验：类别取分类模板四个类别之一，
-//! 兜底类别映射到通用任务——源语言与代码语言同样由模型从原文自行判断，
+//! 产出再走 JSON 格式校验：概率表键取分类模板四个类别之一，
+//! 执行类别由校验器对归一化分布取最大项（argmax）推导，兜底类别映射到通用
+//! 任务——源语言与代码语言同样由模型从原文自行判断，
 //! 取材不再携带模态提示。校验用核心层的分类校验器，要求严格裸 JSON 格式，
 //! 与生产及评测共用同一校验器；流式循环内每次累积后即尝试解析，
 //! 首个能通过校验的完整对象立即定型返回——不等流自然结束，提前还流即
 //! 还回首字延迟（TTFT）。
 //!
-//! 异常内部消化：契约违约（空回复、非法对象、类别越模板清单）走修复轮
+//! 异常内部消化：契约违约（空回复、非法对象、概率表不可用）走修复轮
 //! （对话形态为系统设定、用户原文、上一轮坏回复、纠错指令四段，
 //! 空回复原样重发不带坏回复轮），预算见分类修复轮数常量；
 //! 端点以零增量成功收尾与空回复同口径，
@@ -16,10 +17,10 @@
 //! 请求，值得一次重发）；传输停摆（建连后首条目时限内无任何
 //! 流条目）与其余流错误按请求异常收卷且不重试。两者耗尽或失败都落常量兜底
 //! 类别——本函数对文本输入恒返回一个确定类别，用户无感，
-//! 留警告痕（类别与序号，不含内容）。模型判定的原始类别与最终执行的
-//! 类别在定型时同行落信息级日志。
+//! 留警告痕（类别与序号，不含内容）。执行类别与其置信度
+//! 在定型时同行落信息级日志。
 //!
-//! 内容红线：分类输出契约只有一个类别标识，没有理由字段；本模块的
+//! 内容红线：分类输出契约只有一张概率表，没有理由字段；本模块的
 //! 错误与日志都不携带输入内容与模型回复原文。
 
 use std::pin::Pin;
@@ -184,8 +185,8 @@ fn settled_decision(
 ) -> ClassifyDecision {
     info!(
         thread = thread::TOKIO,
-        model_kind = %choice.model_kind,
         kind = ?choice.kind,
+        confidence = confidence_log_field(&choice.probabilities, choice.kind),
         repairs = repairs,
         "model classification settled"
     );
@@ -194,6 +195,12 @@ fn settled_decision(
         repairs,
         rounds,
     }
+}
+
+fn confidence_log_field(probabilities: &schema::ClassifyProbabilities, kind: TaskKind) -> String {
+    probabilities
+        .confidence(kind)
+        .map_or_else(|| "none".to_owned(), |value| value.to_string())
 }
 
 struct ClassifyRound {
@@ -379,8 +386,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn bare_json_reply_selects_the_kind() {
-        let engine = MockEngine::new().with_chunks(vec![Ok("{\"kind\":\"TranslateWord\"}".into())]);
+    async fn a_probability_table_reply_selects_the_argmax_kind() {
+        let engine = MockEngine::new()
+            .with_chunks(vec![Ok("{\"probabilities\":{\"TranslateWord\":1}}".into())]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("gloss"))
             .await
             .expect("bare JSON must parse");
@@ -389,8 +397,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_fenced_reply_repairs_then_falls_back() {
-        let engine = MockEngine::new()
-            .with_chunks(vec![Ok("```json\n{\"kind\":\"ExplainCode\"}\n```".into())]);
+        let engine = MockEngine::new().with_chunks(vec![Ok(
+            "```json\n{\"probabilities\":{\"ExplainCode\":1}}\n```".into(),
+        )]);
         let kind = classify(&engine, "m", Locale::En, &text_input("select * from t"))
             .await
             .expect("a violated reply never fails the classification");
@@ -409,8 +418,8 @@ mod tests {
     #[tokio::test]
     async fn a_complete_json_settles_before_the_stream_ends() {
         let engine = MockEngine::new().with_chunks(vec![
-            Ok("{\"kind\":\"Transl".into()),
-            Ok("ateWord\"}".into()),
+            Ok("{\"probabilities\":{\"Transl".into()),
+            Ok("ateWord\":1}}".into()),
             Err(GlossError::EngineRateLimited),
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("gloss"))
@@ -422,8 +431,8 @@ mod tests {
     #[tokio::test]
     async fn the_first_complete_json_wins_over_later_deltas() {
         let engine = MockEngine::new().with_chunks(vec![
-            Ok("{\"kind\":\"TranslateWord\"}".into()),
-            Ok("{\"kind\":\"ExplainCode\"}".into()),
+            Ok("{\"probabilities\":{\"TranslateWord\":1}}".into()),
+            Ok("{\"probabilities\":{\"ExplainCode\":1}}".into()),
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("gloss"))
             .await
@@ -434,8 +443,8 @@ mod tests {
     #[tokio::test]
     async fn partial_json_keeps_waiting_for_the_stream() {
         let engine = MockEngine::new().with_chunks(vec![
-            Ok("{\"kind\":\"Transl".into()),
-            Ok("ateWord\"".into()),
+            Ok("{\"probabilities\":{\"Transl".into()),
+            Ok("ateWord\":1".into()),
         ]);
         assert_eq!(
             classify(&engine, "m", Locale::Zh, &text_input("gloss"),)
@@ -468,7 +477,9 @@ mod tests {
             vec![Err(GlossError::EngineResponse(
                 "unknown parameter: thinking".into(),
             ))],
-            vec![Ok(TaskChunk::Delta("{\"kind\":\"ExplainCode\"}".into()))],
+            vec![Ok(TaskChunk::Delta(
+                "{\"probabilities\":{\"ExplainCode\":1}}".into(),
+            ))],
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("kubectl get pods"))
             .await
@@ -510,7 +521,9 @@ mod tests {
     async fn a_violated_reply_repairs_into_a_kind() {
         let engine = MockEngine::new().with_script_queue(vec![
             vec![Ok(TaskChunk::Delta("MARKER-prose-reply 不是 JSON".into()))],
-            vec![Ok(TaskChunk::Delta("{\"kind\":\"ExplainCode\"}".into()))],
+            vec![Ok(TaskChunk::Delta(
+                "{\"probabilities\":{\"ExplainCode\":1}}".into(),
+            ))],
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("kubectl get pods"))
             .await
@@ -539,7 +552,7 @@ mod tests {
              speaks in violation-level rows): {instruction}"
         );
         assert!(
-            !instruction.contains("{\"kind\""),
+            !instruction.contains("{\"kind\"") && !instruction.contains("{\"probabilities\""),
             "the repair template no longer carries a contract schema line: {instruction}"
         );
         assert!(
@@ -556,7 +569,9 @@ mod tests {
     async fn classify_traced_carries_rounds_and_repairs_for_the_trajectory() {
         let engine = MockEngine::new().with_script_queue(vec![
             vec![Ok(TaskChunk::Delta("MARKER-prose-reply 不是 JSON".into()))],
-            vec![Ok(TaskChunk::Delta("{\"kind\":\"ExplainCode\"}".into()))],
+            vec![Ok(TaskChunk::Delta(
+                "{\"probabilities\":{\"ExplainCode\":1}}".into(),
+            ))],
         ]);
         let decision = classify_traced(&engine, "m", Locale::Zh, "kubectl get pods")
             .await
@@ -567,7 +582,7 @@ mod tests {
             decision.rounds,
             vec![
                 "MARKER-prose-reply 不是 JSON".to_owned(),
-                "{\"kind\":\"ExplainCode\"}".to_owned(),
+                "{\"probabilities\":{\"ExplainCode\":1}}".to_owned(),
             ],
             "every round's full reply rides the decision in order"
         );
@@ -589,7 +604,7 @@ mod tests {
         let engine = MockEngine::new().with_script_queue(vec![
             Vec::new(),
             vec![Ok(TaskChunk::Delta(
-                "{\"kind\":\"TranslateSentence\"}".into(),
+                "{\"probabilities\":{\"TranslateSentence\":1}}".into(),
             ))],
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("bonjour"))
@@ -607,7 +622,7 @@ mod tests {
     #[tokio::test]
     async fn classify_requests_disable_thinking() {
         let engine = MockEngine::new().with_script_queue(vec![vec![Ok(TaskChunk::Delta(
-            "{\"kind\":\"TranslateWord\"}".into(),
+            "{\"probabilities\":{\"TranslateWord\":1}}".into(),
         ))]]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("bonjour"))
             .await
@@ -626,7 +641,9 @@ mod tests {
     async fn an_empty_completion_enters_the_repair_round_and_resends() {
         let engine = MockEngine::new().with_script_queue(vec![
             vec![Err(GlossError::EmptyCompletion)],
-            vec![Ok(TaskChunk::Delta("{\"kind\":\"TranslateWord\"}".into()))],
+            vec![Ok(TaskChunk::Delta(
+                "{\"probabilities\":{\"TranslateWord\":1}}".into(),
+            ))],
         ]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("gloss"))
             .await
@@ -714,7 +731,7 @@ mod tests {
     }
 
     #[test]
-    fn a_fallback_reply_lands_on_the_general_task_with_both_kinds_logged() {
+    fn a_fallback_reply_lands_on_the_general_task_with_kind_and_confidence_logged() {
         let _serial = crate::log::test_support::lock_dispatchers();
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_time()
@@ -722,8 +739,8 @@ mod tests {
             .expect("runtime should build");
         let line = (0..3)
             .find_map(|_| {
-                let engine =
-                    MockEngine::new().with_chunks(vec![Ok("{\"kind\":\"Fallback\"}".into())]);
+                let engine = MockEngine::new()
+                    .with_chunks(vec![Ok("{\"probabilities\":{\"Fallback\":1}}".into())]);
                 let logs = crate::log::capture(|| {
                     let kind = rt
                         .block_on(classify(
@@ -739,9 +756,9 @@ mod tests {
                     .find(|line| line.contains("model classification settled"))
                     .inspect(|line| {
                         assert!(
-                            line.contains("\"model_kind\":\"Fallback\"")
-                                && line.contains("\"kind\":\"General\""),
-                            "the settled log carries the model category and the final kind: {line}"
+                            line.contains("\"kind\":\"General\"")
+                                && line.contains("\"confidence\":\"1\""),
+                            "the settled log carries the final kind and its confidence: {line}"
                         );
                         assert!(
                             !line.contains("MARKER"),
@@ -775,11 +792,11 @@ mod tests {
         let engine = StreamEngine::new(vec![Box::pin(TimedStream::new(vec![
             (
                 Duration::from_secs(2),
-                Ok(TaskChunk::Delta("{\"kind\":\"Translate".into())),
+                Ok(TaskChunk::Delta("{\"probabilities\":{\"Translate".into())),
             ),
             (
                 Duration::from_secs(1_000),
-                Ok(TaskChunk::Delta("Word\"}".into())),
+                Ok(TaskChunk::Delta("Word\":1}}".into())),
             ),
         ])) as TaskStream]);
         let kind = classify(&engine, "m", Locale::Zh, &text_input("gloss"))

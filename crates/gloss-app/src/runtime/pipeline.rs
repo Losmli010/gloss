@@ -464,7 +464,7 @@ mod tests {
         let lang_violating = r#"{"note":"中文word混在译文里。","structured":{"examples":[]}}"#;
         let engine = MockEngine::new().with_script_queue(vec![
             vec![Ok(TaskChunk::Delta(
-                r#"{"kind":"TranslateSentence"}"#.into(),
+                r#"{"probabilities":{"TranslateSentence":1}}"#.into(),
             ))],
             vec![Ok(TaskChunk::Delta(lang_violating.into()))],
             vec![Ok(TaskChunk::Delta(lang_violating.into()))],

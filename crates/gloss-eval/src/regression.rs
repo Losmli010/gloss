@@ -436,15 +436,17 @@ mod tests {
     #[test]
     fn classify_regression_compares_parsed_categories() {
         let same_kind = settled(
-            detail(EvalKind::Classify, r#"{"kind":"Fallback"}"#),
-            Some(golden_single(r#"{"kind":"Fallback"}"#)),
+            detail(EvalKind::Classify, r#"{"probabilities":{"Fallback":1}}"#),
+            Some(golden_single(r#"{"probabilities":{"Fallback":1}}"#)),
             Some(LabelVerdict::Pass),
         );
         assert_eq!(rule_of(&same_kind).verdict, RuleVerdict::Pass);
 
         let other_kind = settled(
-            detail(EvalKind::Classify, r#"{"kind":"ExplainCode"}"#),
-            Some(golden_single(r#"{"kind":"TranslateSentence"}"#)),
+            detail(EvalKind::Classify, r#"{"probabilities":{"ExplainCode":1}}"#),
+            Some(golden_single(
+                r#"{"probabilities":{"TranslateSentence":1}}"#,
+            )),
             Some(LabelVerdict::Fail),
         );
         let rule = rule_of(&other_kind);

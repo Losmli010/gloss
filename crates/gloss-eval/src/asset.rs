@@ -148,7 +148,9 @@ mod tests {
     fn golden(id: &str, accepted_at: &str) -> GoldenRow {
         GoldenRow {
             id: id.to_owned(),
-            rounds: vec![vec![r#"{"kind":"TranslateWord"}"#.to_owned()]],
+            rounds: vec![vec![
+                r#"{"note":"义","structured":{"examples":[]}}"#.to_owned(),
+            ]],
             accepted_at: accepted_at.to_owned(),
         }
     }
@@ -230,7 +232,9 @@ mod tests {
         let path = dir.join("iterate.outputs.jsonl");
         let row = OutputRow {
             id: "task-word-01".to_owned(),
-            rounds: vec![vec![r#"{"kind":"TranslateWord"}"#.to_owned()]],
+            rounds: vec![vec![
+                r#"{"note":"义","structured":{"examples":[]}}"#.to_owned(),
+            ]],
         };
         write_outputs(&path, std::slice::from_ref(&row)).expect("write");
         let outputs = read_outputs(&path).expect("read");

@@ -290,9 +290,11 @@ fn capture_windows_read_only_their_own_events() {
 }
 
 #[test]
-fn classify_reads_the_kind_from_a_bare_kind_script() {
+fn classify_reads_the_probabilities_from_a_bare_table_script() {
     let engine = MockEngine::new().with_script_queue(vec![
-        vec![Ok(TaskChunk::Delta("{\"kind\":\"ExplainCode\"}".into()))],
+        vec![Ok(TaskChunk::Delta(
+            "{\"probabilities\":{\"ExplainCode\":1}}".into(),
+        ))],
         vec![Ok(TaskChunk::Delta(
             "{\"note\":\"讲解\",\"structured\":{\"examples\":[]}}".into(),
         ))],
@@ -303,7 +305,7 @@ fn classify_reads_the_kind_from_a_bare_kind_script() {
     assert_eq!(
         expect_classified(&mut pipe),
         TaskKind::ExplainCode,
-        "the classify call parses the kind tag from the bare JSON script"
+        "the classify call derives the kind from the normalized argmax"
     );
     wait_done(&mut pipe);
     assert_eq!(engine.call_count(), 2, "classify + task execution");
@@ -356,7 +358,7 @@ fn violating_replies_repair_then_degrade_without_cache() {
     let violating = "MARKER-违约正文，整段不是 JSON";
     let script = vec![Ok(TaskChunk::Delta(violating.into()))];
     let mut scripts = vec![vec![Ok(TaskChunk::Delta(
-        "{\"kind\":\"ExplainCode\"}".into(),
+        "{\"probabilities\":{\"ExplainCode\":1}}".into(),
     ))]];
     for _ in 0..=3 {
         scripts.push(script.clone());
@@ -571,7 +573,7 @@ fn language_dark_run_keeps_the_screen_until_acceptance_then_replaces() {
     let cleared = r#"{"note":"中文词语混在译文里。","structured":{"examples":[]}}"#;
     let engine = MockEngine::new().with_script_queue(vec![
         vec![Ok(TaskChunk::Delta(
-            r#"{"kind":"TranslateSentence"}"#.into(),
+            r#"{"probabilities":{"TranslateSentence":1}}"#.into(),
         ))],
         vec![Ok(TaskChunk::Delta(violating.into()))],
         vec![Ok(TaskChunk::Delta(cleared.into()))],
@@ -609,7 +611,7 @@ fn all_language_rounds_degraded_keep_the_original_reply_on_screen() {
     let worse = r#"{"note":"中文word混着，好评👍再见了。","structured":{"examples":[]}}"#;
     let engine = MockEngine::new().with_script_queue(vec![
         vec![Ok(TaskChunk::Delta(
-            r#"{"kind":"TranslateSentence"}"#.into(),
+            r#"{"probabilities":{"TranslateSentence":1}}"#.into(),
         ))],
         vec![Ok(TaskChunk::Delta(base.into()))],
         vec![Ok(TaskChunk::Delta(worse.into()))],

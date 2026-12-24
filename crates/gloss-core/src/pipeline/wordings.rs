@@ -477,6 +477,7 @@ mod tests {
                 Violation::NotJson,
                 Violation::MissingNote,
                 Violation::KindNotAllowed,
+                Violation::MissingProbabilities,
             ];
             let details = [
                 FormatDetail::Fenced,
@@ -552,8 +553,8 @@ mod tests {
             let registry = registry_of(locale);
             assert_eq!(
                 registry.repair.format.len(),
-                9,
-                "{locale:?}: the format partition holds exactly the four violation-level \
+                10,
+                "{locale:?}: the format partition holds exactly the five violation-level \
                  and five detail keys"
             );
             for key in registry.repair.format.keys() {
