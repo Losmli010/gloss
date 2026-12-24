@@ -52,6 +52,7 @@ jobs:
     concurrency:
       group: hosted-macos-serial
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -126,10 +127,12 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     # 宿主串行组：骨架分作业互不连带的语义不变，只是时间上依次取运行器——
-    # 证明独占运行器后，十五分钟预算判定不再受同刻争抢干扰。
+    # 证明独占运行器后，十五分钟预算判定不再受同刻争抢干扰。排队等位语义
+    # 与持续集成同款（默认每组只保一个待位，新排队会取消既有待位）。
     concurrency:
       group: hosted-macos-serial
       cancel-in-progress: false
+      queue: max
     strategy:
       # 单个骨架失败不取消其余骨架的作业
       fail-fast: false
