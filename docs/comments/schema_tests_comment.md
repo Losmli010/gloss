@@ -62,3 +62,28 @@
   `cargo test -p gloss-core --lib task_ok_note_is_nonblank`：
   `task_ok_note_is_nonblank_and_structured_shape_matches_the_kind` 当场变红，最小
   反例 `raw = "{\"note\":\"\"}"`；还原后全绿。`Ok` 分支的注非空判据有失败机制。
+
+## 概率表契约改版的测试换代（2026-12-24）
+
+- 归一化行为九例（`normalized_input_keeps_distribution_and_decision` 幂等、
+  `percent_scale_input_normalizes_to_unit_sum` 百分比、
+  `negative_values_clamp_to_zero_before_normalizing` 钳零、
+  `partial_coverage_normalizes_over_the_named_categories` 部分覆盖、
+  `exact_ties_take_the_earlier_template_category` 两分并列、
+  `a_four_way_tie_lands_on_the_first_template_category` 四方全并列、
+  `off_table_keys_and_non_numeric_values_are_skipped` 表外与非数值、
+  `classify_violation_matrix_covers_empty_not_json_and_probabilities` 例外、
+  `probabilities_accessors_distinguish_named_unnamed_and_decided` 访问器）：
+  精确比较用二进制可精确表示的输入（`3/1` 除 4、整数除 100）钉末位无漂移；
+  幂等例以首遍分布的 Rust 调试渲染回灌第二遍，容差只放在末位误差（1e-12）。
+- `classify_violation_matrix_covers_empty_not_json_and_probabilities`：违约
+  集换账——`MissingProbabilities` 收编缺失、非对象、无在册键、未知键、
+  `ImageExplain`/`General` 键、全非数值、全非正与旧形状 `kind` 对象；
+  `KindNotAllowed` 断言随行退役（变体保留但不再产出）；评审整改（2026-12-24，PR #447 首轮评审 F1）补溢出格——两条近 `f64` 上界的值累加溢出为无穷时总和判非有限正数，落 `MissingProbabilities` 进修复轮，不再产出全零分布。
+- 性质组更新：`classify_payloads` 生成器改产概率表对象（在册键随机子集配
+  任意整数权重、可选表外噪声键），`legacy_kind_payloads` 保旧形状样本可
+  达；`classify_ok_choice_is_normalized_and_argmax_decides` 断言分布非空、
+  按模板序、有限且落在单位区间、和为一（1e-9 末位容差），argmax 类别映射
+  判定任务且置信度等于最大项；`format_detail` 断言把 `MissingProbabilities`
+  恒 `None` 收进收紧矩阵。
+- 判罚元验证口径不变：违约集断言保持“枚举穷举”式（回归时逐条红）。

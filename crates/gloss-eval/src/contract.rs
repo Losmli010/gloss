@@ -372,12 +372,12 @@ mod tests {
     #[test]
     fn classify_settlement_separates_degradation_from_kind_mismatch() {
         let case = classify_case(TaskKind::TranslateWord);
-        let reply = r#"{"kind":"TranslateWord"}"#.to_owned();
+        let reply = r#"{"probabilities":{"TranslateWord":1}}"#.to_owned();
         let (outcome, _) = settle_case(&case, std::slice::from_ref(&reply), &delivered(&reply));
         assert!(!outcome.degraded);
         assert_eq!(outcome.checks.get(&ContractCheck::KindMatch), Some(&true));
 
-        let reply = r#"{"kind":"ExplainCode"}"#.to_owned();
+        let reply = r#"{"probabilities":{"ExplainCode":1}}"#.to_owned();
         let (outcome, _) = settle_case(&case, std::slice::from_ref(&reply), &delivered(&reply));
         assert!(
             !outcome.degraded,
@@ -387,7 +387,7 @@ mod tests {
 
         for reply in [
             "整段散文".to_owned(),
-            r#"{"kind":"Nonsense"}"#.to_owned(),
+            r#"{"probabilities":{"Nonsense":1}}"#.to_owned(),
             r#"{}"#.to_owned(),
             String::new(),
         ] {
@@ -396,7 +396,7 @@ mod tests {
             assert_eq!(outcome.checks.get(&ContractCheck::KindMatch), Some(&false));
         }
         let case = classify_case(TaskKind::TranslateSentence);
-        let reply = r#"{"kind":"Fallback"}"#.to_owned();
+        let reply = r#"{"probabilities":{"Fallback":1}}"#.to_owned();
         let (outcome, _) = settle_case(&case, std::slice::from_ref(&reply), &delivered(&reply));
         assert!(
             !outcome.degraded,
@@ -425,7 +425,7 @@ mod tests {
             },
             ..classify_case(TaskKind::TranslateWord)
         };
-        let reply = r#"{"kind":"Fallback"}"#.to_owned();
+        let reply = r#"{"probabilities":{"Fallback":1}}"#.to_owned();
         let (outcome, _) = settle_case(
             &incoherent,
             std::slice::from_ref(&reply),

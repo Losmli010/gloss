@@ -182,14 +182,14 @@
 
 - `classify` 的全轨迹形态：逐轮执行分类请求并记录回复，契约违约走修复轮（对话形态 `[system][user 原文][assistant 上一次坏回复][user 纠错指令]`，EmptyReply 原样重发不带 assistant 轮），预算 `CLASSIFY_REPAIRS` 耗尽落 `CLASSIFY_FALLBACK`（恒 `Ok`）。
 - 与 `classify` 在错误处理上的差别只有一处：**请求异常不消化**、原样上抛——消化（落兜底 + warn）归 `classify`；评测需要区分“请求失败”与“回复违约”，故在 traced 层保持上抛。
-- `text` 是待分类的选区文本。判定定型时把模型输出的原始类别与最终执行的 kind 同行落 info（兜底类别 `Fallback` 映射 `TaskKind::General` 的落点在此可见）。pub 供 gloss-eval 的 live 轨复用同一循环（评测与生产同源）。
+- `text` 是待分类的选区文本。判定定型时把最终执行的 kind 与其置信度同行落 info（兜底类别 `Fallback` 映射 `TaskKind::General` 的落点在此可见；原始类别自 2026-12-24 概率表改版起随 `model_kind` 删除）。pub 供 gloss-eval 的 live 轨复用同一循环（评测与生产同源）。
 - 底座只渲染一次：修复轮以它为底拼对话（与任务段同一形态），不再每轮重渲。
 - messages 随请求 move 出去（engine 端口按值收请求）；修复轮由底座重拼。
 - 流内已提前定型就不用对末轮缓冲再校验一遍；流自然结束时才整段校验一次（违约类别是修复轮与统计的输入）。
 
 ## settled_decision
 
-- 定型收卷：原始类别与最终 kind 同行落 info（兜底映射的落点在此可见），并产出全轨迹决策。
+- 定型收卷：最终执行 kind 与其置信度（归一化 argmax 概率）同行落 info（2026-12-24 概率表改版后；此前同行的 `model_kind` 随契约改版删除——模型自报首选与归一化 argmax 恒一致，无独立信息量），并产出全轨迹决策。置信度只进定型日志，不进 `ClassifyDecision`——留痕范围以日志为界。
 
 ## ClassifyRound
 
@@ -257,3 +257,25 @@
   对象随动，不会静默证明错误的边界。harness 证明的性质（切片不越字符边界、
   预算不破、前缀与截断边界）见 kani_selective_proofs 书面结论与
   cap_slice_harness 记录。
+
+## 分类契约改版：概率表契约（2026-12-24）
+
+- 分类输出契约从单字段 `kind` 改为单字段 `probabilities` 概率表：执行类别由
+  校验器对程序归一化分布取 argmax 推导（规则与依据的规范性表述见
+  `docs/classify-probability-schema-plan.md` 第二、三章）。本模块行为面
+  不变——流式提前定型、4096 字节截断、首条目 3 秒时限、修复轮预算 1 轮、
+  思考参数逻辑（`Disabled` 默认与被拒回退 `Follow`）全部原样，仅校验内容
+  换代；夹具全面换概率表形状，流式分片的概率对象照常提前定型。
+- 违约面变化：旧形状 `{"kind":"X"}`、缺失/非对象/无在册键/全非正的概率表
+  都落新违约 `MissingProbabilities`，走既有修复轮；`KindNotAllowed` 不再
+  产出（保留缘由见 schema 记录）。
+- 定型日志变化：`kind` 与 `confidence`（判定类别的归一化概率）同行落
+  info，`model_kind` 删除。置信度只进定型日志，不进决策结构。
+- 分类阶段思考参数维持禁用（改版决策五的回归锚点是
+  classify_requests_disable_thinking）：流式解码只收正文增量、思考期在
+  流上是完全静默期，开启思考会系统性撞首条目 3 秒时限（分类静默劣化为
+  兜底路径）并拉长热路径；收益只有置信度校准度，而 argmax 决策对非思考
+  模型已近饱和。若未来开思考，前置三件：传输层观测思考增量、首条目时限
+  对思考期豁免或放宽、评测先证明关思考的置信度不可用。
+- 基线兼容注记：旧格式分类基线在新校验器下落 `MissingProbabilities`，
+  回归对比记不可比；改版合入后需重新生成分类基线（运行操作）。

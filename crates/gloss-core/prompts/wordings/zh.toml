@@ -22,6 +22,10 @@ action = "补上 `note` 字段并写入非空内容"
 position = "类别不在清单内"
 action = "只输出类别清单里的一个类别标识"
 
+[repair.format.MissingProbabilities]
+position = "概率表不可用"
+action = "为四个类别各输出一个概率值"
+
 [repair.format.fenced]
 position = "回复被代码围栏包裹"
 action = "去掉围栏，只输出围栏内的 JSON 对象"

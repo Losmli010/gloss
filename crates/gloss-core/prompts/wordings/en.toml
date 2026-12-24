@@ -22,6 +22,10 @@ action = "Add the `note` field with non-empty content"
 position = "The category is not in the list"
 action = "Output exactly one category identifier from the category list"
 
+[repair.format.MissingProbabilities]
+position = "The probabilities table is not usable"
+action = "Output one probability value for each of the four categories"
+
 [repair.format.fenced]
 position = "The reply is wrapped in a code fence"
 action = "Remove the fence and output only the JSON object inside it"

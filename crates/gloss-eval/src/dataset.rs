@@ -44,7 +44,13 @@ impl Reference {
     pub fn reply_json(&self) -> String {
         match self {
             Self::Classify { expected } => {
-                serde_json::json!({ "kind": classify_category(*expected) }).to_string()
+                let expected_name = classify_category(*expected);
+                let mut table = serde_json::Map::new();
+                for name in gloss_core::schema::CLASSIFY_CATEGORY_NAMES {
+                    let value = if name == expected_name { 1.0 } else { 0.0 };
+                    table.insert(name.into(), serde_json::Value::from(value));
+                }
+                serde_json::json!({ "probabilities": table }).to_string()
             }
             Self::Task { note, structured } => serde_json::json!({
                 "note": note,
@@ -318,8 +324,8 @@ mod tests {
         };
         assert_eq!(
             classify.reply_json(),
-            r#"{"kind":"ExplainCode"}"#,
-            "the classify reference rides the bare category reply shape"
+            r#"{"probabilities":{"ExplainCode":1.0,"Fallback":0.0,"TranslateSentence":0.0,"TranslateWord":0.0}}"#,
+            "the classify reference rides the probability-table reply shape"
         );
     }
 

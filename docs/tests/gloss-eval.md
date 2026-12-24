@@ -23,7 +23,7 @@
 | settlement_uses_the_delivered_reply_over_the_last_round | 交付值优先于末轮 | 给定合格轮加不合格语言修复轮的轨迹与交付值取合格轮（生产丢弃不合格语言修复轮后的交付），当 `settle_case`，则不降级、字段完整过、修复轮次为零（语言修复轮不计任务修复轮）、不合格轮留轨迹带 `NotJson` 违约——降级与检查项只认交付值（架构重构 E1，对齐核心库 `a_contract_broken_language_repair_keeps_the_last_valid_reply`） | 2026-11-17 |
 | language_repair_round_count_rides_the_delivered_value_separately | 语言修复轮数随交付值单列 | 给定零任务修复、语言修复两轮的交付值，当 `settle_case`，则 `contract.repairs` 为 0 而 `contract.lang_repairs` 为 2（轮数分布的凭据与任务轮分开计数） | 2026-12-16 |
 | fields_complete_requires_the_subtype_shape | 字段完整按子类形状 | 给定词卡缺音标、代码缺代码语言、句译例证齐、无结构化对象与音标键值为 `null` 的回复，当 `settle_case`（交付值即该回复），则缺子类必带键未过、齐者过、`null` 在场、例证空数组仍过（内容归评审） | 2026-11-17 |
-| classify_settlement_separates_degradation_from_kind_mismatch | 分类结算降级与类别不符分账 | 给定类别正确、可解析但类别不符、越清单类别与散文四类回复，当 `settle_case`（交付值即该回复），则正确者类别检查过、不符者不降级只判类别未过（软缺口）、越清单与散文降级、`Fallback` 落通用任务 | 2026-11-17 |
+| classify_settlement_separates_degradation_from_kind_mismatch | 分类结算降级与类别不符分账 | 给定类别正确、可解析但类别不符、概率表不可用与散文四类回复，当 `settle_case`（交付值即该回复），则正确者类别检查过、不符者不降级只判类别未过（软缺口）、概率表不可用与散文降级、`Fallback` 落通用任务 | 2026-12-24 |
 | contract_four_state_derivation_matrix_is_mutually_exclusive | 契约四态派生矩阵互斥完备 | 给定引擎故障、降级、检查项未过与全绿四类明细，当 `derive_state`，则依次得故障、降级、软缺口、有效，且引擎故障压倒降级、降级压倒检查项 | 2026-11-01 |
 | case_settlement_dispatches_by_the_case_subclass | 案例结算按子类分派 | 给定代码子类用例配词卡形回复与类型参考答案不自洽的分类用例，当 `settle_case`，则前者按代码形状判字段完整未过、后者按通用兜底且 `Fallback` 判类别符合（嵌入集自洽由加载校验保证） | 2026-11-01 |
 
@@ -33,7 +33,7 @@
 | --- | --- | --- | --- |
 | curated_loads_with_the_finalized_distribution | 精选集五类分布守卫 | 给定编译期嵌入的定稿精选集，当 `load_curated`，则分类 35、词卡 10、句译 6、代码 3、通用 3 共 57 条逐类钉数且目标语言恒中文——增删条目是走评审的定稿变更，守卫数字随评审同改 | 2026-11-16 |
 | every_embedded_reference_settles_green_against_its_own_case | 参考答案与契约自洽 | 给定全部嵌入用例，当参考答案渲染产物词面后过各自用例的 `settle_case`，则不降级且子类检查项（类别符合或字段完整）全过——参考答案形状漂移或契约口径收紧先红 | 2026-11-01 |
-| reference_renders_as_the_product_wire_shape | 参考答案渲染生产词面 | 给定任务侧与分类侧参考答案，当 `reply_json`，则任务侧渲染结果过生产任务校验器（注与疏证在场）、分类侧恰为裸类别（JSON）回复形状且 `Fallback` 映射通用 | 2026-11-01 |
+| reference_renders_as_the_product_wire_shape | 参考答案渲染生产词面 | 给定任务侧与分类侧参考答案，当 `reply_json`，则任务侧渲染结果过生产任务校验器（注与疏证在场）、分类侧恰为概率表（JSON）回复形状（期望类别取 1.0、其余取 0.0）且 `Fallback` 映射通用 | 2026-12-24 |
 | reference_rejects_wrong_subtype_shapes_with_line_numbers | 参考答案按子类结构校验 | 给定分类拿任务形、任务拿分类形、空注、词卡缺音标键与 `null` 音标各一例，当 `parse_curated`，则前四者带行号拒绝、`null` 在场仍过（与契约检查同口径） | 2026-11-01 |
 | loader_rejects_unknown_kinds_targets_and_expected | 类型语名与期望域校验 | 给定图像类型、未知目标语名与四名之外期望类别各一例，当 `parse_curated`，则分别以未知类型、未知语名与非四名期望带行号拒绝 | 2026-11-01 |
 | loader_rejects_empty_or_duplicate_ids_and_bad_lines | 标识唯一性与坏行定位 | 给定空标识、重复标识、坏行、夹空行与空数据集，当 `parse_curated`，则空与重复标识带行号拒绝（重复指出首见行）、坏行带行号、空行跳过、空数据集硬错误 | 2026-11-01 |

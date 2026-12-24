@@ -450,7 +450,7 @@ mod tests {
             ] {
                 assert!(system.contains(category), "{locale:?}: {system}");
             }
-            assert!(system.contains("\"kind\""));
+            assert!(system.contains("\"probabilities\""));
             assert!(!system.contains("{{"));
         }
     }

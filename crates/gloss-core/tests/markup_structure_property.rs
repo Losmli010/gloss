@@ -170,7 +170,9 @@ fn run_reply(doc: &str) -> (RunOutput, usize) {
         json_str(doc)
     );
     let engine = MockEngine::new().with_script_queue(vec![
-        vec![Ok(TaskChunk::Delta(r#"{"kind":"ExplainCode"}"#.to_owned()))],
+        vec![Ok(TaskChunk::Delta(
+            r#"{"probabilities":{"ExplainCode":1}}"#.to_owned(),
+        ))],
         vec![Ok(TaskChunk::Delta(reply))],
     ]);
     let calls_at = engine.call_count();
