@@ -37,3 +37,21 @@
   公开为 `gloss_platform::common`——两侧零差异的业务逻辑（配置存储）宿主
   于此，平台目录把各自的密钥半边绑定到共享形状上；声明面（目录级门控）
   在本文件，条目文件内部零 cfg。
+
+## 系统（Linux）共享骨架开门（2026-12-25，Linux 移植 M0-01）
+
+- `event_thread` 的门扩到三平台：Linux 的节拍循环宿主（linux/events）以
+  函数指针把宿主传给骨架的 `spawn`，骨架零改动。
+- `common` 的门按“三平台各一项”落为 Linux 独立声明项，带目标内的
+  `allow(dead_code)`：共享层里只经装配契约（bootstrap）消费的条目
+  （组合取材、兜底、哨兵、手势脚手架与密钥编排的 pub(crate) 面）在
+  Linux 的装配契约开门前没有调用方，判罚会在该目标整层误红。豁免只压
+  dead_code 一条 lint、只及 Linux 目标，共享层文件零改动；装配契约在
+  系统（Linux）开门的批次（取材链路如实降级）随开门移除两处豁免
+  （common 与 event_thread 同款，后者的 `spawn` 与 `RunLoop` 同因）。
+- 装配契约（bootstrap）的门保持两平台：Linux 的同名镜像面（存储、场景、
+  语言、菜单、剪贴板、选区等）随后续批次落位，补齐前装配契约会因缺模块
+  编不过，开门属后续任务。
+- Linux 重导出块当前只含四个已落位模块（appearance、events、memory、
+  permissions），与另两个平台的十一个不等：相等性由模块面核对门禁在
+  面补齐后判罚。

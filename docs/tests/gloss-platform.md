@@ -172,6 +172,26 @@
 | sink_send_tolerates_closed_receivers | `sink` 容忍关闭的接收端 | 给定接收端已关闭的 `sink`，当发送，则返回 `false` 不 `panic` | 2026-11-07 |
 | successful_send_wakes_main_thread | 发送成功唤醒主线程 | 给定主线程在事件循环等待，当发送成功，则唤醒回调被触发；发送失败不唤醒 | 2026-11-07 |
 
+### `crates/gloss-platform/src/linux/events/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| loop_commands_are_consumed_in_order_then_thread_exits | 节拍循环按序消费后线程干净退出 | 给定真实节拍线程与十六命令，当消费完后断开命令通道，则事件按序回传、线程退出且退出后无事件 | 2026-12-25 |
+| loop_late_commands_are_still_consumed | 迟来命令仍被消费 | 给定节拍线程在先批命令消费完后的新命令，当跨节拍（60 毫秒大于节拍周期 33 毫秒）再发一条，则新命令照常消费回传 | 2026-12-25 |
+| loop_sources_are_polled_and_forwarded | 事件源轮询并转发 | 给定产出两事件的事件源，当节拍轮询，则两事件转发到平台通道且命令回传不受影响 | 2026-12-25 |
+| loop_panicking_handler_does_not_kill_thread | 命令处理器恐慌不杀线程 | 给定首命令即恐慌的处理器，当连发两命令，则线程存活且第二条事件照常回传 | 2026-12-25 |
+| loop_panicking_source_does_not_kill_thread | 事件源恐慌不杀线程 | 给定首拍即恐慌后自愈的事件源，当下拍产出事件，则线程存活且事件照常转发 | 2026-12-25 |
+
+### `crates/gloss-platform/src/linux/session.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| an_x11_session_type_maps_to_the_x11_tier | X11 会话类型恒判 X11 档 | 给定会话类型取 X11 的判定入参，当 `detect`，则无论显示服务在场均判 X11 档（档位只由会话类型决定） | 2026-12-25 |
+| an_unset_session_type_with_a_display_maps_to_the_x11_tier | 未声明会话类型而有显示服务判 X11 档 | 给定会话类型未设置且显示服务在场的判定入参，当 `detect`，则判 X11 档 | 2026-12-25 |
+| a_wayland_session_type_with_a_display_maps_to_the_wayland_tier | Wayland 会话类型加显示服务判 Wayland 档 | 给定会话类型取 Wayland 且显示服务在场的判定入参，当 `detect`，则判 Wayland 档 | 2026-12-25 |
+| a_wayland_session_type_without_a_display_is_unsupported | Wayland 会话类型而显示服务缺席判不支持 | 给定会话类型取 Wayland 且显示服务缺席的判定入参，当 `detect`，则判不支持 | 2026-12-25 |
+| unrecognized_session_kinds_fall_to_unsupported | 其余形态判不支持 | 给定未声明会话类型且无显示服务、未知会话类型（`tty`）与空串三种判定入参，当 `detect`，则一律判不支持 | 2026-12-25 |
+
 ### `crates/gloss-platform/src/macos/appearance/icon.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
