@@ -7,6 +7,8 @@
 //! 纯总线实现，托盘宿主缺席时托盘库照常注册成功、图标无处置放，故装配前
 //! 向会话总线查询托盘宿主（StatusNotifierWatcher）的总线名归属——宿主缺
 //! 席、会话总线缺席或查询失败一律按缺席降级，装配返回假、应用照常运行。
+//! 判定全程有界：总线查询跑辅助线程，装配线程按预算窗收等，方法调用另设
+//! 同长时限兜底，超窗按缺席降级——会话总线可连不回话时不拖住装配线程。
 
 pub(crate) mod menu;
 
@@ -17,9 +19,24 @@ pub(crate) fn host_present() -> bool {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn host_present() -> bool {
-    let builder = zbus::blocking::connection::Builder::session().ok();
-    host_present_on(builder)
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let budget = std::time::Duration::from_millis(PROBE_BUDGET_MS);
+    let spawned = std::thread::Builder::new().spawn(move || {
+        let builder = zbus::blocking::connection::Builder::session()
+            .ok()
+            .map(|builder| builder.method_timeout(budget));
+        #[allow(clippy::let_underscore_must_use)]
+        let _ = sender.send(host_present_on(builder));
+    });
+    let outcome = spawned.map(|_| receiver.recv_timeout(budget));
+    match outcome {
+        Ok(Ok(present)) => present,
+        _ => false,
+    }
 }
+
+#[cfg(target_os = "linux")]
+const PROBE_BUDGET_MS: u64 = 500;
 
 #[cfg(target_os = "linux")]
 fn host_present_on(builder: Option<zbus::blocking::connection::Builder>) -> bool {
