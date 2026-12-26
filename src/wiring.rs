@@ -256,12 +256,7 @@ impl Assembly {
         halves: ChannelHalves,
         host: &mut EventHost,
     ) -> StartupResult {
-        let ChannelHalves {
-            acquire_rx,
-            platform_tx,
-            events_tx,
-            commands_rx,
-        } = halves;
+        let ChannelHalves { acquire_rx, platform_tx, events_tx, commands_rx } = halves;
         let activation_waker = waker.clone();
         self.instance.on_activate(Box::new(move || {
             activation_waker.open_settings();
