@@ -8,12 +8,14 @@
 //! （激活回调留空位，登记时填入，缩小副实例在回调登记前请求现身而扑空
 //! 的竞态窗），对象由连接的内部执行线程服务，激活回调只做一次投递。
 //! 会话总线缺席或会话建立、占名调用失败一律视为主实例（单实例是便利设
-//! 施，不阻断启动；总线不在场时无协调对象），降级留警告痕；总线交互跑
-//! 辅助线程并按预算窗收等（照托盘宿主判定的既有形态），会话总线可连不
-//! 回话时不拖住进程入口，超窗同样按主实例降级——迟到的连接随线程结束
-//! 释放，不残留总线名。总线名对同会话本地进程不鉴权（同用户进程之间不
-//! 做防护，与另两个平台同威胁模型）：任何进程抢先占名都会让本进程误判
-//! 为副实例退出，不加固。
+//! 施，不阻断启动；总线不在场时无协调对象），降级留警告痕；总线交互的
+//! 有界性分两半边：认领半边跑辅助线程并按预算窗收等（照托盘宿主判定的
+//! 既有形态），会话总线可连不回话时不拖住进程入口，超窗同样按主实例降
+//! 级——迟到的连接随线程结束释放，不残留总线名；现身请求半边走在副实
+//! 例的退出路径上，连接按同一预算值设方法时限兜底，主实例收话不答或被
+//! 暂停时不无限期挂住退出。总线名对同会话本地进程不鉴权（同用户进程之
+//! 间不做防护，与另两个平台同威胁模型）：任何进程抢先占名都会让本进程
+//! 误判为副实例退出，不加固。
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -135,6 +137,7 @@ impl InstanceGuard for SystemInstanceGuard {
 fn session_builder(slot: &ActivationSlot) -> Option<Builder<'_>> {
     Builder::session().ok().and_then(|builder| {
         builder
+            .method_timeout(Duration::from_millis(CLAIM_BUDGET_MS))
             .serve_at(OBJECT_PATH, ActivationService(Arc::clone(slot)))
             .ok()
     })
@@ -155,10 +158,26 @@ fn claim_with_budget(
     let outcome = spawned.map(|_| receiver.recv_timeout(budget));
     match outcome {
         Ok(Ok(outcome)) => outcome,
-        _ => {
+        Ok(Err(std::sync::mpsc::RecvTimeoutError::Timeout)) => {
             warn!(
                 thread = thread::UI,
-                "single-instance claim budget exceeded, running as the primary instance"
+                "single-instance claim exceeded its budget window, running as the primary instance"
+            );
+            (InstanceRole::Primary, None)
+        }
+        Ok(Err(err)) => {
+            warn!(
+                thread = thread::UI,
+                error = ?err,
+                "single-instance claim helper exited without a result, running as the primary instance"
+            );
+            (InstanceRole::Primary, None)
+        }
+        Err(err) => {
+            warn!(
+                thread = thread::UI,
+                error = ?err,
+                "single-instance claim helper failed to spawn, running as the primary instance"
             );
             (InstanceRole::Primary, None)
         }
