@@ -256,10 +256,12 @@ mod tests {
             r#"{{"schema":1,"version":"{version}","channels":{{"stable":{{
   "aarch64-apple-darwin":{{"url":"https://p/a.zip","size":1,"sha256":"{sha_a}"}},
   "x86_64-apple-darwin":{{"url":"https://p/x.zip","size":2,"sha256":"{sha_b}"}},
-  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}}}}}}}}"#,
+  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}},
+  "x86_64-unknown-linux-gnu":{{"url":"https://p/l.zip","size":4,"sha256":"{sha_d}"}}}}}}}}"#,
             sha_a = "a".repeat(64),
             sha_b = "b".repeat(64),
             sha_c = "c".repeat(64),
+            sha_d = "d".repeat(64),
         );
         manifest::parse(&text).expect("test manifest must validate")
     }
@@ -296,6 +298,7 @@ mod tests {
         let expected_url = match manifest::current_arch() {
             "aarch64-apple-darwin" => "https://p/a.zip",
             "x86_64-pc-windows-msvc" => "https://p/w.zip",
+            "x86_64-unknown-linux-gnu" => "https://p/l.zip",
             _ => "https://p/x.zip",
         };
         assert_eq!(target.artifact.url, expected_url);

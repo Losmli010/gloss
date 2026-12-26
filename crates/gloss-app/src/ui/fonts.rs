@@ -4,7 +4,8 @@
 //!
 //! 界面库内置字体只覆盖拉丁与常见符号，中文会渲染成豆腐块；这里用按目标分派的
 //! 系统发现器——系统（macOS）走系统文本栈（CoreText），系统（Windows）走
-//! 字体栈（DirectWrite）枚举加字体目录固定候选探测——从系统里定位一个中日韩
+//! 字体栈（DirectWrite）枚举加字体目录固定候选探测，系统（Linux）走字体
+//! 数据库（fontdb）扫描加族名查询——从系统里定位一个中日韩
 //! 字体，以“最低优先级后备”追加进界面库的字体族——拉丁字形仍走内置字体，缺的字形才落到系统字体上。家族候选名单跨目标共用、
 //! 按序探测，各目标只命中自己系统里的家族名。经注疏的宋楷两族与
 //! 等宽族
@@ -109,13 +110,36 @@ const CJK_FAMILIES: &[&str] = &[
     "Microsoft YaHei",
     "Microsoft YaHei UI",
     "SimSun",
+    "Noto Sans CJK SC",
+    "WenQuanYi Zen Hei",
+    "WenQuanYi Micro Hei",
 ];
 
-const SERIF_FAMILIES: &[&str] = &["Songti SC", "STSong", "Noto Serif SC", "SimSun"];
+const SERIF_FAMILIES: &[&str] = &[
+    "Songti SC",
+    "STSong",
+    "Noto Serif SC",
+    "SimSun",
+    "Noto Serif CJK SC",
+];
 
-const KAITI_FAMILIES: &[&str] = &["Kaiti SC", "STKaiti", "Kaiti TC", "KaiTi"];
+const KAITI_FAMILIES: &[&str] = &[
+    "Kaiti SC",
+    "STKaiti",
+    "Kaiti TC",
+    "KaiTi",
+    "AR PL UKai CN",
+    "AR PL KaitiM GB",
+];
 
-const MONO_FAMILIES: &[&str] = &["SF Mono", "Menlo", "Monaco", "DejaVu Sans Mono", "Consolas"];
+const MONO_FAMILIES: &[&str] = &[
+    "SF Mono",
+    "Menlo",
+    "Monaco",
+    "DejaVu Sans Mono",
+    "Consolas",
+    "Noto Sans Mono CJK SC",
+];
 
 pub(super) const BUILTIN_FALLBACK_FONT: &str = "Ubuntu-Light";
 
@@ -273,7 +297,10 @@ mod imp;
 #[cfg(target_os = "windows")]
 #[path = "fonts/imp_win.rs"]
 mod imp;
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+#[cfg(target_os = "linux")]
+#[path = "fonts/imp_linux.rs"]
+mod imp;
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 #[path = "fonts/imp_stub.rs"]
 mod imp;
 

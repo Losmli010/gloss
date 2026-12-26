@@ -147,7 +147,7 @@ two-face = {
   ]
 }
 # 图形后端（wgpu）的共同面（标准与着色语言特性）；平台图形后端按目标节
-# 追加：系统（macOS）一份、系统（Windows）一份，各只开所需后端。
+# 追加：系统（Linux）、系统（macOS）、系统（Windows）各一份，各只开所需后端。
 wgpu = {
   version = "30.0.1",
   default-features = false,
@@ -186,6 +186,43 @@ tokio = {
     "macros",
     "rt",
     "time",
+  ]
+}
+
+# 系统（Linux）专属依赖按目标门控：图形后端与窗口库的目标特性、系统字体
+# 发现在此声明，其余目标不编译。
+[target.'cfg(target_os = "linux")'.dependencies]
+# 系统字体发现：已安装字体集合扫描加族名查询，交回文件路径与面序号；字节
+# 一次性读进界面库（egui）。纯本语言（Rust）实现零系统库链接；特性面
+# 显式列出：目录扫描（fs）是字体集合装配所需，内存映射（memmap）与共享
+# 背衬模块的映射优先策略同源（背衬库版本一并跟随），极简配置解析器
+# （fontconfig）兜非标准字体目录的重定向。
+fontdb = {
+  version = "0.24",
+  default-features = false,
+  features = [
+    "fontconfig",
+    "fs",
+    "memmap",
+    "std",
+  ]
+}
+# 图形后端（Vulkan）为主、图形后端（GLES）兜底：无头环境只认前者。
+wgpu = {
+  version = "30.0.1",
+  default-features = false,
+  features = [
+    "gles",
+    "vulkan",
+  ]
+}
+# 窗口库（X11）后端：运行时装载 X11 客户库，构建期不需要开发包；原生
+# Wayland 窗口后端不在首版范围。
+winit = {
+  version = "0.30.13",
+  default-features = false,
+  features = [
+    "x11",
   ]
 }
 
