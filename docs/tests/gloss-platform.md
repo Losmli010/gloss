@@ -363,6 +363,18 @@
 | --- | --- | --- | --- |
 | racing_first_reads_settle_on_the_cached_value | 并发首读共享同一次未命中 | 给定不存在条目的全新实例（空缓存直逼未命中路径）与 4 线程并发 `get`，当首读竞赛，则全部读到一致结果、不悬挂，且底层读恰好 1 次（测试构建的读计数接缝：首读按 `key` 过闸门串行，授权框阻塞期间并发读者等缓存回填而非各撞一次授权框） | 2026-10-08 |
 
+### `crates/gloss-platform/src/tray/menu.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| tray_icon_asset_decodes_into_the_brand_bitmap | 品牌资产解码为托盘位图 | 给定内嵌品牌 `PNG` 资产，当解码为原始位图，则尺寸为 256×256 且字节面为满 `RGBA` 覆盖 | 2026-11-07 |
+
+### `crates/gloss-platform/src/tray/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_failed_session_probe_reads_host_absent | 宿主探针失败按宿主缺席降级 | 给定指向已关闭对端的会话连接建造器与缺席的建造器两种取不到判据的形态，当判托盘宿主在场，则都返回假（判据缺失不出真值） | 2026-12-26 |
+
 ### `crates/gloss-platform/src/windows/clipboard/image.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -402,12 +414,6 @@
 | --- | --- | --- | --- |
 | copy_sequence_presses_modifier_first_and_releases_it_last | 复制键序修饰键首尾 | 给定 `copy_sequence`，当读四步键序，则修饰键按下、键按下、键释放、修饰键释放依次排列 | 2026-11-06 |
 | injection_failure_releases_pressed_keys_in_reverse | 注入失败按已按下键逆序补放 | 给定复制键序，当分别在第 1 至 4 步失败，则补放列表依次为空、修饰键、键与修饰键（逆序，重复的抬起事件幂等） | 2026-11-06 |
-
-### `crates/gloss-platform/src/windows/menu.rs`
-
-| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
-| --- | --- | --- | --- |
-| tray_icon_asset_decodes_into_the_brand_bitmap | 品牌资产解码为托盘位图 | 给定内嵌品牌 `PNG` 资产，当解码为原始位图，则尺寸为 256×256 且字节面为满 `RGBA` 覆盖 | 2026-11-07 |
 
 ### `crates/gloss-platform/src/windows/scene.rs`
 

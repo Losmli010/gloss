@@ -27,6 +27,9 @@ allow = [
   "OFL-1.1",
   "Ubuntu-font-1.0",
   "MPL-2.0",
+  # 托盘族（tray）的键值网络标准（ksni）托盘后端：公有领域许可（作者放弃
+  # 全部权利），随系统（Linux）目标节的托盘依赖引入。
+  "Unlicense",
 ]
 confidence-threshold = 0.9
 unused-allowed-license = "allow"
