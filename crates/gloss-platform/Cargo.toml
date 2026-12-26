@@ -55,10 +55,10 @@ toml = {
     "parse",
   ]
 }
-# X11 协议（场景探针的活动窗口查询，后续取材链路共用）：纯本语言
-# （Rust）连接，不开跨语言绑定档（allow-unsafe-code）；扩展特性随取材
-# 批次按需追加。
-x11rb = { version = "0.13", default-features = false }
+# X11 协议（场景探针的活动窗口查询与剪贴板选区传输共用）：纯本语言
+# （Rust）连接，不开跨语言绑定档（allow-unsafe-code）；扩展特性只开用到
+# 的扩展，归属通知监视用到修复扩展（XFixes），注入与输入订阅随批次追加。
+x11rb = { version = "0.13", default-features = false, features = ["xfixes"] }
 
 # 系统（macOS）专属依赖按目标门控：仅平台目录下的系统模块引用，其余目标不编译。
 [target.'cfg(target_os = "macos")'.dependencies]

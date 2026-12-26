@@ -213,6 +213,12 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/linux/storage/mod.rs": "linux_storage_mod",
     "crates/gloss-platform/src/linux/storage/secret.rs": "linux_storage_secret",
     "crates/gloss-platform/src/linux/x11/mod.rs": "linux_x11_mod",
+    # 剪贴板图片哨兵批次与另两个平台的剪贴板子模块撞名：系统（Linux）侧按
+    # 家族前缀登记（三平台镜像族各持一套决策口径）
+    "crates/gloss-platform/src/linux/clipboard/mod.rs": "linux_clipboard_mod",
+    "crates/gloss-platform/src/linux/clipboard/watch.rs": "linux_clipboard_watch",
+    "crates/gloss-platform/src/linux/clipboard/image.rs": "linux_clipboard_image",
+    "crates/gloss-platform/src/linux/x11/selection.rs": "linux_x11_selection",
     # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
     # 前缀登记
     "crates/gloss-app/src/flow/session.rs": "session",
