@@ -9,7 +9,6 @@
 use gloss_core::model::GlossError;
 use gloss_core::ports::{InstanceGuard, InstanceRole};
 
-#[derive(Default)]
 pub struct SystemInstanceGuard;
 
 impl InstanceGuard for SystemInstanceGuard {
@@ -30,7 +29,7 @@ mod tests {
 
     #[test]
     fn claim_reports_primary_without_activation_path() {
-        let guard = SystemInstanceGuard::default();
+        let guard = SystemInstanceGuard;
         assert_eq!(guard.claim(), Ok(InstanceRole::Primary));
         guard.on_activate(Box::new(|| {}));
         assert_eq!(guard.activate_primary(), Ok(()));

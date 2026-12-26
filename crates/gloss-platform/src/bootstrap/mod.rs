@@ -83,7 +83,7 @@ impl Platform {
                 clipboard: Box::new(crate::common::clipboard::SystemClipboardWriter),
                 memory_relief: Box::new(crate::memory::SystemMemoryRelief),
                 permission: Box::new(crate::permissions::SystemPermissionProbe),
-                instance: Box::new(crate::instance::SystemInstanceGuard::default()),
+                instance: Box::new(crate::instance::SystemInstanceGuard),
             },
             host: EventHost {
                 gesture: None,
