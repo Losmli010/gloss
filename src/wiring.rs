@@ -190,7 +190,6 @@ pub(super) fn run_event_loop(
         clipboard,
         memory_relief,
         mut permission,
-        instance,
         ..
     } = ports;
     let (endpoints, halves) = distribute_channels();
@@ -212,7 +211,7 @@ pub(super) fn run_event_loop(
         app_icon,
         desktop_shortcut,
         permission,
-        instance,
+        instance: ports.instance,
     };
     let env = gloss_app::app::AppEnv {
         config,
