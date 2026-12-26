@@ -256,14 +256,18 @@ impl Assembly {
         halves: ChannelHalves,
         host: &mut EventHost,
     ) -> StartupResult {
-        let ChannelHalves { acquire_rx, platform_tx, events_tx, commands_rx } = halves;
-        let activation_waker = waker.clone();
+        let ChannelHalves {
+            acquire_rx,
+            platform_tx,
+            events_tx,
+            commands_rx,
+        } = halves;
+        let (activation_waker, update_waker) = (waker.clone(), waker.clone());
         self.instance.on_activate(Box::new(move || {
             activation_waker.open_settings();
         }));
         install_app_icon(self.app_icon.as_ref());
         ensure_desktop_shortcut(self.desktop_shortcut.as_ref());
-        let update_waker = waker.clone();
         self.update_handle.install_wake(move || {
             update_waker.wake_settings();
         });
