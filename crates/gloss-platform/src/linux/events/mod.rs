@@ -17,7 +17,6 @@ pub use crate::event_thread::{EventSink, EventSource, EventSources, EventThread}
 
 pub mod mouse;
 
-#[allow(dead_code)]
 pub(crate) fn run_loop<C, E, P, F>(
     commands: Receiver<C>,
     sink: EventSink<E, P>,

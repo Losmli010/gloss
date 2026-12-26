@@ -46,9 +46,13 @@
   `allow(dead_code)`：共享层里只经装配契约（bootstrap）消费的条目
   （组合取材、兜底、哨兵、手势脚手架与密钥编排的 pub(crate) 面）在
   Linux 的装配契约开门前没有调用方，判罚会在该目标整层误红。豁免只压
-  dead_code 一条 lint、只及 Linux 目标，共享层文件零改动；装配契约在
-  系统（Linux）开门的批次（取材链路如实降级）随开门移除两处豁免
-  （common 与 event_thread 同款，后者的 `spawn` 与 `RunLoop` 同因）。
+  dead_code 一条 lint、只及 Linux 目标，共享层文件零改动。2026-12-27
+  （移植 M0-06 装配开门随动）起两处豁免一移一留：event_thread 随开门
+  全部条目有调用方，豁免移除；common 仍留——剩余死面恰为只经取材绑定
+  消费的三件（组合通道 acquire、监听脚手架 spawn_listening 及同族、模拟
+  复制兜底板，common/fallback.rs、common/composite.rs、common/gesture.rs
+  合计 36 项），提供方接线（里程碑 M1/M2）批次移除；门收在分派点并加
+  范围注释，不改共享文件。
 - 装配契约（bootstrap）的门保持两平台：Linux 的同名镜像面（存储、场景、
   语言、菜单、剪贴板、选区等）随后续批次落位，补齐前装配契约会因缺模块
   编不过，开门属后续任务。

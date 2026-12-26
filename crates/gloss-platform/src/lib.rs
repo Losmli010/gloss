@@ -29,7 +29,6 @@ pub mod common;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod event_thread;
 #[cfg(target_os = "linux")]
-#[allow(dead_code)]
 pub(crate) mod event_thread;
 #[cfg(target_os = "linux")]
 mod linux;
