@@ -205,6 +205,14 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/linux/memory.rs": "linux_memory",
     "crates/gloss-platform/src/linux/appearance/mod.rs": "linux_appearance_mod",
     "crates/gloss-platform/src/linux/appearance/icon.rs": "linux_icon",
+    # 系统（Linux）移植的端口批次与另两个平台的同名模块撞名：系统（Linux）
+    # 侧按家族前缀登记（三平台镜像族各持一套决策口径；协议底座取父目录名）
+    "crates/gloss-platform/src/linux/locale.rs": "linux_locale",
+    "crates/gloss-platform/src/linux/scene.rs": "linux_scene",
+    "crates/gloss-platform/src/linux/shortcut.rs": "linux_shortcut",
+    "crates/gloss-platform/src/linux/storage/mod.rs": "linux_storage_mod",
+    "crates/gloss-platform/src/linux/storage/secret.rs": "linux_storage_secret",
+    "crates/gloss-platform/src/linux/x11/mod.rs": "linux_x11_mod",
     # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
     # 前缀登记
     "crates/gloss-app/src/flow/session.rs": "session",

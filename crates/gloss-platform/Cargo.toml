@@ -35,6 +35,17 @@ tempfile = { version = "3", default-features = false }
 directories = { version = "6", default-features = false }
 # 剪贴板图片取材：便携式网络图形（PNG）数据解码与重编码。
 image = { version = "0.25", default-features = false, features = ["png"] }
+# 密钥存储的密钥服务客户端（Secret Service）：阻塞接口承接密钥底层读写删
+# 接口（SecretIo）；运行时选异步输入输出栈（async-io）、加密选纯本语言
+# 加密档（crypto-rust），避开托卡姆（tokio）与加密库（OpenSSL）；发布线
+# 与会话总线库（zbus）主版本配套，保依赖树单版本。
+secret-service = {
+  version = "5.2",
+  default-features = false,
+  features = [
+    "rt-async-io-crypto-rust",
+  ]
+}
 # 配置文档的配置格式（TOML）序列化，读解析加写格式化。
 toml = {
   version = "0.8",
@@ -44,6 +55,10 @@ toml = {
     "parse",
   ]
 }
+# X11 协议（场景探针的活动窗口查询，后续取材链路共用）：纯本语言
+# （Rust）连接，不开跨语言绑定档（allow-unsafe-code）；扩展特性随取材
+# 批次按需追加。
+x11rb = { version = "0.13", default-features = false }
 
 # 系统（macOS）专属依赖按目标门控：仅平台目录下的系统模块引用，其余目标不编译。
 [target.'cfg(target_os = "macos")'.dependencies]

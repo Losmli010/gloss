@@ -30,3 +30,12 @@
 家族登记表随文献批次（8.2）加一行：规范分包著录项目匹配器（match/fields.rs）
 与设置字段表、文献字段扫描件三方撞名，匹配器按家族前缀（match_fields）登记，
 裸名仍留设置件。
+
+## 系统（Linux）端口批次的家族前缀（2026-12-26，Linux 移植 M0-02）
+
+- 系统（Linux）目录补四个公开模块与协议底座：locale、scene、shortcut、
+  storage（含 storage/secret）与 x11/mod 六个源文件，全部与另两个平台的
+  同名模块或共享层撞名（裸名归系统（macOS）与共享层），照骨架批次的
+  同策按家族前缀登记（linux_locale、linux_scene、linux_shortcut、
+  linux_storage_mod、linux_storage_secret、linux_x11_mod），三平台镜像族
+  各持一套决策口径。
