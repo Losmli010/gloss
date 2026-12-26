@@ -19,6 +19,8 @@
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod bootstrap;
+#[cfg(target_os = "linux")]
+pub mod bootstrap;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod common;
 #[cfg(target_os = "linux")]
@@ -27,7 +29,6 @@ pub mod common;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod event_thread;
 #[cfg(target_os = "linux")]
-#[allow(dead_code)]
 pub(crate) mod event_thread;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -57,8 +58,8 @@ pub use windows::{
 
 #[cfg(target_os = "linux")]
 pub use linux::{
-    appearance, clipboard, events, instance, locale, memory, menu, permissions, scene, shortcut,
-    storage,
+    appearance, clipboard, events, instance, locale, memory, menu, permissions, scene, selection,
+    shortcut, storage,
 };
 
 #[cfg(all(test, target_os = "macos"))]

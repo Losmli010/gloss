@@ -107,3 +107,9 @@ watch 频道广播的最新状态快照（UI 每帧读，不引入锁）。
 ## UpdateMachine::fresh_token
 
 换一枚新取消令牌并记为在途。
+
+## 测试清单夹具补系统（Linux）键（2026-12-27，Linux 移植 M0-06）
+
+- `manifest_of` 夹具的清单体加 `x86_64-unknown-linux-gnu` 键，目标地址断言
+  表加该键的分支（`https://p/l.zip`）：缘由同 update 模块夹具（本机键强制），
+  另两个平台取址零变化。

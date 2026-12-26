@@ -4,6 +4,15 @@
 > 测试代码禁止注释（AGENTS.md“注释纪律”节），测试的验收意图与辅助契约记录在此。
 > 本模块：草稿逻辑单测 + L2 kittest 渲染与交互（AccessKit 树断言）；快照基线与其他 harness 合并进同一个 SnapshotResults。
 
+## 快照平台位补系统（Linux）（2026-12-27，Linux 移植 M0-06）
+
+- `snapshot_name` 由“macOS 与其余目标”二分改为四臂（macOS / windows / linux /
+  兜底 windows）：Linux 目标此前错拿 windows 基线（移植方案 §2.3 点名的分派
+  缺口），现取 `.linux` 后缀。基线文件（`settings_*.linux.png`）属移植 M0-08
+  的受控工件，本批次不录——Linux 宿主上该快照测试暂因基线缺席而红，为方案
+  §6.5/§6.7 划定的批次态。兜底臂维持 `windows`（三平台之外的宿主沿用既有
+  行为），另两个平台的取套零变化。
+
 ## 测试行为速览（BDD）
 
 已统一迁往 docs/tests/bdd.md（git 追踪，以测试代码为唯一事实源）；本文件只留缘由与形态说明。

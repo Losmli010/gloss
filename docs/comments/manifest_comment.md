@@ -18,6 +18,20 @@
   键位强制，条目级校验同一份代码，故“解析过 + 双 darwin 键在场”即等价
   于老解析器放行（老版本字段全忽略，Windows 键不碍事）。
 
+## Linux 键入矩阵（2026-12-27，移植 M0-06）
+
+- **stable 表加第四键 `x86_64-unknown-linux-gnu`**：`current_arch()` 在
+  Linux 目标交回该 triple——缺键时更新检查在 Linux 恒报清单无效（方案
+  §5.13 点名的运行时后果）。schema 仍为 1：键的增删不在 schema 承诺面内，
+  旧解析器读新清单照常放行（键位强制只查本机键，条目级校验同一份代码）。
+- **无发布平台的空键语义不变**：三平台之外的宿主 `current_arch()` 仍交回
+  空键，任何清单都过不了矩阵；空键条目本身的拒绝（2026-11-07 缝隙关死）
+  不受影响。
+- **夹具同步面**：manifest.rs、update/mod.rs 与 update/state.rs 三处测试
+  夹具的清单体加 Linux 键——本机键强制在任何宿主都要凑齐，夹具不带键则
+  Linux 宿主全红；另两个平台的断言路径零变化（多余键按既有形态共存于
+  条目表）。
+
 ## into_version 所有权移交（本地门禁第 3 轮，2026-10-13）
 
 - `UpdateManifest` 增加 `into_version(self) -> Version`：状态机锁定更新
@@ -46,7 +60,7 @@
 ## current_version / current_arch / is_newer / parse / is_sha256
 
 - `current_version`：本地当前版本（编译期常量）：Cargo 在构建期拒绝非法 semver 的 `version` 字段，回落分支不可达（有单测锁定）。
-- `current_arch`：当前进程的架构键：编译期平台 triple（macOS 按 target_arch 细分双 darwin，Windows 取 x64，见平台键一键化条目）。
+- `current_arch`：当前进程的架构键：编译期平台 triple（macOS 按 target_arch 细分双 darwin，Windows 取 x64，Linux 取 x64 gnu 三元组，见平台键一键化条目与 Linux 键条目）。
 - `is_newer`：版本比较（semver crate 的全序）：清单版本高于本地才视为有更新，相等或更低一律无更新。
 - `parse`：解析并校验清单 body：先 fail-closed 核 `schema`，再走校验矩阵（含本机平台键强制）。
 - `is_sha256`：64 位十六进制小写（清单样例承诺的形态；混入大写或非 hex 按不符处理）。

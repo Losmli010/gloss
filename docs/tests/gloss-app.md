@@ -43,7 +43,7 @@
 
 ## 快照测试
 
-`popup` 快照基线：`popup_word_card`、`popup_streaming`、`popup_failed`、`popup_failed_auth`、`popup_selfcheck`、`popup_code_streaming`、`popup_code_outcome`、`popup_image_outcome`、`popup_image_streaming`、`popup_image_failed`、`popup_degraded_outcome`、`popup_long_line`、`popup_unverified_outcome`（2026-10-30 随降级批注方案重录：图标自复制钮前移到复制钮后、形制自警告三角改批注气泡、页脚下留批注卡展开余量）、`popup_math_display`（2026-12-23 起随数学排印方案新增：块级求和公式带上下限的栅格化基线，块级公式成块渲染的视觉形态锁定）、`popup_violation_hint_hover`（2026-10-30 起：降级批注悬停态基线，真实窗口几何下悬停批注图标录得，行文本由结构化树断言另行锁定）；`popup` 待确认卡基线中英双份：`popup_pending_text_zh/en`、`popup_pending_image_zh/en`（发送前确认是用户手按的关键界面，中文形态一并锁定）；`settings` 快照基线（2026-11-10 起随提示文案分平台分套，文件名带 `.macos`/`.windows` 后缀，`snapshot_name` 按构建目标取套）：`settings_main`、`settings_notice`、`settings_invalid`、`settings_update_up_to_date`、`settings_update_available`、`settings_update_downloading`、`settings_update_ready`、`settings_update_failed_install` 各平台一套（`windows` 套随本拉取请求落库，`macos` 套由系统（macOS）腿产出候选、经差异审查后采纳）；`settings_default_kind_disabled` 单套留存（未分平台前录得，改到跨字段规则版式时同步重录）。其余基线统一英文文案加浅色主题渲染（2026-10-01 起）：`kittest` 自建上下文无（CJK）字体，英文基线可读可审；待确认卡基线（2026-10-27 起）经测试内安装（CJK）字体后中英各录一份，浅色主题同规。
+`popup` 快照基线：`popup_word_card`、`popup_streaming`、`popup_failed`、`popup_failed_auth`、`popup_selfcheck`、`popup_code_streaming`、`popup_code_outcome`、`popup_image_outcome`、`popup_image_streaming`、`popup_image_failed`、`popup_degraded_outcome`、`popup_long_line`、`popup_unverified_outcome`（2026-10-30 随降级批注方案重录：图标自复制钮前移到复制钮后、形制自警告三角改批注气泡、页脚下留批注卡展开余量）、`popup_math_display`（2026-12-23 起随数学排印方案新增：块级求和公式带上下限的栅格化基线，块级公式成块渲染的视觉形态锁定）、`popup_violation_hint_hover`（2026-10-30 起：降级批注悬停态基线，真实窗口几何下悬停批注图标录得，行文本由结构化树断言另行锁定）；`popup` 待确认卡基线中英双份：`popup_pending_text_zh/en`、`popup_pending_image_zh/en`（发送前确认是用户手按的关键界面，中文形态一并锁定）；`settings` 快照基线（2026-11-10 起随提示文案分平台分套，文件名带 `.macos`/`.windows` 后缀，`snapshot_name` 按构建目标取套；2026-12-27 起构建目标再分出 `.linux` 后缀臂——移植 M0-06 接通平台位，`.linux` 基线文件属移植 M0-08 的受控工件，录制前 Linux 宿主该测暂红）：`settings_main`、`settings_notice`、`settings_invalid`、`settings_update_up_to_date`、`settings_update_available`、`settings_update_downloading`、`settings_update_ready`、`settings_update_failed_install` 各平台一套（`windows` 套随本拉取请求落库，`macos` 套由系统（macOS）腿产出候选、经差异审查后采纳）；`settings_default_kind_disabled` 单套留存（未分平台前录得，改到跨字段规则版式时同步重录）。其余基线统一英文文案加浅色主题渲染（2026-10-01 起）：`kittest` 自建上下文无（CJK）字体，英文基线可读可审；待确认卡基线（2026-10-27 起）经测试内安装（CJK）字体后中英各录一份，浅色主题同规。
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
@@ -420,7 +420,7 @@
 | mono_family_chain_appends_the_cjk_fallback | 等宽族绑定含中日韩（CJK）后备 | 给定等宽与中日韩（CJK）两段字体字节（`CJK` 已按后备登记），当注册等宽命名字族，则族链为系统等宽在前、中日韩（CJK）后备在后（代码内中文可读） | 2026-10-02 |
 | mono_family_without_a_system_mono_binds_the_builtin_glyphs | 等宽族不向比例（CJK）降级 | 给定缺失的系统等宽字节，当注册等宽命名字族，则族绑内置字形、不落（CJK）比例字体（等宽对齐优先于字形覆盖） | 2026-10-02 |
 | system_cjk_font_is_discoverable | 系统（CJK）字体可发现 | 给定真实系统，当执行（CJK）字体发现，则必须找到且字节非空（依赖宿主机）；宿主无系统字体发现面时无此前提，直接让路 | 2026-11-05 |
-| system_monospace_font_is_discoverable | 系统等宽字体可发现 | 给定真实系统，当执行等宽字体发现——候选序随目标，系统（macOS）为 `SF Mono` → `Menlo` → `Monaco` → `DejaVu Sans Mono` → `Consolas`，系统（Windows）为 `Consolas`——则必须找到（依赖宿主机）；宿主无系统字体发现面时无此前提，直接让路 | 2026-11-06 |
+| system_monospace_font_is_discoverable | 系统等宽字体可发现 | 给定真实系统，当执行等宽字体发现——候选序随目标，系统（macOS）为 `SF Mono` → `Menlo` → `Monaco` → `DejaVu Sans Mono` → `Consolas`，系统（Windows）为 `Consolas`，系统（Linux）为 `DejaVu Sans Mono` → `Consolas` → `Noto Sans Mono CJK SC`——则必须找到（依赖宿主机）；宿主无系统字体发现面时无此前提，直接让路 | 2026-12-27 |
 | system_cjk_font_is_loaded_once | 系统（CJK）字体只加载一次且两份定义共享 | 给定真实系统，当连续两次取字体字节并各自接入字体定义，则两次返回同一段内存、两份定义登记到同一地址（依赖宿主机）；宿主无系统字体发现面时无此前提，直接让路 | 2026-11-05 |
 | single_face_files_register_face_zero | 单面文件恒登记 0 号面 | 给定真实系统的等宽字体，当其为单面文件时，则登记面序号为 0（依赖宿主机）；宿主无系统字体发现面时无此前提，直接让路 | 2026-11-05 |
 | face_postscript_name_parses_a_synthetic_collection | 合成 `ttc` 解析出 `postscript` 名 | 给定手工拼装的最小 `ttc` 夹具（表偏移按规范从文件头量起），当解析 0 号面的 `name` 表，则交出夹具写入的 `postscript` 名 | 2026-10-09 |
@@ -652,7 +652,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| valid_manifest_parses_with_its_version_and_artifact | 合法清单解析出本机条目 | 给定 `schema=1` 三平台齐备的清单，当 `parse`，则版本与本机平台条目的 `url/size/sha256` 全部就位 | 2026-11-07 |
+| valid_manifest_parses_with_its_version_and_artifact | 合法清单解析出本机条目 | 给定 `schema=1` 四键齐备的清单（双 darwin 加 Windows 加 Linux），当 `parse`，则版本与本机平台条目的 `url/size/sha256` 全部就位 | 2026-12-27 |
 | unknown_fields_are_ignored_for_forward_compatibility | 未知字段前向兼容 | 给定含 `dmg_url` 等未知字段的清单，当 `parse`，则照常通过 | 2026-09-26 |
 | legacy_manifest_still_parses_on_its_home_platform | 旧清单双向兼容（新解析器读旧清单） | 给定发布矩阵扩 `Windows` 前的旧清单（仅双架构键），当 `parse`，则在宿主平台（macOS）照常通过；无本机平台键的平台按 `Invalid` 拒 | 2026-11-07 |
 | windows_entry_keeps_the_darwin_pair_intact_for_old_clients | 新清单双向兼容（旧解析器读新清单） | 给定含 `Windows` 键的新清单，当 `parse`，则通过且双架构键仍在条目表——旧解析器与新解析器只差键位强制，条目校验同源，旧版照此放行 | 2026-11-07 |
@@ -665,7 +665,7 @@
 | artifact_url_must_be_https | 条目 `url` 仅接受 `https` | 给定 `http://` 的 `url`，当 `parse`，则 `Invalid` | 2026-09-26 |
 | sha256_must_be_64_lowercase_hex | `sha256` 形态校验 | 给定非 64 位、大写、非 `hex` 的 `sha256`，当 `parse`，则 `Invalid` | 2026-09-26 |
 | is_newer_follows_semver_precedence | `semver` 全序比较 | 给定更高、相等、更低、预发布、构建元数据版本，当比较，则按 `semver` 全序判定是否更新 | 2026-09-26 |
-| current_arch_is_the_compiled_platform_triple | 架构键随编译目标 | 给定编译目标——双架构细分与 `Windows`，当取 `current_arch`，则恰为该目标的发布三元组 | 2026-11-07 |
+| current_arch_is_the_compiled_platform_triple | 架构键随编译目标 | 给定编译目标——双架构细分、`Windows` 与 `Linux`，当取 `current_arch`，则恰为该目标的发布三元组（无发布目标的宿主仍交回空键） | 2026-12-27 |
 | current_version_matches_the_cargo_package_version | 本地版本回落分支锁定 | 给定 `CARGO_PKG_VERSION`，当解析，则 `current_version` 与之相等（回落分支不可达） | 2026-09-26 |
 
 ### `crates/gloss-app/src/update/mod.rs`

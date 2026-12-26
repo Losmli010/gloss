@@ -100,3 +100,11 @@
   `PlatformUnsupported` 失败——评审遗留 A3 把早先借用的 `NotABundle`
   换成语义正确的专用变体）。`InstallHook` 类型与共享流程（下载、校验、
   状态机、测试）零改动编译。
+
+## 测试清单夹具补系统（Linux）键（2026-12-27，Linux 移植 M0-06）
+
+- `manifest_of` 与 `manifest_body_wire` 两处夹具的清单体加
+  `x86_64-unknown-linux-gnu` 键：清单矩阵强制“本机键在场”（移植 M0-06 起
+  Linux 的本机键不再是空串），夹具不带键则 Linux 宿主全部红。线上夹具
+  （`manifest_body_wire`）走真 TLS 栈回环服务，体形与 `manifest_of` 保持
+  同构；另两个平台的断言路径零变化。
