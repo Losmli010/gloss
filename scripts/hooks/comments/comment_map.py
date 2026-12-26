@@ -178,7 +178,11 @@ FAMILY_STEMS: dict[str, str] = {
     # 共享映射带共享前缀，平台读取器（macOS 侧）持语义裸名
     "crates/gloss-platform/src/common/locale.rs": "common_locale",
     "crates/gloss-platform/src/windows/locale.rs": "windows_locale",
+    # 托盘菜单随托盘族（tray）上提后三方同名：实现持族前缀，两个平台目录
+    # 的别名模块各持平台前缀，系统（macOS）的应用菜单持语义裸名
+    "crates/gloss-platform/src/tray/menu.rs": "tray_menu",
     "crates/gloss-platform/src/windows/menu.rs": "windows_menu",
+    "crates/gloss-platform/src/linux/menu.rs": "linux_menu",
     "crates/gloss-platform/src/windows/permissions.rs": "windows_permissions",
     "crates/gloss-platform/src/windows/scene.rs": "windows_scene",
     "crates/gloss-platform/src/windows/selection/mod.rs": "windows_selection_mod",
