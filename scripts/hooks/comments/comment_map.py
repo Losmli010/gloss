@@ -122,6 +122,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/common/composite.rs": "composite",
     "crates/gloss-platform/src/macos/selection/composite.rs": "macos_composite",
     "crates/gloss-platform/src/windows/selection/composite.rs": "windows_composite",
+    "crates/gloss-platform/src/linux/selection/composite.rs": "linux_composite",
     "crates/gloss-app/src/ui/popup/image.rs": "popup_image",
     "crates/gloss-app/src/ui/popup/icon.rs": "popup_icon",
     "crates/gloss-app/src/ui/popup/note.rs": "popup_note",
@@ -174,6 +175,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/windows/clipboard/watch.rs": "windows_clipboard_watch",
     "crates/gloss-platform/src/windows/events/mod.rs": "windows_events_mod",
     "crates/gloss-platform/src/windows/events/mouse.rs": "windows_mouse",
+    "crates/gloss-platform/src/linux/events/mouse.rs": "linux_mouse",
     # 系统语言档位映射上移共享层后与系统（macOS）实现裸名撞名：
     # 共享映射带共享前缀，平台读取器（macOS 侧）持语义裸名
     "crates/gloss-platform/src/common/locale.rs": "common_locale",
@@ -186,6 +188,7 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/windows/permissions.rs": "windows_permissions",
     "crates/gloss-platform/src/windows/scene.rs": "windows_scene",
     "crates/gloss-platform/src/windows/selection/mod.rs": "windows_selection_mod",
+    "crates/gloss-platform/src/linux/selection/mod.rs": "linux_selection_mod",
     "crates/gloss-platform/src/windows/selection/clipboard.rs": "windows_selection_clipboard",
     "crates/gloss-platform/src/windows/selection/uia.rs": "windows_uia",
     "crates/gloss-platform/src/windows/selection/clipboard/snapshot.rs": "windows_snapshot",

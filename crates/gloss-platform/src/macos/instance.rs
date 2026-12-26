@@ -11,6 +11,10 @@ use gloss_core::ports::{InstanceGuard, InstanceRole};
 
 pub struct SystemInstanceGuard;
 
+pub fn system_instance_guard() -> SystemInstanceGuard {
+    SystemInstanceGuard
+}
+
 impl InstanceGuard for SystemInstanceGuard {
     fn claim(&self) -> Result<InstanceRole, GlossError> {
         Ok(InstanceRole::Primary)

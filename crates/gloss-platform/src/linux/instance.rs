@@ -60,6 +60,10 @@ impl ActivationService {
     }
 }
 
+pub fn system_instance_guard() -> SystemInstanceGuard {
+    SystemInstanceGuard::new()
+}
+
 impl SystemInstanceGuard {
     pub fn new() -> Self {
         Self {
