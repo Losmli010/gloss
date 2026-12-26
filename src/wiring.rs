@@ -1,10 +1,11 @@
-//! 组装段助手：平台能力装配（连接）、配置装配、四通道端点分发、启动期
-//! 预检、异步运行时（tokio）消费桥与事件线程的启动。进程入口只留启动
-//! 骨架，“拿到唤醒句柄之后才能做的事”与全部平台能力装配都收在这里；
-//! 平台能力一律经装配契约（Platform）的端口袋与事件宿主取用，本模块是
-//! 全入口唯一引用适配器层装配契约的地方。事件源映射与取材命令分派的
-//! 业务逻辑住应用层编排（gloss_app::flow::acquire），本模块只负责把
-//! 端口对象交给它、把它返回的闭包装进事件源清单与事件线程。
+//! 组装段助手：平台能力装配（连接）、单实例认领、配置装配、四通道端点
+//! 分发、启动期预检、异步运行时（tokio）消费桥与事件线程的启动。进程
+//! 入口只留启动骨架，“拿到唤醒句柄之后才能做的事”与全部平台能力装配
+//! 都收在这里；平台能力一律经装配契约（Platform）的端口袋与事件宿主
+//! 取用，本模块是全入口唯一引用适配器层装配契约的地方。事件源映射与
+//! 取材命令分派的业务逻辑住应用层编排（gloss_app::flow::acquire），
+//! 本模块只负责把端口对象交给它、把它返回的闭包装进事件源清单与事件
+//! 线程。
 
 use std::error::Error;
 use std::sync::Arc;
@@ -26,7 +27,9 @@ use gloss_core::config::CACHE_TTL_MAX_SECS;
 use gloss_core::config_handle::ConfigHandle;
 use gloss_core::engine::AiTaskService;
 use gloss_core::log::{info, thread, warn};
-use gloss_core::ports::{AppIcon, DesktopShortcut, PermissionProbe, SecretStore};
+use gloss_core::ports::{
+    AppIcon, DesktopShortcut, InstanceGuard, InstanceRole, PermissionProbe, SecretStore,
+};
 use gloss_platform::bootstrap::{EventHost, EventSink, EventSources, Platform, PlatformPorts};
 
 type StartupResult = Result<(), Box<dyn Error>>;
@@ -35,6 +38,27 @@ static DOCK_ICON_PNG: &[u8] = include_bytes!("../assets/icons/gloss-dock-icon.pn
 
 pub(super) fn connect() -> Result<Platform, Box<dyn Error>> {
     Ok(Platform::connect()?)
+}
+
+pub(super) fn claim_single_instance(guard: &dyn InstanceGuard) -> Result<bool, Box<dyn Error>> {
+    match guard.claim()? {
+        InstanceRole::Primary => Ok(true),
+        InstanceRole::Secondary => {
+            if let Err(err) = guard.activate_primary() {
+                warn!(
+                    thread = thread::UI,
+                    error = ?err,
+                    "primary instance activation request failed, exiting anyway"
+                );
+            } else {
+                info!(
+                    thread = thread::UI,
+                    "another instance is running, settings opening requested there"
+                );
+            }
+            Ok(false)
+        }
+    }
 }
 
 type ConfigWiring = (Arc<ConfigHandle>, Arc<dyn SecretStore>);
@@ -187,6 +211,7 @@ pub(super) fn run_event_loop(
         app_icon,
         desktop_shortcut,
         permission,
+        instance: ports.instance,
     };
     let env = gloss_app::app::AppEnv {
         config,
@@ -220,6 +245,7 @@ pub(super) struct Assembly {
     pub(super) app_icon: Box<dyn AppIcon>,
     pub(super) desktop_shortcut: Box<dyn DesktopShortcut>,
     pub(super) permission: Box<dyn PermissionProbe>,
+    pub(super) instance: Box<dyn InstanceGuard>,
 }
 
 impl Assembly {
@@ -235,9 +261,12 @@ impl Assembly {
             events_tx,
             commands_rx,
         } = halves;
+        let (activation_waker, update_waker) = (waker.clone(), waker.clone());
+        self.instance.on_activate(Box::new(move || {
+            activation_waker.open_settings();
+        }));
         install_app_icon(self.app_icon.as_ref());
         ensure_desktop_shortcut(self.desktop_shortcut.as_ref());
-        let update_waker = waker.clone();
         self.update_handle.install_wake(move || {
             update_waker.wake_settings();
         });
@@ -303,5 +332,64 @@ impl Assembly {
             },
             sources,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use gloss_core::model::GlossError;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct StubGuard {
+        role: Result<InstanceRole, GlossError>,
+        activations: AtomicUsize,
+    }
+
+    impl StubGuard {
+        fn claiming(role: InstanceRole) -> Self {
+            Self {
+                role: Ok(role),
+                activations: AtomicUsize::new(0),
+            }
+        }
+    }
+
+    impl InstanceGuard for StubGuard {
+        fn claim(&self) -> Result<InstanceRole, GlossError> {
+            self.role.clone()
+        }
+
+        fn on_activate(&self, _handler: Box<dyn Fn() + Send>) {}
+
+        fn activate_primary(&self) -> Result<(), GlossError> {
+            self.activations.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn secondary_claim_requests_the_primary_then_reports_a_normal_exit() {
+        let guard = StubGuard::claiming(InstanceRole::Secondary);
+        assert!(!claim_single_instance(&guard).unwrap());
+        assert_eq!(guard.activations.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn primary_claim_keeps_assembling_without_contacting_a_primary() {
+        let guard = StubGuard::claiming(InstanceRole::Primary);
+        assert!(claim_single_instance(&guard).unwrap());
+        assert_eq!(guard.activations.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn claim_error_aborts_startup_before_contacting_a_primary() {
+        let guard = StubGuard {
+            role: Err(GlossError::PlatformUnsupported),
+            activations: AtomicUsize::new(0),
+        };
+        assert!(claim_single_instance(&guard).is_err());
+        assert_eq!(guard.activations.load(Ordering::SeqCst), 0);
     }
 }

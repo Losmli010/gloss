@@ -27,6 +27,10 @@ impl Waker {
     pub fn wake_settings(&self) -> bool {
         self.0.send_event(UserEvent::RedrawSettings).is_ok()
     }
+
+    pub fn open_settings(&self) -> bool {
+        self.0.send_event(UserEvent::OpenSettings).is_ok()
+    }
 }
 
 pub fn run(

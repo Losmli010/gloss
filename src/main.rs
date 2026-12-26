@@ -1,6 +1,6 @@
 //! 桌面应用（Gloss）唯一入口：组装依赖、分发通道端点并启动，不含
-//! 业务逻辑（取材流程住应用层编排）。组装段助手（平台能力装配、配置
-//! 装配、通道分发、预检、事件线程与后台装配）见组装模块。
+//! 业务逻辑（取材流程住应用层编排）。组装段助手（平台能力装配、单实例
+//! 认领、配置装配、通道分发、预检、事件线程与后台装配）见组装模块。
 //!
 //! 系统约束（Windows）：发布构建走窗口子系统，双击与快捷方式拉起不再
 //! 带出终端控制台；开发构建保留控制台，日志的终端半边照常可见（文件
@@ -40,8 +40,11 @@ fn run() -> StartupResult {
     init_logging();
     log::milestone("02_logging");
     let platform = wiring::connect()?;
-    let (config, store) = wiring::load_config(&platform.ports)?;
+    if !wiring::claim_single_instance(platform.ports.instance.as_ref())? {
+        return Ok(());
+    }
     log::milestone("03_config");
+    let (config, store) = wiring::load_config(&platform.ports)?;
     let service = build_service(&config, &store)?;
     log::milestone("04_engine");
     wiring::run_event_loop(platform, config, store, service)

@@ -77,3 +77,13 @@
   架的 `spawn`，两侧 events/mod.rs 逐字相同的 `spawn` 包装随之删除——绑
   定只在装配契约写一份，与“构造体只写一份”的既有口径同向；`run_loop`
   可见性升为 `pub(crate)` 供装配路径解析。
+
+## instance 字段（2026-12-26，Linux 移植 M0-05）
+
+- 新端口 `InstanceGuard` 进端口袋（`Box<dyn InstanceGuard>`，紧随
+  `permission`）：单实例认领是入口专用的装配步骤（平台连接后、配置装配
+  前认领一次），守卫对象随组装态活到应用壳退出（系统（Linux）下连接随守
+  卫存活，持有总线名）。构造仍只做廉价装配（`connect` 只 new 适配器，连
+  接与占名发生在显式 `claim` 时）。
+- 各平台同名镜像（`crate::instance::SystemInstanceGuard`）：系统（Linux）
+  会话总线独占总线名，另两个平台恒为主实例（差异收在各实现模块头）。

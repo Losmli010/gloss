@@ -200,6 +200,9 @@ FAMILY_STEMS: dict[str, str] = {
     # 内存减压端口的两侧实现同名：平台侧按家族前缀登记（与快捷方式装配同形）
     "crates/gloss-platform/src/macos/memory.rs": "macos_memory",
     "crates/gloss-platform/src/windows/memory.rs": "windows_memory",
+    # 单实例认领端口的两侧实现同名：平台侧按家族前缀登记（与内存减压同形）
+    "crates/gloss-platform/src/macos/instance.rs": "macos_instance",
+    "crates/gloss-platform/src/windows/instance.rs": "windows_instance",
     "crates/gloss-platform/src/windows/appearance/mod.rs": "windows_appearance_mod",
     "crates/gloss-platform/src/windows/appearance/icon.rs": "windows_icon",
     # 系统（Linux）移植的骨架批次与另两个平台的同名模块撞名：系统（Linux）
@@ -217,6 +220,9 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/linux/storage/mod.rs": "linux_storage_mod",
     "crates/gloss-platform/src/linux/storage/secret.rs": "linux_storage_secret",
     "crates/gloss-platform/src/linux/x11/mod.rs": "linux_x11_mod",
+    # 单实例认领端口批次与另两个平台的同名模块撞名：系统（Linux）侧按家族
+    # 前缀登记（三平台镜像族各持一套决策口径）
+    "crates/gloss-platform/src/linux/instance.rs": "linux_instance",
     # 剪贴板图片哨兵批次与另两个平台的剪贴板子模块撞名：系统（Linux）侧按
     # 家族前缀登记（三平台镜像族各持一套决策口径）
     "crates/gloss-platform/src/linux/clipboard/mod.rs": "linux_clipboard_mod",

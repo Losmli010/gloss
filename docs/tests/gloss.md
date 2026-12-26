@@ -22,3 +22,11 @@
 | log_dir_falls_back_to_home_dot_gloss | 日志目录回落平台默认根 | 给定无覆盖值，当 `resolve_log_dir`，则返回平台默认根下的 `logs`；系统（macOS）形态为 `<home>/.gloss/logs` | 2026-11-05 |
 | log_dir_is_none_without_override_and_home | 无覆盖无默认根时放弃文件日志 | 给定覆盖值与平台默认根均缺失，当 `resolve_log_dir`，则返回 `None` | 2026-11-05 |
 | log_dir_empty_override_falls_back_to_home | 空串覆盖视同未设置 | 给定 `GLOSS_LOG_DIR` 为空串，当 `resolve_log_dir`，则回落平台默认根下的 `logs`；系统（macOS）形态为 `<home>/.gloss/logs` | 2026-11-05 |
+
+### `src/wiring.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| secondary_claim_requests_the_primary_then_reports_a_normal_exit | 副实例认领请求主实例现身并报正常退出 | 给定认领答复为副实例的可指定角色桩，当认领流程收口，则主实例现身请求恰发生一次且结论为不继续装配（正常退出路径） | 2026-12-26 |
+| primary_claim_keeps_assembling_without_contacting_a_primary | 主实例认领继续装配且不触现身请求 | 给定认领答复为主实例的可指定角色桩，当认领流程收口，则结论为继续装配且现身请求计数为零 | 2026-12-26 |
+| claim_error_aborts_startup_before_contacting_a_primary | 认领错误按启动硬错误上抛 | 给定认领答复为错误的可指定角色桩，当认领流程收口，则错误原样上抛且现身请求计数为零（报错退出而非带病运行） | 2026-12-26 |
