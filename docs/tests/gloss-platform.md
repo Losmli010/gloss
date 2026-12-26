@@ -215,8 +215,8 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| entry_text_carries_type_name_exec_icon_and_wm_class | 桌面项正文五行齐备 | 给定可执行文件路径与图标值，当 `entry_text`，则正文以桌面项头起，类型行、名行、目标行、图标行与窗口类标识行五行依序在场，名行取打包名 `Gloss`，窗口类标识行取类名常量 | 2026-12-26 |
-| paths_with_separators_are_quoted_and_escaped | 路径按桌面项引用规则转义 | 给定无特殊字符、含空白、含引号与含反斜杠四例路径，当 `quoted`，则无特殊字符原样，其余包引号且引号与反斜杠反斜杠转义 | 2026-12-26 |
+| entry_text_carries_type_name_exec_icon_and_wm_class | 桌面项正文五行齐备 | 给定可执行文件路径与图标值，当 `entry_text`，则正文以桌面项头起，类型行、名行、目标行、图标行与窗口类标识行五行依序在场，名行取打包名 `Gloss`，目标行取整体引用的路径，窗口类标识行取类名常量 | 2026-12-26 |
+| exec_paths_are_quoted_whole_and_escape_the_four_escapable_characters | 目标路径整体双引号包裹并转义四个可转义字符 | 给定普通路径与含空白、撇号、与号、括号、双引号、反斜杠、美元符、反引号八例保留字符路径，当 `quoted`，则一律整体双引号包裹，且双引号、反斜杠、美元符与反引号四字符反斜杠转义、其余保留字符字面保留 | 2026-12-26 |
 | icon_value_falls_back_to_the_theme_name_when_the_png_is_missing | 图标缺席退主题图标名 | 给定同目录位图（PNG）缺席与在场两态，当 `icon_value`，则缺席取主题图标名、在场取位图绝对路径 | 2026-12-26 |
 | write_entry_creates_the_file_then_stays_quiet_and_follows_moves | 入口幂等三态：首写、同文静默、换文跟随 | 给定临时目录中的应用入口路径，当依次首写、同文重写与换文重写，则首写落盘、同文重写静默且内容不变、换文重写跟随新文，且目录无临时文件残留 | 2026-12-26 |
 

@@ -4,10 +4,14 @@
 //! 启动幂等重建一份桌面项文件，目标与图标都取当前可执行文件——应用原位
 //! 更新后路径不变，入口自然保持有效；可执行文件被挪动或更新换位后，重建
 //! 让入口始终跟随实际位置，省去旧入口的读回比对——内容相同则不落盘，
-//! 原子换名写入（临时文件加改名）。窗口类标识（StartupWMClass）与界面
-//! 窗口的类名一致，启动器据此把运行中的窗口归到本入口。图标指向与可执行
-//! 文件同目录的位图（PNG），文件缺席时退回主题图标名，交给桌面主题解析。
-//! 入口名取打包名（Gloss），失败只向调用方报错（降级路径），不阻断启动。
+//! 原子换名写入（临时文件加改名）。目标行按桌面项引用规则整体双引号包裹，
+//! 双引号内转义四个可转义字符——反斜杠、双引号、美元符与反引号；含保留
+//! 字符的路径（撇号、与号、括号等）随整体引用一并安全。窗口类标识
+//! （StartupWMClass）与界面窗口的类名一致，启动器据此把运行中的窗口归到
+//! 本入口；类名常量经模块面公开导出，浮层批次显式设窗口类名时消费这一份
+//! 单源。图标指向与可执行文件同目录的位图（PNG），文件缺席时退回主题
+//! 图标名，交给桌面主题解析。入口名取打包名（Gloss），失败只向调用方
+//! 报错（降级路径），不阻断启动。
 
 use std::env;
 use std::fs;
@@ -19,7 +23,7 @@ use gloss_core::ports::DesktopShortcut;
 const ENTRY_FILE_NAME: &str = "gloss.desktop";
 const APP_DIR_NAME: &str = "applications";
 const ENTRY_NAME: &str = "Gloss";
-const WM_CLASS: &str = "gloss";
+pub const WM_CLASS: &str = "gloss";
 const ICON_FILE_NAME: &str = "gloss.png";
 const THEME_ICON_NAME: &str = "gloss";
 
@@ -54,13 +58,11 @@ fn entry_text(exe: &str, icon: &str) -> String {
 }
 
 fn quoted(path: &str) -> String {
-    let needs_quotes = path
-        .chars()
-        .any(|c| c.is_whitespace() || matches!(c, '"' | '\\'));
-    if !needs_quotes {
-        return path.to_owned();
-    }
-    let escaped = path.replace('\\', "\\\\").replace('"', "\\\"");
+    let escaped = path
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('$', "\\$")
+        .replace('`', "\\`");
     format!("\"{escaped}\"")
 }
 
@@ -107,17 +109,28 @@ mod tests {
         assert!(text.starts_with("[Desktop Entry]\n"), "got: {text:?}");
         assert!(text.contains("Type=Application\n"));
         assert!(text.contains("Name=Gloss\n"));
-        assert!(text.contains("Exec=/opt/gloss/gloss\n"), "got: {text:?}");
+        assert!(
+            text.contains("Exec=\"/opt/gloss/gloss\"\n"),
+            "got: {text:?}"
+        );
         assert!(text.contains("Icon=/opt/gloss/gloss.png\n"));
         assert!(text.ends_with("StartupWMClass=gloss\n"));
     }
 
     #[test]
-    fn paths_with_separators_are_quoted_and_escaped() {
-        assert_eq!(quoted("/opt/gloss/gloss"), "/opt/gloss/gloss");
+    fn exec_paths_are_quoted_whole_and_escape_the_four_escapable_characters() {
+        assert_eq!(quoted("/opt/gloss/gloss"), "\"/opt/gloss/gloss\"");
         assert_eq!(quoted("/opt/my apps/gloss"), "\"/opt/my apps/gloss\"");
+        assert_eq!(
+            quoted("/home/o'brien/apps/gloss"),
+            "\"/home/o'brien/apps/gloss\""
+        );
+        assert_eq!(quoted("/opt/a&b/gloss"), "\"/opt/a&b/gloss\"");
+        assert_eq!(quoted("/opt/app(2)/gloss"), "\"/opt/app(2)/gloss\"");
         assert_eq!(quoted("/opt/a\"b/gloss"), "\"/opt/a\\\"b/gloss\"");
         assert_eq!(quoted("/opt/a\\b/gloss"), "\"/opt/a\\\\b/gloss\"");
+        assert_eq!(quoted("/opt/a$b/gloss"), "\"/opt/a\\$b/gloss\"");
+        assert_eq!(quoted("/opt/a`b/gloss"), "\"/opt/a\\`b/gloss\"");
     }
 
     #[test]
