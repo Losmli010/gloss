@@ -16,7 +16,8 @@
 //! （finish_reason）仅供诊断，不承载行为。
 //!
 //! 平台能力端口：选区手势源、选区文本取材、剪贴板监视、剪贴板图片取材、
-//! 剪贴板文本写入、应用菜单装配、权限预检与引导、桌面入口装配、内存减压。
+//! 剪贴板文本写入、应用菜单装配、权限预检与引导、桌面入口装配、内存减压、
+//! 单实例认领。
 //! 轮询型端口（手势源、
 //! 文本取材、监视、图片取材）按“一次装配、单线程消费”的形状声明，方法
 //! 带内部状态故取可变接收者，装配句柄把它们按值移交事件线程；文本取材
@@ -24,6 +25,9 @@
 //! （还原收尾是可执行的收尾动作，读取方不感知其内部形态，不跨线程）。
 //! 权限引导监视以节流轮询闭包移交，闭包跨入事件线程须可发送，轮询返回
 //! 真即授权达成。内存减压是一次性通知（浮层收起即触发），无轮询形状。
+//! 单实例认领是一次性判定的形状：认领定角色（主实例继续装配，副实例
+//! 请求主实例现身随后正常退出），主实例再登记激活回调，回调只做一次
+//! 投递，跨线程边界由可发送界承载。
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -158,4 +162,16 @@ pub trait PermissionProbe: Send + Sync {
 
 pub trait MemoryRelief: Send + Sync {
     fn relieve(&self);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstanceRole {
+    Primary,
+    Secondary,
+}
+
+pub trait InstanceGuard: Send + Sync {
+    fn claim(&self) -> Result<InstanceRole, GlossError>;
+    fn on_activate(&self, handler: Box<dyn Fn() + Send>);
+    fn activate_primary(&self) -> Result<(), GlossError>;
 }

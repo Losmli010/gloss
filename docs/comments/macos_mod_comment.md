@@ -12,3 +12,8 @@
 ## shortcut 子模块（2026-11-10，Windows 移植 P3b 后续）
 
 - 新增恒无操作的桌面入口装配镜像（`shortcut`）：只为装配句柄的平台镜像形状补位，见 macos_shortcut 记录。
+
+## instance 子模块（2026-12-26，Linux 移植 M0-05）
+
+- 新增恒为主实例的单实例认领占位（`instance`）：只为装配句柄的三平台同形
+  契约补位，见 macos_instance 记录。

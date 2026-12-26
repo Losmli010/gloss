@@ -14,6 +14,7 @@ pub mod appearance;
 pub mod clipboard;
 pub mod events;
 pub(crate) mod ffi;
+pub mod instance;
 pub mod locale;
 pub mod memory;
 pub mod menu;

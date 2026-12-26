@@ -197,6 +197,15 @@
 | loop_panicking_handler_does_not_kill_thread | 命令处理器恐慌不杀线程 | 给定首命令即恐慌的处理器，当连发两命令，则线程存活且第二条事件照常回传 | 2026-12-25 |
 | loop_panicking_source_does_not_kill_thread | 事件源恐慌不杀线程 | 给定首拍即恐慌后自愈的事件源，当下拍产出事件，则线程存活且事件照常转发 | 2026-12-25 |
 
+### `crates/gloss-platform/src/linux/instance.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_dead_or_missing_session_bus_degrades_to_primary | 会话总线不可用降级主实例且不持连接 | 给定死对端内存流构造器与缺构造器两态，当 `claim_on`，则一律判主实例且不持会话连接（降级路径起得来、不协调，失败上抛与误判副实例都被拦下） | 2026-12-26 |
+| non_queued_replies_decide_the_role | 不排队占名答复映射角色 | 给定不排队占名的四种答复（取到主属主、已是属主、名已被占、排队中），当答复映射，则前两者判主实例、后两者判副实例（宁可多退一次，不并存） | 2026-12-26 |
+| a_registered_handler_runs_on_activation | 登记的激活回调在激活分发时执行 | 给定留空位后登记的回调槽，当激活方法被调用，则登记的回调恰执行一次（激活服务形状：认领时挂对象、登记时填回调，不经总线的分发半边） | 2026-12-26 |
+| instance_roles_round_trip_on_real_session_bus | 真总线主副角色与激活回程 | 给定真会话总线上先后认领的两守卫（带测试后缀总线名），当首者登记回调、次者请求现身，则角色呈主副两态且首者回调被触发——需会话总线在场的开发机或人工清单执行（带 `--ignored` 标记，不进持续集成） | 2026-12-26 |
+
 ### `crates/gloss-platform/src/linux/locale.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -293,6 +302,12 @@
 | --- | --- | --- | --- |
 | keyboard_events_are_never_subscribed | 键盘事件永不订阅 | 给定生产订阅掩码与 `classify`，当断言，则只有左键按下、抬起两位、键盘、滚轮、`flags` 各位不置（回归护栏） | 2026-09-19 |
 | spawn_resolves_synchronously_and_startup_failure_stays_off_the_flag | `tap` 启动同步可知且失败不置运行中标志 | 给定真实 `tap` 启动（结果随测试机授权而异），当 `spawn` 返回，则立即返回且启动失败不经 `degraded` 标志表达（标志只属运行中失效） | 2026-10-06 |
+
+### `crates/gloss-platform/src/macos/instance.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| claim_reports_primary_without_activation_path | 占位守卫恒为主实例且激活面无操作 | 给定恒为主实例的守卫，当认领、登记激活回调并请求现身，则认领恒返回主实例、两调用如实返回成功（占位契约：副实例不存在，真实单实例属显式非目标） | 2026-12-26 |
 
 ### `crates/gloss-platform/src/macos/ffi/carbon.rs`
 
@@ -401,6 +416,12 @@
 | --- | --- | --- | --- |
 | hook_spawn_resolves_synchronously_and_startup_failure_stays_off_the_flag | 建立同步握手且启动失败不复位降级标志 | 当 `MouseSource::spawn`，则同步返回且降级标志为假（真机装真实钩子，随测试进程消亡） | 2026-11-06 |
 | hook_mouse_messages_are_the_only_subscription | 订阅面只有左键按下释放 | 给定键盘、移动、右键与未知消息号，当按消息号分类，则仅左键按下释放有分类、其余为空 | 2026-11-06 |
+
+### `crates/gloss-platform/src/windows/instance.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| claim_reports_primary_and_skips_activation_path | 占位守卫恒为主实例且激活面无操作 | 给定恒为主实例的守卫，当认领、登记激活回调并请求现身，则认领恒返回主实例、两调用如实返回成功（占位契约：首版暂不做真实单实例） | 2026-12-26 |
 
 ### `crates/gloss-platform/src/windows/ffi/board.rs`
 

@@ -31,8 +31,8 @@ use crossbeam_channel::{Receiver, Sender};
 use gloss_core::model::{GlossError, Locale};
 use gloss_core::ports::{
     AppIcon, ClipboardImageReader, ClipboardWatcher, ClipboardWriter, ConfigStore, DesktopShortcut,
-    MemoryRelief, MenuController, PermissionProbe, SceneProbe, SecretStore, SelectionGestureSource,
-    TextAcquirer,
+    InstanceGuard, MemoryRelief, MenuController, PermissionProbe, SceneProbe, SecretStore,
+    SelectionGestureSource, TextAcquirer,
 };
 
 pub use crate::events::{EventSink, EventSources};
@@ -53,6 +53,7 @@ pub struct PlatformPorts {
     pub clipboard: Box<dyn ClipboardWriter>,
     pub memory_relief: Box<dyn MemoryRelief>,
     pub permission: Box<dyn PermissionProbe>,
+    pub instance: Box<dyn InstanceGuard>,
 }
 
 pub struct EventHost {
@@ -82,6 +83,7 @@ impl Platform {
                 clipboard: Box::new(crate::common::clipboard::SystemClipboardWriter),
                 memory_relief: Box::new(crate::memory::SystemMemoryRelief),
                 permission: Box::new(crate::permissions::SystemPermissionProbe),
+                instance: Box::new(crate::instance::SystemInstanceGuard::default()),
             },
             host: EventHost {
                 gesture: None,

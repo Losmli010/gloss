@@ -7,7 +7,8 @@
 //! 针落为活动窗口进程查询，剪贴板图片哨兵与取材落为选区传输绑定：归属
 //! 通知累计数作变更计数，目标清单有图判定，图片目标（image/png）直取；
 //! 应用菜单落为托盘菜单，与系统（Windows）恰好同形，实现住托盘族
-//! （tray），本目录同名模块只留别名。全部系统访
+//! （tray），本目录同名模块只留别名；单实例认领落为会话总线独占总线名。
+//! 全部系统访
 //! 问经纯本语言（Rust）协议库（X11/D-Bus），本目录零手写外部函数接口、
 //! 零不安全块；协议底座（x11）只懂协议（连接、原子名、超时与尺寸上限），
 //! 其余模块只做绑定。会话分档（X11/Wayland）的判定与提供方选择不出本目
@@ -19,6 +20,7 @@ mod x11;
 pub mod appearance;
 pub mod clipboard;
 pub mod events;
+pub mod instance;
 pub mod locale;
 pub mod memory;
 pub mod menu;
