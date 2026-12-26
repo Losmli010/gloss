@@ -172,6 +172,21 @@
 | sink_send_tolerates_closed_receivers | `sink` 容忍关闭的接收端 | 给定接收端已关闭的 `sink`，当发送，则返回 `false` 不 `panic` | 2026-11-07 |
 | successful_send_wakes_main_thread | 发送成功唤醒主线程 | 给定主线程在事件循环等待，当发送成功，则唤醒回调被触发；发送失败不唤醒 | 2026-11-07 |
 
+### `crates/gloss-platform/src/linux/clipboard/image.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| the_observed_board_is_delivered_through_the_shared_pipeline | 观察到的板上图片经共享归一化管线解出像素 | 给定内存流宿主上共享哨兵已观察到的一次图片复制，假显示服务预置两像素见方的便携式网络图形（PNG），当共享读取器读一次，则读到的字节经共享管线解码为两像素见方的红绿蓝透明像素 | 2026-12-26 |
+| a_board_that_moved_on_after_the_observation_is_dropped_as_a_race | 观察后再来一次复制即竞态读空不交旧图 | 给定共享哨兵在累计数前进前已记录观察而假显示服务随后再次占归属（计数现值前进），当共享读取器读一次，则返回空读取（计数现值与观察记录不一致即竞态） | 2026-12-26 |
+| an_incr_board_fails_the_read_as_unavailable | 大块传输交付判图片不可用 | 给定共享哨兵已观察到图片复制而目标交付被假显示服务编排为大块传输（INCR）应答，当共享读取器读一次，则上抛图片不可用错误形态 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/clipboard/watch.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| an_image_copy_fires_once_and_stays_quiet_without_a_change | 一次图片复制恰发一次观察 | 给定构造即武装的共享哨兵，内存流宿主上假显示服务预置含图片目标的目标清单并占归属，当轮询，则产出恰一个观察事件且随后无变化时不重发 | 2026-12-26 |
+| a_text_write_is_consumed_without_firing | 无图清单的归属变化不触发 | 给定构造即武装的共享哨兵，假显示服务预置纯文本目标清单并占归属，当轮询，则无观察事件（计数前进被有图判定消费） | 2026-12-26 |
+
 ### `crates/gloss-platform/src/linux/events/mod.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -234,6 +249,21 @@
 | --- | --- | --- | --- |
 | first_u32_reads_the_leading_four_bytes_in_native_order | 四字节取值按本机字节序取首值 | 给定本机字节序编码的无符号三十二位整数及其双份拼接字节，当 `first_u32`，则各取到首份整数值 | 2026-12-26 |
 | absent_or_misshapen_values_read_as_absent | 空与残值读作缺席 | 给定空字节与三字节残值，当 `first_u32`，则一律返回缺席（探针按无事实放行的输入面） | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/x11/selection.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| assembly_completes_the_handshake_and_resolves_the_selection_atoms | 内存流握手装配成功且原子对齐 | 给定套接字对内存双工流上的假显示服务，当装配选区宿主并以假服务预置含图片目标的目标清单做一次有图判定与一次归属累计读数，则判定为真且累计读数为零（握手、原子登记与窗口装配全部成立） | 2026-12-26 |
+| every_ownership_claim_advances_the_cumulative_count | 每次占归属恰计一条 | 给定装配好的选区宿主，当假显示服务同窗口连续两次占归属再放弃归属，则累计读数依次为二与三（同窗口重复占归属与放弃归属各计一条，对应实测记录 S8） | 2026-12-26 |
+| has_image_follows_the_targets_list_membership | 有图判定跟随目标清单成员 | 给定假显示服务预置含图片目标、不含图片目标与拒绝应答三种清单形态，当各做一次有图判定，则依次为真、假与假 | 2026-12-26 |
+| targets_beyond_one_reply_are_not_an_image | 清单超单次回复上限判无图 | 给定假显示服务预置带剩余字节数的目标清单，当有图判定，则为假（清单不完整不作图像依据） | 2026-12-26 |
+| a_png_round_trip_returns_the_preset_bytes | 图片目标往返取回预置字节 | 给定假显示服务预置两像素见方的便携式网络图形（PNG）字节，当按共享读等待预算读一次图片目标，则返回预置的原字节 | 2026-12-26 |
+| an_incr_reply_is_judged_unavailable | 大块传输（INCR）应答判图片不可用 | 给定假显示服务把图片目标应答编排为大块传输（INCR），当读一次图片目标，则上抛图片不可用错误形态（不做分块续传） | 2026-12-26 |
+| a_property_beyond_one_reply_is_judged_unavailable | 超单次回复上限的属性判图片不可用 | 给定假显示服务把图片目标应答编排为带剩余字节数的截断属性，当读一次图片目标，则上抛图片不可用错误形态 | 2026-12-26 |
+| a_refused_or_empty_target_delivers_nothing | 属主拒绝与空属性判交付不出 | 给定假显示服务对图片目标拒绝应答与预置空属性两态，当各读一次图片目标，则一律返回空读取（共享层留警告痕的交付不出路） | 2026-12-26 |
+| a_silent_owner_exhausts_the_wait_budget | 无应答属主耗尽等待预算 | 给定假显示服务对图片目标不应答且等待预算取零，当读一次图片目标，则预算即耗尽并返回空读取（等待节奏不进计时断言） | 2026-12-26 |
+| atom_lists_parse_native_order_words | 清单字节按本机字节序切词 | 给定本机字节序编码的两个词与三字节残值，当解析清单，则前者得两词、后者残词丢弃得空 | 2026-12-26 |
 
 ### `crates/gloss-platform/src/macos/appearance/icon.rs`
 

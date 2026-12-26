@@ -52,7 +52,9 @@ pub use windows::{
 };
 
 #[cfg(target_os = "linux")]
-pub use linux::{appearance, events, locale, memory, permissions, scene, shortcut, storage};
+pub use linux::{
+    appearance, clipboard, events, locale, memory, permissions, scene, shortcut, storage,
+};
 
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) mod live_test_support {

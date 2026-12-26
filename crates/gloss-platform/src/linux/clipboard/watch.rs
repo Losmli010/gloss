@@ -1,0 +1,78 @@
+//! 剪贴板图片哨兵源的平台绑定：把共享哨兵形状（平台中立共享层）绑定到
+//! 系统（Linux）原语。
+//!
+//! 共享形状（基线武装、查询节流与取材轮次的计数归因）住平台中立共享层
+//! （common）；本模块只提供“读变更计数”与“是否有图”两个原语闭包——
+//! 变更计数是修复扩展（XFixes）归属通知的累计数，有图判定读目标清单
+//! （TARGETS），同一应用连续两次复制同样能触发（实测记录 S8）——并把哨
+//! 兵实现核心层
+//! 剪贴板监视端口（轮询产出契约观察事件）。构造时读一次累计数记基线：
+//! 启动时的既有剪贴板内容不触发；连接缺席时基线缺失，哨兵在首次轮询就地
+//! 武装，语义不变。真机人工测试（写真实剪贴板观察哨兵与取材读取器）留在
+//! 平台侧。
+
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Instant;
+
+use gloss_core::ports::{ClipboardImageObserved, ClipboardWatcher};
+
+pub use crate::common::clipboard_watch::{
+    ClipboardWatchSource, PasteboardImageObserved, PasteboardObserver, RoundWrites, WatchRoundFlag,
+};
+
+use super::{clipboard_change_count, clipboard_has_image};
+
+impl ClipboardWatchSource {
+    pub fn new(enabled: Arc<AtomicBool>) -> Self {
+        Self::arm(enabled, clipboard_change_count)
+    }
+}
+
+impl ClipboardWatcher for ClipboardWatchSource {
+    fn poll(&mut self) -> Vec<ClipboardImageObserved> {
+        self.poll_at(Instant::now(), clipboard_change_count, clipboard_has_image)
+            .into_iter()
+            .map(|_| ClipboardImageObserved)
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    use gloss_core::ports::ClipboardWatcher as _;
+
+    use super::*;
+    use crate::linux::x11::selection::tests_harness::install_connected_host;
+
+    #[test]
+    fn an_image_copy_fires_once_and_stays_quiet_without_a_change() {
+        let installed = install_connected_host();
+        let mut watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(true)));
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim(0x2222);
+        let events = watch.poll();
+        assert_eq!(events.len(), 1, "the image write must be observed once");
+        assert!(
+            watch.poll().is_empty(),
+            "no further observation without a change"
+        );
+    }
+
+    #[test]
+    fn a_text_write_is_consumed_without_firing() {
+        let installed = install_connected_host();
+        let mut watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(true)));
+        installed.server.stage_targets(&[0x0777]);
+        installed.server.claim(0x8888);
+        assert!(
+            watch.poll().is_empty(),
+            "a text-only board is not an image copy"
+        );
+    }
+}

@@ -4,8 +4,8 @@
 //! 属性（_NET_ACTIVE_WINDOW）与目标窗口的进程号属性（_NET_WM_PID）、
 //! 原子名集中在这里；其余模块只做绑定。连接走纯本语言（Rust）实现，零
 //! 手写外部函数接口、零不安全块。取值都是定长单值属性读，不做批量传输；
-//! 后续取材链路（选区传输、注入与事件订阅）随批次落在本目录，协议常数
-//! 不散落。
+//! 剪贴板选区传输（选区原子名、等待超时与尺寸上限）住选区传输模块
+//! （selection），注入与事件订阅随后续批次落在本目录，协议常数不散落。
 //!
 //! 长度为四字节的取值按本机字节序解析成无符号三十二位整数；属性缺席、
 //! 取值形态不符（空、非整四字节）都返回缺席，调用方按“无事实”处理——
@@ -15,6 +15,8 @@ use gloss_core::model::GlossError;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
 use x11rb::rust_connection::RustConnection;
+
+pub(crate) mod selection;
 
 const ACTIVE_WINDOW_ATOM: &str = "_NET_ACTIVE_WINDOW";
 const WM_PID_ATOM: &str = "_NET_WM_PID";

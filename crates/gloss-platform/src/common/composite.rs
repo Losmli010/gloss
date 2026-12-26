@@ -28,6 +28,9 @@
 //! 产物与收尾分离：兜底轮的恢复写盘与写盘归因随读取结果拆分移交恢复收尾
 //! 结构（核心层文本收尾契约），调用方在取材产物上抛（弹窗链路启动）之后
 //! 收口——恢复不挡在弹窗前。
+//!
+//! 读等待预算对三个平台的绑定侧单源开放（技术决策 T10）：远端读取设界的
+//! 等待超时一律复用本模块的预算常量，各平台不另设同义常量。
 
 use std::time::Duration;
 use std::time::Instant;
@@ -36,7 +39,7 @@ use gloss_core::log::{info, thread};
 use gloss_core::model::GlossError;
 use gloss_core::ports::{TextRead, TextSettle};
 
-const READ_WAIT_BUDGET: Duration = Duration::from_millis(700);
+pub(crate) const READ_WAIT_BUDGET: Duration = Duration::from_millis(700);
 
 const EMPTY_SETTLE_SCHEDULE_MS: [u64; 3] = [25, 75, 150];
 

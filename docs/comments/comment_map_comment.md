@@ -39,3 +39,13 @@
   同策按家族前缀登记（linux_locale、linux_scene、linux_shortcut、
   linux_storage_mod、linux_storage_secret、linux_x11_mod），三平台镜像族
   各持一套决策口径。
+
+## 剪贴板图片哨兵批次的家族前缀（2026-12-26，Linux 移植 M0-03）
+
+- 系统（Linux）目录补剪贴板三件（clipboard/mod、clipboard/watch、
+  clipboard/image）与协议底座的选区传输件（x11/selection）：前三个与另
+  两个平台的剪贴板子模块撞名，选区传输件与核心层选区剪贴板件、系统
+  （macOS）选区剪贴板件撞名（裸名 selection 的取用面另有归属），照骨架
+  与端口批次的同策按家族前缀登记（linux_clipboard_mod、
+  linux_clipboard_watch、linux_clipboard_image、linux_x11_selection）。
+  建档命令对未登记的新文件按裸名派生撞名记录，先登记映射再建档。
