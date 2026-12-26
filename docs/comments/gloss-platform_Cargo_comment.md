@@ -109,3 +109,13 @@
 
 - `directories` 与 `toml`：文档半边与系统（macOS）同源所需（目录定位与 TOML 序列化），从系统（macOS）专属节复制同版本声明到系统（Windows）节——两目标各自编译存储半边。
 - `windows` 特性增补 `Win32_Security_Credentials`（凭据管理器）与 `Win32_UI_Shell`（外壳链接与已知目录）：特性面按用到的接口域显式列出的口径不变。
+
+## 密钥服务与 X11 协议底座进系统（Linux）节（2026-12-26，Linux 移植 M0-02）
+
+- `secret-service`：密钥存储的密钥服务客户端，阻塞接口承接密钥底层读写删
+  接口；运行时选异步输入输出栈（async-io）、加密选纯本语言加密档
+  （crypto-rust），避开托卡姆（tokio）与 OpenSSL；发布线与托盘库后续
+  经 ksni 特性带进的会话总线库（zbus 5）主版本配套，合入时已验证依赖
+  树会话总线单版本。
+- `x11rb`：X11 协议底座（场景探针的活动窗口查询先行），纯 Rust 连接，
+  不开跨语言绑定档（allow-unsafe-code）；扩展特性随取材链路批次按需追加。

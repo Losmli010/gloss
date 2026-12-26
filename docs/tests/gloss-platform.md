@@ -182,6 +182,25 @@
 | loop_panicking_handler_does_not_kill_thread | 命令处理器恐慌不杀线程 | 给定首命令即恐慌的处理器，当连发两命令，则线程存活且第二条事件照常回传 | 2026-12-25 |
 | loop_panicking_source_does_not_kill_thread | 事件源恐慌不杀线程 | 给定首拍即恐慌后自愈的事件源，当下拍产出事件，则线程存活且事件照常转发 | 2026-12-25 |
 
+### `crates/gloss-platform/src/linux/locale.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| lc_messages_overrides_lang | 消息语言标记压过基础语言标记 | 给定消息语言标记 `zh_CN.UTF-8` 与基础语言标记 `en_US.UTF-8` 两路取值，当 `preferred_language`，则取消息语言标记剥后缀的 `zh_CN`，档位映射落中文档位 | 2026-12-26 |
+| lang_applies_when_lc_messages_is_missing | 基础语言标记兜底 | 给定消息语言标记缺席而基础语言标记在场 `zh_CN.UTF-8`，当 `preferred_language`，则取基础语言标记剥后缀的 `zh_CN` | 2026-12-26 |
+| lc_all_overrides_both_other_sources | 整体覆盖标记压过其余两路 | 给定整体覆盖标记 `ja_JP.UTF-8`、消息语言标记 `zh_CN` 与基础语言标记 `en_US` 三路取值，当 `preferred_language`，则取整体覆盖标记剥后缀的 `ja_JP` | 2026-12-26 |
+| empty_values_are_treated_as_unset | 空串按缺席处理 | 给定含空串的取值组，当 `preferred_language`，则空串一路被跳过落到下一路、三路全空返回缺席 | 2026-12-26 |
+| encoding_and_modifier_suffixes_are_stripped | 编码与修饰后缀剥除 | 给定带编码后缀 `zh_CN.UTF-8` 与修饰后缀 `zh_CN@pinyin` 的取值，当 `preferred_language`，则各取语言标识 `zh_CN` | 2026-12-26 |
+| bare_language_codes_pass_through_unmapped | 裸语言代码原样通过 | 给定裸语言代码 `zh` 一路在场，当 `preferred_language`，则原样返回不剥不改 | 2026-12-26 |
+| missing_or_non_language_names_fall_to_the_english_locale | 非语言标识与全缺回落英文档位 | 给定非语言标识 `C` 与 `POSIX`、三路全缺两组入参，当映射进共享层档位映射，则一律落英文档位 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/scene.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| proc_image_name_survives_full_path_extraction | 可执行文件路径取末段去扩展名 | 给定正斜杠整路径、深层整路径、裸名、多点文件名与尾分隔符路径五例，当 `image_name`，则依次取到文件名与去扩展名进程名、尾分隔符返回空 | 2026-12-26 |
+| scene_probe_facts_have_secure_input_off_and_optional_front_app | 探针快照安全输入恒关且前台应用可缺席 | 当读一次场景事实，则安全输入态恒为假，报告出的前台应用（如在场）至少带一个可用标识 | 2026-12-26 |
+
 ### `crates/gloss-platform/src/linux/session.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -191,6 +210,30 @@
 | a_wayland_session_type_with_a_display_maps_to_the_wayland_tier | Wayland 会话类型加显示服务判 Wayland 档 | 给定会话类型取 Wayland 且显示服务在场的判定入参，当 `detect`，则判 Wayland 档 | 2026-12-25 |
 | a_wayland_session_type_without_a_display_is_unsupported | Wayland 会话类型而显示服务缺席判不支持 | 给定会话类型取 Wayland 且显示服务缺席的判定入参，当 `detect`，则判不支持 | 2026-12-25 |
 | unrecognized_session_kinds_fall_to_unsupported | 其余形态判不支持 | 给定未声明会话类型且无显示服务、未知会话类型（`tty`）与空串三种判定入参，当 `detect`，则一律判不支持 | 2026-12-25 |
+
+### `crates/gloss-platform/src/linux/shortcut.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| entry_text_carries_type_name_exec_icon_and_wm_class | 桌面项正文五行齐备 | 给定可执行文件路径与图标值，当 `entry_text`，则正文以桌面项头起，类型行、名行、目标行、图标行与窗口类标识行五行依序在场，名行取打包名 `Gloss`，窗口类标识行取类名常量 | 2026-12-26 |
+| paths_with_separators_are_quoted_and_escaped | 路径按桌面项引用规则转义 | 给定无特殊字符、含空白、含引号与含反斜杠四例路径，当 `quoted`，则无特殊字符原样，其余包引号且引号与反斜杠反斜杠转义 | 2026-12-26 |
+| icon_value_falls_back_to_the_theme_name_when_the_png_is_missing | 图标缺席退主题图标名 | 给定同目录位图（PNG）缺席与在场两态，当 `icon_value`，则缺席取主题图标名、在场取位图绝对路径 | 2026-12-26 |
+| write_entry_creates_the_file_then_stays_quiet_and_follows_moves | 入口幂等三态：首写、同文静默、换文跟随 | 给定临时目录中的应用入口路径，当依次首写、同文重写与换文重写，则首写落盘、同文重写静默且内容不变、换文重写跟随新文，且目录无临时文件残留 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/storage/secret.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| entry_attributes_carry_service_account_and_schema | 条目属性三路齐备 | 给定测试服务名与键名，当 `entry_attributes`，则属性含服务名、账户名与通用模式标记三路且恰三路（检索键与写入键同源） | 2026-12-26 |
+| decode_round_trips_utf8_and_rejects_other_bytes_without_echoing_them | 解码回环且错误文本不回显字节 | 给定合法编码字节与非法字节两例，当 `decode`，则前者原样回环，后者上抛配置错误形态且错误文本不含原始字节（密钥红线） | 2026-12-26 |
+| secret_round_trip_on_real_service | 真库密钥往返 | 给定测试服务名与测试键的真实密钥服务（Secret Service），当前置删除、读空、写、读回、覆盖写、读回新值、删除、读空八步，则步步如实——需会话总线在场的开发机或人工清单执行（带 `--ignored` 标记，不进持续集成） | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/x11/mod.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| first_u32_reads_the_leading_four_bytes_in_native_order | 四字节取值按本机字节序取首值 | 给定本机字节序编码的无符号三十二位整数及其双份拼接字节，当 `first_u32`，则各取到首份整数值 | 2026-12-26 |
+| absent_or_misshapen_values_read_as_absent | 空与残值读作缺席 | 给定空字节与三字节残值，当 `first_u32`，则一律返回缺席（探针按无事实放行的输入面） | 2026-12-26 |
 
 ### `crates/gloss-platform/src/macos/appearance/icon.rs`
 
