@@ -260,10 +260,24 @@ fn anchor_and_phonetic_faces_match_the_migrated_judgment_tables() {
 fn bare_terms_registry_keeps_the_word_with_its_reason() {
     assert_eq!(
         mappings("bare_terms"),
-        BTreeMap::from([(
-            "JSON".to_owned(),
-            "JS 对象表示法译名不通行，通行写法即英文原词；2026-11 登记".to_owned()
-        )])
+        BTreeMap::from([
+            (
+                "JSON".to_owned(),
+                "JS 对象表示法译名不通行，通行写法即英文原词；2026-11 登记".to_owned()
+            ),
+            (
+                "Wayland".to_owned(),
+                "显示服务协议与其合成器家族名，无通行中文译名；2026-12-25 登记（Linux 移植批次）".to_owned()
+            ),
+            (
+                "X11".to_owned(),
+                "X 窗口系统第 11 版协议的通行写法即原词，无通行中文译名；2026-12-25 登记（Linux 移植批次）".to_owned()
+            ),
+            (
+                "XWayland".to_owned(),
+                "Wayland 会话承载 X11 客户端的兼容层名，无通行中文译名；2026-12-25 登记（Linux 移植批次）".to_owned()
+            ),
+        ])
     );
 }
 

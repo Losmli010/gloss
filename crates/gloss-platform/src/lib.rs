@@ -1,26 +1,33 @@
 //! 适配器层：实现核心层（gloss-core）的端口，把平台差异收在这一层。
 //!
-//! 平台实现按编译目标分目录：系统（macOS）的现有实现、系统（Windows）
-//! 的同名镜像占位与其余目标的空占位各占一个平台目录。平台无关的事件线程
-//! 骨架（event_thread）不随目标变化，由两侧平台目录共用；平台中立共享层
-//! （common）承载两侧零差异的业务逻辑（配置存储等），同样不随目标变化，
-//! 平台目录只留平台原语并把密钥半边绑定到共享形状上。占位实现未实现
-//! 的端口一律返回平台未支持（PlatformUnsupported）。本入口按目标声明平台
-//! 目录，再把子模块重新导出为平台无关路径——消费方的引用面不随编译
-//! 目标变化，平台专属依赖也只在对应目标编译。装配面收敛在装配契约模块
-//! （bootstrap）：入口与应用层只经平台句柄（Platform）取平台能力，不
-//! 引用平台具体类型。端口实现在平台事件线程上被调用，线程约束见各平台
-//! 模块头；要求主线程的调用（如图标安装）由实现自行判定并降级。全部
-//! 系统接口声明与所有权守卫集中在各平台的外部函数接口（FFI）模块，
-//! 业务模块不直接声明外部符号。
+//! 平台实现按编译目标分目录，三个平台目录互为同名镜像：模块名与公开项一致，
+//! 装配契约（bootstrap）经同名模块路径取用各端口的平台实现，只写一份。平台
+//! 无关的事件线程骨架（event_thread）不随目标变化，由三个平台目录共用；平台
+//! 中立共享层（common）承载三平台零差异的业务逻辑（配置存储等），同样不随
+//! 目标变化，零目标条件编译，平台差异只经注入闭包与类型参数进入，平台目录
+//! 只留平台原语并把密钥半边绑定到共享形状上。系统（Linux）零手写外部函数
+//! 接口、零不安全块，全部系统访问经纯本语言（Rust）协议库；系统（macOS）与
+//! 系统（Windows）的全部系统接口声明与所有权守卫集中在各自的外部函数接口
+//! （FFI）模块，业务模块不直接声明外部符号。本入口按目标声明平台目录，再把
+//! 子模块重新导出为平台无关路径——消费方的引用面不随编译目标变化，平台专属
+//! 依赖也只在对应目标编译。装配面收敛在装配契约模块（bootstrap）：入口与
+//! 应用层只经平台句柄（Platform）取平台能力，不引用平台具体类型。端口实现
+//! 在平台事件线程上被调用，线程约束见各平台模块头；要求主线程的调用（如图标
+//! 安装）由实现自行判定并降级。
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod bootstrap;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod common;
+#[cfg(target_os = "linux")]
+#[allow(dead_code)]
+pub mod common;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod event_thread;
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+#[cfg(target_os = "linux")]
+#[allow(dead_code)]
+pub(crate) mod event_thread;
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -43,6 +50,9 @@ pub use windows::{
     appearance, clipboard, events, locale, memory, menu, permissions, scene, selection, shortcut,
     storage,
 };
+
+#[cfg(target_os = "linux")]
+pub use linux::{appearance, events, memory, permissions};
 
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) mod live_test_support {

@@ -198,6 +198,17 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/windows/memory.rs": "windows_memory",
     "crates/gloss-platform/src/windows/appearance/mod.rs": "windows_appearance_mod",
     "crates/gloss-platform/src/windows/appearance/icon.rs": "windows_icon",
+    # 系统（Linux）移植的骨架批次与另两个平台的同名模块撞名：系统（Linux）
+    # 侧按家族前缀登记（三平台镜像族各持一套决策口径）
+    "crates/gloss-platform/src/linux/events/mod.rs": "linux_events_mod",
+    "crates/gloss-platform/src/linux/permissions.rs": "linux_permissions",
+    "crates/gloss-platform/src/linux/memory.rs": "linux_memory",
+    "crates/gloss-platform/src/linux/appearance/mod.rs": "linux_appearance_mod",
+    "crates/gloss-platform/src/linux/appearance/icon.rs": "linux_icon",
+    # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
+    # 前缀登记
+    "crates/gloss-app/src/flow/session.rs": "session",
+    "crates/gloss-platform/src/linux/session.rs": "linux_session",
     # 根包基准目标与被测的源模块同名撞名：基准侧带基准前缀，源模块持语义裸名
     "crates/gloss-core/src/pipeline/prompt.rs": "prompt",
     "benches/prompt.rs": "bench_prompt",
