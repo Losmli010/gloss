@@ -263,10 +263,9 @@ impl Assembly {
             commands_rx,
         } = halves;
         let activation_waker = waker.clone();
-        self.instance
-            .on_activate(Box::new(move || {
-                activation_waker.open_settings();
-            }));
+        self.instance.on_activate(Box::new(move || {
+            activation_waker.open_settings();
+        }));
         install_app_icon(self.app_icon.as_ref());
         ensure_desktop_shortcut(self.desktop_shortcut.as_ref());
         let update_waker = waker.clone();
