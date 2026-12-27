@@ -470,6 +470,43 @@ def test_triage_package_suggests_test_helper_for_test_sides(tmp_path: Path) -> N
     assert "包内共享测试助手" in package
 
 
+# ---- 跨平台目录对预填（任意两平台成对）----
+
+
+def test_cross_platform_pairs_any_two_platform_directories() -> None:
+    assert check_duplication.cross_platform(
+        pair("crates/x/src/macos/a.rs", 1, 5, "crates/x/src/windows/a.rs", 1, 5)
+    )
+    assert check_duplication.cross_platform(
+        pair("crates/x/src/macos/a.rs", 1, 5, "crates/x/src/linux/a.rs", 1, 5)
+    )
+    assert check_duplication.cross_platform(
+        pair("crates/x/src/linux/a.rs", 1, 5, "crates/x/src/windows/a.rs", 1, 5)
+    )
+
+
+def test_cross_platform_rejects_same_and_non_platform_sides() -> None:
+    assert not check_duplication.cross_platform(
+        pair("crates/x/src/macos/a.rs", 1, 5, "crates/x/src/macos/b.rs", 1, 5)
+    )
+    assert not check_duplication.cross_platform(
+        pair("crates/x/src/common/a.rs", 1, 5, "crates/x/src/linux/a.rs", 1, 5)
+    )
+    assert not check_duplication.cross_platform(
+        pair("src/main.rs", 1, 5, "crates/x/src/tray/menu.rs", 1, 5)
+    )
+
+
+def test_triage_package_names_any_platform_pair() -> None:
+    lines = {
+        "crates/x/src/linux/clip.rs": filler(30, "l").split("\n"),
+        "crates/x/src/windows/clip.rs": filler(30, "w").split("\n"),
+    }
+    clone = pair("crates/x/src/linux/clip.rs", 5, 15, "crates/x/src/windows/clip.rs", 5, 15)
+    package = check_duplication.triage_package(clone, "内核\n", lines, [])
+    assert "克隆对跨平台目录对（linux 与 windows）" in package
+
+
 def test_triage_fragment_caps_at_forty_lines() -> None:
     lines = ["line_%d" % i for i in range(60)]
     side = check_duplication.CloneSide("a.rs", 1, 60)

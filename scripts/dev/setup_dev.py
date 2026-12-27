@@ -33,6 +33,16 @@ def have(cmd: str) -> bool:
     return shutil.which(cmd) is not None
 
 
+def just_install_hint() -> str:
+    """命令入口（just）的安装指引：按宿主系统给包管理器命令；发行版仓库无
+    在册包的系统走构建工具安装。"""
+    if sys.platform.startswith("darwin"):
+        return "brew install just"
+    if sys.platform.startswith("win"):
+        return "cargo install just --locked"
+    return "sudo apt install just (Ubuntu 24.04+) or cargo install just --locked"
+
+
 def have_python_module(module: str) -> bool:
     return (
         subprocess.run([sys.executable, "-m", module, "--version"], capture_output=True).returncode
@@ -179,7 +189,7 @@ def main() -> int:
         ).stdout.split()[1]
         print("  ok: just %s" % version)
     else:
-        warn_missing("just", "brew install just (or cargo install just --locked)")
+        warn_missing("just", just_install_hint())
 
     print("== 4/6 quality / release extras (optional, install as needed) ==")
     if not have("cargo-bundle"):

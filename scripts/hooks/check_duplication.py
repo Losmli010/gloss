@@ -387,15 +387,22 @@ def prune_baseline(path: str, stale: list[BaselineEntry]) -> int:
     return len(stale_keys)
 
 
+PLATFORM_DIR_NAMES = ("linux", "macos", "windows")
+
+
+def platform_dir_of(path: str) -> str | None:
+    """路径所属平台目录：恰含一个平台目录段时返回其名，其余形态不作数。"""
+
+    hits = {name for name in PLATFORM_DIR_NAMES if name in path.split("/")}
+    return hits.pop() if len(hits) == 1 else None
+
+
 def cross_platform(clone: ClonePair) -> bool:
-    """确定性预填：克隆对跨平台目录对（一侧系统（macOS）树、一侧系统（Windows）树）。"""
+    """确定性预填：克隆对跨平台目录对——两侧分属两个不同的平台目录（三平台任取两两）。"""
 
-    def has(path: str, part: str) -> bool:
-        return part in path.split("/")
-
-    return (has(clone.first.path, "macos") and has(clone.second.path, "windows")) or (
-        has(clone.first.path, "windows") and has(clone.second.path, "macos")
-    )
+    first = platform_dir_of(clone.first.path)
+    second = platform_dir_of(clone.second.path)
+    return first is not None and second is not None and first != second
 
 
 def test_side(clone: ClonePair, lines_by_file: dict[str, list[str]]) -> bool:
@@ -417,8 +424,9 @@ def prefill_suggestions(
     out = []
     if cross_platform(clone):
         out.append(
-            "克隆对跨平台目录对（macos 与 windows）——按覆盖层默认建议 retain"
+            "克隆对跨平台目录对（%s 与 %s）——按覆盖层默认建议 retain"
             "（平台适配面统一会泄漏平台概念）"
+            % tuple(sorted((platform_dir_of(clone.first.path), platform_dir_of(clone.second.path))))
         )
     if test_side(clone, lines_by_file):
         out.append("克隆对任一侧落在测试模块——消除方向建议收进包内共享测试助手")

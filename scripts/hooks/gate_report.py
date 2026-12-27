@@ -38,6 +38,7 @@ REGISTERED_RULES = frozenset(
         "EVAL-ASSET",
         "PLUMB-DEP",
         "PLUMB-LAYER",
+        "PLATFORM-SURFACE",
         "STUB-DRIFT",
         "LOG-EXIT",
         "LOG-ENGLISH",

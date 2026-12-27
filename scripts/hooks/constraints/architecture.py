@@ -1,10 +1,11 @@
-"""约束门禁·架构：依赖方向、评测资产隔离与规范分包治理——各包只能依赖允
-许的边，核心库（gloss-core）不得引入平台、渲染栈与网络传输栈；评测包
-（gloss-eval）不被任何清单依赖，评测资产不被生产代码内嵌；规范分包
+"""约束门禁·架构：依赖方向、评测资产隔离、规范分包治理与平台模块面——各
+包只能依赖允许的边，核心库（gloss-core）不得引入平台、渲染栈与网络传输栈；
+评测包（gloss-eval）不被任何清单依赖，评测资产不被生产代码内嵌；规范分包
 （gloss-plumb）的第三方依赖限定在纯度白名单内、包内模块引用按层判方向；
+三个平台目录各自在包入口重导出的公开模块名集合必须相等（同名镜像约定）；
 包名必须在项目文档登记过，挡住边表与文档的单边改动。违规经统一诊断出口
-带规则标识报告，证据行完整不截断。允许边表、纯度白名单、分层方向表与红
-线的取舍见记录文件。
+带规则标识报告，证据行完整不截断。允许边表、纯度白名单、分层方向表、模
+块面核对与红线的取舍见记录文件。
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ RULE_EVAL_DEP = "EVAL-DEP"
 RULE_EVAL_ASSET = "EVAL-ASSET"
 RULE_PLUMB_DEP = "PLUMB-DEP"
 RULE_PLUMB_LAYER = "PLUMB-LAYER"
+RULE_PLATFORM_SURFACE = "PLATFORM-SURFACE"
 
 DEP_DIRECTION_REMEDY = (
     "move the dependency to an allowed layer edge; changing the allowed table must"
@@ -47,6 +49,10 @@ PLUMB_DEP_REMEDY = (
 PLUMB_LAYER_REMEDY = (
     "keep module references on the allowed layer edges; changing the layer table"
     " must update the project doc and this module together"
+)
+PLATFORM_SURFACE_REMEDY = (
+    "keep the public module surface identical across the platform directories —"
+    " every platform directory re-exports the same module name set in lib.rs"
 )
 
 ALLOWED_OWN_DEPS = {
@@ -80,6 +86,9 @@ CORE_FORBIDDEN_EXACT = {
     "rustls",
     "ring",
     "h2",
+    "x11rb",
+    "zbus",
+    "secret-service",
 }
 CORE_FORBIDDEN_PREFIX = (
     "winit-",
@@ -95,7 +104,14 @@ CORE_FORBIDDEN_PREFIX = (
     "raw-window-handle",
     "hyper-",
     "rustls-",
+    "x11-",
+    "wayland-",
+    "xkbcommon-",
 )
+
+PLATFORM_SRC_DIR = os.path.join("crates", "gloss-platform", "src")
+PLATFORM_NAMES = ("linux", "macos", "windows")
+PLATFORM_REEXPORT_RE = re.compile(r"\bpub use (linux|macos|windows)::([^;]+);")
 
 EVAL_ASSET_EXPRESSION = r"include_str!\(.*gloss-eval|include_bytes!\(.*gloss-eval"
 
@@ -206,10 +222,103 @@ def plumb_layer_violations(root: str, loader: Any) -> list[gate_report.Finding]:
     return out
 
 
+def platform_surface(root: str, loader: Any) -> tuple[list[gate_report.Finding], str | None]:
+    """平台模块面核对：三个平台目录各自在包入口重导出的公开模块名集合必须相
+    等——同名镜像约定是装配契约只写一份的前提，包内可见的外部函数接口
+    （FFI）不在公开面。平台目录全不在场时不设判罚面也不报通过（最小工作
+    区）；任一在场即三个目录都须在场，缺席、在场而缺重导出块、块内出现不
+    支持的嵌套花括号形态、并集内有模块未被某平台重导出，逐条判违规。"""
+    present = [
+        name for name in PLATFORM_NAMES if os.path.isdir(os.path.join(root, PLATFORM_SRC_DIR, name))
+    ]
+    if not present:
+        return [], None
+    lib_rel = os.path.join(PLATFORM_SRC_DIR, "lib.rs")
+    surfaces: dict[str, set[str]] = {name: set() for name in present}
+    block_lines: dict[str, int] = {}
+    out: list[gate_report.Finding] = []
+    for name in PLATFORM_NAMES:
+        if name not in present:
+            out.append(
+                gate_report.Finding(
+                    rule=RULE_PLATFORM_SURFACE,
+                    path=PLATFORM_SRC_DIR,
+                    line=0,
+                    message="platform module surface: platform directory %s is missing"
+                    " under %s" % (name, PLATFORM_SRC_DIR),
+                    remedy=PLATFORM_SURFACE_REMEDY,
+                )
+            )
+    lib_path = os.path.join(root, lib_rel)
+    if os.path.isfile(lib_path):
+        text = manifests.read_text(lib_path, loader)
+        for match in PLATFORM_REEXPORT_RE.finditer(text):
+            name, body = match.group(1), match.group(2).strip()
+            if name not in surfaces:
+                continue
+            line = text.count("\n", 0, match.start()) + 1
+            if body.startswith("{") and body.endswith("}"):
+                body = body[1:-1]
+            if "{" in body or "}" in body:
+                out.append(
+                    gate_report.Finding(
+                        rule=RULE_PLATFORM_SURFACE,
+                        path=lib_rel,
+                        line=line,
+                        message="platform module surface: %s re-export block has an"
+                        " unsupported shape (nested braces)" % name,
+                        remedy=PLATFORM_SURFACE_REMEDY,
+                    )
+                )
+                continue
+            surfaces[name].update(item.strip() for item in body.split(",") if item.strip())
+            block_lines.setdefault(name, line)
+    flagged = {name for name in present if not surfaces[name]}
+    for name in present:
+        if name not in flagged:
+            continue
+        out.append(
+            gate_report.Finding(
+                rule=RULE_PLATFORM_SURFACE,
+                path=lib_rel,
+                line=0,
+                message="platform module surface: %s directory has no public"
+                " re-export block in %s" % (name, lib_rel),
+                remedy=PLATFORM_SURFACE_REMEDY,
+            )
+        )
+    union = sorted(set().union(*surfaces.values()))
+    for name in present:
+        if name in flagged:
+            continue
+        line = block_lines.get(name, 0)
+        for module in union:
+            if module in surfaces[name]:
+                continue
+            others = " ".join(p for p in present if p != name and module in surfaces[p])
+            out.append(
+                gate_report.Finding(
+                    rule=RULE_PLATFORM_SURFACE,
+                    path=lib_rel,
+                    line=line,
+                    message="platform module surface: %s does not re-export %s"
+                    " (exported by %s)" % (name, module, others),
+                    remedy=PLATFORM_SURFACE_REMEDY,
+                )
+            )
+    ok = None
+    if not out:
+        ok = "platform module surface (%d platform directories, %d public modules each)" % (
+            len(present),
+            len(union),
+        )
+    return out, ok
+
+
 def run(
     root: str, loader: Any = None, report: manifests.Reporter | None = None
 ) -> tuple[list[str], list[str]]:
-    """执行依赖方向、评测资产隔离与规范分包治理约束，返回通过与失败两个清单。"""
+    """执行依赖方向、评测资产隔离、规范分包治理与平台模块面约束，返回通过与失败两个清单。"""
     rep = report if report is not None else manifests.Reporter()
     manifest_list = manifests.manifests(root, loader)
     dump = manifests.dep_dump(root, loader)
@@ -262,6 +371,12 @@ def run(
     oks.append(
         "dependency direction (%d in-repo dependency edges + crate names registered)" % edges
     )
+
+    surface_findings, surface_ok = platform_surface(root, loader)
+    for finding in surface_findings:
+        rep.note(finding)
+    if surface_ok is not None:
+        oks.append(surface_ok)
 
     plumb_manifest = os.path.join(root, "crates", PLUMB_PACKAGE, "Cargo.toml")
     if not os.path.isfile(plumb_manifest):

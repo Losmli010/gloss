@@ -1,11 +1,13 @@
 """约束门禁·架构域的单测：依赖方向允许边、核心库红线、包名登记、评测资产
-隔离与规范分包治理（纯度白名单、模块分层方向）逐条覆盖——违规必须被拒，
-合法形态必须放行，判罚行号必须来自条目自身。
+隔离、规范分包治理（纯度白名单、模块分层方向）与平台模块面逐条覆盖——
+违规必须被拒，合法形态必须放行，判罚行号必须来自条目自身。
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+
+import pytest
 
 from constraints import architecture, fixtures
 
@@ -35,6 +37,24 @@ def test_core_depends_on_wgpu_core_prefix_match(tmp_path: Path) -> None:
             root / "crates/gloss-core/Cargo.toml",
             'wgpu-core = { version = "30", default-features = false }',
         )
+
+    fixtures.assert_fail(architecture, tmp_path, mutate, "red-line, forbidden")
+
+
+@pytest.mark.parametrize(
+    "dep",
+    [
+        'x11rb = { version = "0.13", default-features = false }',
+        'zbus = { version = "5", default-features = false }',
+        'secret-service = { version = "5", default-features = false }',
+        'wayland-client = { version = "0.31", default-features = false }',
+        'x11-dl = { version = "2", default-features = false }',
+        'xkbcommon-dl = { version = "0.4", default-features = false }',
+    ],
+)
+def test_core_depends_on_linux_system_crate_redline(tmp_path: Path, dep: str) -> None:
+    def mutate(root: Path) -> None:
+        fixtures.add_dep(root / "crates/gloss-core/Cargo.toml", dep)
 
     fixtures.assert_fail(architecture, tmp_path, mutate, "red-line, forbidden")
 
@@ -215,3 +235,82 @@ def test_plumb_unregistered_module_file_rejected(tmp_path: Path) -> None:
 
     _, fails = fixtures.run_case(architecture, tmp_path, mutate)
     assert any("not registered in the layer table" in f and "rogue.rs" in f for f in fails)
+
+
+# ---- 平台模块面核对（PLATFORM-SURFACE）----
+
+
+def seed_platform_dirs(root: Path) -> None:
+    src = root / "crates/gloss-platform/src"
+    for name in architecture.PLATFORM_NAMES:
+        (src / name).mkdir(parents=True, exist_ok=True)
+
+
+def write_surface(root: Path, blocks: dict[str, str]) -> None:
+    # 平台适配层的配置解析使用证据必须保留：依赖无死条目检查依赖它
+    body = 'let _v: String = toml::from_str("k = 1").unwrap();\n'
+    body += "".join("pub use %s::{%s};\n" % (name, modules) for name, modules in blocks.items())
+    (root / "crates/gloss-platform/src/lib.rs").write_text(body, encoding="utf-8")
+
+
+def test_platform_module_surface_equal_passes(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        seed_platform_dirs(root)
+        write_surface(
+            root, {"linux": "menu, scene", "macos": "menu, scene", "windows": "scene, menu"}
+        )
+
+    fixtures.assert_pass(
+        architecture,
+        tmp_path,
+        mutate,
+        "platform module surface (3 platform directories, 2 public modules each)",
+    )
+
+
+def test_platform_module_surface_unequal_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        seed_platform_dirs(root)
+        write_surface(root, {"linux": "menu", "macos": "menu, scene", "windows": "menu, scene"})
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("linux does not re-export scene (exported by macos windows)" in f for f in fails)
+
+
+def test_platform_module_surface_missing_directory_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        src = root / "crates/gloss-platform/src"
+        for name in ("macos", "windows"):
+            (src / name).mkdir(parents=True)
+        write_surface(root, {"macos": "menu", "windows": "menu"})
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("platform directory linux is missing" in f for f in fails)
+
+
+def test_platform_module_surface_missing_block_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        seed_platform_dirs(root)
+        write_surface(root, {"macos": "menu", "windows": "menu"})
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("linux directory has no public re-export block" in f for f in fails)
+
+
+def test_platform_module_surface_nested_braces_rejected(tmp_path: Path) -> None:
+    def mutate(root: Path) -> None:
+        seed_platform_dirs(root)
+        write_surface(root, {"linux": "menu", "macos": "menu", "windows": "menu"})
+        path = root / "crates/gloss-platform/src/lib.rs"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace("pub use macos::{menu};", "pub use macos::{menu::{inner}, scene};"),
+            encoding="utf-8",
+        )
+
+    _, fails = fixtures.run_case(architecture, tmp_path, mutate)
+    assert any("unsupported shape (nested braces)" in f for f in fails)
+
+
+def test_platform_module_surface_no_platform_directories_vacuous(tmp_path: Path) -> None:
+    fixtures.assert_pass(architecture, tmp_path, None)
