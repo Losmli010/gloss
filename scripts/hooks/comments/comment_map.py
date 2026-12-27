@@ -225,6 +225,10 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/linux/storage/mod.rs": "linux_storage_mod",
     "crates/gloss-platform/src/linux/storage/secret.rs": "linux_storage_secret",
     "crates/gloss-platform/src/linux/x11/mod.rs": "linux_x11_mod",
+    # 无障碍开关批次新增会话总线协议底座目录：总线名无跨平台同名，记录取
+    # 机械名（目录名与文件名各自成记录）
+    "crates/gloss-platform/src/linux/dbus/mod.rs": "dbus_mod",
+    "crates/gloss-platform/src/linux/dbus/a11y.rs": "a11y",
     # 单实例认领端口批次与另两个平台的同名模块撞名：系统（Linux）侧按家族
     # 前缀登记（三平台镜像族各持一套决策口径）
     "crates/gloss-platform/src/linux/instance.rs": "linux_instance",

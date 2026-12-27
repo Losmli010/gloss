@@ -3,13 +3,16 @@
 //! 入底座（x11/input）的原始按钮事件监听闭包，经共享层的监听装配入口
 //! （spawn_listening）接线，手势判定状态机零改动复用；Wayland 档的选区停
 //! 顿提供方住选区模块（selection）；档位之外如实交回“缺席”并置位降级标
-//! 志——应用侧的既有降级缝据此提示划词不可用，取材链路不出假实现。会话
-//! 档判定住会话模块（session），档位是装配期的一次取值，不随运行期变化。
-//! 监听线程名、订阅面与手势判定的三平台共用形状在平台中立共享层
-//! （common），本模块不新增订阅面。
+//! 志——应用侧的既有降级缝据此提示划词不可用，取材链路不出假实现。两档
+//! 的取材链路都以无障碍树为前提，装配入口在分派前幂等触发一次无障碍开关
+//! 的打开与一次性告知（dbus/a11y），档位之外不动系统状态。会话档判定住
+//! 会话模块（session），档位是装配期的一次取值，不随运行期变化。监听线
+//! 程名、订阅面与手势判定的三平台共用形状在平台中立共享层（common），本
+//! 模块不新增订阅面。
 
 use std::sync::{Arc, atomic::AtomicBool};
 
+use crate::linux::dbus::a11y;
 use crate::linux::events::selection;
 use crate::linux::session::{SessionProfile, profile};
 use crate::linux::x11::input;
@@ -18,7 +21,9 @@ pub use crate::common::gesture::MouseSource;
 
 impl MouseSource {
     pub fn spawn() -> (Option<Self>, Arc<AtomicBool>) {
-        spawn_for(profile())
+        let profile = profile();
+        a11y::enable_at_assembly(profile);
+        spawn_for(profile)
     }
 }
 
