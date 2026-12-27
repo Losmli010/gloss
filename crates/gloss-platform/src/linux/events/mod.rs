@@ -16,6 +16,7 @@ use crate::event_thread::{TICK_MS, TickOutcome, tick};
 pub use crate::event_thread::{EventSink, EventSource, EventSources, EventThread};
 
 pub mod mouse;
+pub mod selection;
 
 pub(crate) fn run_loop<C, E, P, F>(
     commands: Receiver<C>,

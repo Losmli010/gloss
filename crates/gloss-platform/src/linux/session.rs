@@ -8,8 +8,6 @@
 //! 改记带指引的错误日志，不静默。档位是系统（Linux）目录的内部能力，不出
 //! 本目录。
 
-#![allow(dead_code)]
-
 use std::env;
 use std::sync::OnceLock;
 

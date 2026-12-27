@@ -231,7 +231,11 @@ FAMILY_STEMS: dict[str, str] = {
     "crates/gloss-platform/src/linux/clipboard/mod.rs": "linux_clipboard_mod",
     "crates/gloss-platform/src/linux/clipboard/watch.rs": "linux_clipboard_watch",
     "crates/gloss-platform/src/linux/clipboard/image.rs": "linux_clipboard_image",
+    # 取材链路如实降级批次与共享层剪贴板写入及平台目录内两份选区模块撞名：
+    # 系统（Linux）侧按家族前缀登记（裸名留给共享层写入与平台目录其余成员）
+    "crates/gloss-platform/src/linux/selection/clipboard.rs": "linux_selection_clipboard",
     "crates/gloss-platform/src/linux/x11/selection.rs": "linux_x11_selection",
+    "crates/gloss-platform/src/linux/events/selection.rs": "linux_events_selection",
     # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
     # 前缀登记
     "crates/gloss-app/src/flow/session.rs": "session",

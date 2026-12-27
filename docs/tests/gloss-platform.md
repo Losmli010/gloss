@@ -201,7 +201,13 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| spawn_hands_back_an_absent_source_with_the_degraded_flag_set | 触发源如实缺席并置降级标志 | 给定系统（Linux）目标装配触发源，当 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+| spawn_hands_back_an_absent_source_with_the_degraded_flag_set（mouse） | 触发源如实缺席并置降级标志 | 给定系统（Linux）目标装配触发源，当 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+
+### `crates/gloss-platform/src/linux/events/selection.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| spawn_hands_back_an_absent_source_with_the_degraded_flag_set（selection） | 选区停顿触发源如实缺席并置降级标志 | 给定系统（Linux）Wayland 档的选区停顿提供方槽位，当装配入口 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/instance.rs`
 
@@ -230,6 +236,18 @@
 | --- | --- | --- | --- |
 | proc_image_name_survives_full_path_extraction | 可执行文件路径取末段去扩展名 | 给定正斜杠整路径、深层整路径、裸名、多点文件名与尾分隔符路径五例，当 `image_name`，则依次取到文件名与去扩展名进程名、尾分隔符返回空 | 2026-12-26 |
 | scene_probe_facts_have_secure_input_off_and_optional_front_app | 探针快照安全输入恒关且前台应用可缺席 | 当读一次场景事实，则安全输入态恒为假，报告出的前台应用（如在场）至少带一个可用标识 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/selection/atspi.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| read_reports_platform_unsupported_while_the_provider_is_unwired | 取词主路如实交回平台未支持 | 给定未接线的取词主路读取器，当读取，则交回平台未支持错误（组合通道据此落兜底，不出假实现） | 2026-12-27 |
+
+### `crates/gloss-platform/src/linux/selection/clipboard.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| read_declines_the_round_with_platform_unsupported_and_an_idle_settle | 兜底轮如实弃轮并交回空结清 | 给定未接线的兜底读取器与取材轮次闩锁句柄，当读取，则结果为平台未支持、结清为空结清（不触用户剪贴板） | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/selection/composite.rs`
 
