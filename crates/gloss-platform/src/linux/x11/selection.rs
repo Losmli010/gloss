@@ -310,19 +310,15 @@ pub(crate) fn shared_read_png() -> Result<Option<Vec<u8>>, GlossError> {
 #[cfg(test)]
 pub(crate) mod tests_harness {
     use std::collections::HashMap;
-    use std::io::{Cursor, Read, Write};
+    use std::io::Cursor;
     use std::os::unix::net::UnixStream;
     use std::sync::{Arc, Mutex, MutexGuard};
 
-    use x11rb::protocol::xproto::{
-        BackingStore, Depth, EventMask, Format, ImageOrder, Screen, Setup, VisualClass, Visualtype,
-    };
-    use x11rb::rust_connection::{DefaultStream, RustConnection};
-    use x11rb::x11_utils::Serialize;
+    use x11rb::rust_connection::DefaultStream;
 
+    use super::super::fake_server;
     use super::{SHARED_HOST, SelectionHost};
 
-    const MAJOR_OPCODE_QUERY_EXTENSION: u8 = 98;
     const MAJOR_OPCODE_INTERN_ATOM: u8 = 16;
     const MAJOR_OPCODE_CREATE_WINDOW: u8 = 1;
     const MAJOR_OPCODE_GET_PROPERTY: u8 = 20;
@@ -337,7 +333,6 @@ pub(crate) mod tests_harness {
     struct ServerState {
         atoms: HashMap<String, u32>,
         next_atom: u32,
-        seq: u16,
         window: u32,
         clipboard: u32,
         targets: u32,
@@ -355,7 +350,6 @@ pub(crate) mod tests_harness {
             Self {
                 atoms: HashMap::new(),
                 next_atom: 1000,
-                seq: 0,
                 window: 0,
                 clipboard: 0,
                 targets: 0,
@@ -393,29 +387,33 @@ pub(crate) mod tests_harness {
     }
 
     pub(crate) struct FakeServer {
-        writer: Arc<Mutex<UnixStream>>,
+        core: fake_server::FakeServer,
         state: Arc<Mutex<ServerState>>,
     }
 
     impl FakeServer {
         pub(crate) fn spawn() -> (DefaultStream, Self) {
-            let (client, server) = UnixStream::pair().expect("socket pair");
-            let writer = Arc::new(Mutex::new(server.try_clone().expect("clone")));
             let state = Arc::new(Mutex::new(ServerState::new()));
-            let thread_writer = Arc::clone(&writer);
-            let thread_state = Arc::clone(&state);
-            let _thread = std::thread::Builder::new()
-                .name("fake-x11-server".into())
-                .spawn(move || run_server(server, thread_writer, thread_state));
-            let stream = DefaultStream::from_unix_stream(client).expect("stream").0;
-            let fake = Self { writer, state };
-            (stream, fake)
+            let dispatch_state = Arc::clone(&state);
+            let (stream, core) = fake_server::FakeServer::spawn(
+                &[fake_server::Extension {
+                    name: "XFIXES",
+                    major_opcode: MAJOR_OPCODE_XFIXES,
+                    first_event: XFIXES_FIRST_EVENT,
+                }],
+                |writer| {
+                    Arc::new(move |seq: u16, request: &[u8]| {
+                        dispatch(&writer, &dispatch_state, seq, request)
+                    })
+                },
+            );
+            (stream, Self { core, state })
         }
 
         pub(crate) fn claim(&self, owner: u32) {
             let (seq, window, selection) = {
                 let state = self.state.lock().unwrap();
-                (state.seq, state.window, state.clipboard)
+                (self.core.latest_seq(), state.window, state.clipboard)
             };
             let mut bytes = vec![XFIXES_FIRST_EVENT, 0];
             bytes.extend(seq.to_ne_bytes());
@@ -425,7 +423,7 @@ pub(crate) mod tests_harness {
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend([0u8; 8]);
-            deliver(&self.writer, &bytes);
+            self.core.deliver(&bytes);
         }
 
         pub(crate) fn png_atom(&self) -> u32 {
@@ -534,7 +532,7 @@ pub(crate) mod tests_harness {
 
     pub(crate) fn connected_host() -> (SelectionHost, FakeServer) {
         let (stream, server) = FakeServer::spawn();
-        let connection = RustConnection::connect_to_stream(stream, 0).expect("in-memory handshake");
+        let connection = fake_server::connect_to(stream);
         let host = SelectionHost::assemble(connection).expect("host assembly");
         (host, server)
     }
@@ -551,110 +549,13 @@ pub(crate) mod tests_harness {
         bytes.into_inner()
     }
 
-    fn deliver(writer: &Mutex<UnixStream>, bytes: &[u8]) {
-        let mut stream = writer.lock().unwrap();
-        stream.write_all(bytes).expect("write");
-    }
-
-    fn run_server(
-        mut server: UnixStream,
-        writer: Arc<Mutex<UnixStream>>,
-        state: Arc<Mutex<ServerState>>,
+    fn dispatch(
+        writer: &Arc<Mutex<UnixStream>>,
+        state: &Arc<Mutex<ServerState>>,
+        seq: u16,
+        request: &[u8],
     ) {
-        serve_setup(&mut server, &writer);
-        loop {
-            let mut header = [0u8; 4];
-            server.read_exact(&mut header).expect("request header");
-            let units = u16::from_ne_bytes([header[2], header[3]]) as usize;
-            assert!(units > 0, "big-request encoding is not supported here");
-            let mut request = header.to_vec();
-            request.resize(units * 4, 0);
-            server.read_exact(&mut request[4..]).expect("request body");
-            dispatch(&writer, &state, &request);
-        }
-    }
-
-    fn serve_setup(server: &mut UnixStream, writer: &Mutex<UnixStream>) {
-        let mut header = [0u8; 12];
-        server.read_exact(&mut header).expect("setup header");
-        let name_len = u16::from_ne_bytes([header[6], header[7]]) as usize;
-        let data_len = u16::from_ne_bytes([header[8], header[9]]) as usize;
-        let rest = name_len + (4 - name_len % 4) % 4 + data_len + (4 - data_len % 4) % 4;
-        let mut rest = vec![0u8; rest];
-        server.read_exact(&mut rest).expect("setup rest");
-        deliver(writer, &setup_reply());
-    }
-
-    fn setup_reply() -> Vec<u8> {
-        let mut setup = Setup {
-            status: 1,
-            protocol_major_version: 11,
-            protocol_minor_version: 0,
-            length: 0,
-            release_number: 0,
-            resource_id_base: 0x0040_0000,
-            resource_id_mask: 0x001f_ffff,
-            motion_buffer_size: 0,
-            maximum_request_length: 65535,
-            image_byte_order: ImageOrder::LSB_FIRST,
-            bitmap_format_bit_order: ImageOrder::LSB_FIRST,
-            bitmap_format_scanline_unit: 32,
-            bitmap_format_scanline_pad: 32,
-            min_keycode: 8,
-            max_keycode: 255,
-            vendor: b"fake-x11-tests".to_vec(),
-            pixmap_formats: vec![Format {
-                depth: 24,
-                bits_per_pixel: 32,
-                scanline_pad: 32,
-            }],
-            roots: vec![fake_screen()],
-        };
-        let length = ((setup.serialize().len() - 8) / 4) as u16;
-        setup.length = length;
-        setup.serialize()
-    }
-
-    fn fake_screen() -> Screen {
-        Screen {
-            root: 0x003c0,
-            default_colormap: 0x0020,
-            white_pixel: 0x00ff_ffff,
-            black_pixel: 0,
-            current_input_masks: EventMask::NO_EVENT,
-            width_in_pixels: 1024,
-            height_in_pixels: 768,
-            width_in_millimeters: 300,
-            height_in_millimeters: 200,
-            min_installed_maps: 1,
-            max_installed_maps: 1,
-            root_visual: 0x0021,
-            backing_stores: BackingStore::NOT_USEFUL,
-            save_unders: false,
-            root_depth: 24,
-            allowed_depths: vec![Depth {
-                depth: 24,
-                visuals: vec![Visualtype {
-                    visual_id: 0x0021,
-                    class: VisualClass::TRUE_COLOR,
-                    bits_per_rgb_value: 8,
-                    colormap_entries: 256,
-                    red_mask: 0x00ff_0000,
-                    green_mask: 0x0000_ff00,
-                    blue_mask: 0x0000_00ff,
-                }],
-            }],
-        }
-    }
-
-    fn dispatch(writer: &Arc<Mutex<UnixStream>>, state: &Arc<Mutex<ServerState>>, request: &[u8]) {
-        let seq = {
-            let mut state = state.lock().unwrap();
-            state.seq += 1;
-            state.seq
-        };
         match request[0] {
-            MAJOR_OPCODE_QUERY_EXTENSION => query_extension(writer, seq, request),
             MAJOR_OPCODE_INTERN_ATOM => intern_atom(writer, state, seq, request),
             MAJOR_OPCODE_CREATE_WINDOW => {
                 state.lock().unwrap().window =
@@ -669,21 +570,6 @@ pub(crate) mod tests_harness {
             },
             opcode => panic!("unexpected request opcode {opcode}"),
         }
-    }
-
-    fn query_extension(writer: &Arc<Mutex<UnixStream>>, seq: u16, request: &[u8]) {
-        let name_len = u16::from_ne_bytes([request[4], request[5]]) as usize;
-        let name = std::str::from_utf8(&request[8..8 + name_len]).expect("utf-8 name");
-        let mut bytes = vec![1u8, 0];
-        bytes.extend(seq.to_ne_bytes());
-        bytes.extend(0u32.to_ne_bytes());
-        if name == "XFIXES" {
-            bytes.extend([1u8, MAJOR_OPCODE_XFIXES, XFIXES_FIRST_EVENT, 128]);
-        } else {
-            bytes.extend([0u8, 0, 0, 0]);
-        }
-        bytes.extend([0u8; 20]);
-        deliver(writer, &bytes);
     }
 
     fn intern_atom(
@@ -719,7 +605,7 @@ pub(crate) mod tests_harness {
         bytes.extend(0u32.to_ne_bytes());
         bytes.extend(atom.to_ne_bytes());
         bytes.extend([0u8; 20]);
-        deliver(writer, &bytes);
+        fake_server::deliver(writer, &bytes);
     }
 
     fn convert_selection(
@@ -786,7 +672,7 @@ pub(crate) mod tests_harness {
             bytes.extend(seq.to_ne_bytes());
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend([0u8; 24]);
-            deliver(writer, &bytes);
+            fake_server::deliver(writer, &bytes);
             return;
         };
         let pad = (4 - staged.value.len() % 4) % 4;
@@ -804,7 +690,7 @@ pub(crate) mod tests_harness {
         bytes.extend([0u8; 12]);
         bytes.extend(&staged.value);
         bytes.extend(vec![0u8; pad]);
-        deliver(writer, &bytes);
+        fake_server::deliver(writer, &bytes);
     }
 
     fn xfixes_query_version(writer: &Arc<Mutex<UnixStream>>, seq: u16) {
@@ -814,7 +700,7 @@ pub(crate) mod tests_harness {
         bytes.extend(6u32.to_ne_bytes());
         bytes.extend(0u32.to_ne_bytes());
         bytes.extend([0u8; 16]);
-        deliver(writer, &bytes);
+        fake_server::deliver(writer, &bytes);
     }
 
     struct CoreNotify {
@@ -833,7 +719,7 @@ pub(crate) mod tests_harness {
         bytes.extend(notify.target.to_ne_bytes());
         bytes.extend(notify.property.to_ne_bytes());
         bytes.extend([0u8; 8]);
-        deliver(writer, &bytes);
+        fake_server::deliver(writer, &bytes);
     }
 
     fn pack_words(atoms: &[u32]) -> Vec<u8> {

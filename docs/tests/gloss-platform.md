@@ -201,7 +201,8 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| spawn_hands_back_an_absent_source_with_the_degraded_flag_set（mouse） | 触发源如实缺席并置降级标志 | 给定系统（Linux）目标装配触发源，当 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+| an_unsupported_profile_hands_back_an_absent_source_with_the_degraded_flag_set | 档位外交回缺席并置降级标志 | 给定档位不支持的会话画像，当内部分派装配触发源，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+| the_wayland_profile_delegates_to_the_pause_provider_slot | Wayland 档委托选区停顿提供方槽位 | 给定 Wayland 档会话画像与未接线的选区停顿提供方，当内部分派装配触发源，则手势源交回空、降级标志置真（X11 档分支的提供方行为住输入底座的内存流测试） | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/events/selection.rs`
 
@@ -281,6 +282,17 @@
 | entry_attributes_carry_service_account_and_schema | 条目属性三路齐备 | 给定测试服务名与键名，当 `entry_attributes`，则属性含服务名、账户名与通用模式标记三路且恰三路（检索键与写入键同源） | 2026-12-26 |
 | decode_round_trips_utf8_and_rejects_other_bytes_without_echoing_them | 解码回环且错误文本不回显字节 | 给定合法编码字节与非法字节两例，当 `decode`，则前者原样回环，后者上抛配置错误形态且错误文本不含原始字节（密钥红线） | 2026-12-26 |
 | secret_round_trip_on_real_service | 真库密钥往返 | 给定测试服务名与测试键的真实密钥服务（Secret Service），当前置删除、读空、写、读回、覆盖写、读回新值、删除、读空八步，则步步如实——需会话总线在场的开发机或人工清单执行（带 `--ignored` 标记，不进持续集成） | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/x11/input.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| translation_carries_only_left_button_presses_and_releases | 原始事件翻译只认左键按下与释放 | 给定左键与非左键（明细二）的原始按钮按下与释放事件，当翻译，则左键两事件换算出按压动作与服务器时长、非左键一律不进手势通道 | 2026-12-27 |
+| subscription_registers_raw_button_events_for_all_master_devices | 订阅登记全主设备的原始按钮事件 | 给定内存双工流上的假显示服务（输入扩展在场），当装配订阅并以同步校验收尾，则登记请求落在根窗口、设备标识取全部主设备、掩码恰含原始按下与释放两事件 | 2026-12-27 |
+| an_absent_input_extension_fails_creation | 输入扩展缺席创建失败 | 给定输入扩展缺席的假显示服务，当装配订阅，则同步交回协议失败（共享脚手架据此打建立失败日志并交回空手势源） | 2026-12-27 |
+| an_injected_drag_release_yields_the_selection_gesture | 注入拖选释放产出选择手势 | 给定经共享监听装配入口组装的订阅源与逐次给出坐标的指针应答队列，当注入左键原始按下与释放，则产出恰一个手势且锚点取释放时的指针查询值、手势判定状态机零改动复用 | 2026-12-27 |
+| non_left_button_events_never_trigger | 非左键事件不触发 | 给定注入右键（明细二）原始按下与释放的订阅源，当轮询，则无手势产出 | 2026-12-27 |
+| a_dropped_connection_sets_the_degraded_flag | 连接断开置降级标志 | 给定装配成功的订阅源，当假显示服务断开连接，则宿主相退出且降级标志异步置真 | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/x11/mod.rs`
 
