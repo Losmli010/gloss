@@ -57,6 +57,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 言门契约结构件按家族前缀登记（批六旧件改指新增）
     "crates/gloss-eval/src/contract.rs": "contract",
     "crates/gloss-core/src/pipeline/lang_gate/contract.rs": "lang_gate_contract",
+    # 语言门审计件与安全审计侧配置撞名：裸名（audit）留给语言门审计件，审计侧配置按家族前缀登记
+    ".cargo/audit.toml": "config_audit",
     # 根清单与各分包清单撞名：裸名（Cargo）留给根包
     "Cargo.toml": "Cargo",
     "crates/gloss-app/Cargo.toml": "gloss-app_Cargo",
