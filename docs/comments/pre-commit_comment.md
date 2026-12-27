@@ -20,3 +20,14 @@
 
 - 2026-10-25 头注的“提交前门禁配方”= justfile 的 `precommit` 配方（纯文本门禁组合加 Clippy）；“纯文本门禁配方”= `text-gates`（六条纯文本门禁加五条工具格式检查，`fmt` 只解析不编译故归文本层）；“构建清单”“工具链清单”= `Cargo.toml`／`rust-toolchain.toml`（代码内 `COMPILE_MANIFESTS` 常量）。
 - 2026-10-24 （已被上一条取代）“全套清单见配方清单”= justfile 的 `precommit` 配方；“手动运行根配方的全量检查配方”= `just check`（fmt + clippy + test）；分流处的“格式化与静态检查”= fmt / clippy，“提交前检查配方”同 `precommit`。
+
+## 安装指引按宿主系统分派（2026-12-27，Linux 移植 M0-09）
+
+- `just_install_hint`：命令入口（just）缺席时的安装指引从硬编码的 Homebrew
+  命令改按宿主系统分派——系统（macOS）走 Homebrew，系统（Windows）走构建
+  工具安装，其余走发行版包并注记版本下限，发行版仓库无在册包的系统给构建
+  工具安装的等价命令；移植后贡献者的宿主不再只有系统（macOS）。
+- 指引函数就地内联、不与 scripts/dev 的环境初始化共享同名函数：本钩子不导
+  入 scripts 桶（脚本桶间依赖门禁禁入 dev 桶），同一份小函数两处各持一份是
+  依赖单向化的既定形态；分派口径与共享取舍在 setup_dev 记录的同日小节并轨
+  登记。

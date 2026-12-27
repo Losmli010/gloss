@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 |
+| 发版人工步骤 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 |
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
 | 单元测试 | 0 | 271 | 229 | 376 | 51 | 109 | 425 | 8 | 1469 |
 
-登记文件行数：`bdd.md`（本文件） 542 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 504 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 556 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 504 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -354,6 +354,20 @@
 2. 确认 `~/.local/share/applications/gloss.desktop` 在场，`Exec` 指向当前可执行文件、`StartupWMClass` 为 `gloss`；可执行文件同目录无图标文件时 `Icon` 退回主题名，属预期形态
 3. 桌面环境的活动概览能检索到 `Gloss` 应用词条
 4. 挪动可执行文件后再次运行，确认 `Exec` 跟随新位置
+5. `just logs` 无 `panic`
+
+- 更新时间：2026-12-27
+
+### secret_save_on_locked_keyring_prompts_or_reports_on_linux
+
+- 测试目标：验证钥匙环锁定态下保存接口密钥的行为与告知（密钥服务（Secret Service）的密钥半边；锁定态不在开发机与持续集成运行器上制造，留真机执行；往返路径的机器验证见 `secret_round_trip_on_real_service` 的在册行）。
+- 测试场景：给定钥匙环处于锁定态的系统（Linux）桌面会话，当在设置窗保存接口密钥，则系统弹解锁框、解锁后保存成功；密钥服务按配置错误返回时错误如实降级（错误卡带成因），不静默吞错、不落明文。
+- 测试步骤：
+
+1. 在系统（Linux）真机的桌面会话用系统的钥匙环管理工具锁定登录钥匙环
+2. 运行应用，在设置窗保存接口密钥
+3. 预期系统弹解锁框：解锁后保存成功；若应用收到配置错误，确认错误卡带钥匙环态成因且 `just logs` 无明文密钥
+4. 解锁钥匙环后在设置窗重试保存，确认成功；重启应用后再读，确认密钥仍在
 5. `just logs` 无 `panic`
 
 - 更新时间：2026-12-27
