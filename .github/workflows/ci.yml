@@ -91,16 +91,40 @@ jobs:
       - name: Run clippy
         run: just lint
 
+  # 系统（Linux）专属代码的静态检查腿：与系统（Windows）分身同构，共享代码与
+  # 系统（Linux）实现过同一严格检查面。
+  lint-linux:
+    name: Lint (clippy, Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        # 工具链文件是唯一权威：按其钉住的频道与组件安装，工作流不再抄版本
+        run: rustup toolchain install
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Run clippy
+        run: just lint
+
   test:
     name: Test (${{ matrix.os }})
     needs: [fmt, lint]
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    # 仅系统（macOS）腿并入宿主串行组（注释见静态检查作业）；系统（Windows）
-    # 腿取运行级独占键，不受串行约束。
+    # 仅系统（macOS）腿并入宿主串行组（注释见静态检查作业）；系统（Windows）与
+    # 系统（Linux）腿取运行级独占键，不受串行约束。
     concurrency:
       group: ${{ matrix.os == 'macos-latest' && 'hosted-macos-serial' || format('{0}-hosted-serial-skip-{1}-{2}', github.run_id, github.job, matrix.os) }}
       cancel-in-progress: false
@@ -121,8 +145,24 @@ jobs:
         with:
           tool: just
 
+      - name: Install display packages
+        # 系统（Linux）腿的快照与无头渲染运行时包：无头显示服务、图形后端
+        # （Vulkan）的软件实现（lavapipe）、软件光栅器、窗口库（winit）运行时
+        # 装载的库、快照字体两族（中日韩与西文基线各一）。
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 fonts-noto-cjk fonts-dejavu-core
+
       - name: Run tests
+        if: runner.os != 'Linux'
         run: just test
+
+      - name: Run shared tests
+        # 系统（Linux）腿在无头显示服务下跑共享面；第三层（L3）双自检随后续
+        # 里程碑并入，届时本步骤换回全量配方。
+        if: runner.os == 'Linux'
+        run: xvfb-run -a just test-shared
 
       - name: Run selftest report wrapper
         # 第三层（L3）自检的预算判定与内存采样只在系统（macOS）有效，系统（Windows）不进性能信号采集
@@ -251,8 +291,10 @@ jobs:
             target: aarch64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
-    # 仅系统（macOS）臂并入宿主串行组；系统（Windows）臂取运行级独占键。
+    # 仅系统（macOS）臂并入宿主串行组；系统（Windows）与系统（Linux）臂取运行级独占键。
     concurrency:
       group: ${{ matrix.os == 'macos-latest' && 'hosted-macos-serial' || format('{0}-hosted-serial-skip-{1}-{2}', github.run_id, github.job, matrix.os) }}
       cancel-in-progress: false

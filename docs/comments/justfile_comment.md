@@ -267,6 +267,19 @@
 - `test` 按目标分派：系统（macOS）保持全量原样；系统（Windows）转 `test-shared`——第三层（L3）双自检在托管系统（Windows）运行器的图形可行性未实测，暂不进必跑面（决策见 ci_comment.md）。
 - `test-shared` 两条命令：全工作区排除根包（避开第三层自检目标），再单独补跑根包测试桩（日志目录的系统（Windows）分支只有这里测得到）；根包无库目标，无文档测试可跑。
 
+## 测试配方按有无显示服务分流（2026-12-27，Linux 移植 M0-08）
+
+- `test` 分派从两分支扩为三分支：系统（macOS）与系统（Windows）两臂行为不变
+  （前者全量、后者共享面）；系统（Linux）按有无显示服务分流——显示服务环境
+  变量（`DISPLAY` 或 `WAYLAND_DISPLAY`）任一在即走全量（第三层（L3）双自检
+  经无头软件渲染可行，先行验证已落实），双缺则退共享面，无显示服务的宿主
+  不再红在窗口创建。
+- 探测住 `test_by_display` 变量：分支选择留给 shell 执行期，配方求值期只选出
+  整条探测语句（`--dry-run` 恒打印整句，两分支不可预演）；插值坑沿用 prop 节
+  结论——变量进字符串字面量不插值，以 `+` 拼接。
+- `test-shared` 注释同步：第三层（L3）双自检暂不进系统（Windows）与系统
+  （Linux）的持续集成腿，并入归宿随移植方案的收尾里程碑落定。
+
 ## check-win（2026-11-11）
 
 - 本机交叉检查系统（Windows）目标的调研定案落配方：可行性判据是交叉检查工具（cargo-xwin）对 `x86_64-pc-windows-msvc` 跑通 `cargo check -p gloss-platform`，即它承担加密库（ring）的 C 构建——`cc` 的唯一构建期依赖方是 ring（`cargo tree -p gloss-platform --target x86_64-pc-windows-msvc -i cc -e build,normal` 实证）。2026-11-11 实测通过：`cargo xwin check` 全绿（3m21s），ring 的 C 对象与静态库在目标产物目录产出，构建脚本输出确认 `CC=clang-cl`。

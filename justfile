@@ -223,11 +223,14 @@ lint:
 lint-fix:
     cargo clippy --workspace --all-targets --all-features --fix --allow-dirty
 
-# 运行全部测试：第三层（L3）双自检只在系统（macOS）全量必跑，系统（Windows）跑共享面
+# 运行全部测试：按有无显示服务分流——有显示服务跑全量（含第三层（L3）双自检），无显示服务跑共享面；系统（macOS）恒走全量，系统（Windows）恒走共享面，系统（Linux）按显示服务环境变量在否分流
 test:
-    {{ if os() == "windows" { "just test-shared" } else { "PROPTEST_CASES=" + prop_cases + " cargo test --workspace --all-features" } }}
+    {{ if os() == "windows" { "just test-shared" } else if os() == "macos" { "PROPTEST_CASES=" + prop_cases + " cargo test --workspace --all-features" } else { test_by_display } }}
 
-# 共享面测试：全工作区目标，根包的测试桩单独补跑，第三层（L3）双自检暂不进系统（Windows）
+# 显示服务分流探测（系统（Linux）全量臂）：显示服务环境变量任一在即视为有显示服务
+test_by_display := 'if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then PROPTEST_CASES=' + prop_cases + ' cargo test --workspace --all-features; else just test-shared; fi'
+
+# 共享面测试：全工作区目标，根包的测试桩单独补跑，第三层（L3）双自检暂不进系统（Windows）与系统（Linux）的持续集成腿
 test-shared:
     PROPTEST_CASES={{prop_cases}} cargo test --workspace --all-features --exclude gloss
     PROPTEST_CASES={{prop_cases}} cargo test -p gloss --all-features --bin gloss
