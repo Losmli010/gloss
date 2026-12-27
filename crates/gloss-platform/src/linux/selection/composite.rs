@@ -1,30 +1,48 @@
-//! 组合读取器（系统（Linux））：取材链路如实降级为平台未支持。
+//! 组合读取器的系统（Linux）绑定：取材链路如实降级为平台未支持。
 //!
-//! 取词主路与兜底的提供方随移植批次接线（无障碍总线读选区、注入式模拟复
-//! 制，方案 5.4 与 5.5）；在此之前读取入口交回平台未支持的失败卡，装配契
-//! 约取用本模块保证三平台单一形状，取材链路不出假实现。取材轮次闩锁句柄
-//! 的消费属于兜底通道，随提供方批次一并接线。
+//! 组合判定、让渡调度与读等待预算住平台中立共享层（common）；本模块绑定
+//! 两个如实降级的提供方——无障碍总线主路与注入式模拟复制兜底的读取入口
+//! 都交回平台未支持（见 atspi 与 clipboard），组合通道对“读不到”先落兜
+//! 底再原样上抛，取材链路不出假实现。系统（Linux）没有激活闸门，让渡耗
+//! 尽与“读不到”直接落兜底；提供方接线后本模块的组合接线形状不变。取材
+//! 轮次闩锁句柄随兜底读取器交入。
 //!
 //! 端口契约定义在核心层（gloss-core）的端口模块，实现方与调用方共用同一
 //! 契约（读取须在平台事件线程上调用）。
 
-use gloss_core::domain::model::GlossError;
 use gloss_core::ports::{TextAcquirer, TextRead, TextSettle};
 
 use crate::clipboard::WatchRoundFlag;
+use crate::common::composite::acquire;
+use crate::selection::atspi::AtspiReader;
+use crate::selection::clipboard::ClipboardFallbackReader;
 
-#[derive(Debug)]
-pub struct CompositeReader;
+pub struct CompositeReader {
+    atspi: AtspiReader,
+    clipboard: ClipboardFallbackReader,
+}
 
 impl CompositeReader {
-    pub fn new(_round: WatchRoundFlag) -> Self {
-        Self
+    pub fn new(round: WatchRoundFlag) -> Self {
+        Self {
+            atspi: AtspiReader::new(),
+            clipboard: ClipboardFallbackReader::new(round),
+        }
     }
 }
 
 impl TextAcquirer for CompositeReader {
     fn read(&mut self) -> TextRead {
-        TextRead::new(Err(GlossError::PlatformUnsupported), TextSettle::idle())
+        let CompositeReader { atspi, clipboard } = self;
+        acquire(
+            || atspi.read(),
+            false,
+            None,
+            || {
+                let (outcome, settle) = clipboard.read();
+                (outcome, TextSettle::deferred(move || settle.finish()))
+            },
+        )
     }
 }
 
@@ -32,7 +50,7 @@ impl TextAcquirer for CompositeReader {
 mod tests {
     use std::sync::{Arc, atomic::AtomicBool};
 
-    use gloss_core::domain::model::GlossError;
+    use gloss_core::model::GlossError;
     use gloss_core::ports::TextAcquirer;
 
     use super::CompositeReader;

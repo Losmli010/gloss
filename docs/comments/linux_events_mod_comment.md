@@ -32,3 +32,9 @@
 - 目录声明补 `pub mod mouse;`：装配契约的手势源装配取用
   `crate::events::mouse::MouseSource`；提供方为如实缺席形态，见 linux_mouse
   记录。
+
+## 选区停顿提供方槽位补位（2026-12-27，移植 M0-07）
+
+- 目录声明补 `pub mod selection;`：Wayland 档的选区停顿提供方槽位随本批
+  落位，触发源装配入口按会话档分派时取用（分派形状见 linux_mouse 记录）；
+  提供方为如实缺席形态，见 linux_events_selection 记录。
