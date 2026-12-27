@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 |
+| 发版人工步骤 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
 | 单元测试 | 0 | 271 | 243 | 376 | 51 | 109 | 425 | 8 | 1483 |
 
-登记文件行数：`bdd.md`（本文件） 556 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 528 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 572 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 528 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -371,6 +371,22 @@
 5. `just logs` 无 `panic`
 
 - 更新时间：2026-12-27
+
+### a11y_switch_flip_notifies_once_on_linux
+
+- 测试目标：验证无障碍开关翻转的一次性告知（会话总线协议底座的打开动作：读无障碍状态接口的开关属性、为假经属性接口置真、确实翻转时发一条桌面通知；同接口的屏幕阅读器标志恒不触碰）。选区读取半边（此前已打开的其他应用重启后可被读取）随取材主路批次补全后并入本条。
+- 测试场景：给定无障碍开关处于关态的系统（Linux）桌面会话，当首次运行应用完成启动装配，则开关翻转为开态且随桌面设置持久保存、桌面弹恰好一条一次性通知、日志留翻转与送达两条信号行；再次运行只有已开启静默一行、不再通知。开关已开的会话全程无翻转、无通知。
+- 测试步骤：
+
+1. 记下当前开关状态：`busctl --user get-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled`（关态从第 2 步做起；已是 `b true` 直接做第 6 步）
+2. 运行应用完成启动装配，等约两秒
+3. 重复第 1 步的读取，确认为 `b true`；`gsettings get org.gnome.desktop.interface toolkit-accessibility` 同为 `true`（系统设置随之持久）
+4. 确认桌面弹出恰好一条一次性通知
+5. `just logs` 检索无障碍开关的信号行：有翻转与通知送达两条信息行；`gsettings get org.gnome.desktop.interface screen-reader-enabled` 仍为 `false` 且无读屏软件被拉起
+6. 退出应用重新拉起：`just logs` 只有已开启静默一行、桌面不再弹通知
+7. `just logs` 无 `panic`
+
+- 更新时间：2026-12-28
 
 ### pages_source_is_github_actions
 
