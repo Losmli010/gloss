@@ -148,11 +148,11 @@ profile-run:
     cargo build --profile profiling
     ./target/profiling/gloss &
 
-# 采运行中实例的处理器（CPU）火焰图（SVG）：提权跟踪采样（dtrace）加折叠渲染（inferno），采样需管理员权限
+# 采运行中实例的处理器（CPU）火焰图（SVG）：提权跟踪采样（dtrace）加折叠渲染（inferno），采样需管理员权限；采样器仅系统（macOS）在册
 flame pid="" duration="10":
     {{py}} scripts/perf/flamegraph.py --pid "{{pid}}" --duration {{duration}}
 
-# 从启动起采样出启动路径火焰图（只让采样器提权，采样到应用退出为止，采完退出应用即出图）
+# 从启动起采样出启动路径火焰图（只让采样器提权，采样到应用退出为止，采完退出应用即出图）；底层同为提权跟踪采样（dtrace），仅系统（macOS）可用
 flame-startup:
     mkdir -p target/profile
     cargo flamegraph --root --profile profiling --bin gloss --output target/profile/flamegraph-startup.svg

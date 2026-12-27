@@ -42,7 +42,7 @@ exempt：<缘由一句话，供就地放行标记>
 内核抽象词到本仓库事实的对应，判定时先按此表替换词面再走三问：
 
 - 部署单元 → 工作区分包（`gloss-core`、`gloss-platform`、`gloss-app`、`gloss-llm`、`gloss-eval`）与应用发布物；
-- 平台与适配边界 → `crates/gloss-platform/src/` 下 `macos/` 与 `windows/` 目录对、平台事件线程与主线程的接缝、外部函数接口（FFI）调用面；
+- 平台与适配边界 → `crates/gloss-platform/src/` 下平台目录两两成对（`linux/`、`macos/`、`windows/` 任取两个）、平台事件线程与主线程的接缝、外部函数接口（FFI）调用面；
 - 独立演化方 → 核心层端口契约（`crates/gloss-core/src/contract/`）与各适配器实现；
 - 既有接缝 → 平台中立共享层（`crates/gloss-platform/src/common/`）、闭包表与数据表实参、既有端口方法；
 - 测试模块 → `#[cfg(test)]` 内联测试、`tests/` 目录与 `tests/stubs/` 替身库。
@@ -50,7 +50,7 @@ exempt：<缘由一句话，供就地放行标记>
 ### 仓库默认值
 
 - 信息不足一律 `retain`：重复便宜，错误抽象贵；
-- 跨 `macos/` 与 `windows/` 目录对的克隆默认 `retain`：平台适配面统一会迫使抽象层泄漏平台概念，外部函数接口调用面不做消除（架构既定）；
+- 跨平台目录对（`linux/`、`macos/`、`windows/` 任两个）的克隆默认 `retain`：平台适配面统一会迫使抽象层泄漏平台概念，外部函数接口调用面不做消除（架构既定）；
 - 测试脚手架克隆的消除方向是收进包内共享测试助手，不为它抽象生产代码；
 - 第三次出现按三次规则倾向 `eliminate`；既有接缝已能表达差异时 `eliminate` 成本最低；
 - 禁止改判罚脚本、基线或阈值来消红牌：规则改动先改规则再改代码，且是人的决策；禁止无缘由放行；验证清单未全绿不交付。

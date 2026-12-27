@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 |
+| 发版人工步骤 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 |
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
 | 单元测试 | 0 | 271 | 229 | 376 | 51 | 109 | 425 | 8 | 1469 |
 
-登记文件行数：`bdd.md`（本文件） 500 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 504 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 542 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 504 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -315,6 +315,48 @@
 6. `just logs` 无 `panic`
 
 - 更新时间：2026-11-10
+
+### tray_menu_serves_settings_and_quit_on_linux
+
+- 测试目标：验证系统（Linux）真机上托盘常驻与右键菜单两条词条动作（左键行为按移植方案后置，不在验收面）；托盘宿主缺席时装配返回假、应用照常运行，宿主在场判定住托盘族根模块。
+- 测试场景：给定有托盘宿主的桌面会话与运行中的应用，当右键托盘图标逐项点选，则设置词条打开设置窗、退出词条结束进程且托盘图标随退出消失。
+- 测试步骤：
+
+1. 在系统（Linux）桌面会话运行应用（`cargo run` 即可；会话画像按 `XDG_SESSION_TYPE` 与 `DISPLAY` 判档），确认日志有应用菜单安装的信号行
+2. 确认托盘宿主出现 `Gloss` 图标；宿主缺席时日志有装配返回假的告警且应用照常运行，本条改验第 6 步的退出路径
+3. 右键图标，确认菜单含“设置”与“退出 `Gloss`”两条词条（随系统语言）
+4. 点“设置”，确认设置窗打开
+5. 再右键点“退出 `Gloss`”，确认进程退出、托盘图标消失
+6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-27
+
+### repeat_launch_wakes_settings_on_linux
+
+- 测试目标：验证系统（Linux）真机上的单实例认领与副实例唤起（会话总线独占总线名：副实例请求主实例现身设置窗后正常退出，主实例激活回调打开设置）。
+- 测试场景：给定运行中的主实例，当再次启动同一可执行文件，则第二进程认领副角色、请求设置窗后以零退出码退出，主实例打开设置窗。
+- 测试步骤：
+
+1. 在有会话总线的桌面会话运行应用，确认日志有单实例角色解析为主实例的信号行
+2. 另开终端再启动一次同一可执行文件，确认第二进程很快退出（退出码零），其日志有副角色与“已有实例在跑、已请求彼端打开设置”两条信号行
+3. 确认主实例打开设置窗（主实例日志有设置窗打开的信号行）
+4. 无会话总线的环境按主实例处理（守卫视总线缺席为主实例），属预期降级
+
+- 更新时间：2026-12-27
+
+### desktop_shortcut_is_ensured_on_startup_on_linux
+
+- 测试目标：验证系统（Linux）真机上启动期桌面入口的幂等重建与跟随语义（用户应用目录下的 `gloss.desktop`，桌面入口装配，形态照系统（Windows）的桌面快捷方式）。
+- 测试场景：给定无桌面入口（或有旧入口）的系统（Linux）真机，当运行应用完成启动装配，则用户应用目录出现指向当前可执行文件的 `gloss.desktop`；可执行文件挪位后再次运行，则入口跟随新位置。
+- 测试步骤：
+
+1. 在系统（Linux）真机删除 `~/.local/share/applications/gloss.desktop`（如有），运行应用（`cargo run` 即可）
+2. 确认 `~/.local/share/applications/gloss.desktop` 在场，`Exec` 指向当前可执行文件、`StartupWMClass` 为 `gloss`；可执行文件同目录无图标文件时 `Icon` 退回主题名，属预期形态
+3. 桌面环境的活动概览能检索到 `Gloss` 应用词条
+4. 挪动可执行文件后再次运行，确认 `Exec` 跟随新位置
+5. `just logs` 无 `panic`
+
+- 更新时间：2026-12-27
 
 ### pages_source_is_github_actions
 
