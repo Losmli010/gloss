@@ -39,6 +39,21 @@
 
 - 2026-09-18 不用默认特性：默认集会拉起整个子树（io/_net 等用不到），按需最小化。
 
+## 系统（Linux）目标节（fontdb / wgpu / winit，2026-12-27，Linux 移植 M0-06）
+
+- **fontdb**：系统字体发现（方案 §4.6：应用包 Linux 目标节显式引入）。0.24
+  发布线，关默认集显式开 `fontconfig/fs/memmap/std` 四特性——`fs` 是目录扫描
+  所需，`memmap` 让库内映射与共享背衬模块（backing）的映射优先策略同源（其
+  背衬库恰为本包既有的 memmap2 0.9 同版），`fontconfig` 收非标准字体目录的
+  重定向（纯本语言解析器，无系统库链接）。方案原拟“版本与渲染栈已引入的对
+  齐”经 `cargo tree` 核实为空约束：egui 0.36 的文字栈走 read-fonts/harfrust，
+  依赖树里原本没有 fontdb，版本线自选当前稳定版。
+- **wgpu 开 `vulkan` + `gles`**：真机以 Vulkan 为主、GLES 兜底，无头环境只
+  认 Vulkan（方案 §4.6，特性名是 `gles` 不是 `gl`）；主后端选择在 present/gpu
+  既有代码里按“非 Windows 取主后端”成立，零改动。
+- **winit 开 `x11`**：Linux 窗口后端只开 X11（方案 §4.4 定案，原生 Wayland
+  后端是非目标）；winit 运行时装载 X11 客户库，构建期不需要开发包。
+
 ## rustls（2026-12-23，后量子密钥交换）
 
 - 新增直接依赖（`aws_lc_rs` + `prefer-post-quantum` + `std` + `tls12`，关默认集写法

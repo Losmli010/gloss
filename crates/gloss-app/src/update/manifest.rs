@@ -80,6 +80,8 @@ pub fn current_arch() -> &'static str {
         }
     } else if cfg!(target_os = "windows") {
         X64_WINDOWS
+    } else if cfg!(target_os = "linux") {
+        X64_LINUX
     } else {
         UNSUPPORTED_ARCH
     }
@@ -88,6 +90,7 @@ pub fn current_arch() -> &'static str {
 const ARM_DARWIN: &str = "aarch64-apple-darwin";
 const X64_DARWIN: &str = "x86_64-apple-darwin";
 const X64_WINDOWS: &str = "x86_64-pc-windows-msvc";
+const X64_LINUX: &str = "x86_64-unknown-linux-gnu";
 const UNSUPPORTED_ARCH: &str = "";
 
 pub fn is_newer(candidate: &Version, current: &Version) -> bool {
@@ -143,11 +146,13 @@ mod tests {
     const SHA_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const SHA_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     const SHA_C: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    const SHA_D: &str = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 
     fn body(schema: &str, version: &str, arm: &str, x64: &str) -> String {
         format!(
-            r#"{{"schema":{schema},"version":"{version}","channels":{{"stable":{{"aarch64-apple-darwin":{{{arm}}},"x86_64-apple-darwin":{{{x64}}},"x86_64-pc-windows-msvc":{{{windows}}}}}}}}}"#,
+            r#"{{"schema":{schema},"version":"{version}","channels":{{"stable":{{"aarch64-apple-darwin":{{{arm}}},"x86_64-apple-darwin":{{{x64}}},"x86_64-pc-windows-msvc":{{{windows}}},"x86_64-unknown-linux-gnu":{{{linux}}}}}}}}}"#,
             windows = artifact("https://p/w.zip", 3, SHA_C),
+            linux = artifact("https://p/l.zip", 4, SHA_D),
         )
     }
 
@@ -177,7 +182,8 @@ mod tests {
   "channels": { "stable": {
     "aarch64-apple-darwin": { "url": "https://p/a.zip", "size": 1, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
     "x86_64-apple-darwin": { "url": "https://p/x.zip", "size": 2, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
-    "x86_64-pc-windows-msvc": { "url": "https://p/w.zip", "size": 3, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }
+    "x86_64-pc-windows-msvc": { "url": "https://p/w.zip", "size": 3, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    "x86_64-unknown-linux-gnu": { "url": "https://p/l.zip", "size": 4, "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }
   } }
 }"#;
         let manifest = parsed(text);
@@ -185,7 +191,9 @@ mod tests {
         let (url, size, sha) = match current_arch() {
             ARM_DARWIN => ("https://p/a.zip", 1, SHA_A),
             X64_DARWIN => ("https://p/x.zip", 2, SHA_B),
-            _ => ("https://p/w.zip", 3, SHA_C),
+            X64_WINDOWS => ("https://p/w.zip", 3, SHA_C),
+            X64_LINUX => ("https://p/l.zip", 4, SHA_D),
+            _ => ("", 0, ""),
         };
         let entry = manifest.artifact(current_arch()).expect("host entry");
         assert_eq!(entry.url, url);
@@ -202,7 +210,8 @@ mod tests {
   "channels": { "stable": {
     "aarch64-apple-darwin": { "url": "https://p/a.zip", "size": 1, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "dmg_url": "https://p/a.dmg", "future": null },
     "x86_64-apple-darwin": { "url": "https://p/x.zip", "size": 2, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
-    "x86_64-pc-windows-msvc": { "url": "https://p/w.zip", "size": 3, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }
+    "x86_64-pc-windows-msvc": { "url": "https://p/w.zip", "size": 3, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+    "x86_64-unknown-linux-gnu": { "url": "https://p/l.zip", "size": 4, "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }
   } }
 }"#;
         let manifest = parse(text).expect("unknown fields must be ignored");
@@ -238,7 +247,8 @@ mod tests {
             "the deployed darwin pair must survive the windows extension: old parsers accept \
              exactly the bodies that validate entry-by-entry and still carry both darwin keys"
         );
-        assert!(manifest.artifact(X64_WINDOWS).is_some(), "host entry");
+        assert!(manifest.artifact(X64_WINDOWS).is_some());
+        assert!(manifest.artifact(current_arch()).is_some(), "host entry");
     }
 
     #[test]
@@ -447,6 +457,12 @@ mod tests {
                 current_arch(),
                 X64_WINDOWS,
                 "the windows leg keys the windows manifest"
+            );
+        } else if cfg!(target_os = "linux") {
+            assert_eq!(
+                current_arch(),
+                X64_LINUX,
+                "the linux leg keys the linux manifest"
             );
         } else {
             assert_eq!(

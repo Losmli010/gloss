@@ -444,16 +444,19 @@ mod tests {
     const SHA_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const SHA_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     const SHA_C: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+    const SHA_D: &str = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 
     fn manifest_of(version: &str) -> UpdateManifest {
         let text = format!(
             r#"{{"schema":1,"version":"{version}","channels":{{"stable":{{
   "aarch64-apple-darwin":{{"url":"https://p/a.zip","size":1,"sha256":"{sha_a}"}},
   "x86_64-apple-darwin":{{"url":"https://p/x.zip","size":2,"sha256":"{sha_b}"}},
-  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}}}}}}}}"#,
+  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}},
+  "x86_64-unknown-linux-gnu":{{"url":"https://p/l.zip","size":4,"sha256":"{sha_d}"}}}}}}}}"#,
             sha_a = SHA_A,
             sha_b = SHA_B,
             sha_c = SHA_C,
+            sha_d = SHA_D,
         );
         manifest::parse(&text).expect("test manifest must validate")
     }
@@ -911,10 +914,12 @@ mod tests {
             r#"{{"schema":1,"version":"{version}","channels":{{"stable":{{
   "aarch64-apple-darwin":{{"url":"https://p/a.zip","size":1,"sha256":"{sha_a}"}},
   "x86_64-apple-darwin":{{"url":"https://p/x.zip","size":2,"sha256":"{sha_b}"}},
-  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}}}}}}}}"#,
+  "x86_64-pc-windows-msvc":{{"url":"https://p/w.zip","size":3,"sha256":"{sha_c}"}},
+  "x86_64-unknown-linux-gnu":{{"url":"https://p/l.zip","size":4,"sha256":"{sha_d}"}}}}}}}}"#,
             sha_a = SHA_A,
             sha_b = SHA_B,
             sha_c = SHA_C,
+            sha_d = SHA_D,
         )
     }
 

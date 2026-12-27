@@ -302,3 +302,21 @@
   “两侧行高差居中”落到公共基线。实测 PingFang（hhea 行高 1.40em）与内置
   Ubuntu-Light（1.12em）混排的基线偏差在 0.2px 量级，视觉无感；错位的实体
   来源是缺字形与命名族零后备，补链即修复，不引入需要实机校准的魔法常数。
+
+## 系统（Linux）发现器与族名表（2026-12-27，移植 M0-06）
+
+- **发现器三分派补齐第三支**：系统（Linux）走字体数据库（fontdb，应用包
+  Linux 目标节显式引入）扫描加族名查询，落点 imp_linux.rs；桩（imp_stub.rs）
+  的门控由“非 macOS 非 Windows”收敛为“三平台之外”。面序号由数据库直接交
+  回，`collection.rs` 的 ttc 解析不进本目标的生产构建（仍随测试编译，纯逻辑
+  用例照跑）。选型缘由见 imp_linux 记录。
+- **族名表补系统（Linux）常见族，一律追加在各名单尾部**：中日韩名单追加
+  Noto Sans CJK SC、文泉驿正黑、文泉驿微米黑；宋体名单追加 Noto Serif
+  CJK SC（Ubuntu 的 fonts-noto-cjk 包形态，注意与既有 Google 网络字体形态
+  Noto Serif SC 是两个家族名）；楷体名单追加文鼎两族（AR PL UKai CN、
+  AR PL KaitiM GB）；等宽名单追加 Noto Sans Mono CJK SC。追加不换序，另两个
+  平台的前序候选在真机恒命中、行为不变；各目标只命中自己系统里的家族名
+  （父模块文件头既有约定）。
+- **Linux 基线不在本批次**：settings 快照的 Linux 基线录制属移植 M0-08，本
+  批次只接通平台位与发现器；快照测试在 Linux 目标暂时因基线缺席而红，与方案
+  §6.5 的批次划分一致。

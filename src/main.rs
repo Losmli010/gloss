@@ -88,6 +88,11 @@ fn default_log_root() -> Option<PathBuf> {
     env::var_os("HOME").map(|home| PathBuf::from(home).join(".gloss"))
 }
 
+#[cfg(target_os = "linux")]
+fn default_log_root() -> Option<PathBuf> {
+    env::var_os("HOME").map(|home| PathBuf::from(home).join(".gloss"))
+}
+
 #[cfg(target_os = "windows")]
 fn default_log_root() -> Option<PathBuf> {
     env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("gloss"))

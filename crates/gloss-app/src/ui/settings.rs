@@ -460,6 +460,10 @@ mod tests {
     fn snapshot_name(base: &str) -> String {
         let platform = if cfg!(target_os = "macos") {
             "macos"
+        } else if cfg!(target_os = "windows") {
+            "windows"
+        } else if cfg!(target_os = "linux") {
+            "linux"
         } else {
             "windows"
         };

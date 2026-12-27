@@ -197,6 +197,12 @@
 | loop_panicking_handler_does_not_kill_thread | 命令处理器恐慌不杀线程 | 给定首命令即恐慌的处理器，当连发两命令，则线程存活且第二条事件照常回传 | 2026-12-25 |
 | loop_panicking_source_does_not_kill_thread | 事件源恐慌不杀线程 | 给定首拍即恐慌后自愈的事件源，当下拍产出事件，则线程存活且事件照常转发 | 2026-12-25 |
 
+### `crates/gloss-platform/src/linux/events/mouse.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| spawn_hands_back_an_absent_source_with_the_degraded_flag_set | 触发源如实缺席并置降级标志 | 给定系统（Linux）目标装配触发源，当 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+
 ### `crates/gloss-platform/src/linux/instance.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -224,6 +230,12 @@
 | --- | --- | --- | --- |
 | proc_image_name_survives_full_path_extraction | 可执行文件路径取末段去扩展名 | 给定正斜杠整路径、深层整路径、裸名、多点文件名与尾分隔符路径五例，当 `image_name`，则依次取到文件名与去扩展名进程名、尾分隔符返回空 | 2026-12-26 |
 | scene_probe_facts_have_secure_input_off_and_optional_front_app | 探针快照安全输入恒关且前台应用可缺席 | 当读一次场景事实，则安全输入态恒为假，报告出的前台应用（如在场）至少带一个可用标识 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/selection/composite.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| read_reports_platform_unsupported_and_settles_idle | 组合读取器如实交回平台未支持 | 给定取材轮次闩锁句柄构造的组合读取器，当读取，则产物为平台未支持失败且结清为空结清（不出假实现） | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 

@@ -101,6 +101,13 @@
 
 - 可执行文件资源段（应用图标）的编译封装按目标门控到系统（Windows），构建脚本在该目标下取用；跨宿主为该目标构建时资源编译器须在宿主可用——发布流水线仅在系统（Windows）运行器上构建该目标，此约束成立。
 
+## [target.'cfg(target_os = "linux")'.dev-dependencies]（winit，2026-12-27，Linux 移植 M0-06）
+
+- 三层显隐自检直接驱动的窗口库（winit）在 Linux 目标开 `x11` 后端特性：没有
+  它，winit 在该目标以“平台不受支持”编译错误拒绝构建（方案 §4.6 的目标节
+  表）；与主线程应用层的目标节同款最小特性面。运行时装载 X11 客户库，构建期
+  不需要开发包。
+
 ## workspace.lints.rust（unexpected_cfgs 声明 cfg(kani)，2026-12-04，轻量形式化方法 P4）
 
 - 证明分包（gloss-verify）整包受证明工具链注入的 `cfg(kani)` 门控，构建工具不认识这个条件名，正常构建在包级报 `unexpected_cfgs`；而静态检查以 `-D warnings` 判罚警告，不声明即门禁红。在 `[workspace.lints.rust]` 把 `cfg(kani)` 登记为已知条件：只有这个名字被豁免，其余未知条件照常告警，判罚强度不降。

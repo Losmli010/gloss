@@ -15,7 +15,8 @@ use crate::event_thread::{TICK_MS, TickOutcome, tick};
 
 pub use crate::event_thread::{EventSink, EventSource, EventSources, EventThread};
 
-#[allow(dead_code)]
+pub mod mouse;
+
 pub(crate) fn run_loop<C, E, P, F>(
     commands: Receiver<C>,
     sink: EventSink<E, P>,
