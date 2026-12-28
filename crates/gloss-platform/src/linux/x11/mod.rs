@@ -6,8 +6,8 @@
 //! 原子名集中在这里；其余模块只做绑定。连接走纯本语言（Rust）实现，零
 //! 手写外部函数接口、零不安全块。取值都是定长单值属性读，不做批量传输；
 //! 剪贴板选区传输（选区原子名、等待超时与尺寸上限）住选区传输模块
-//! （selection），原始按钮事件订阅住输入底座（input），注入随后续批次落
-//! 在本目录，协议常数不散落。
+//! （selection），原始按钮事件订阅住输入底座（input），复制快捷键注入与
+//! 键码跨组解析住注入底座（test），协议常数不散落。
 //!
 //! 长度为四字节的取值按本机字节序解析成无符号三十二位整数；属性缺席、
 //! 取值形态不符（空、非整四字节）都返回缺席，调用方按“无事实”处理——
@@ -24,6 +24,7 @@ use x11rb::rust_connection::RustConnection;
 
 pub(crate) mod input;
 pub(crate) mod selection;
+pub(crate) mod test;
 
 const ACTIVE_WINDOW_ATOM: &str = "_NET_ACTIVE_WINDOW";
 const WM_PID_ATOM: &str = "_NET_WM_PID";

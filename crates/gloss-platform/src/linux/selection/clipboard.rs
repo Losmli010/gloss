@@ -1,49 +1,305 @@
-//! 剪贴板兜底读取（模拟复制）：系统（Linux）绑定，如实降级骨架。
+//! 剪贴板兜底读取（模拟复制）：系统（Linux）绑定。
 //!
-//! 注入式模拟复制兜底的绑定面——基线计数（归属通知累计数）、快照与还原、
-//! 写入确认监视与注入复制快捷键（扩展（XTest）注入）——随移植批次接线；
-//! 在此之前兜底轮如实交回平台未支持与空结清，不触用户剪贴板，组合通道对
-//! 兜底失败照常上抛。取材轮次闩锁句柄收下不消费：写盘轮次归因属兜底通道，
-//! 随提供方接线一并落位，先收参数保组合读取器的构造单一形状。读取须在平
-//! 台事件线程上调用，收尾同线程。
+//! 无障碍总线读不到选区时的兜底通道的绑定面：装配骨架与共享流程（平台中立
+//! 共享层）只经绑定束触板，本模块提供系统（Linux）的原语——写盘归因基线取
+//! 归属通知的累计数；快照保文本，板上无文本时保图片目标（image/png）的字
+//! 节，都取不到或超限放弃兜底（只保两种内容，富文本在兜底后丢失，记为行为
+//! 差异）；还原经跨平台兜底库（arboard）写回文本或图像，写盘数按单次写回恰
+//! 一次占归属自报；写入确认监视以归属通知累计数承载代数——注入前由本应用
+//! 占住剪贴板归属并放入哨兵（选区宿主应答哨兵取用，本应用自身的占归属不进
+//! 累计数），归属离开自己（他人占归属）即确认，读回等于哨兵占位串的轮次按
+//! 未复制处理（桌面剪贴板管理器一类外部组件会在注入窗口内对哨兵占归属即时
+//! 抢注）；注入复制快捷键走测试扩展（XTest）注入（x11 目录的注入底座），键
+//! 码按当前键表跨组解析，解析不出返回平台未支持——解析先于占归属与注入，
+//! 未支持的布局不触用户剪贴板与键盘。读取在平台事件线程上调用，收尾同线
+//! 程。
+//!
+//! 第一层测试不需要真机：快照与还原的保全与放弃判定用纯函数断言，快照的图
+//! 像半边经协议底座的内存流假显示服务预置；注入键序与确认监视的账目语义随
+//! 各自底座与共享流程的用例锁定；一轮完整的注入选取（快照、注入、确认、读
+//! 回与还原）需要真实显示服务与前台的划词目标，落真机人工测试。
 
+use arboard::Clipboard;
+use arboard::ImageData;
+use std::io::Cursor;
+
+use gloss_core::log::{debug, error, thread};
 use gloss_core::model::GlossError;
-use gloss_core::ports::TextSettle;
 
-use crate::clipboard::WatchRoundFlag;
+use crate::clipboard::{WatchRoundFlag, clipboard_change_count};
+use crate::common::fallback::{
+    FallbackBindings, FallbackSettle, RESTORE_ATTEMPTS, RESTORE_RETRY_DELAY, RestoreOutcome,
+    read_with_fallback, restore_with_retry,
+};
+use crate::common::image::MAX_PIXELS;
+use crate::linux::x11;
 
-#[derive(Debug, Default)]
-pub struct ClipboardFallbackReader;
+const SENTINEL_TEXT: &str = "gloss-clipboard-sentinel";
+
+#[derive(Debug, Default, Clone)]
+pub struct ClipboardFallbackReader {
+    round: WatchRoundFlag,
+}
 
 impl ClipboardFallbackReader {
-    pub fn new(_round: WatchRoundFlag) -> Self {
-        Self
+    pub fn new(round: WatchRoundFlag) -> Self {
+        Self { round }
     }
 
-    pub(crate) fn read(&mut self) -> (Result<String, GlossError>, TextSettle) {
-        (Err(GlossError::PlatformUnsupported), TextSettle::idle())
+    pub(crate) fn read(&mut self) -> (Result<String, GlossError>, FallbackSettle<SavedContent>) {
+        let (outcome, settle) = read_with_fallback(
+            self.round.clone(),
+            FallbackBindings {
+                pre_count: || clipboard_change_count().unwrap_or(0),
+                snapshot: snapshot_decision,
+                restore: restore_and_log,
+                monitor: clipboard_change_count,
+                inject: inject_copy_key,
+            },
+        );
+        (decline_sentinel_readback(outcome), settle)
     }
+}
+
+fn decline_sentinel_readback(outcome: Result<String, GlossError>) -> Result<String, GlossError> {
+    match outcome {
+        Ok(text) if text == SENTINEL_TEXT => {
+            debug!(
+                thread = thread::EVENT,
+                "sentinel text read back: an external owner re-claimed during the \
+                 injection window, fallback declined"
+            );
+            Err(GlossError::SelectionUnavailable)
+        }
+        outcome => outcome,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SavedContent {
+    Text(String),
+    Image(Vec<u8>),
+}
+
+fn snapshot_decision(read_text: Result<String, arboard::Error>) -> Option<SavedContent> {
+    match read_text {
+        Ok(text) => Some(SavedContent::Text(text)),
+        Err(arboard::Error::ContentNotAvailable) => preserved_image(),
+        Err(_) => {
+            debug!(
+                thread = thread::EVENT,
+                "clipboard text read failed, fallback declined"
+            );
+            None
+        }
+    }
+}
+
+fn preserved_image() -> Option<SavedContent> {
+    match x11::selection::shared_read_png() {
+        Ok(Some(bytes)) => Some(SavedContent::Image(bytes)),
+        outcome => {
+            debug!(
+                thread = thread::EVENT,
+                readable = outcome.is_ok(),
+                "non-text board content cannot be preserved, fallback declined"
+            );
+            None
+        }
+    }
+}
+
+fn inject_copy_key() -> Result<(), GlossError> {
+    let claim = || x11::selection::shared_claim_with_sentinel(SENTINEL_TEXT);
+    match x11::test::inject_copy(claim) {
+        Ok(()) => Ok(()),
+        Err(err @ GlossError::PlatformUnsupported) => {
+            debug!(
+                thread = thread::EVENT,
+                "copy keysym missing on the current keymap, fallback unsupported"
+            );
+            Err(err)
+        }
+        Err(err) => {
+            debug!(
+                thread = thread::EVENT,
+                error = %err,
+                "copy key injection failed"
+            );
+            Err(GlossError::SelectionUnavailable)
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum RestoreStage {
+    #[default]
+    Clipboard,
+    Set,
+    Write,
+}
+
+fn restore_and_log(saved: &SavedContent) -> u64 {
+    let outcome = restore_with_retry(RESTORE_ATTEMPTS, RESTORE_RETRY_DELAY, || {
+        restore_once(saved)
+    });
+    if !outcome.ok {
+        error!(
+            thread = thread::EVENT,
+            stage = ?outcome.stage,
+            writes = outcome.writes,
+            "failed to restore clipboard"
+        );
+    }
+    outcome.writes
+}
+
+fn restore_once(saved: &SavedContent) -> RestoreOutcome<RestoreStage> {
+    let settled = RestoreOutcome {
+        ok: true,
+        writes: 1,
+        stage: RestoreStage::Clipboard,
+        status: 0,
+    };
+    let failure = match saved {
+        SavedContent::Text(text) => Clipboard::new()
+            .and_then(|mut board| board.set_text(text.to_owned()))
+            .err()
+            .map(|_| RestoreStage::Set),
+        SavedContent::Image(png) => restore_image(png).err().map(|_| RestoreStage::Write),
+    };
+    match failure {
+        Some(stage) => {
+            debug!(thread = thread::EVENT, ?stage, "restore attempt failed");
+            RestoreOutcome {
+                ok: false,
+                writes: 0,
+                stage,
+                status: 0,
+            }
+        }
+        None => settled,
+    }
+}
+
+fn restore_image(png: &[u8]) -> Result<(), GlossError> {
+    let (width, height) = png_dimensions(png)?;
+    if u64::from(width) * u64::from(height) > MAX_PIXELS {
+        debug!(
+            thread = thread::EVENT,
+            width, height, "snapshot image exceeds the pixel budget, restore declined"
+        );
+        return Err(GlossError::ImageTooLarge);
+    }
+    let rgba = image::load_from_memory(png)
+        .map_err(|_| GlossError::ImageUnavailable)?
+        .into_rgba8();
+    let dims = |axis: u32| usize::try_from(axis).map_err(|_| GlossError::ImageUnavailable);
+    let mut board = Clipboard::new().map_err(|_| GlossError::ImageUnavailable)?;
+    board
+        .set_image(ImageData {
+            width: dims(width)?,
+            height: dims(height)?,
+            bytes: rgba.into_raw().into(),
+        })
+        .map_err(|_| GlossError::ImageUnavailable)?;
+    Ok(())
+}
+
+fn png_dimensions(png: &[u8]) -> Result<(u32, u32), GlossError> {
+    image::ImageReader::with_format(Cursor::new(png), image::ImageFormat::Png)
+        .into_dimensions()
+        .map_err(|_| GlossError::ImageUnavailable)
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, atomic::AtomicBool};
-
     use gloss_core::model::GlossError;
 
-    use super::ClipboardFallbackReader;
-    use crate::clipboard::ClipboardWatchSource;
+    use super::decline_sentinel_readback;
+    use super::{SENTINEL_TEXT, SavedContent, snapshot_decision};
+    use crate::common::image::MAX_SELECTION_BYTES;
+    use crate::linux::x11::selection::tests_harness::{encoded_png_2x2, install_connected_host};
 
     #[test]
-    fn read_declines_the_round_with_platform_unsupported_and_an_idle_settle() {
-        let watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(false)));
-        let mut reader = ClipboardFallbackReader::new(watch.round_flag());
-        let (outcome, settle) = reader.read();
+    fn a_sentinel_readback_declines_the_round() {
         assert_eq!(
-            outcome,
-            Err(GlossError::PlatformUnsupported),
-            "an unwired fallback must not touch the user's clipboard"
+            decline_sentinel_readback(Ok(SENTINEL_TEXT.to_owned())),
+            Err(GlossError::SelectionUnavailable),
+            "a clipboard manager re-claiming mid-round surfaces as the sentinel, \
+             not as a selection"
         );
-        settle.finish();
+        assert_eq!(
+            decline_sentinel_readback(Ok("real selection".to_owned())),
+            Ok("real selection".to_owned()),
+            "a genuine readback passes through untouched"
+        );
+        assert_eq!(
+            decline_sentinel_readback(Err(GlossError::SelectionUnavailable)),
+            Err(GlossError::SelectionUnavailable),
+            "failed rounds pass through untouched"
+        );
+    }
+
+    #[test]
+    fn snapshot_keeps_readable_text_verbatim() {
+        assert_eq!(
+            snapshot_decision(Ok("preset".to_owned())),
+            Some(SavedContent::Text("preset".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_textless_board_is_preserved_as_png_bytes() {
+        let installed = install_connected_host();
+        let png = encoded_png_2x2();
+        installed.server.stage_png(&png);
+        assert_eq!(
+            snapshot_decision(Err(arboard::Error::ContentNotAvailable)),
+            Some(SavedContent::Image(png.clone())),
+            "an image board is preserved raw so the injected copy stays affordable"
+        );
+    }
+
+    #[test]
+    fn a_board_with_nothing_preservable_declines_the_round() {
+        let installed = install_connected_host();
+        installed.server.stage_targets(&[0x0777]);
+        assert_eq!(
+            snapshot_decision(Err(arboard::Error::ContentNotAvailable)),
+            None,
+            "a textless board without an image cannot be faithfully restored"
+        );
+    }
+
+    #[test]
+    fn a_failed_text_read_declines_the_round() {
+        assert_eq!(
+            snapshot_decision(Err(arboard::Error::Unknown {
+                description: "x".into()
+            })),
+            None,
+            "a text read failure other than content-not-available declines the round"
+        );
+    }
+
+    #[test]
+    fn an_oversize_or_unavailable_image_declines_the_round() {
+        let installed = install_connected_host();
+        installed
+            .server
+            .stage_oversize_png(&[0xff; 16], MAX_SELECTION_BYTES as u32);
+        assert_eq!(
+            snapshot_decision(Err(arboard::Error::ContentNotAvailable)),
+            None,
+            "an image beyond the single-reply transfer shape cannot be preserved"
+        );
+    }
+
+    #[test]
+    fn an_undecodable_snapshot_declines_the_restore() {
+        let err = super::restore_image(b"not a png".as_ref())
+            .expect_err("an undecodable snapshot cannot be restored");
+        assert_eq!(err, GlossError::ImageUnavailable);
     }
 }

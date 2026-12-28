@@ -31,6 +31,11 @@ tempfile = { version = "3", default-features = false }
 # 系统（Linux）专属依赖按目标门控：共享层（common）与系统（Linux）目录引用，
 # 其余目标不编译。
 [target.'cfg(target_os = "linux")'.dependencies]
+# 剪贴板兜底还原的图像写回：快照的图像半边经跨平台兜底库写回，只按目标节
+# 为系统（Linux）开图像档；读面照旧只用文本（另两个平台的兜底快照不含图
+# 像写回面，共享依赖不开图像档）。像素格式（RGBA）的解码重编依赖与剪贴板
+# 图片取材的图像库同版（0.25），依赖树保单版本。
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 # 配置存储的目录定位（日志目录例外，不走本库）：文档半边与另两个平台同源。
 directories = { version = "6", default-features = false }
 # 剪贴板图片取材：便携式网络图形（PNG）数据解码与重编码。
@@ -60,11 +65,11 @@ toml = {
 # 盘库自管托盘工作线程，不要求装配线程跑图形事件循环；会话总线库版本随
 # 依赖树单版本核对，见托盘族记录。
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
-# X11 协议（场景探针的活动窗口查询、剪贴板选区传输与触发源输入订阅共用）：
-# 纯本语言（Rust）连接，不开跨语言绑定档（allow-unsafe-code）；扩展特性只开
-# 用到的扩展，归属通知监视用到修复扩展（XFixes），触发源订阅用到输入扩展
-# （XInput2），注入随后续批次追加。
-x11rb = { version = "0.13", default-features = false, features = ["xfixes", "xinput"] }
+# X11 协议（场景探针的活动窗口查询、剪贴板选区传输、触发源输入订阅与复制
+# 快捷键注入共用）：纯本语言（Rust）连接，不开跨语言绑定档
+# （allow-unsafe-code）；扩展特性只开用到的扩展，归属通知监视用到修复扩展
+# （XFixes），触发源订阅用到输入扩展（XInput2），注入用到测试扩展（XTest）。
+x11rb = { version = "0.13", default-features = false, features = ["xfixes", "xinput", "xtest"] }
 # 会话总线阻塞接口（托盘族的托盘宿主在场判定）：托盘宿主缺席时托盘装配返
 # 假、应用照常运行；无障碍总线、桌面通知与单实例随后续批次共用本依赖。托
 # 盘族（tray）的键值网络标准（ksni）特性与密钥服务客户端（secret-service）
