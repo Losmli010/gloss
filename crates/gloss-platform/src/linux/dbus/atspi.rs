@@ -3,11 +3,13 @@
 //!
 //! 只懂协议：地址取环境变量（AT_SPI_BUS_ADDRESS），缺席或为空则向会话总
 //! 线的地址接口（org.a11y.Bus）询问；连接按线程缓存，成功的读取留存连接，失
-//! 败即作废、下次读取重连；方法调用设单次时限（METHOD_TIMEOUT）。对象
-//! 引用（总线名加对象路径）、调用名、状态位编码、总线对端进程号查询与文
-//! 本接口的调用形状都收口本模块，取材绑定（selection）只做流程装配。旧
-//! 版无障碍实现没有批量取子接口（GetChildren）时按索引逐个取子兜底，越
-//! 界答复（报错或空引用）都是枚举终点。读取在平台事件线程上调用。
+//! 败即作废、下次读取重连，地址解析只在缓存未命中时进行；方法调用设单次
+//! 时限（METHOD_TIMEOUT），连接建立设期限（CONNECT_TIMEOUT），悬死对端不
+//! 占用读取线程。对象引用（总线名加对象路径）、调用名、状态位编码、总线
+//! 对端进程号查询与文本接口的调用形状都收口本模块，取材绑定（selection）
+//! 只做流程装配。旧版无障碍实现没有批量取子接口（GetChildren）时按索引
+//! 逐个取子兜底，逐子经调用计费门约束，越界空引用是枚举终点、错误答复如
+//! 实上抛（由绑定按枝处理）。读取在平台事件线程上调用。
 //!
 //! 第一层测试不需要真总线：假服务架在进程内套接字对（UnixStream）上，经
 //! 点对点连接对接，测试装置见文件尾的假树装置（fake），旧式与批式两
@@ -26,6 +28,7 @@ use zbus::blocking::connection::Builder;
 use zbus::zvariant::OwnedObjectPath;
 
 pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_millis(100);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 pub(crate) const FOCUSED_STATE: u64 = 1 << 12;
 pub(crate) const SHOWING_STATE: u64 = 1 << 25;
 
@@ -73,7 +76,7 @@ pub(crate) fn builder() -> Option<Builder<'static>> {
 
 fn ask_session_bus() -> Option<String> {
     let builder = Builder::session().ok()?.method_timeout(METHOD_TIMEOUT);
-    let connection = builder.build().ok()?;
+    let connection = connect(builder).ok()?;
     let proxy = Proxy::new(
         &connection,
         ADDRESS_BUS_NAME,
@@ -119,9 +122,24 @@ fn required_builder() -> Result<Builder<'static>, GlossError> {
 }
 
 fn connect(builder: Builder<'static>) -> Result<Connection, GlossError> {
-    builder
-        .build()
-        .map_err(|err| GlossError::Config(format!("atspi bus connect: {err}")))
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let spawned = std::thread::Builder::new()
+        .name("gloss-atspi-connect".into())
+        .spawn(move || {
+            let outcome = builder
+                .build()
+                .map_err(|err| GlossError::Config(format!("atspi bus connect: {err}")));
+            drop(sender.send(outcome));
+        });
+    if let Err(err) = spawned {
+        return Err(GlossError::Config(format!("atspi connect thread: {err}")));
+    }
+    match receiver.recv_timeout(CONNECT_TIMEOUT) {
+        Ok(outcome) => outcome,
+        Err(_) => Err(GlossError::Config(
+            "atspi bus connect exceeded the deadline".to_owned(),
+        )),
+    }
 }
 
 fn proxy<'a>(
@@ -158,10 +176,14 @@ pub(crate) fn process_id(connection: &Connection, bus: &str) -> Result<Option<u3
     Ok(reply.ok())
 }
 
-pub(crate) fn children(connection: &Connection, node: &Node) -> Result<Vec<Node>, GlossError> {
+pub(crate) fn children(
+    connection: &Connection,
+    node: &Node,
+    charge: &mut dyn FnMut() -> bool,
+) -> Result<Vec<Node>, GlossError> {
     match batch_children(connection, node) {
         Ok(children) => Ok(children),
-        Err(err) if is_unknown_member(&err) => index_children(connection, node),
+        Err(err) if is_unknown_member(&err) => index_children(connection, node, charge),
         Err(err) => Err(err),
     }
 }
@@ -182,15 +204,21 @@ fn batch_children(connection: &Connection, node: &Node) -> Result<Vec<Node>, Glo
         .collect())
 }
 
-fn index_children(connection: &Connection, node: &Node) -> Result<Vec<Node>, GlossError> {
+fn index_children(
+    connection: &Connection,
+    node: &Node,
+    charge: &mut dyn FnMut() -> bool,
+) -> Result<Vec<Node>, GlossError> {
     let accessible = proxy(connection, &node.bus, &node.path, ACCESSIBLE_INTERFACE)?;
     let mut children = Vec::new();
     for index in 0..MAX_CHILDREN_PER_NODE {
+        if !charge() {
+            return Err(GlossError::SelectionUnavailable);
+        }
         let reply: Result<(String, OwnedObjectPath), _> =
             accessible.call("GetChildAtIndex", &(index as i32));
-        let Ok((bus, path)) = reply else {
-            break;
-        };
+        let (bus, path) = reply
+            .map_err(|err| GlossError::Config(format!("atspi child at index {index}: {err}")))?;
         if path.as_str() == NULL_PATH {
             break;
         }
@@ -233,7 +261,13 @@ thread_local! {
 mod tests {
     use std::collections::HashMap;
 
+    use gloss_core::model::GlossError;
+
     use super::fake::{Node as FakeNode, Overflow, serve};
+
+    fn always() -> bool {
+        true
+    }
 
     #[test]
     fn children_fall_back_to_per_index_queries_without_batch_support() {
@@ -250,18 +284,60 @@ mod tests {
             &[],
         );
         let connection = tree.connect().expect("fake bus connection");
-        let children = super::children(
+        let outcome = super::children(
             &connection,
             &super::Node::new("app.gloss.test", "/org/example/root"),
-        )
-        .expect("children via per index queries");
+            &mut always,
+        );
+        assert!(
+            outcome.is_err(),
+            "an error reply is not a complete child list; it is distinguished from the \
+             null-path end and surfaced instead of silently truncating"
+        );
         assert_eq!(
-            children,
-            vec![
-                super::Node::new("app.gloss.test", "/org/example/root/a"),
-                super::Node::new("app.gloss.test", "/org/example/root/b"),
-            ],
-            "the legacy adaptor answers each child by index until out of range errors"
+            tree.counts.index(),
+            3,
+            "both children were queried before the out-of-range error ended the loop"
+        );
+    }
+
+    #[test]
+    fn the_index_fallback_charges_each_child_query_and_stops_at_a_closed_gate() {
+        let tree = serve(
+            vec![(
+                "/org/example/root",
+                FakeNode::new()
+                    .without_batch()
+                    .overflowing(Overflow::NullPath)
+                    .childing("/org/example/root/a")
+                    .childing("/org/example/root/b")
+                    .childing("/org/example/root/c"),
+            )],
+            HashMap::new(),
+            &[],
+        );
+        let connection = tree.connect().expect("fake bus connection");
+        let mut permitted = 2_usize;
+        let outcome = super::children(
+            &connection,
+            &super::Node::new("app.gloss.test", "/org/example/root"),
+            &mut || {
+                if permitted == 0 {
+                    return false;
+                }
+                permitted -= 1;
+                true
+            },
+        );
+        assert_eq!(
+            outcome,
+            Err(GlossError::SelectionUnavailable),
+            "a closed charge gate ends the enumeration without pretending completeness"
+        );
+        assert_eq!(
+            tree.counts.index(),
+            2,
+            "each child query pays the gate before it fires"
         );
     }
 
@@ -283,6 +359,7 @@ mod tests {
         let children = super::children(
             &connection,
             &super::Node::new("app.gloss.test", "/org/example/root"),
+            &mut always,
         )
         .expect("children via per index queries");
         assert_eq!(
@@ -312,6 +389,7 @@ mod tests {
         let children = super::children(
             &connection,
             &super::Node::new("app.gloss.test", "/org/example/root"),
+            &mut always,
         )
         .expect("children via the batch reply");
         assert_eq!(

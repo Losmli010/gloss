@@ -1,15 +1,17 @@
 //! 无障碍总线（AT-SPI）读选区（系统（Linux））：取词主路的焦点元素读取。
 //!
 //! 读流程按方案 5.4 落地：先校验上次命中的对象引用（一次状态查询），命中
-//! 直接取文本；未命中则锁定活动应用——X11 活动窗口的进程号与总线对端进程
-//! 号对表（自身进程跳过，进程号查不到视作对不上）——再在其树下做深度优先
-//! 的有界遍历找焦点元素：调用次数与墙钟都设上限，超出预算判读不到；命中
-//! 后取选区起止偏移（起止相等与无选中清单一样视作无选区），按偏移取文本，
-//! 长度不超过共享层的选区字节上限，超限不取不存。调用次数预算防快速失败
-//! 的调用绕过墙钟；墙钟窗口取共享读等待预算减去单次调用时限，预算末尾的
-//! 一次调用满时限耗尽，整体仍落在共享读等待预算内（T10：读等待预算对绑定
-//! 侧单源开放）。协议面答复失败（接口缺席、总线对端拒绝等）与预算裁剪一
-//! 样如实上抛读取不可用，组合通道据此落兜底；空选区按既有空选区语义上抛。
+//! 直接取文本；未命中才问 X11 要活动窗口进程号，锁定活动应用——与总线对
+//! 端进程号对表（自身进程跳过，进程号查不到视作对不上）——再在其树下做深
+//! 度优先的有界遍历找焦点元素：调用次数与墙钟都设上限，取子兜底的逐个索
+//! 引查询同受计费门约束，超出预算判读不到；命中后取选区起止偏移（起止相
+//! 等与无选中清单一样视作无选区），按偏移取文本，长度不超过共享层的选区
+//! 字节上限，超限不取不存。遍历对取子失败的子枝按枝出局（留痕后从其余子
+//! 枝继续，全部枝失败仍归读取不可用），状态查询失败的节点按枯枝跳过；墙
+//! 钟窗口取共享读等待预算减去单次调用时限，预算末尾的一次调用满时限耗
+//! 尽，整体仍落在共享读等待预算内（T10：读等待预算对绑定侧单源开放）。
+//! 协议面答复失败（接口缺席、总线对端拒绝等）与预算裁剪一样如实上抛读取
+//! 不可用，组合通道据此落兜底；空选区按既有空选区语义上抛。
 //!
 //! 系统（Linux）不接激活闸门：唤醒应答取假、无唤醒闭包（组合通道的装配
 //! 形状与另两个平台一致），权限拒绝语义不存在，读不到即落兜底。连接按线
@@ -47,19 +49,18 @@ impl AtspiReader {
     }
 
     pub fn read(&mut self) -> Result<String, GlossError> {
-        let active = active_window_process_id();
-        read_on(self, protocol::builder(), active, Budget::fresh())
+        read_on(self, None, active_window_process_id, Budget::fresh())
     }
 }
 
 pub(crate) fn read_on(
     reader: &mut AtspiReader,
     builder: Option<Builder<'static>>,
-    active: Option<u32>,
+    mut active: impl FnMut() -> Option<u32>,
     mut budget: Budget,
 ) -> Result<String, GlossError> {
     let outcome = protocol::with_bus(builder, |connection| {
-        shape(read_with_bus(connection, reader, active, &mut budget))
+        shape(read_with_bus(connection, reader, &mut active, &mut budget))
     });
     match &outcome {
         Ok(text) => debug!(
@@ -102,7 +103,7 @@ fn active_window_process_id() -> Option<u32> {
 fn read_with_bus(
     connection: &Connection,
     reader: &mut AtspiReader,
-    active: Option<u32>,
+    active: &mut dyn FnMut() -> Option<u32>,
     budget: &mut Budget,
 ) -> Result<String, GlossError> {
     if let Some(hit) = reader.hit.clone()
@@ -115,7 +116,7 @@ fn read_with_bus(
             _ => reader.hit = None,
         }
     }
-    let Some(process_id) = active else {
+    let Some(process_id) = active() else {
         return Err(unavailable("no active window process id"));
     };
     let Some(application) = find_application(connection, process_id, budget)? else {
@@ -138,7 +139,7 @@ fn find_application(
     }
     let desktop = protocol::desktop();
     let own = std::process::id();
-    for application in protocol::children(connection, &desktop)? {
+    for application in protocol::children(connection, &desktop, &mut || budget.charge())? {
         if !budget.charge() {
             return Ok(None);
         }
@@ -152,12 +153,12 @@ fn find_application(
 }
 
 fn find_focused(
-    connection: &zbus::blocking::Connection,
+    connection: &Connection,
     root: protocol::Node,
     budget: &mut Budget,
 ) -> Result<Option<protocol::Node>, GlossError> {
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
+    let mut pending = vec![(root, true)];
+    while let Some((node, top)) = pending.pop() {
         if !budget.open() {
             return Ok(None);
         }
@@ -170,21 +171,31 @@ fn find_focused(
         if bits & protocol::FOCUSED_STATE != 0 {
             return Ok(Some(node));
         }
-        if bits & protocol::SHOWING_STATE == 0 {
+        if bits & protocol::SHOWING_STATE == 0 && !top {
             continue;
         }
         if !budget.charge() {
             return Ok(None);
         }
-        let mut children = protocol::children(connection, &node)?;
-        children.reverse();
-        pending.append(&mut children);
+        match protocol::children(connection, &node, &mut || budget.charge()) {
+            Ok(mut children) => {
+                children.reverse();
+                pending.extend(children.into_iter().map(|child| (child, false)));
+            }
+            Err(err) => {
+                debug!(
+                    thread = thread::EVENT,
+                    error = %err,
+                    "child branch skipped, the traversal continues elsewhere"
+                );
+            }
+        }
     }
     Ok(None)
 }
 
 fn read_text(
-    connection: &zbus::blocking::Connection,
+    connection: &Connection,
     node: &protocol::Node,
     budget: &mut Budget,
 ) -> Result<String, GlossError> {
@@ -262,7 +273,7 @@ mod tests {
     use gloss_core::model::GlossError;
 
     use super::{AtspiReader, Budget, read_on};
-    use crate::linux::dbus::atspi::fake::{self, Node as FakeNode, Tree, serve};
+    use crate::linux::dbus::atspi::fake::{self, Node as FakeNode, Overflow, Tree, serve};
 
     const WORDS: &str = "words";
 
@@ -304,7 +315,7 @@ mod tests {
         read_on(
             reader,
             Some(tree.builder()),
-            Some(7),
+            || Some(7),
             Budget {
                 calls: super::TRAVERSAL_CALLS,
                 deadline: Instant::now() + Duration::from_secs(3600),
@@ -383,7 +394,7 @@ mod tests {
     fn an_absent_active_window_answers_unavailable_without_bus_traffic() {
         let tree = matched_tree(selecting_node((0, 5), WORDS));
         let mut reader = AtspiReader::new();
-        let outcome = read_on(&mut reader, Some(tree.builder()), None, Budget::fresh());
+        let outcome = read_on(&mut reader, Some(tree.builder()), || None, Budget::fresh());
         assert_eq!(outcome, Err(GlossError::SelectionUnavailable));
         assert_eq!(
             tree.counts.traffic(),
@@ -396,7 +407,12 @@ mod tests {
     fn an_active_window_without_an_application_reports_unavailable() {
         let tree = matched_tree(selecting_node((0, 5), WORDS));
         let mut reader = AtspiReader::new();
-        let outcome = read_on(&mut reader, Some(tree.builder()), Some(41), Budget::fresh());
+        let outcome = read_on(
+            &mut reader,
+            Some(tree.builder()),
+            || Some(41),
+            Budget::fresh(),
+        );
         assert_eq!(outcome, Err(GlossError::SelectionUnavailable));
     }
 
@@ -445,6 +461,84 @@ mod tests {
     }
 
     #[test]
+    fn a_failing_branch_is_skipped_and_the_traversal_still_finds_the_focus() {
+        let tree = serve(
+            vec![
+                (
+                    fake::DESKTOP,
+                    FakeNode::new().showing().childing(fake::APP_ROOT),
+                ),
+                (
+                    fake::APP_ROOT,
+                    FakeNode::new()
+                        .showing()
+                        .childing("/org/example/app/dead")
+                        .childing(fake::FRAME),
+                ),
+                (
+                    "/org/example/app/dead",
+                    FakeNode::new()
+                        .showing()
+                        .without_batch()
+                        .overflowing(Overflow::Errors),
+                ),
+                (
+                    fake::FRAME,
+                    FakeNode::new().showing().childing(fake::TEXT_NODE),
+                ),
+                (fake::TEXT_NODE, selecting_node((0, 5), WORDS)),
+            ],
+            HashMap::from([(fake::APP_BUS.to_owned(), 7_u32)]),
+            &[],
+        );
+        let mut reader = AtspiReader::new();
+        assert_eq!(
+            read(&mut reader, &tree),
+            Ok(WORDS.to_owned()),
+            "a failing child branch ends itself, not the whole traversal"
+        );
+        assert!(
+            tree.counts.index() > 0,
+            "the failing branch went through the per-index fallback before being skipped"
+        );
+    }
+
+    #[test]
+    fn the_cached_hit_never_pays_for_the_active_window_lookup() {
+        let tree = matched_tree(selecting_node((2, 7), WORDS));
+        let mut reader = AtspiReader::new();
+        let mut lookups = 0_usize;
+        let budget = || Budget {
+            calls: super::TRAVERSAL_CALLS,
+            deadline: Instant::now() + Duration::from_secs(3600),
+        };
+        let first = read_on(
+            &mut reader,
+            Some(tree.builder()),
+            || {
+                lookups += 1;
+                Some(7)
+            },
+            budget(),
+        );
+        assert_eq!(first, Ok(WORDS.to_owned()));
+        let second = read_on(
+            &mut reader,
+            Some(tree.builder()),
+            || {
+                lookups += 1;
+                Some(7)
+            },
+            budget(),
+        );
+        assert_eq!(second, Ok(WORDS.to_owned()));
+        assert_eq!(
+            lookups, 1,
+            "the cached hit answers from the state query without asking X11"
+        );
+    }
+
+    #[test]
     fn a_stale_hit_is_dropped_and_the_read_still_relocates_the_focus() {
         let focused = matched_tree(selecting_node((0, 5), WORDS));
         let mut reader = AtspiReader::new();
@@ -477,7 +571,7 @@ mod tests {
         let outcome = read_on(
             &mut reader,
             Some(tree.builder()),
-            Some(7),
+            || Some(7),
             Budget {
                 calls: 1,
                 deadline: Instant::now() + Duration::from_secs(3600),
@@ -498,7 +592,7 @@ mod tests {
         let outcome = read_on(
             &mut reader,
             Some(tree.builder()),
-            Some(7),
+            || Some(7),
             Budget {
                 calls: 999,
                 deadline: Instant::now() - Duration::from_secs(1),

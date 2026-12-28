@@ -203,7 +203,8 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| children_fall_back_to_per_index_queries_without_batch_support | 无批量取子按索引兜底 | 给定只挂按索引取子接口的假无障碍服务（越界应答报错），当取子，则按索引逐个取齐全部子节点后以越界错误收束 | 2026-12-28 |
+| children_fall_back_to_per_index_queries_without_batch_support | 无批量取子按索引兜底且错误答复不冒充完整子清单 | 给定只挂按索引取子接口的假无障碍服务（越界应答报错），当取子，则逐索引取齐两个子节点后以错误上抛（恰三次索引查询，与其他失败区分、不静默截断） | 2026-12-28 |
+| the_index_fallback_charges_each_child_query_and_stops_at_a_closed_gate | 按索引兜底逐子计费且关闸即止 | 给定带三个子节点的旧式假无障碍服务与只放行两次的计费门，当取子，则恰两次索引查询后上抛读取不可用（单节点不用一次计费放大出未计费调用） | 2026-12-28 |
 | a_null_child_reference_ends_the_per_index_enumeration | 越界空引用收束索引枚举 | 给定只挂按索引取子接口的假无障碍服务（越界应答空引用），当取子，则取齐全部子节点后以空引用收束（旧式适配器方言） | 2026-12-28 |
 | the_batch_reply_drops_null_references_and_keeps_children_in_order | 批量答复剔除空引用保序 | 给定批量答复夹带空引用的假无障碍服务，当取子，则空引用不计子、其余子节点按答复次序取齐 | 2026-12-28 |
 
@@ -272,6 +273,8 @@
 | a_denied_process_lookup_leaves_the_application_unmatched | 进程号被拒按对不上处理 | 给定总线守护进程假服务对活动应用的总线名拒绝应答进程号，当读取一次，则上抛读取不可用（标签不足场景落兜底，对应人工项） | 2026-12-28 |
 | a_tree_without_a_focused_element_reports_unavailable | 树内无焦点如实上抛 | 给定假树全树无焦点状态，当读取一次，则上抛读取不可用 | 2026-12-28 |
 | a_focused_element_without_the_text_interface_reports_unavailable | 焦点无文本接口归一读取不可用 | 给定焦点元素只挂可访问接口不挂文本接口，当读取一次，则上抛读取不可用且总线调用在计数（失败来自接口缺席而非跳过读取） | 2026-12-28 |
+| a_failing_branch_is_skipped_and_the_traversal_still_finds_the_focus | 失败子枝出局不弃全树 | 给定假树上一子枝取子必败（旧式接口应答错误）而另一子枝含焦点选区，当读取一次，则产物为所选文本且失败枝经按索引兜底后出局（枝级容错不弃全树遍历） | 2026-12-28 |
+| the_cached_hit_never_pays_for_the_active_window_lookup | 命中快路不付活动窗口查询 | 给定首读命中的读取器与同一假树，当二读以计数闭包取活动进程号，则产物同为所选文本且进程号闭包恰触发一次（命中校验不触 X11 连接） | 2026-12-28 |
 | a_stale_hit_is_dropped_and_the_read_still_relocates_the_focus | 命中引用失效即作废并重走遍历 | 给定首读命中后焦点易主的另一假树，当再读，则上抛读取不可用、回到原假树再读则重新取到文本且遍历调用增长（作废生效） | 2026-12-28 |
 | the_traversal_stops_at_the_call_budget | 调用次数预算裁住定位 | 给定单次调用的自定预算实例，当读取一次，则上抛读取不可用且总线调用恰一（预算末次调用后即止） | 2026-12-28 |
 | an_expired_budget_answers_without_any_calls | 过期预算零调用作答 | 给定墙钟已过的自定预算实例，当读取一次，则上抛读取不可用且假树调用计数为零（计时断言不进测试，过期即时点可判） | 2026-12-28 |
