@@ -187,6 +187,18 @@
 | an_image_copy_fires_once_and_stays_quiet_without_a_change | 一次图片复制恰发一次观察 | 给定构造即武装的共享哨兵，内存流宿主上假显示服务预置含图片目标的目标清单并占归属，当轮询，则产出恰一个观察事件且随后无变化时不重发 | 2026-12-26 |
 | a_text_write_is_consumed_without_firing | 无图清单的归属变化不触发 | 给定构造即武装的共享哨兵，假显示服务预置纯文本目标清单并占归属，当轮询，则无观察事件（计数前进被有图判定消费） | 2026-12-26 |
 
+### `crates/gloss-platform/src/linux/dbus/a11y.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| notice_copy_speaks_the_system_language_per_locale | 通知词条按系统语言取档 | 给定中英两档系统语言，当取一次性通知词条，则中文档标题与正文含汉字、英文档不含，且两档标题与正文均非空 | 2026-12-28 |
+| a_missing_session_bus_degrades_and_leaves_a_trace | 会话总线缺席降级留痕 | 给定缺构造器的开关动作，当执行，则结果为降级且日志留不动开关的警告痕 | 2026-12-28 |
+| a_dead_session_bus_degrades_and_leaves_a_trace | 死总线降级留痕 | 给定死对端内存流构造器的开关动作，当执行，则结果为降级且日志留不动开关的警告痕 | 2026-12-28 |
+| a_disabled_switch_flips_and_notifies_in_the_system_language | 关态开关翻转并按语言通知 | 给定进程内假总线服务上预置关态的状态接口与在场的通知服务，当开关动作执行，则开关属性置真、通知恰达一条且标题与正文取当档词条 | 2026-12-28 |
+| an_already_enabled_switch_stays_quiet_and_sends_no_notice | 开态开关静默不通知 | 给定预置开态的假状态服务，当开关动作执行，则结果为已开启且日志留静默观察痕、通知为零 | 2026-12-28 |
+| a_failed_notice_delivery_does_not_undo_the_flip | 通知投递失败不回滚翻转 | 给定恒拒的假通知服务，当开关动作执行，则翻转仍成立且日志留投递失败警告痕 | 2026-12-28 |
+| the_screen_reader_flag_is_never_touched_during_the_flip | 屏幕阅读器标志恒不被触碰 | 给定把屏幕阅读器标志声明为可写并计数写调用的假状态服务，当翻转发生，则该标志的写调用计数为零 | 2026-12-28 |
+
 ### `crates/gloss-platform/src/linux/events/mod.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |

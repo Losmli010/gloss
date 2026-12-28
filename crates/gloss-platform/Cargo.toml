@@ -69,12 +69,15 @@ x11rb = { version = "0.13", default-features = false, features = ["xfixes", "xin
 # 假、应用照常运行；无障碍总线、桌面通知与单实例随后续批次共用本依赖。托
 # 盘族（tray）的键值网络标准（ksni）特性与密钥服务客户端（secret-service）
 # 同走本依赖的第 5 发布线，全依赖树保会话总线库单版本，托卡姆（tokio）不
-# 入平台包（阻塞接口按默认异步输入输出档承接）。
+# 入平台包（阻塞接口按默认异步输入输出档承接）。点对点档（p2p）只服务第
+# 一层测试装置：进程内假总线服务的两端连接（总线库的单实例测试先例同形），
+# 随点对点档引入的唯一标识第 4 版档已在依赖树。
 zbus = {
   version = "5",
   default-features = false,
   features = [
     "blocking-api",
+    "p2p",
   ]
 }
 
