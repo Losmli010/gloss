@@ -7,12 +7,14 @@ use gloss_core::log::{thread, warn};
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::error::OsError;
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{Window, WindowId, WindowLevel};
+use winit::window::{Window, WindowAttributes, WindowId, WindowLevel};
 
 use crate::ui::popup::ResizeEdges;
 use crate::ui::style::geometry::window;
 
 const APP_NAME: &str = "Gloss";
+#[cfg(target_os = "linux")]
+const WM_CLASS: &str = "gloss";
 const HEIGHT_CAP_FRACTION: f64 = 0.382;
 const RESIZE_EPSILON: f64 = 0.5;
 const DRAG_POSITION_EPSILON: f64 = 0.5;
@@ -136,38 +138,62 @@ struct UserResizeAnchor {
     press_pointer: LogicalPosition<f64>,
 }
 
+#[cfg_attr(
+    not(any(target_os = "windows", target_os = "linux")),
+    allow(unused_mut)
+)]
+fn overlay_attributes() -> WindowAttributes {
+    let mut attributes = Window::default_attributes()
+        .with_title(APP_NAME)
+        .with_inner_size(LogicalSize::new(
+            window::OVERLAY_WIDTH,
+            window::OVERLAY_HEIGHT,
+        ))
+        .with_decorations(false)
+        .with_window_level(WindowLevel::AlwaysOnTop)
+        .with_resizable(false)
+        .with_transparent(true);
+    #[cfg(target_os = "windows")]
+    {
+        use winit::platform::windows::WindowAttributesExtWindows;
+        attributes = attributes.with_no_redirection_bitmap(true);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use winit::platform::x11::{WindowAttributesExtX11, WindowType};
+        attributes = attributes
+            .with_name(WM_CLASS, WM_CLASS)
+            .with_override_redirect(true)
+            .with_x11_window_type(vec![WindowType::PopupMenu]);
+    }
+    attributes
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
+fn settings_attributes() -> WindowAttributes {
+    let mut attributes = Window::default_attributes()
+        .with_title(APP_NAME)
+        .with_inner_size(LogicalSize::new(
+            window::SETTINGS_WIDTH,
+            window::SETTINGS_HEIGHT,
+        ))
+        .with_window_level(WindowLevel::AlwaysOnTop)
+        .with_resizable(true)
+        .with_min_inner_size(LogicalSize::new(380.0, 420.0));
+    #[cfg(target_os = "linux")]
+    {
+        use winit::platform::x11::WindowAttributesExtX11;
+        attributes = attributes.with_name(WM_CLASS, WM_CLASS);
+    }
+    attributes
+}
+
 impl WindowManager {
     pub fn new(event_loop: &ActiveEventLoop) -> Result<Self, OsError> {
-        #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
-        let mut attributes = Window::default_attributes()
-            .with_title(APP_NAME)
-            .with_inner_size(LogicalSize::new(
-                window::OVERLAY_WIDTH,
-                window::OVERLAY_HEIGHT,
-            ))
-            .with_decorations(false)
-            .with_window_level(WindowLevel::AlwaysOnTop)
-            .with_resizable(false)
-            .with_transparent(true);
-        #[cfg(target_os = "windows")]
-        {
-            use winit::platform::windows::WindowAttributesExtWindows;
-            attributes = attributes.with_no_redirection_bitmap(true);
-        }
-        let overlay = event_loop.create_window(attributes)?;
+        let overlay = event_loop.create_window(overlay_attributes())?;
         overlay.set_visible(false);
 
-        let settings = event_loop.create_window(
-            Window::default_attributes()
-                .with_title(APP_NAME)
-                .with_inner_size(LogicalSize::new(
-                    window::SETTINGS_WIDTH,
-                    window::SETTINGS_HEIGHT,
-                ))
-                .with_window_level(WindowLevel::AlwaysOnTop)
-                .with_resizable(true)
-                .with_min_inner_size(LogicalSize::new(380.0, 420.0)),
-        )?;
+        let settings = event_loop.create_window(settings_attributes())?;
         settings.set_visible(false);
 
         Ok(Self {
@@ -435,6 +461,16 @@ mod tests {
 
     const SCREEN: LogicalSize<f64> = LogicalSize::new(1920.0, 1080.0);
     const OVERLAY: LogicalSize<f64> = LogicalSize::new(480.0, 296.0);
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn window_class_matches_the_desktop_entry_startup_wm_class() {
+        use super::WM_CLASS;
+        assert_eq!(
+            WM_CLASS, "gloss",
+            "窗口类名与桌面入口的启动窗口类（StartupWMClass）同字面（对齐平台包入口文件的类名常量，两侧测试各钉一侧）"
+        );
+    }
 
     #[test]
     fn position_inside_the_monitor_is_untouched() {
