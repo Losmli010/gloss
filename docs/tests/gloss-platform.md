@@ -291,6 +291,7 @@
 | a_failed_text_read_declines_the_round | 文本读失败弃轮 | 给定内容缺席之外形态的板面读取失败，当快照判定，则交回空（板面状态不明不注入） | 2026-12-28 |
 | an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
 | an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
+| a_sentinel_readback_declines_the_round | 读回哨兵占位串按未复制拒轮 | 给定读回等于哨兵占位串、读回真实选区与失败轮三种结果，当读回防线判定，则占位串轮上抛读取不可用（外部组件抢注边界）、其余原样通过 | 2026-12-28 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 

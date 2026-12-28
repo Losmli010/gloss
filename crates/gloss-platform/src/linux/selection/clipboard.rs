@@ -7,10 +7,12 @@
 //! 差异）；还原经跨平台兜底库（arboard）写回文本或图像，写盘数按单次写回恰
 //! 一次占归属自报；写入确认监视以归属通知累计数承载代数——注入前由本应用
 //! 占住剪贴板归属并放入哨兵（选区宿主应答哨兵取用，本应用自身的占归属不进
-//! 累计数），归属离开自己（他人占归属）即确认；注入复制快捷键走测试扩展
-//! （XTest）注入（x11 目录的注入底座），键码按当前键表跨组解析，解析不出返
-//! 回平台未支持——解析先于占归属与注入，未支持的布局不触用户剪贴板与键盘。
-//! 读取在平台事件线程上调用，收尾同线程。
+//! 累计数），归属离开自己（他人占归属）即确认，读回等于哨兵占位串的轮次按
+//! 未复制处理（桌面剪贴板管理器一类外部组件会在注入窗口内对哨兵占归属即时
+//! 抢注）；注入复制快捷键走测试扩展（XTest）注入（x11 目录的注入底座），键
+//! 码按当前键表跨组解析，解析不出返回平台未支持——解析先于占归属与注入，
+//! 未支持的布局不触用户剪贴板与键盘。读取在平台事件线程上调用，收尾同线
+//! 程。
 //!
 //! 第一层测试不需要真机：快照与还原的保全与放弃判定用纯函数断言，快照的图
 //! 像半边经协议底座的内存流假显示服务预置；注入键序与确认监视的账目语义随
@@ -45,7 +47,7 @@ impl ClipboardFallbackReader {
     }
 
     pub(crate) fn read(&mut self) -> (Result<String, GlossError>, FallbackSettle<SavedContent>) {
-        read_with_fallback(
+        let (outcome, settle) = read_with_fallback(
             self.round.clone(),
             FallbackBindings {
                 pre_count: || clipboard_change_count().unwrap_or(0),
@@ -54,7 +56,22 @@ impl ClipboardFallbackReader {
                 monitor: clipboard_change_count,
                 inject: inject_copy_key,
             },
-        )
+        );
+        (decline_sentinel_readback(outcome), settle)
+    }
+}
+
+fn decline_sentinel_readback(outcome: Result<String, GlossError>) -> Result<String, GlossError> {
+    match outcome {
+        Ok(text) if text == SENTINEL_TEXT => {
+            debug!(
+                thread = thread::EVENT,
+                "sentinel text read back: an external owner re-claimed during the \
+                 injection window, fallback declined"
+            );
+            Err(GlossError::SelectionUnavailable)
+        }
+        outcome => outcome,
     }
 }
 
@@ -199,9 +216,30 @@ fn png_dimensions(png: &[u8]) -> Result<(u32, u32), GlossError> {
 mod tests {
     use gloss_core::model::GlossError;
 
-    use super::{SavedContent, snapshot_decision};
+    use super::decline_sentinel_readback;
+    use super::{SENTINEL_TEXT, SavedContent, snapshot_decision};
     use crate::common::image::MAX_SELECTION_BYTES;
     use crate::linux::x11::selection::tests_harness::{encoded_png_2x2, install_connected_host};
+
+    #[test]
+    fn a_sentinel_readback_declines_the_round() {
+        assert_eq!(
+            decline_sentinel_readback(Ok(SENTINEL_TEXT.to_owned())),
+            Err(GlossError::SelectionUnavailable),
+            "a clipboard manager re-claiming mid-round surfaces as the sentinel, \
+             not as a selection"
+        );
+        assert_eq!(
+            decline_sentinel_readback(Ok("real selection".to_owned())),
+            Ok("real selection".to_owned()),
+            "a genuine readback passes through untouched"
+        );
+        assert_eq!(
+            decline_sentinel_readback(Err(GlossError::SelectionUnavailable)),
+            Err(GlossError::SelectionUnavailable),
+            "failed rounds pass through untouched"
+        );
+    }
 
     #[test]
     fn snapshot_keeps_readable_text_verbatim() {

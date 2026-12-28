@@ -17,9 +17,9 @@
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 271 | 279 | 376 | 51 | 109 | 425 | 8 | 1519 |
+| 单元测试 | 0 | 271 | 280 | 376 | 51 | 109 | 425 | 8 | 1520 |
 
-登记文件行数：`bdd.md`（本文件） 604 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 569 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 605 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 570 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -401,7 +401,8 @@
 3. 确认浮层弹出且原文与所选文字一致；`just logs` 检索取材与任务两条信息行（选择定稿与任务完成信号）
 4. 用 `xclip -o -selection clipboard` 读取剪贴板，确认回到第 1 步的预置文本（快照还原）
 5. （可选）预置一张图片进剪贴板后重复划词：确认浮层按文字弹出、收尾后图片仍在板（图片快照还原半边）
-6. `just logs` 无 `panic`
+6. （可选）富内容行为差异：在浏览器里选中带格式的富文本（含链接或加粗）按 `Ctrl+C`，用 `xclip -o -selection clipboard -t TARGETS` 确认板上多格式（如 `text/html`），再在该应用划词走兜底；收尾后用同一条命令确认板上只剩文本与图片目标、富格式半边丢失而文本内容仍在（快照只保文本与图像两种，富文本在兜底后丢失，方案 5.5 的行为差异）
+7. `just logs` 无 `panic`
 
 - 更新时间：2026-12-28
 
