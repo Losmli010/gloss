@@ -285,7 +285,12 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| read_declines_the_round_with_platform_unsupported_and_an_idle_settle | 兜底轮如实弃轮并交回空结清 | 给定未接线的兜底读取器与取材轮次闩锁句柄，当读取，则结果为平台未支持、结清为空结清（不触用户剪贴板） | 2026-12-27 |
+| snapshot_keeps_readable_text_verbatim（clipboard） | 可读文本快照原样保全 | 给定可读文本的板面读取结果，当快照判定，则保全为文本快照 | 2026-12-28 |
+| a_textless_board_is_preserved_as_png_bytes | 无文本板面保图片目标字节 | 给定无文本与预置图片目标（image/png）字节的假显示服务，当快照判定，则保全为图片快照（原字节） | 2026-12-28 |
+| a_board_with_nothing_preservable_declines_the_round | 无可保全内容弃轮 | 给定无文本且目标清单无图片目标的假显示服务，当快照判定，则交回空（快照保不住就不注入） | 2026-12-28 |
+| a_failed_text_read_declines_the_round | 文本读失败弃轮 | 给定内容缺席之外形态的板面读取失败，当快照判定，则交回空（板面状态不明不注入） | 2026-12-28 |
+| an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
+| an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 
@@ -338,6 +343,10 @@
 | --- | --- | --- | --- |
 | assembly_completes_the_handshake_and_resolves_the_selection_atoms | 内存流握手装配成功且原子对齐 | 给定套接字对内存双工流上的假显示服务，当装配选区宿主并以假服务预置含图片目标的目标清单做一次有图判定与一次归属累计读数，则判定为真且累计读数为零（握手、原子登记与窗口装配全部成立） | 2026-12-26 |
 | every_ownership_claim_advances_the_cumulative_count | 每次占归属恰计一条 | 给定装配好的选区宿主，当假显示服务同窗口连续两次占归属再放弃归属，则累计读数依次为二与三（同窗口重复占归属与放弃归属各计一条，对应实测记录 S8） | 2026-12-26 |
+| our_own_sentinel_claim_stays_ledger_neutral_and_lands_on_the_server | 自身占归属账目中性且到达服务器 | 给定装配好的选区宿主，当哨兵占归属，则累计读数不变且服务器收到宿主窗口占剪贴板归属的请求（账目口径：自身占归属不计数，协议面确实占上） | 2026-12-28 |
+| the_sentinel_answers_a_targets_request_with_the_text_targets | 哨兵应答目标清单 | 给定哨兵在位的选区宿主与注入的目标清单取用，当宿主消费事件，则请求者属性收到文本两目标的目标清单且应答通知带原属性 | 2026-12-28 |
+| the_sentinel_answers_text_requests_with_the_sentinel_bytes | 哨兵应答文本取用 | 给定哨兵在位的选区宿主与注入的文本目标取用，当宿主消费事件，则请求者属性收到哨兵字节 | 2026-12-28 |
+| unknown_targets_and_a_lost_ownership_refuse_without_writes | 未知目标与归属旁落拒答 | 给定哨兵在位时取未知目标、归属旁落后再取文本两步，当宿主消费事件，则两步都无属性写入且应答通知属性置空 | 2026-12-28 |
 | has_image_follows_the_targets_list_membership | 有图判定跟随目标清单成员 | 给定假显示服务预置含图片目标、不含图片目标与拒绝应答三种清单形态，当各做一次有图判定，则依次为真、假与假 | 2026-12-26 |
 | targets_beyond_one_reply_are_not_an_image | 清单超单次回复上限判无图 | 给定假显示服务预置带剩余字节数的目标清单，当有图判定，则为假（清单不完整不作图像依据） | 2026-12-26 |
 | a_png_round_trip_returns_the_preset_bytes | 图片目标往返取回预置字节 | 给定假显示服务预置两像素见方的便携式网络图形（PNG）字节，当按共享读等待预算读一次图片目标，则返回预置的原字节 | 2026-12-26 |
@@ -346,6 +355,19 @@
 | a_refused_or_empty_target_delivers_nothing | 属主拒绝与空属性判交付不出 | 给定假显示服务对图片目标拒绝应答与预置空属性两态，当各读一次图片目标，则一律返回空读取（共享层留警告痕的交付不出路） | 2026-12-26 |
 | a_silent_owner_exhausts_the_wait_budget | 无应答属主耗尽等待预算 | 给定假显示服务对图片目标不应答且等待预算取零，当读一次图片目标，则预算即耗尽并返回空读取（等待节奏不进计时断言） | 2026-12-26 |
 | atom_lists_parse_native_order_words | 清单字节按本机字节序切词 | 给定本机字节序编码的两个词与三字节残值，当解析清单，则前者得两词、后者残词丢弃得空 | 2026-12-26 |
+
+### `crates/gloss-platform/src/linux/x11/test.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| copy_sequence_presses_the_modifier_first_and_releases_it_last | 复制键序先按修饰键后放修饰键 | 给定四步复制键序与各步失败位置，当取逆序补放清单，则失败点之前的按下键按逆序在列（另两个平台的同款口径） | 2026-12-28 |
+| injection_runs_the_four_step_sequence_with_the_resolved_keycodes | 注入按解析键码走满四步 | 给定假显示服务预置含控制键与复制文本键的键表，当注入复制快捷键，则伪造事件恰为修饰键按下、复制键按下、复制键释放、修饰键释放 | 2026-12-28 |
+| keysym_resolution_scans_every_column_of_the_keymap | 键值解析扫全部列 | 给定假显示服务把复制文本键摆在第二列的键表，当注入复制快捷键，则解析落该键值所在键码（跨组解析） | 2026-12-28 |
+| an_unresolvable_c_keysym_declines_before_any_injection | 键值解析不出先行弃注入 | 给定键表不含复制文本键的假显示服务，当注入复制快捷键，则上抛平台未支持且伪造事件为零（未支持布局不触用户键盘） | 2026-12-28 |
+| a_failed_injection_step_releases_the_pressed_keys_in_reverse | 单步失败逆序补放 | 给定假显示服务对第二步伪造回坏值错误，当注入复制快捷键，则上抛读取不可用且已按下的修饰键补放释放 | 2026-12-28 |
+| keycodes_resolve_from_the_first_matching_keycode_in_map_order | 键码取键表序首个命中 | 给定键值分布在不同键码各列的键表与残列形态，当解析目标键值，则取键表序首个命中的键码、残列与零列宽返回缺席 | 2026-12-28 |
+| the_claim_step_runs_after_resolution_and_before_the_first_injection | 归属动作先于键序且在解析后 | 给定假显示服务与记录动作时刻的归属闭包，当注入复制快捷键，则闭包恰调一次且调用时伪造事件计数为零、其后伪造事件满四步 | 2026-12-28 |
+| a_failed_claim_skips_the_injection | 归属动作失败即弃键序 | 给定交回失败的归属闭包，当注入复制快捷键，则上抛闭包错误且伪造事件为零 | 2026-12-28 |
 
 ### `crates/gloss-platform/src/macos/appearance/icon.rs`
 
@@ -526,7 +548,7 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| snapshot_keeps_readable_text_verbatim | 可读文本逐字保全 | 给定可读文本读取结果与任意格式计数，当 `snapshot_decision`，则文本快照逐字保全 | 2026-11-06 |
+| snapshot_keeps_readable_text_verbatim（snapshot） | 可读文本逐字保全 | 给定可读文本读取结果与任意格式计数，当 `snapshot_decision`，则文本快照逐字保全 | 2026-11-06 |
 | snapshot_accepts_a_confirmed_empty_board | 确认空板保全为空板 | 给定无内容读取结果与零格式计数，当 `snapshot_decision`，则空板快照成立（恢复轮清板） | 2026-11-06 |
 | snapshot_preserves_read_image_flavors_for_write_back | 图像风格原字节保全供写回 | 给定无内容读取结果与非零格式计数、且图像风格捕获可读，当 `snapshot_decision`，则按捕获的风格原字节保全（图片挂板的兜底轮照常前进） | 2026-11-10 |
 | snapshot_declines_a_non_text_board_it_cannot_restore | 保不住的风格全跳过才放弃兜底 | 给定无内容读取结果与非零格式计数、且图像风格一个都捕获不出，当 `snapshot_decision`，则放弃（注入后原内容无法如实写回）。沿革：原判据为非文本板即整体放弃，2026-11-10 随图像风格保全收窄为全跳过才放弃 | 2026-11-10 |

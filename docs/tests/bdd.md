@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 |
+| 发版人工步骤 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22 |
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 271 | 262 | 376 | 51 | 109 | 425 | 8 | 1502 |
+| 单元测试 | 0 | 271 | 279 | 376 | 51 | 109 | 425 | 8 | 1519 |
 
-登记文件行数：`bdd.md`（本文件） 574 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 547 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 604 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 569 行、[gloss-app.md](gloss-app.md) 708 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -387,6 +387,36 @@
 7. 在开关开启后启动一个默认建树的应用（如 `gnome-text-editor` 打开一篇文本），在文本里双击选中一个词，再在该应用窗口内拖选同一词后松开（划词触发）
 8. 确认浮层弹出且原文与所选文本一致；`just logs` 检索取材与任务两条信息行（selection committed 与 task done, showing outcome），且无剪贴板兜底的注入与还原线索
 9. 退出该应用重新拉起并重复第 7 步：重启后的应用同样可读（读取半边的主题）；`just logs` 无 `panic`
+
+- 更新时间：2026-12-28
+
+### clipboard_fallback_round_on_linux
+
+- 测试目标：验证注入式模拟复制兜底整轮（系统（Linux）真机，移植方案取词兜底节）：快照保原剪贴板、注入复制快捷键走测试扩展（XTest）注入、键码按当前键表跨组解析，归属离开自己即确认、读回选区、按快照还原。
+- 测试场景：给定主路读不到的系统（Linux）应用——默认不建无障碍树的，如发行版仓库安装的 `chromium` 浏览器或缺环境变量的 `qt` 应用——与预置已知文本的剪贴板，当在该应用里拖选文字后松开（划词触发），则浮层弹出且原文与所选文本一致、剪贴板在收尾后回到预置文本。
+- 测试步骤：
+
+1. 预置剪贴板：在任意应用里选中并复制一段易辨识文本（如 `gloss-fallback-preset`），用 `xclip -o -selection clipboard`（发行版仓库的选区读写工具）确认在板
+2. 运行应用，把前台切到主路读不到的应用，拖选一段文字后松开（划词触发）
+3. 确认浮层弹出且原文与所选文字一致；`just logs` 检索取材与任务两条信息行（选择定稿与任务完成信号）
+4. 用 `xclip -o -selection clipboard` 读取剪贴板，确认回到第 1 步的预置文本（快照还原）
+5. （可选）预置一张图片进剪贴板后重复划词：确认浮层按文字弹出、收尾后图片仍在板（图片快照还原半边）
+6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-28
+
+### unresolvable_copy_keysym_layout_declines_on_linux
+
+- 测试目标：验证键码解析不出时兜底如实返回平台未支持（系统（Linux）真机，实测记录 S2 的纯俄布局列）：不注入、不占剪贴板归属、不触用户键盘。
+- 测试场景：给定键表不含拉丁复制键的键盘布局（如纯俄布局）与预置已知文本的剪贴板，当在主路读不到的应用里拖选文字后松开，则本轮无浮层（平台未支持按非拦截处理）、剪贴板仍为预置文本。
+- 测试步骤：
+
+1. 预置剪贴板为已知文本，`xclip -o -selection clipboard` 确认在板
+2. `gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'ru')]"` 切到纯俄布局（结束后恢复原值）
+3. 运行应用，前台切到主路读不到的应用，拖选文字后松开（划词触发）
+4. 确认本轮无浮层弹出（平台未支持不进浮层链路）
+5. `xclip -o -selection clipboard` 确认剪贴板仍为第 1 步的预置文本（未占归属、未注入）
+6. 恢复原键盘布局设置；`just logs` 无 `panic`
 
 - 更新时间：2026-12-28
 

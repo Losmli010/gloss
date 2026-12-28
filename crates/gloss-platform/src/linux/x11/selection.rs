@@ -2,9 +2,16 @@
 //! 超时与传输尺寸上限集中在本模块，连接复用协议底座的展示标记装配（x11
 //! 模块入口），绑定侧（剪贴板目录）只做取用。归属通知（XFixes）的累计数是
 //! 哨兵的变更计数：每一次成功占归属都发一条通知，同窗口重复占归属与放弃
-//! 归属各发一条（实测记录 S8），累计数前进即剪贴板变化。有图判定读目标
-//! 清单（TARGETS），取材直取图片目标（image/png）的字节，经共享归一化管
+//! 归属各发一条（实测记录 S8），累计数前进即剪贴板变化；本应用自身的占归
+//! 属（兜底注入前的哨兵占归属）不进累计数——注入轮的写盘归因以“累计数是
+//! 他人归属变更”为口径，哨兵轮次闩锁据此对齐。有图判定读目标清单
+//! （TARGETS），取材直取图片目标（image/png）的字节，经共享归一化管
 //! 线解码。
+//!
+//! 哨兵占归属：兜底注入前由本应用占住剪贴板归属并放入哨兵文本（注入复制
+//! 快捷键的确认基线，以“归属离开自己”为基线），哨兵在位期间本宿主应答取
+//! 用请求——目标清单答复文本两个目标、文本目标答复哨兵字节、其余目标按
+//! 属主拒答（应答通知的属性置空）。归属旁落（他人占归属）即清哨兵。
 //!
 //! 设界对齐共享层：目标清单与目标字节都受共享取材字节上限
 //! （MAX_SELECTION_BYTES）约束，属主拒绝、目标缺席、清单与字节超单次回复
@@ -29,10 +36,11 @@ use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xfixes::{ConnectionExt as XfixesExt, SelectionEventMask};
 use x11rb::protocol::xproto::{
-    AtomEnum, ConnectionExt as XprotoExt, CreateWindowAux, GetPropertyReply, SelectionNotifyEvent,
-    WindowClass,
+    AtomEnum, ConnectionExt as XprotoExt, CreateWindowAux, EventMask, GetPropertyReply, PropMode,
+    SELECTION_NOTIFY_EVENT, SelectionNotifyEvent, SelectionRequestEvent, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
+use x11rb::x11_utils::Serialize;
 
 use crate::common::composite::READ_WAIT_BUDGET;
 use crate::common::image::MAX_SELECTION_BYTES;
@@ -45,6 +53,8 @@ const PROPERTY_ATOM: &str = "GLOSS_CLIPBOARD_PROP";
 
 const XFIXES_MAJOR: u32 = 6;
 const XFIXES_MINOR: u32 = 0;
+
+const UTF8_STRING_ATOM: u32 = 53;
 
 const CURRENT_TIME: u32 = 0;
 
@@ -60,6 +70,8 @@ struct Atoms {
     png: u32,
     incr: u32,
     property: u32,
+    utf8_string: u32,
+    string: u32,
 }
 
 pub(crate) struct SelectionHost {
@@ -68,6 +80,7 @@ pub(crate) struct SelectionHost {
     atoms: Atoms,
     ownership_count: u64,
     pending_notify: Option<SelectionNotifyEvent>,
+    sentinel: Option<Vec<u8>>,
     broken: bool,
 }
 
@@ -100,6 +113,8 @@ impl SelectionHost {
             png: intern(&connection, PNG_TARGET, true)?,
             incr: intern(&connection, INCR_TARGET, true)?,
             property: intern(&connection, PROPERTY_ATOM, false)?,
+            utf8_string: UTF8_STRING_ATOM,
+            string: u32::from(AtomEnum::STRING),
         };
         connection
             .xfixes_query_version(XFIXES_MAJOR, XFIXES_MINOR)
@@ -119,6 +134,7 @@ impl SelectionHost {
             atoms,
             ownership_count: 0,
             pending_notify: None,
+            sentinel: None,
             broken: false,
         })
     }
@@ -153,9 +169,106 @@ impl SelectionHost {
 
     fn classify(&mut self, event: Event) {
         match event {
-            Event::XfixesSelectionNotify(_) => self.ownership_count += 1,
+            Event::XfixesSelectionNotify(event) => self.classify_ownership(event),
+            Event::SelectionRequest(request) => self.serve_sentinel(request),
             Event::SelectionNotify(notify) => self.pending_notify = Some(notify),
             _ => {}
+        }
+    }
+
+    fn classify_ownership(&mut self, event: x11rb::protocol::xfixes::SelectionNotifyEvent) {
+        if event.owner == self.window {
+            return;
+        }
+        self.ownership_count += 1;
+        self.sentinel = None;
+    }
+
+    fn claim_with_sentinel(&mut self, text: &str) -> Result<(), GlossError> {
+        let (window, selection) = (self.window, self.atoms.clipboard);
+        self.send(|connection| {
+            connection
+                .set_selection_owner(window, selection, CURRENT_TIME)
+                .map_err(x11_error)?
+                .check()
+                .map_err(x11_error)
+        })?;
+        self.sentinel = Some(text.to_owned().into_bytes());
+        Ok(())
+    }
+
+    fn serve_sentinel(&mut self, request: SelectionRequestEvent) {
+        if let Err(err) = self.answer_request(request) {
+            debug!(thread = thread::EVENT, error = %err, "sentinel serve failed");
+        }
+    }
+
+    fn answer_request(&mut self, request: SelectionRequestEvent) -> Result<(), GlossError> {
+        let served = self.sentinel_payload(&request);
+        let acknowledged = served.is_some();
+        let (requestor, selection, target, property) = (
+            request.requestor,
+            request.selection,
+            request.target,
+            request.property,
+        );
+        self.send(move |connection| {
+            if let Some((type_, format, data)) = &served {
+                let units = u32::try_from(data.len())
+                    .map(|len| len * 8 / u32::from(*format))
+                    .unwrap_or(0);
+                connection
+                    .change_property(
+                        PropMode::REPLACE,
+                        requestor,
+                        property,
+                        *type_,
+                        *format,
+                        units,
+                        data,
+                    )
+                    .map_err(x11_error)?;
+            }
+            let mut event = [0u8; 32];
+            let notify = SelectionNotifyEvent {
+                response_type: SELECTION_NOTIFY_EVENT,
+                sequence: 0,
+                time: CURRENT_TIME,
+                requestor,
+                selection,
+                target,
+                property: if acknowledged { property } else { 0 },
+            };
+            event
+                .iter_mut()
+                .zip(notify.serialize())
+                .for_each(|(slot, byte)| *slot = byte);
+            connection
+                .send_event(false, requestor, EventMask::NO_EVENT, event)
+                .map_err(x11_error)?;
+            connection.flush().map_err(x11_error)?;
+            Ok(())
+        })
+    }
+
+    fn sentinel_payload(&self, request: &SelectionRequestEvent) -> Option<(u32, u8, Vec<u8>)> {
+        let text = self.sentinel.as_ref()?;
+        if request.selection != self.atoms.clipboard {
+            return None;
+        }
+        match request.target {
+            target if target == self.atoms.targets => {
+                let targets = [self.atoms.utf8_string, self.atoms.string];
+                Some((
+                    u32::from(AtomEnum::ATOM),
+                    32,
+                    targets.iter().flat_map(|atom| atom.to_ne_bytes()).collect(),
+                ))
+            }
+            target if target == self.atoms.utf8_string || target == self.atoms.string => {
+                Some((target, 8, text.clone()))
+            }
+            _ => None,
         }
     }
 
@@ -299,6 +412,10 @@ pub(crate) fn shared_ownership_count() -> Option<u64> {
         .flatten()
 }
 
+pub(crate) fn shared_claim_with_sentinel(text: &str) -> Result<(), GlossError> {
+    with_shared_host(|host| host.claim_with_sentinel(text))
+}
+
 pub(crate) fn shared_has_image() -> bool {
     with_shared_host(|host| Ok(host.clipboard_has_image())).unwrap_or(false)
 }
@@ -323,10 +440,15 @@ pub(crate) mod tests_harness {
     const MAJOR_OPCODE_CREATE_WINDOW: u8 = 1;
     const MAJOR_OPCODE_GET_PROPERTY: u8 = 20;
     const MAJOR_OPCODE_CONVERT_SELECTION: u8 = 24;
+    const MAJOR_OPCODE_SET_SELECTION_OWNER: u8 = 22;
+    const MAJOR_OPCODE_CHANGE_PROPERTY: u8 = 18;
+    const MAJOR_OPCODE_SEND_EVENT: u8 = 25;
+    const MAJOR_OPCODE_GET_INPUT_FOCUS: u8 = 43;
     const MAJOR_OPCODE_XFIXES: u8 = 130;
     const XFIXES_MINOR_QUERY_VERSION: u8 = 0;
     const XFIXES_MINOR_SELECT_SELECTION_INPUT: u8 = 2;
     const CORE_SELECTION_NOTIFY: u8 = 31;
+    const CORE_SELECTION_REQUEST: u8 = 30;
     const XFIXES_FIRST_EVENT: u8 = 85;
     const ATOM_TYPE: u32 = 4;
 
@@ -343,6 +465,9 @@ pub(crate) mod tests_harness {
         staged_png: Option<PngStaged>,
         staged_property: Option<PropertyStaged>,
         mode: RespondMode,
+        owner_set: Option<(u32, u32)>,
+        property_writes: Vec<PropertyWrite>,
+        sent_events: Vec<Vec<u8>>,
     }
 
     impl ServerState {
@@ -360,8 +485,20 @@ pub(crate) mod tests_harness {
                 staged_png: None,
                 staged_property: None,
                 mode: RespondMode::Answer,
+                owner_set: None,
+                property_writes: Vec::new(),
+                sent_events: Vec::new(),
             }
         }
+    }
+
+    #[derive(Clone)]
+    pub(crate) struct PropertyWrite {
+        pub(crate) window: u32,
+        pub(crate) property: u32,
+        pub(crate) type_: u32,
+        pub(crate) format: u8,
+        pub(crate) data: Vec<u8>,
     }
 
     #[derive(Clone, Copy, PartialEq, Eq)]
@@ -423,6 +560,53 @@ pub(crate) mod tests_harness {
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend([0u8; 8]);
+            self.core.deliver(&bytes);
+        }
+
+        pub(crate) fn host_window(&self) -> u32 {
+            self.state.lock().unwrap().window
+        }
+
+        pub(crate) fn owner_set(&self) -> Option<(u32, u32)> {
+            self.state.lock().unwrap().owner_set
+        }
+
+        pub(crate) fn property_writes(&self) -> Vec<PropertyWrite> {
+            self.state.lock().unwrap().property_writes.clone()
+        }
+
+        pub(crate) fn sent_events(&self) -> Vec<Vec<u8>> {
+            self.state.lock().unwrap().sent_events.clone()
+        }
+
+        pub(crate) fn clipboard_atom(&self) -> u32 {
+            self.state.lock().unwrap().clipboard
+        }
+
+        pub(crate) fn targets_atom(&self) -> u32 {
+            self.state.lock().unwrap().targets
+        }
+
+        pub(crate) fn deliver_selection_request(
+            &self,
+            requestor: u32,
+            selection: u32,
+            target: u32,
+            property: u32,
+        ) {
+            let (seq, owner) = {
+                let state = self.state.lock().unwrap();
+                (self.core.latest_seq(), state.window)
+            };
+            let mut bytes = vec![CORE_SELECTION_REQUEST, 0];
+            bytes.extend(seq.to_ne_bytes());
+            bytes.extend(0u32.to_ne_bytes());
+            bytes.extend(owner.to_ne_bytes());
+            bytes.extend(requestor.to_ne_bytes());
+            bytes.extend(selection.to_ne_bytes());
+            bytes.extend(target.to_ne_bytes());
+            bytes.extend(property.to_ne_bytes());
+            bytes.extend([0u8; 4]);
             self.core.deliver(&bytes);
         }
 
@@ -563,6 +747,31 @@ pub(crate) mod tests_harness {
             }
             MAJOR_OPCODE_CONVERT_SELECTION => convert_selection(writer, state, seq, request),
             MAJOR_OPCODE_GET_PROPERTY => get_property(writer, state, seq),
+            MAJOR_OPCODE_SET_SELECTION_OWNER => {
+                let owner = u32::from_ne_bytes(request[4..8].try_into().unwrap());
+                let selection = u32::from_ne_bytes(request[8..12].try_into().unwrap());
+                state.lock().unwrap().owner_set = Some((owner, selection));
+            }
+            MAJOR_OPCODE_CHANGE_PROPERTY => {
+                let units = u32::from_ne_bytes(request[20..24].try_into().unwrap()) as usize;
+                let format = usize::from(request[16] / 8).max(1);
+                let write = PropertyWrite {
+                    window: u32::from_ne_bytes(request[4..8].try_into().unwrap()),
+                    property: u32::from_ne_bytes(request[8..12].try_into().unwrap()),
+                    type_: u32::from_ne_bytes(request[12..16].try_into().unwrap()),
+                    format: request[16],
+                    data: request[24..24 + units * format].to_vec(),
+                };
+                state.lock().unwrap().property_writes.push(write);
+            }
+            MAJOR_OPCODE_SEND_EVENT => {
+                state
+                    .lock()
+                    .unwrap()
+                    .sent_events
+                    .push(request[12..44].to_vec());
+            }
+            MAJOR_OPCODE_GET_INPUT_FOCUS => get_input_focus(writer, seq),
             MAJOR_OPCODE_XFIXES => match request[1] {
                 XFIXES_MINOR_QUERY_VERSION => xfixes_query_version(writer, seq),
                 XFIXES_MINOR_SELECT_SELECTION_INPUT => {}
@@ -570,6 +779,14 @@ pub(crate) mod tests_harness {
             },
             opcode => panic!("unexpected request opcode {opcode}"),
         }
+    }
+
+    fn get_input_focus(writer: &Arc<Mutex<UnixStream>>, seq: u16) {
+        let mut bytes = vec![1u8, 0];
+        bytes.extend(seq.to_ne_bytes());
+        bytes.extend(0u32.to_ne_bytes());
+        bytes.extend([0u8; 24]);
+        fake_server::deliver(writer, &bytes);
     }
 
     fn intern_atom(
@@ -764,6 +981,142 @@ mod tests {
             Some(3),
             "abandoning ownership counts too"
         );
+    }
+
+    #[test]
+    fn our_own_sentinel_claim_stays_ledger_neutral_and_lands_on_the_server() {
+        let (mut host, server) = connected_host();
+        host.claim_with_sentinel("gloss-clipboard-sentinel")
+            .expect("claim");
+        assert_eq!(
+            host.ownership_count(),
+            Some(0),
+            "our own claim must not advance the count: the injection round's \
+             attribution counts foreign ownership changes only"
+        );
+        assert_eq!(
+            server.owner_set(),
+            Some((server.host_window(), server.clipboard_atom())),
+            "the claim must reach the server as the host window owning CLIPBOARD"
+        );
+    }
+
+    const SERVE_PULSES: usize = 400;
+    const SERVE_PACING: Duration = Duration::from_millis(5);
+
+    fn await_serves(server: &tests_harness::FakeServer, expected: usize) -> Vec<Vec<u8>> {
+        for _ in 0..SERVE_PULSES {
+            let events = server.sent_events();
+            if events.len() >= expected {
+                return events;
+            }
+            std::thread::sleep(SERVE_PACING);
+        }
+        server.sent_events()
+    }
+
+    #[test]
+    fn the_sentinel_answers_a_targets_request_with_the_text_targets() {
+        let (mut host, server) = connected_host();
+        host.claim_with_sentinel("sentinel-bytes").expect("claim");
+
+        server.deliver_selection_request(
+            0x5151,
+            server.clipboard_atom(),
+            server.targets_atom(),
+            0x6161,
+        );
+        host.ownership_count();
+        let events = await_serves(&server, 1);
+        let writes = server.property_writes();
+        assert_eq!(writes.len(), 1, "the targets request is answered");
+        assert_eq!(
+            (
+                writes[0].window,
+                writes[0].property,
+                writes[0].type_,
+                writes[0].format
+            ),
+            (0x5151, 0x6161, u32::from(AtomEnum::ATOM), 32)
+        );
+        let targets: Vec<u32> = writes[0]
+            .data
+            .chunks_exact(4)
+            .map(|chunk| u32::from_ne_bytes(chunk.try_into().unwrap()))
+            .collect();
+        assert_eq!(
+            targets,
+            vec![UTF8_STRING_ATOM, u32::from(AtomEnum::STRING)],
+            "the sentinel serves the two text targets"
+        );
+
+        assert_eq!(events.len(), 1, "every request gets a selection notify");
+        assert_eq!(events[0][0], SELECTION_NOTIFY_EVENT);
+        assert_eq!(
+            u32::from_ne_bytes(events[0][20..24].try_into().unwrap()),
+            0x6161,
+            "the acknowledged notify carries the request's property"
+        );
+    }
+
+    #[test]
+    fn the_sentinel_answers_text_requests_with_the_sentinel_bytes() {
+        let (mut host, server) = connected_host();
+        host.claim_with_sentinel("sentinel-bytes").expect("claim");
+
+        server.deliver_selection_request(0x5151, server.clipboard_atom(), UTF8_STRING_ATOM, 0x6162);
+        host.ownership_count();
+        await_serves(&server, 1);
+        let writes = server.property_writes();
+        assert_eq!(writes.len(), 1);
+        assert_eq!(
+            (writes[0].property, writes[0].type_, writes[0].format),
+            (0x6162, UTF8_STRING_ATOM, 8),
+            "the text request is answered with the sentinel bytes"
+        );
+        assert_eq!(writes[0].data, b"sentinel-bytes".to_vec());
+    }
+
+    #[test]
+    fn unknown_targets_and_a_lost_ownership_refuse_without_writes() {
+        let (mut host, server) = connected_host();
+        host.claim_with_sentinel("sentinel-bytes").expect("claim");
+
+        server.deliver_selection_request(
+            0x5151,
+            server.clipboard_atom(),
+            server.png_atom(),
+            0x6161,
+        );
+        host.ownership_count();
+        let events = await_serves(&server, 1);
+        assert!(
+            server.property_writes().is_empty(),
+            "a non-text target is refused by the sentinel"
+        );
+        assert_eq!(events.len(), 1);
+        assert_eq!(
+            u32::from_ne_bytes(events[0][20..24].try_into().unwrap()),
+            0,
+            "the refusal notify carries a null property"
+        );
+
+        server.claim(0x7171);
+        host.ownership_count();
+        server.deliver_selection_request(0x5151, server.clipboard_atom(), UTF8_STRING_ATOM, 0x6163);
+        host.ownership_count();
+        let events = await_serves(&server, 2);
+        assert_eq!(
+            server.property_writes().len(),
+            0,
+            "once ownership left us the sentinel answers nothing"
+        );
+        assert_eq!(
+            events.len(),
+            2,
+            "the stray request still gets a refusal notify"
+        );
+        assert_eq!(u32::from_ne_bytes(events[1][20..24].try_into().unwrap()), 0);
     }
 
     #[test]
