@@ -199,6 +199,14 @@
 | a_failed_notice_delivery_does_not_undo_the_flip | 通知投递失败不回滚翻转 | 给定恒拒的假通知服务，当开关动作执行，则翻转仍成立且日志留投递失败警告痕 | 2026-12-28 |
 | the_screen_reader_flag_is_never_touched_during_the_flip | 屏幕阅读器标志恒不被触碰 | 给定把屏幕阅读器标志声明为可写并计数写调用的假状态服务，当翻转发生，则该标志的写调用计数为零 | 2026-12-28 |
 
+### `crates/gloss-platform/src/linux/dbus/atspi.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| children_fall_back_to_per_index_queries_without_batch_support | 无批量取子按索引兜底 | 给定只挂按索引取子接口的假无障碍服务（越界应答报错），当取子，则按索引逐个取齐全部子节点后以越界错误收束 | 2026-12-28 |
+| a_null_child_reference_ends_the_per_index_enumeration | 越界空引用收束索引枚举 | 给定只挂按索引取子接口的假无障碍服务（越界应答空引用），当取子，则取齐全部子节点后以空引用收束（旧式适配器方言） | 2026-12-28 |
+| the_batch_reply_drops_null_references_and_keeps_children_in_order | 批量答复剔除空引用保序 | 给定批量答复夹带空引用的假无障碍服务，当取子，则空引用不计子、其余子节点按答复次序取齐 | 2026-12-28 |
+
 ### `crates/gloss-platform/src/linux/events/mod.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -254,19 +262,26 @@
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| read_reports_platform_unsupported_while_the_provider_is_unwired | 取词主路如实交回平台未支持 | 给定未接线的取词主路读取器，当读取，则交回平台未支持错误（组合通道据此落兜底，不出假实现） | 2026-12-27 |
+| a_selected_range_is_read_from_the_focused_element | 焦点元素的选中范围如实读出 | 给定假树上活动应用进程号对上表且焦点元素带选中范围，当读取一次，则产物为所选文本且进程号查询恰一次 | 2026-12-28 |
+| a_repeated_read_validates_the_last_hit_with_a_single_state_query | 命中引用复用只付一次状态查询 | 给定首读命中的读取器与同一假树，当再读一次，则产物同为所选文本、状态查询恰增一、遍历取子与进程号查询零增长、文本三连调用恰增三 | 2026-12-28 |
+| a_collapsed_range_reports_selection_empty | 折叠范围按空选区语义上抛 | 给定焦点元素的选中起止相等，当读取一次，则上抛空选区错误（组合通道走让渡补读） | 2026-12-28 |
+| a_focused_element_without_selections_reports_selection_empty | 无选中清单按空选区语义上抛 | 给定焦点元素应答选中清单为零，当读取一次，则上抛空选区错误（折叠点击的真实状态，先行实测口径） | 2026-12-28 |
+| a_selection_over_the_byte_ceiling_is_withheld_without_a_text_query | 超限选区不取不存 | 给定焦点元素报出超出共享选区字节上限的偏移跨度，当读取一次，则上抛读取不可用且取文本调用恰为零 | 2026-12-28 |
+| an_absent_active_window_answers_unavailable_without_bus_traffic | 活动窗口缺席不发起总线调用 | 给定活动窗口进程号缺席，当读取一次，则上抛读取不可用且假树调用计数为零 | 2026-12-28 |
+| an_active_window_without_an_application_reports_unavailable | 活动应用对不上如实上抛 | 给定总线假树无应用与活动窗口进程号匹配，当读取一次，则上抛读取不可用 | 2026-12-28 |
+| a_denied_process_lookup_leaves_the_application_unmatched | 进程号被拒按对不上处理 | 给定总线守护进程假服务对活动应用的总线名拒绝应答进程号，当读取一次，则上抛读取不可用（标签不足场景落兜底，对应人工项） | 2026-12-28 |
+| a_tree_without_a_focused_element_reports_unavailable | 树内无焦点如实上抛 | 给定假树全树无焦点状态，当读取一次，则上抛读取不可用 | 2026-12-28 |
+| a_focused_element_without_the_text_interface_reports_unavailable | 焦点无文本接口归一读取不可用 | 给定焦点元素只挂可访问接口不挂文本接口，当读取一次，则上抛读取不可用且总线调用在计数（失败来自接口缺席而非跳过读取） | 2026-12-28 |
+| a_stale_hit_is_dropped_and_the_read_still_relocates_the_focus | 命中引用失效即作废并重走遍历 | 给定首读命中后焦点易主的另一假树，当再读，则上抛读取不可用、回到原假树再读则重新取到文本且遍历调用增长（作废生效） | 2026-12-28 |
+| the_traversal_stops_at_the_call_budget | 调用次数预算裁住定位 | 给定单次调用的自定预算实例，当读取一次，则上抛读取不可用且总线调用恰一（预算末次调用后即止） | 2026-12-28 |
+| an_expired_budget_answers_without_any_calls | 过期预算零调用作答 | 给定墙钟已过的自定预算实例，当读取一次，则上抛读取不可用且假树调用计数为零（计时断言不进测试，过期即时点可判） | 2026-12-28 |
+| the_read_window_plus_one_call_stays_within_the_shared_read_budget | 墙钟口径落在共享读等待预算内 | 给定遍历墙钟窗口与单次调用时限两常量，当求和，则不越过共享读等待预算且两半均为正（最坏读取一次满时限调用仍在线内） | 2026-12-28 |
 
 ### `crates/gloss-platform/src/linux/selection/clipboard.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | read_declines_the_round_with_platform_unsupported_and_an_idle_settle | 兜底轮如实弃轮并交回空结清 | 给定未接线的兜底读取器与取材轮次闩锁句柄，当读取，则结果为平台未支持、结清为空结清（不触用户剪贴板） | 2026-12-27 |
-
-### `crates/gloss-platform/src/linux/selection/composite.rs`
-
-| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
-| --- | --- | --- | --- |
-| read_reports_platform_unsupported_and_settles_idle | 组合读取器如实交回平台未支持 | 给定取材轮次闩锁句柄构造的组合读取器，当读取，则产物为平台未支持失败且结清为空结清（不出假实现） | 2026-12-27 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 
