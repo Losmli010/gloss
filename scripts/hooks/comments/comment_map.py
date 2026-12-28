@@ -229,6 +229,10 @@ FAMILY_STEMS: dict[str, str] = {
     # 机械名（目录名与文件名各自成记录）
     "crates/gloss-platform/src/linux/dbus/mod.rs": "dbus_mod",
     "crates/gloss-platform/src/linux/dbus/a11y.rs": "a11y",
+    # 取词主路批次的无障碍协议底座与取材绑定同名（atspi）：绑定侧持语义裸
+    # 名，协议底座按目录家族前缀登记（各持一套决策口径）
+    "crates/gloss-platform/src/linux/selection/atspi.rs": "atspi",
+    "crates/gloss-platform/src/linux/dbus/atspi.rs": "dbus_atspi",
     # 单实例认领端口批次与另两个平台的同名模块撞名：系统（Linux）侧按家族
     # 前缀登记（三平台镜像族各持一套决策口径）
     "crates/gloss-platform/src/linux/instance.rs": "linux_instance",

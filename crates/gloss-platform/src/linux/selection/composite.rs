@@ -1,11 +1,12 @@
-//! 组合读取器的系统（Linux）绑定：取材链路如实降级为平台未支持。
+//! 组合读取器的系统（Linux）绑定：无障碍总线主路接上共享组合通道，兜底
+//! 读取器保持如实降级（注入式模拟复制随移植批次接线）。
 //!
 //! 组合判定、让渡调度与读等待预算住平台中立共享层（common）；本模块绑定
-//! 两个如实降级的提供方——无障碍总线主路与注入式模拟复制兜底的读取入口
-//! 都交回平台未支持（见 atspi 与 clipboard），组合通道对“读不到”先落兜
-//! 底再原样上抛，取材链路不出假实现。系统（Linux）没有激活闸门，让渡耗
-//! 尽与“读不到”直接落兜底；提供方接线后本模块的组合接线形状不变。取材
-//! 轮次闩锁句柄随兜底读取器交入。
+//! 取材两端——主路是无障碍总线的焦点元素读选区（selection/atspi），兜底
+//! 在接线前交回平台未支持（selection/clipboard），组合通道对“读不到”先
+//! 落兜底再原样上抛。系统（Linux）没有激活闸门，唤醒应答取假，让渡耗尽
+//! 与“读不到”直接落兜底；兜底接线后本模块的组合接线形状不变。取材轮次
+//! 闩锁句柄随兜底读取器交入。
 //!
 //! 端口契约定义在核心层（gloss-core）的端口模块，实现方与调用方共用同一
 //! 契约（读取须在平台事件线程上调用）。
@@ -43,25 +44,5 @@ impl TextAcquirer for CompositeReader {
                 (outcome, TextSettle::deferred(move || settle.finish()))
             },
         )
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::{Arc, atomic::AtomicBool};
-
-    use gloss_core::model::GlossError;
-    use gloss_core::ports::TextAcquirer;
-
-    use super::CompositeReader;
-    use crate::clipboard::ClipboardWatchSource;
-
-    #[test]
-    fn read_reports_platform_unsupported_and_settles_idle() {
-        let watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(false)));
-        let mut reader = CompositeReader::new(watch.round_flag());
-        let (outcome, settle) = reader.read().into_parts();
-        assert_eq!(outcome, Err(GlossError::PlatformUnsupported));
-        settle.finish();
     }
 }
