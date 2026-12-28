@@ -275,6 +275,7 @@
 | a_focused_element_without_the_text_interface_reports_unavailable | 焦点无文本接口归一读取不可用 | 给定焦点元素只挂可访问接口不挂文本接口，当读取一次，则上抛读取不可用且总线调用在计数（失败来自接口缺席而非跳过读取） | 2026-12-28 |
 | a_failing_branch_is_skipped_and_the_traversal_still_finds_the_focus | 失败子枝出局不弃全树 | 给定假树上一子枝取子必败（旧式接口应答错误）而另一子枝含焦点选区，当读取一次，则产物为所选文本且失败枝经按索引兜底后出局（枝级容错不弃全树遍历） | 2026-12-28 |
 | the_cached_hit_never_pays_for_the_active_window_lookup | 命中快路不付活动窗口查询 | 给定首读命中的读取器与同一假树，当二读以计数闭包取活动进程号，则产物同为所选文本且进程号闭包恰触发一次（命中校验不触 X11 连接） | 2026-12-28 |
+| the_connect_deadline_stays_within_the_read_wall_and_the_fixed_cap | 建立期限并入读墙钟与固定上限 | 给定新构造的遍历预算，当取连接建立的截止时刻，则不越过读墙钟与固定上限两者（地址解析、会话询问与建连共享同一截止时刻，总读取时长不越共享读等待预算） | 2026-12-28 |
 | a_stale_hit_is_dropped_and_the_read_still_relocates_the_focus | 命中引用失效即作废并重走遍历 | 给定首读命中后焦点易主的另一假树，当再读，则上抛读取不可用、回到原假树再读则重新取到文本且遍历调用增长（作废生效） | 2026-12-28 |
 | the_traversal_stops_at_the_call_budget | 调用次数预算裁住定位 | 给定单次调用的自定预算实例，当读取一次，则上抛读取不可用且总线调用恰一（预算末次调用后即止） | 2026-12-28 |
 | an_expired_budget_answers_without_any_calls | 过期预算零调用作答 | 给定墙钟已过的自定预算实例，当读取一次，则上抛读取不可用且假树调用计数为零（计时断言不进测试，过期即时点可判） | 2026-12-28 |

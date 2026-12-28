@@ -8,8 +8,10 @@
 //! 等与无选中清单一样视作无选区），按偏移取文本，长度不超过共享层的选区
 //! 字节上限，超限不取不存。遍历对取子失败的子枝按枝出局（留痕后从其余子
 //! 枝继续，全部枝失败仍归读取不可用），状态查询失败的节点按枯枝跳过；墙
-//! 钟窗口取共享读等待预算减去单次调用时限，预算末尾的一次调用满时限耗
-//! 尽，整体仍落在共享读等待预算内（T10：读等待预算对绑定侧单源开放）。
+//! 钟窗口取共享读等待预算减去单次调用时限，总线地址解析与连接建立并入同
+//! 一墙钟（截止时刻取固定上限与剩余墙钟的较小者），预算末尾的一次调用满
+//! 时限耗尽，整体仍落在共享读等待预算内（T10：读等待预算对绑定侧单源开
+//! 放）。
 //! 协议面答复失败（接口缺席、总线对端拒绝等）与预算裁剪一样如实上抛读取
 //! 不可用，组合通道据此落兜底；空选区按既有空选区语义上抛。
 //!
@@ -59,9 +61,10 @@ pub(crate) fn read_on(
     mut active: impl FnMut() -> Option<u32>,
     mut budget: Budget,
 ) -> Result<String, GlossError> {
-    let outcome = protocol::with_bus(builder, |connection| {
-        shape(read_with_bus(connection, reader, &mut active, &mut budget))
-    });
+    let deadline = budget.connect_deadline();
+    let outcome = shape(protocol::with_bus(builder, deadline, |connection| {
+        read_with_bus(connection, reader, &mut active, &mut budget)
+    }));
     match &outcome {
         Ok(text) => debug!(
             thread = thread::EVENT,
@@ -245,6 +248,15 @@ impl Budget {
         Self {
             calls: TRAVERSAL_CALLS,
             deadline: Instant::now() + TRAVERSAL_WALL,
+        }
+    }
+
+    fn connect_deadline(&self) -> Instant {
+        let cap = Instant::now() + protocol::CONNECT_TIMEOUT;
+        if cap < self.deadline {
+            cap
+        } else {
+            self.deadline
         }
     }
 
@@ -603,6 +615,20 @@ mod tests {
             tree.counts.traffic(),
             0,
             "an expired wall clock spends nothing"
+        );
+    }
+
+    #[test]
+    fn the_connect_deadline_stays_within_the_read_wall_and_the_fixed_cap() {
+        let budget = Budget::fresh();
+        let deadline = budget.connect_deadline();
+        assert!(
+            deadline <= budget.deadline,
+            "establishment shares the read wall clock and never extends past it"
+        );
+        assert!(
+            deadline <= Instant::now() + crate::linux::dbus::atspi::CONNECT_TIMEOUT,
+            "the fixed cap bounds the establishment wait"
         );
     }
 

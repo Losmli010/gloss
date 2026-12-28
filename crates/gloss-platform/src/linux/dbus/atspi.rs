@@ -4,8 +4,9 @@
 //! 只懂协议：地址取环境变量（AT_SPI_BUS_ADDRESS），缺席或为空则向会话总
 //! 线的地址接口（org.a11y.Bus）询问；连接按线程缓存，成功的读取留存连接，失
 //! 败即作废、下次读取重连，地址解析只在缓存未命中时进行；方法调用设单次
-//! 时限（METHOD_TIMEOUT），连接建立设期限（CONNECT_TIMEOUT），悬死对端不
-//! 占用读取线程。对象引用（总线名加对象路径）、调用名、状态位编码、总线
+//! 时限（METHOD_TIMEOUT），连接建立设期限（CONNECT_TIMEOUT）并同读取线程
+//! 单飞：悬挂对端在飞期间后续建立快速失败，滞留面至多一条派生线程（连
+//! 其套接字与总线库内部线程），对端回活或进程结束前滞留。对象引用（总线名加对象路径）、调用名、状态位编码、总线
 //! 对端进程号查询与文本接口的调用形状都收口本模块，取材绑定（selection）
 //! 只做流程装配。旧版无障碍实现没有批量取子接口（GetChildren）时按索引
 //! 逐个取子兜底，逐子经调用计费门约束，越界空引用是枚举终点、错误答复如
@@ -18,7 +19,9 @@
 use std::cell::RefCell;
 use std::env;
 use std::str::FromStr;
-use std::time::Duration;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use gloss_core::model::GlossError;
 use zbus::Address;
@@ -28,7 +31,7 @@ use zbus::blocking::connection::Builder;
 use zbus::zvariant::OwnedObjectPath;
 
 pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_millis(100);
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
+pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 pub(crate) const FOCUSED_STATE: u64 = 1 << 12;
 pub(crate) const SHOWING_STATE: u64 = 1 << 25;
 
@@ -67,16 +70,16 @@ pub(crate) fn desktop() -> Node {
     Node::new(REGISTRY_BUS_NAME, DESKTOP_PATH)
 }
 
-pub(crate) fn builder() -> Option<Builder<'static>> {
+fn builder_within(deadline: Instant) -> Option<Builder<'static>> {
     match env::var(BUS_ADDRESS_ENV) {
         Ok(address) if !address.is_empty() => address_builder(&address),
-        _ => address_builder(&ask_session_bus()?),
+        _ => address_builder(&ask_session_bus(deadline)?),
     }
 }
 
-fn ask_session_bus() -> Option<String> {
+fn ask_session_bus(deadline: Instant) -> Option<String> {
     let builder = Builder::session().ok()?.method_timeout(METHOD_TIMEOUT);
-    let connection = connect(builder).ok()?;
+    let connection = connect(builder, deadline).ok()?;
     let proxy = Proxy::new(
         &connection,
         ADDRESS_BUS_NAME,
@@ -96,16 +99,17 @@ fn address_builder(address: &str) -> Option<Builder<'static>> {
 
 pub(crate) fn with_bus<T>(
     builder: Option<Builder<'static>>,
+    deadline: Instant,
     read: impl FnOnce(&Connection) -> Result<T, GlossError>,
 ) -> Result<T, GlossError> {
     BUS.with(|slot| {
         let mut slot = slot.borrow_mut();
         match builder {
-            Some(builder) => read(&connect(builder)?),
+            Some(builder) => read(&connect(builder, deadline)?),
             None => {
                 let connection = match slot.take() {
                     Some(connection) => connection,
-                    None => connect(required_builder()?)?,
+                    None => connect(required_builder(deadline)?, deadline)?,
                 };
                 let outcome = read(&connection);
                 if outcome.is_ok() {
@@ -117,24 +121,44 @@ pub(crate) fn with_bus<T>(
     })
 }
 
-fn required_builder() -> Result<Builder<'static>, GlossError> {
-    builder().ok_or_else(|| GlossError::Config("atspi: bus address unresolved".to_owned()))
+fn required_builder(deadline: Instant) -> Result<Builder<'static>, GlossError> {
+    builder_within(deadline)
+        .ok_or_else(|| GlossError::Config("atspi: bus address unresolved".to_owned()))
 }
 
-fn connect(builder: Builder<'static>) -> Result<Connection, GlossError> {
+fn connect(builder: Builder<'static>, deadline: Instant) -> Result<Connection, GlossError> {
+    let settled = CONNECT_IN_FLIGHT.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .map(|gate| !gate.load(Ordering::SeqCst))
+    });
+    if settled == Some(false) {
+        return Err(GlossError::Config(
+            "atspi bus connect already in flight".to_owned(),
+        ));
+    }
+    let gate = Arc::new(AtomicBool::new(true));
     let (sender, receiver) = std::sync::mpsc::channel();
-    let spawned = std::thread::Builder::new()
-        .name("gloss-atspi-connect".into())
-        .spawn(move || {
-            let outcome = builder
-                .build()
-                .map_err(|err| GlossError::Config(format!("atspi bus connect: {err}")));
-            drop(sender.send(outcome));
-        });
+    let spawned = {
+        let gate = Arc::clone(&gate);
+        std::thread::Builder::new()
+            .name("gloss-atspi-connect".into())
+            .spawn(move || {
+                let outcome = builder
+                    .build()
+                    .map_err(|err| GlossError::Config(format!("atspi bus connect: {err}")));
+                gate.store(false, Ordering::SeqCst);
+                drop(sender.send(outcome));
+            })
+    };
+    CONNECT_IN_FLIGHT.with(|slot| {
+        *slot.borrow_mut() = Some(Arc::clone(&gate));
+    });
     if let Err(err) = spawned {
+        gate.store(false, Ordering::SeqCst);
         return Err(GlossError::Config(format!("atspi connect thread: {err}")));
     }
-    match receiver.recv_timeout(CONNECT_TIMEOUT) {
+    match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
         Ok(outcome) => outcome,
         Err(_) => Err(GlossError::Config(
             "atspi bus connect exceeded the deadline".to_owned(),
@@ -255,6 +279,7 @@ pub(crate) fn text(
 
 thread_local! {
     static BUS: RefCell<Option<Connection>> = const { RefCell::new(None) };
+    static CONNECT_IN_FLIGHT: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
 }
 
 #[cfg(test)]
