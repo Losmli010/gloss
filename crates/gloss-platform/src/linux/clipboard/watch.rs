@@ -42,10 +42,12 @@ impl ClipboardWatcher for ClipboardWatchSource {
 mod tests {
     use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
 
     use gloss_core::ports::ClipboardWatcher as _;
 
     use super::*;
+    use crate::linux::clipboard::{clipboard_change_count, clipboard_has_image};
     use crate::linux::x11::selection::tests_harness::install_connected_host;
 
     #[test]
@@ -73,6 +75,85 @@ mod tests {
         assert!(
             watch.poll().is_empty(),
             "a text-only board is not an image copy"
+        );
+    }
+
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "文本复制、图片复制、兜底轮自写与轮外复制的交替序列必须在同一条节流时间线上整段推进，拆体会割裂不漏不重的计数叙述"
+    )]
+    fn alternating_text_and_image_copies_fire_exactly_once_per_image_copy() {
+        let installed = install_connected_host();
+        let mut watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(true)));
+        let base = Instant::now();
+        let tick = Duration::from_millis(300);
+        let poll_at = |watch: &mut ClipboardWatchSource, at: Instant| {
+            watch.poll_at(at, clipboard_change_count, clipboard_has_image)
+        };
+        assert!(
+            poll_at(&mut watch, base).is_empty(),
+            "the armed baseline stays quiet before any copy"
+        );
+
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim(0x2222);
+        assert_eq!(
+            poll_at(&mut watch, base + tick).len(),
+            1,
+            "the first image copy of the alternation fires exactly once"
+        );
+        assert!(
+            poll_at(&mut watch, base + 2 * tick).is_empty(),
+            "the same copy must not refire on the next poll"
+        );
+
+        installed.server.stage_targets(&[0x0777]);
+        installed.server.claim(0x3333);
+        assert!(
+            poll_at(&mut watch, base + 3 * tick).is_empty(),
+            "a text copy between image copies advances the count without firing"
+        );
+
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim(0x4444);
+        assert_eq!(
+            poll_at(&mut watch, base + 4 * tick).len(),
+            1,
+            "the second image copy must not be missed after the text copy"
+        );
+        assert!(
+            poll_at(&mut watch, base + 5 * tick).is_empty(),
+            "the second copy must not duplicate either"
+        );
+
+        let current = clipboard_change_count().expect("fake host stays connected");
+        watch.round_flag().enter(RoundWrites {
+            pre: current,
+            ours: 1,
+        });
+        installed.server.claim(0x5555);
+        assert!(
+            poll_at(&mut watch, base + 6 * tick).is_empty(),
+            "our own fallback round writes are attributed, not observed"
+        );
+
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim(0x6666);
+        assert_eq!(
+            poll_at(&mut watch, base + 7 * tick).len(),
+            1,
+            "a genuine copy beyond the round still fires"
+        );
+        assert!(
+            poll_at(&mut watch, base + 8 * tick).is_empty(),
+            "and it fires once, never twice"
         );
     }
 }

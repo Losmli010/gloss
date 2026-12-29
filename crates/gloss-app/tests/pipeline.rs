@@ -747,6 +747,133 @@ fn repeated_image_copy_is_a_full_cache_hit() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "划词与截图哨兵的连续交替必须整段推进才能锁住归因、模式内容与陈旧过滤的时序（移植方案 L4-21 集成面），拆体会割裂三轮交替的事件次序叙述"
+)]
+fn alternating_selection_and_pasteboard_rounds_keep_attribution_and_fresh_content() {
+    let engine = MockEngine::new().with_script_queue(vec![
+        vec![Ok(TaskChunk::Delta(
+            "{\"probabilities\":{\"TranslateWord\":1}}".into(),
+        ))],
+        vec![Ok(TaskChunk::Delta("{\"note\":\"文本一轮\"}".into()))],
+        vec![Ok(TaskChunk::Delta(
+            "{\"note\":\"图片一轮\",\"structured\":{\"examples\":[]}}".into(),
+        ))],
+        vec![Ok(TaskChunk::Delta(
+            "{\"probabilities\":{\"TranslateWord\":1}}".into(),
+        ))],
+        vec![Ok(TaskChunk::Delta("{\"note\":\"文本二轮\"}".into()))],
+    ]);
+    let mut pipe = pipeline(&engine);
+
+    pipe.trigger_and_feed("第一段选区", Span::none());
+    assert_eq!(
+        expect_classified(&mut pipe),
+        TaskKind::TranslateWord,
+        "the text round classifies before executing"
+    );
+    wait_done(&mut pipe);
+    assert_eq!(outcome_note(&pipe.machine), "文本一轮");
+    assert!(pipe.machine.attached_image().is_none());
+    assert_eq!(pipe.machine.generation(), Generation::from_wire(1));
+
+    let png: Arc<[u8]> = Arc::from(&b"alternation-round-png"[..]);
+    pipe.trigger_image_feed(Arc::clone(&png), Span::none());
+    assert_eq!(
+        expect_classified(&mut pipe),
+        TaskKind::ImageExplain,
+        "the pasteboard round maps to the image kind without a classify call"
+    );
+    wait_done(&mut pipe);
+    assert_eq!(outcome_note(&pipe.machine), "图片一轮");
+    assert!(
+        pipe.machine
+            .attached_image()
+            .is_some_and(|attached| Arc::ptr_eq(attached, &png)),
+        "the image round keeps its own picture"
+    );
+    assert_eq!(
+        engine.call_count(),
+        3,
+        "rounds so far: classify + text task, then the image task alone"
+    );
+
+    pipe.trigger_and_feed("第二段选区", Span::none());
+    assert!(
+        pipe.machine.attached_image().is_none(),
+        "a text commit clears the previous round's picture"
+    );
+    assert_eq!(pipe.machine.generation(), Generation::from_wire(3));
+    assert_eq!(expect_classified(&mut pipe), TaskKind::TranslateWord);
+    let Event::TaskChunk { generation, delta } = pipe.events_rx.recv().unwrap() else {
+        panic!("chunk expected");
+    };
+    assert_eq!(delta, "{\"note\":\"文本二轮\"}");
+    assert!(
+        pipe.machine
+            .accept_chunk(Generation::from_wire(generation), delta)
+    );
+
+    assert!(
+        !pipe
+            .machine
+            .accept_chunk(Generation::from_wire(1), "文本一轮的迟到正文".into()),
+        "a settled text round's late chunk must not repaint the overlay"
+    );
+    assert!(
+        !pipe
+            .machine
+            .accept_chunk(Generation::from_wire(2), "图片一轮的迟到正文".into()),
+        "a settled pasteboard round's late chunk must not repaint the overlay"
+    );
+    assert!(
+        !pipe.machine.accept_done(
+            Generation::from_wire(2),
+            TaskOutcome {
+                kind: TaskKind::ImageExplain,
+                note: "图片一轮的迟到产物".into(),
+                structured: OutcomeStructured::Plain {
+                    examples: Vec::new(),
+                },
+                degraded: false,
+                lang_violations: Vec::new(),
+            },
+        ),
+        "a settled pasteboard round's late product must not repaint the overlay"
+    );
+    match pipe.machine.overlay_view() {
+        Some(OverlayView::Streaming { raw, .. }) => {
+            assert_eq!(
+                raw, "{\"note\":\"文本二轮\"}",
+                "the overlay stays on the current round across the alternation"
+            );
+        }
+        other => panic!("expected the current round's streaming view, got {other:?}"),
+    }
+
+    let Event::TaskDone {
+        generation,
+        outcome,
+    } = pipe.events_rx.recv().unwrap()
+    else {
+        panic!("task done expected");
+    };
+    assert_eq!(generation, 3);
+    assert!(
+        pipe.machine
+            .accept_done(Generation::from_wire(generation), outcome)
+    );
+    assert_eq!(outcome_note(&pipe.machine), "文本二轮");
+    assert_eq!(pipe.machine.state(), AppState::Show);
+    assert_eq!(
+        engine.call_count(),
+        5,
+        "each round of the alternation runs its own task exactly once"
+    );
+}
+
+#[test]
 fn hide_overlay_cancels_the_image_stream_and_drops_late_events() {
     let engine = MockEngine::new()
         .with_chunk_delay(Duration::from_millis(150))

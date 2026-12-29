@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 |
-| 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
+| 发版人工步骤 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 24 |
+| 集成测试 | 0 | 0 | 0 | 28 | 5 | 2 | 43 | 0 | 78 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 272 | 280 | 377 | 51 | 109 | 425 | 8 | 1522 |
+| 单元测试 | 0 | 272 | 281 | 377 | 51 | 109 | 425 | 8 | 1523 |
 
-登记文件行数：`bdd.md`（本文件） 620 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 570 行、[gloss-app.md](gloss-app.md) 709 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 636 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 571 行、[gloss-app.md](gloss-app.md) 710 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -433,6 +433,22 @@
 4. `just logs` 检索 `trigger suppressed by the sensitive content guard`：有警告行，因由回显命中的名单条目（如 `keepassxc`），不含所选文字
 5. 前台切到名单外应用（如 `gnome-text-editor`）重复划词：浮层照常弹出且原文与所选文字一致
 6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-29
+
+### selection_screenshot_alternation_stays_fresh_on_linux
+
+- 测试目标：验证系统（Linux）真机上划词与截图交替切换的读取时机与模式归因（移植方案人工测试项 `L4-21`，兼 5.3 读取时机与第 10 章“松开后立即读主路”风险行的真机核对半边）：每次松开后读到的是本次选区（新鲜度），连续交替下模式归因不串、哨兵不漏不重、浮层内容随模式正确、无陈旧浮层残留；交替归因与哨兵计数的机器半边由在册集成测试承载（`gloss-app.md` 的交替轮用例与 `gloss-platform.md` 的交替复制用例），本条只补真机链路。
+- 测试场景：给定 `Xorg` 会话、模型已配置、无障碍开关已开与“监听剪贴板图片”开启的应用，当划词、系统截图、复制图片与划词连续交替两轮以上，则每轮浮层内容随模式正确（文本层与图片层各归其位）、每次划词浮层显示的是松开时刻的本次选区、每次图片写入恰弹一次图片浮层、无陈旧浮层残留。
+- 测试步骤：
+
+1. 前置：`echo $XDG_SESSION_TYPE` 为 `x11`；按“无障碍开关翻转”条确认开关已开；设置窗确认模型已配置、“监听剪贴板图片”已开启
+2. 第一轮划词：在 `gnome-text-editor` 拖选一句可辨识文本（如“第一轮划词样本”）后松开，确认浮层原文与所选逐字一致（读取时机核对：显示的是本次选区，不是上一次的内容）
+3. 截图轮：按 `PrintScreen` 截一张图（`GNOME` 截图默认复制进剪贴板），确认浮层按图片弹出恰一次、无文本浮层串扰
+4. 回划词轮：拖选另一句文本（如“第二轮划词样本”）松开，确认浮层显示本轮文本（不是截图、也不是第一轮文本）
+5. 复制图片轮：在文件管理器或浏览器里复制一张图片，确认图片浮层恰一次；`xclip -o -selection clipboard -t TARGETS` 可见 `image/png`
+6. 再划词一轮确认文本层回归；连续交替两轮以上后 `just logs` 核对：每次触发恰一条任务完成信号、无重复取材、无 `panic`、所选文字不落日志
+7. 判定与上报：任一轮浮层显示上一次的内容（旧选区或旧图片），如实记录会话与应用版本并上报——对应移植方案第 10 章“松开后立即读主路”风险的应对（订阅选区事件做二次读取）另开任务，不在本清单内放宽
 
 - 更新时间：2026-12-29
 
