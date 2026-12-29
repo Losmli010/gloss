@@ -208,6 +208,10 @@
 | the_index_fallback_charges_each_child_query_and_stops_at_a_closed_gate | 按索引兜底逐子计费且关闸即止 | 给定带三个子节点的旧式假无障碍服务与只放行两次的计费门，当取子，则恰两次索引查询后上抛读取不可用（单节点不用一次计费放大出未计费调用） | 2026-12-28 |
 | a_null_child_reference_ends_the_per_index_enumeration | 越界空引用收束索引枚举 | 给定只挂按索引取子接口的假无障碍服务（越界应答空引用），当取子，则取齐全部子节点后以空引用收束（旧式适配器方言） | 2026-12-28 |
 | the_batch_reply_drops_null_references_and_keeps_children_in_order | 批量答复剔除空引用保序 | 给定批量答复夹带空引用的假无障碍服务，当取子，则空引用不计子、其余子节点按答复次序取齐 | 2026-12-28 |
+| the_selection_event_shape_matches_the_measured_broadcast | 选区事件形状对齐实测广播 | 给定先行实测锁定的事件名、信号接口与信号名三常量，当核对，则登记字符串是选区变更事件、广播走对象事件接口的选区变更信号 | 2026-12-29 |
+| the_subscription_registers_once_at_the_registry | 订阅在登记处恰登记一次 | 给定带计数登记接口的假树，当建立选区事件订阅，则登记调用恰一次（订阅只需登记一次加一条匹配规则，先行实测口径） | 2026-12-29 |
+| a_broadcast_selection_change_decodes_to_the_source_reference | 广播选区事件解码出来源引用 | 给定带发送方连接名与来源路径的进程内广播信号，当订阅侧取下一条，则解码出连接名加对象路径的来源引用 | 2026-12-29 |
+| a_signal_without_a_source_connection_is_ignored | 无发送方信号按忽略处理 | 给定缺发送方的进程内广播信号，当订阅侧取下一条，则按忽略处理、不解码出来源 | 2026-12-29 |
 
 ### `crates/gloss-platform/src/linux/events/mod.rs`
 
@@ -224,13 +228,28 @@
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
 | an_unsupported_profile_hands_back_an_absent_source_with_the_degraded_flag_set | 档位外交回缺席并置降级标志 | 给定档位不支持的会话画像，当内部分派装配触发源，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
-| the_wayland_profile_delegates_to_the_pause_provider_slot | Wayland 档委托选区停顿提供方槽位 | 给定 Wayland 档会话画像与未接线的选区停顿提供方，当内部分派装配触发源，则手势源交回空、降级标志置真（X11 档分支的提供方行为住输入底座的内存流测试） | 2026-12-27 |
+| the_wayland_profile_wraps_the_pause_provider_and_polls_through | Wayland 档包装选区停顿提供方并透传轮询 | 给定注入的选区停顿提供方与置真的降级标志，当内部分派装配触发源并轮询一次，则停顿源被分派包装承载、降级标志原样透传且空队列轮询产出零锚点（X11 档分支的提供方行为住输入底座的内存流测试） | 2026-12-29 |
 
 ### `crates/gloss-platform/src/linux/events/selection.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
-| spawn_hands_back_an_absent_source_with_the_degraded_flag_set（selection） | 选区停顿触发源如实缺席并置降级标志 | 给定系统（Linux）Wayland 档的选区停顿提供方槽位，当装配入口 `spawn`，则手势源交回空、降级标志置真（消费方走既有降级缝，不出假实现） | 2026-12-27 |
+| the_same_source_keeps_only_the_latest_arrival | 同源洪峰只留最后一次到达 | 给定同源连发的停顿事件，当注入判定器并在静默窗口内重复到达，则挂起槽位只留最后一次时刻、窗口满后恰触发一次且槽位消费不再重发 | 2026-12-29 |
+| independent_sources_pause_and_fire_in_arrival_order | 异源停顿互不干扰且按到达序触发 | 给定两个不同来源错时到达的停顿事件，当按合成时刻两次问询到期，则先静默的来源先触发、后静默的随后触发且各自只触发一次 | 2026-12-29 |
+| poll_returns_anchors_for_due_sources_only | 轮询只为到期来源产出锚点 | 给定注入锚点闭包与合成时刻的轮询侧判定，当经端口轮询三轮，则只有停顿满静默窗口的来源产出锚点、未到期来源保留到下轮、抽干的队列不再产出 | 2026-12-29 |
+| a_connection_matching_the_own_process_is_filtered | 自身连接按进程号过滤 | 给定解析到本进程进程号的连接名，当自身过滤判定，则该来源被丢弃 | 2026-12-29 |
+| the_process_id_lookup_is_cached_per_connection | 进程号查询按连接名缓存 | 给定计数解析闭包与同连接名的两次事件，当两次自身过滤判定，则解析闭包恰调用一次（查询按连接名缓存，不逐事件付费） | 2026-12-29 |
+| an_unresolvable_connection_is_treated_as_foreign | 查不到进程号的连接按外部处理 | 给定解析不出进程号的连接名，当自身过滤判定，则视作外部来源放行（绝不把查不到误判成本进程） | 2026-12-29 |
+| a_due_pause_fires_the_control_rect_anchor | 停顿触发取控件矩形右下角 | 给定假树上带选区与控件外接矩形的来源，当停顿触发一次，则锚点取控件矩形右下角且取选区数、取选区、取文本、取矩形恰各一次 | 2026-12-29 |
+| a_folded_click_is_filtered_by_the_selection_trio | 折叠点击被选区三连查询滤掉 | 给定假树上起止相等的来源，当停顿触发一次，则不触发且取文本与取矩形的调用恰为零（起止相等先滤） | 2026-12-29 |
+| a_zero_selection_reports_no_trigger | 零选区不触发 | 给定假树上选中清单为零的来源，当停顿触发一次，则不触发且只付取选区数一次调用 | 2026-12-29 |
+| an_over_ceiling_range_never_queries_the_text | 超限跨度不取文本 | 给定假树上偏移跨度超出共享选区字节上限的来源，当停顿触发一次，则不触发且取文本调用恰为零 | 2026-12-29 |
+| an_empty_text_selection_does_not_fire | 空文本选区不触发 | 给定假树上选区为空串的来源，当停顿触发一次，则不触发且不取控件矩形（退化选区） | 2026-12-29 |
+| a_missing_control_rect_leaves_a_trace_and_no_trigger | 矩形取不到留痕且不触发 | 给定假树上无控件外接矩形的来源，当停顿触发一次，则不触发且留一条锚点不可用的警告日志（方案 5.3 第 4 步的缝） | 2026-12-29 |
+| a_broadcast_selection_change_reaches_the_queue_with_its_source | 广播选区事件携来源进队列 | 给定进程内假树按实测信号形状广播的选区事件，当订阅端到端驱动，则监听线程把连接名与对象路径封成停顿事件送进队列（载荷不带选区起止） | 2026-12-29 |
+| the_own_process_is_dropped_at_receipt_and_cached_per_connection | 自身事件收取即弃且查询按连接缓存 | 给定进程号映射含本进程与外部连接的假树与两次同连接加一次外部连接广播，当订阅端到端驱动，则两次自身事件都收取即弃（外部连接事件随后入队即证明前两条按序消费完毕）、进程号查询恰两次且自身连接恰一次（缓存后重复事件不付费） | 2026-12-29 |
+| a_signal_without_a_source_connection_never_reaches_the_queue | 无发送方信号不进队列 | 给定无发送方与带发送方两条按序广播的选区事件，当订阅端到端驱动，则只有带发送方的一条以来源封包进队列 | 2026-12-29 |
+| a_dead_a11y_bus_leaves_the_source_absent_with_a_cold_flag | 死总线交回缺席且降级标志保持冷 | 给定死对端内存流的订阅构造器，当装配选区停顿提供方，则手势源交回空、降级标志不置真（启动失败与运行中失效语义随脚手架）且留警告痕 | 2026-12-29 |
 
 ### `crates/gloss-platform/src/linux/instance.rs`
 
