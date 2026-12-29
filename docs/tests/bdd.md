@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 24 |
+| 发版人工步骤 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 27 |
 | 集成测试 | 0 | 0 | 0 | 28 | 5 | 2 | 43 | 0 | 78 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 272 | 281 | 377 | 51 | 109 | 425 | 8 | 1523 |
+| 单元测试 | 0 | 272 | 300 | 377 | 51 | 109 | 425 | 8 | 1542 |
 
-登记文件行数：`bdd.md`（本文件） 636 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 571 行、[gloss-app.md](gloss-app.md) 710 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 681 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 590 行、[gloss-app.md](gloss-app.md) 710 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -449,6 +449,51 @@
 5. 复制图片轮：在文件管理器或浏览器里复制一张图片，确认图片浮层恰一次；`xclip -o -selection clipboard -t TARGETS` 可见 `image/png`
 6. 再划词一轮确认文本层回归；连续交替两轮以上后 `just logs` 核对：每次触发恰一条任务完成信号、无重复取材、无 `panic`、所选文字不落日志
 7. 判定与上报：任一轮浮层显示上一次的内容（旧选区或旧图片），如实记录会话与应用版本并上报——对应移植方案第 10 章“松开后立即读主路”风险的应对（订阅选区事件做二次读取）另开任务，不在本清单内放宽
+
+- 更新时间：2026-12-29
+
+### selection_pause_triggers_after_silence_on_wayland
+
+- 测试目标：验证 Wayland 档的选区停顿触发（移植方案人工测试项 `L4-3`，触发源按会话档换提供方）：拖选过程中选区变更事件连发，同源停顿满静默窗口（250 毫秒）后触发一次，锚点取来源控件外接矩形右下角，主路读到本次选区。
+- 测试场景：给定 Wayland 会话（`XDG_SESSION_TYPE` 为 `wayland`）、无障碍开关已开与已配置模型的应用，当在已建无障碍树的应用里拖选文字后按住停顿，则不等松开浮层即弹出且原文与所选一致；松开与重复停顿都不重弹。
+- 测试步骤：
+
+1. 确认会话：`echo $XDG_SESSION_TYPE` 为 `wayland`；运行应用
+2. 在 `gnome-text-editor` 打开一篇文本，按住左键拖选一句可辨识文本后停住（不松开）
+3. 约半秒内浮层弹出，原文与所选逐字一致；`just logs` 检索取材与任务两条信息行
+4. 松开鼠标：浮层不重弹、不闪烁（同源停顿只触发一次）
+5. 快速拖选直接松开再停顿（如松开后立刻按住 `Shift` 不动）：停顿满后浮层照常弹出（停顿不要求按住鼠标达成）
+6. `just logs` 无 `panic`，所选文字不落日志
+
+- 更新时间：2026-12-29
+
+### selection_pause_covers_select_all_expand_and_double_click_on_wayland
+
+- 测试目标：验证 Wayland 档的触发口径与另两个平台的行为差异如实落地（移植方案人工测试项 `L4-4`）：全选、键盘扩选、双击选词同样以停顿触发。
+- 测试场景：给定 Wayland 会话前置同“划词停顿触发”条，当分别做全选、双击选词与按住 `Shift` 方向键扩选后停顿，则各自在停顿后弹出浮层且原文与所选一致；按键不停顿期间不触发。
+- 测试步骤：
+
+1. 会话与应用前置同“划词停顿触发”条
+2. 在 `gnome-text-editor` 按 `Ctrl+A` 全选后停顿：浮层弹出且原文为全文（超出浮层预算时为其可见截断，属既有措辞预算语义）
+3. 双击选中一个词后停顿：浮层弹出且原文为该词
+4. 点进正文后按住 `Shift` 连按方向键扩选几个字符再停顿：浮层弹出且原文与扩选结果一致
+5. 按住 `Shift` 不放（按键间隔小于静默窗口）期间确认浮层不弹；停手后浮层弹出一次
+6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-29
+
+### silent_app_without_a11y_tree_stays_quiet_on_wayland
+
+- 测试目标：验证 Wayland 档覆盖面收窄如实可见（移植方案人工测试项 `L4-5`）：未建无障碍树的应用选区不触发；装配期的无障碍缺席提示只打一次、不随选区操作增长。
+- 测试场景：给定默认不建无障碍树的应用（先行实测 S1：发行版仓库的 `chromium` 或缺两个环境变量的 `qt` 应用），当在其窗口内拖选与全选并停顿，则全程无浮层、日志无触发与取材信号行；切回已建树的应用划词照常触发（覆盖面只收窄、不误伤）。
+- 测试步骤：
+
+1. 确认会话为 Wayland；运行应用（无障碍开关已开不影响本条：这两类应用默认不建树）
+2. 在该应用窗口内拖选一段文字后停顿再松开：确认无浮层
+3. 在该应用内 `Ctrl+A` 全选后停顿：同样无浮层
+4. `just logs` 检索：无取材与任务信息行；无障碍缺席类提示（开关不可达、订阅失败）至多一条、不随选区操作增长
+5. 切到 `gnome-text-editor` 重复划词：浮层照常弹出且原文一致
+6. `just logs` 无 `panic`
 
 - 更新时间：2026-12-29
 
