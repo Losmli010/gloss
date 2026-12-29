@@ -1,7 +1,9 @@
 //! 划词手势的平台中立共享形状：拖拽释放判定状态机与监听线程脚手架只写
 //! 一份，两侧平台目录共用；平台侧只留事件创建与宿主运行两个闭包——创建
 //! 相在当前线程建立平台监听原语并同步回报建立结果，宿主相阻塞运行到监听
-//! 失效。事件时间统一为时长（Duration），平台回调按各自时间戳粒度换算
+//! 失效。监听脚手架的载荷类型参数化：拖选判定只吃共享按钮事件，系统
+//! （Linux）Wayland 档的选区停顿提供方复用同一线程与队列脚手架并自带载
+//! 荷。事件时间统一为时长（Duration），平台回调按各自时间戳粒度换算
 //! （系统（macOS）为纳秒、系统（Windows）为毫秒），判定只比较时长，单位
 //! 分叉不进共享层。
 //!
@@ -127,13 +129,14 @@ impl SelectionGestureSource for MouseSource {
     }
 }
 
-fn spawn_tap<C, R, H, E>(
+pub(crate) fn spawn_tap<P, C, R, H, E>(
     degraded: Arc<AtomicBool>,
     create: C,
     run: R,
-) -> Option<Receiver<ButtonEvent>>
+) -> Option<Receiver<P>>
 where
-    C: FnOnce(Sink) -> Result<H, E> + Send + 'static,
+    P: Send + 'static,
+    C: FnOnce(Box<dyn Fn(P)>) -> Result<H, E> + Send + 'static,
     R: FnOnce(H) + Send + 'static,
     H: 'static,
     E: Debug + Send + 'static,
@@ -173,19 +176,20 @@ where
     }
 }
 
-fn tap_loop<C, R, H, E>(
-    tx: Sender<ButtonEvent>,
+fn tap_loop<P, C, R, H, E>(
+    tx: Sender<P>,
     created_tx: Sender<Result<(), E>>,
     degraded: Arc<AtomicBool>,
     create: C,
     run: R,
 ) where
-    C: FnOnce(Sink) -> Result<H, E> + Send + 'static,
+    P: Send + 'static,
+    C: FnOnce(Box<dyn Fn(P)>) -> Result<H, E> + Send + 'static,
     R: FnOnce(H) + Send + 'static,
     H: 'static,
     E: Send + 'static,
 {
-    let sink: Sink = Box::new(move |event: ButtonEvent| {
+    let sink: Box<dyn Fn(P)> = Box::new(move |event: P| {
         #[allow(clippy::let_underscore_must_use)]
         let _ = catch_unwind(AssertUnwindSafe(|| {
             if tx.try_send(event).is_err() {
