@@ -55,6 +55,7 @@
 | ordinary_text_is_never_flagged | 日常文本一律不拦 | 给定常用句中英文本、中文段落、代码片段、带 `sk-` 的普通英文句与 `let key = "sk-test";` 这类代码，当检测，则全部为 `None` | 2026-09-26 |
 | windows_executable_names_block_the_scene_gate | 系统名单按规范化键命中场景闸门 | 给定名单内可执行文件名（裸名与改写大小写）与名单外进程（资源管理器）的前台应用事实，当 `trigger_block`，则名单内两例按命中条目拦截、名单外放行（两平台同跑，系统（macOS）名单行为不变） | 2026-11-07 |
 | windows_process_keys_match_regardless_of_exact_spelling | 系统名单按规范化键不依赖确切拼写 | 给定 `1Password7.exe` 与 `1Password 7.exe` 两种拼写及大小写变体、纯名称字段（无 `bundle` `id`）与名单外近似名（`1password-manager.exe`、`explorer7.exe`）的前台应用事实，当 `trigger_block`，则规范化后（小写、去 `.exe` 后缀、去空格）两种拼写都命中同一键、近似名放行 | 2026-11-07 |
+| linux_process_names_block_the_scene_gate | 进程名表合并后按同键服务系统（Linux）映像名 | 给定系统（Linux）侧名单内应用的前台应用事实（`seahorse`、`keepassxc`、带空格映像名 `Proton Pass`）与名单外进程（`mono`、`gnome-calculator`），当 `trigger_block`，则名单内三例按命中条目拦截（`Proton Pass` 规范化去空格后命中 `protonpass` 键）、名单外放行（`mono` 映像下经运行时拉起的 `keepass2` 不拦，写明的盲区） | 2026-12-29 |
 | the_self_flag_is_not_consumed_by_the_sensitive_list | `is_self` 与敏感名单无关 | 给定 `is_self` 为真的名单外前台应用，当判闸门，则放行（`is_self` 只归触发决策的防误触分支，不是名单命中） | 2026-09-30 |
 | luhn_valid_card_numbers_are_blocked | 性质·卡号构造性必拦 | 给定随机数字串补出校验位构造的 `Luhn` 合法卡号（13 至 19 位，无分隔、空格、连字符与不规则分组变体，两侧任意无数字散文），当 `detect_sensitive`，则必得命中 | 2026-12-04 |
 | credential_shaped_strings_are_blocked | 性质·密钥形态构造性必拦 | 给定前缀令牌（十大前缀，主体首位为数字保证短档过线）、`AKIA` 编号（16 字符以上大写与数字）、`Bearer` 令牌与（PEM）私钥块四族形态加良性上下文，当 `detect_sensitive`，则前三族得 `Token`、私钥块得 `PrivateKey` | 2026-12-04 |

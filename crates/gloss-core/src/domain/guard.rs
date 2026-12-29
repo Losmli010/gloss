@@ -29,7 +29,7 @@ const SENSITIVE_APPS_MACOS: [&str; 7] = [
     "com.apple.Passwords",
 ];
 
-const SENSITIVE_APPS_WINDOWS: [&str; 7] = [
+const SENSITIVE_APPS_PROCESS_NAMES: [&str; 9] = [
     "1password",
     "1password7",
     "keepass",
@@ -37,6 +37,8 @@ const SENSITIVE_APPS_WINDOWS: [&str; 7] = [
     "bitwarden",
     "lastpass",
     "dashlane",
+    "seahorse",
+    "protonpass",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -87,7 +89,7 @@ fn matched_entry(front: &FrontApp) -> Option<&'static str> {
         })
         .or_else(|| {
             let keys = identities.map(|identity| identity.map(windows_process_key));
-            SENSITIVE_APPS_WINDOWS
+            SENSITIVE_APPS_PROCESS_NAMES
                 .into_iter()
                 .find(|entry| keys.iter().flatten().any(|key| key.as_str() == *entry))
         })
@@ -514,6 +516,32 @@ mod tests {
                 trigger_block(&facts),
                 expected,
                 "{facts:?}: normalized keys make the hit independent of the exact process-name spelling"
+            );
+        }
+    }
+
+    #[test]
+    fn linux_process_names_block_the_scene_gate() {
+        for (facts, expected) in [
+            (
+                in_app("seahorse", "Passwords and Keys"),
+                Some(TriggerBlock::BlockedApp("seahorse")),
+            ),
+            (
+                in_app("keepassxc", "KeePassXC"),
+                Some(TriggerBlock::BlockedApp("keepassxc")),
+            ),
+            (
+                in_app("Proton Pass", "Proton Pass"),
+                Some(TriggerBlock::BlockedApp("protonpass")),
+            ),
+            (in_app("mono", "mono"), None),
+            (in_app("gnome-calculator", "Calculator"), None),
+        ] {
+            assert_eq!(
+                trigger_block(&facts),
+                expected,
+                "{facts:?}: the merged process-name table serves the Linux image names too"
             );
         }
     }

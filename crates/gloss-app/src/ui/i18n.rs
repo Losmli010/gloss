@@ -93,6 +93,7 @@ pub struct Text {
     pub(crate) gloss_settings_watch_clipboard_images: String,
     pub(crate) gloss_settings_watch_clipboard_images_hint_macos: String,
     pub(crate) gloss_settings_watch_clipboard_images_hint_windows: String,
+    pub(crate) gloss_settings_watch_clipboard_images_hint_linux: String,
     pub(crate) gloss_settings_notice_key_update_failed: String,
     pub(crate) gloss_settings_notice_save_failed: String,
     pub(crate) gloss_settings_notice_key_updated_save_failed: String,
@@ -177,6 +178,8 @@ impl Text {
     pub fn watch_clipboard_images_hint(&self) -> &str {
         if cfg!(target_os = "macos") {
             &self.gloss_settings_watch_clipboard_images_hint_macos
+        } else if cfg!(target_os = "linux") {
+            &self.gloss_settings_watch_clipboard_images_hint_linux
         } else {
             &self.gloss_settings_watch_clipboard_images_hint_windows
         }
@@ -245,7 +248,7 @@ mod tests {
         let en = leaves_of(EN);
         assert_eq!(
             zh.len(),
-            96,
+            97,
             "the entry count is pinned so a walker that stops recursing cannot pass"
         );
         assert_eq!(
@@ -351,10 +354,17 @@ mod tests {
                     .contains("Win+Shift+S"),
                 "{locale:?}: the windows hint must name the windows snip keys"
             );
+            assert!(
+                text.gloss_settings_watch_clipboard_images_hint_linux
+                    .contains("Print Screen"),
+                "{locale:?}: the linux hint must name the linux shot key"
+            );
         }
         let picked = Text::get(Locale::Zh).watch_clipboard_images_hint();
         let expected = if cfg!(target_os = "macos") {
             &Text::get(Locale::Zh).gloss_settings_watch_clipboard_images_hint_macos
+        } else if cfg!(target_os = "linux") {
+            &Text::get(Locale::Zh).gloss_settings_watch_clipboard_images_hint_linux
         } else {
             &Text::get(Locale::Zh).gloss_settings_watch_clipboard_images_hint_windows
         };

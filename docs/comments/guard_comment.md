@@ -150,6 +150,35 @@
   框架，名单是纯数据；而目标分派（`cfg(target_os)`）按纪律只许出现在模块
   声明文件的属性上，防护模块不满足该形态，拆目录会把系统（macOS）的文件
   布局一并动掉——两份常量加一个串联函数是行为等价下的最小改动。
+- 2026-12-29（移植 M1-07）系统（Windows）与系统（Linux）合用一张进程名表：
+  `SENSITIVE_APPS_WINDOWS` 改名 `SENSITIVE_APPS_PROCESS_NAMES`（原七键原样
+  保留，追加 `seahorse` 与 `protonpass` 两键），系统（macOS）名单与匹配
+  路径不动（移植方案 5.7：改动是数据而非契约，匹配代码不动；
+  `windows_process_key` 的名字保留其来源——规范化规则本为系统（Windows）
+  映像名而设，系统（Linux）探针填的映像名（可执行文件名与去扩展名的进程
+  名，见 `linux/scene.rs` 文件头）与它同键，两平台经同一表命中）。条目
+  定稿前逐个核对进程名（键 = 映像名经小写、去 `.exe`、去空格的规范化）：
+  - `seahorse`：GNOME 的密码与密钥应用（系统（Ubuntu）24.04 软件包清单
+    `/usr/bin/seahorse`），系统（macOS）名单里钥匙串访问的系统（Linux）
+    对应物。
+  - `protonpass`：Proton Pass 桌面版官方 `deb` 的可执行文件名带空格
+    （`Proton Pass`），规范化去空格后命中 `protonpass` 键。该键随合表在
+    另两个平台同样生效：系统（macOS）探针的本地化应用名（见
+    `macos/scene.rs`，取自 `localizedName`）与系统（Windows）的映像名
+    `Proton Pass.exe` 规范化后都命中此键，两个平台上 Proton Pass 前台从
+    放行变为拦截——拦截面随合表扩大属撞名即拦取舍的延伸（宁误拦不漏
+    拦），测试以 `linux_process_names_block_the_scene_gate` 钉住。
+  - 既有键照管系统（Linux）侧的同名应用：`keepassxc`（软件包清单
+    `/usr/bin/keepassxc`）、`1password`（官方安装布局
+    `/opt/1Password/1password`）、`bitwarden`（官方 `deb` 的
+    `/opt/Bitwarden/bitwarden`），不另加条目。
+  - 写明的盲区与不录条目：`keepass2` 经 Mono 运行时拉起（`/usr/bin/keepass2`
+    是启动脚本），进程映像是 Mono 解释器而非 `keepass2`——录运行时名会把
+    Mono 上的所有应用一并拦下，超出密码管理器名单的射程，不录，真机走查
+    按名单内应用（`keepassxc`、`seahorse`）做；`keepassx` 在 24.04 只剩
+    过渡包（无二进制）；LastPass 与 Dashlane 无系统（Linux）桌面应用
+    （Dashlane 已全线收敛到浏览器扩展），两键仍服务系统（Windows）；
+    `gnome-keyring-daemon` 等是守护进程，探针看前台活动窗口，永不前台。
 
 ## FrontApp
 
