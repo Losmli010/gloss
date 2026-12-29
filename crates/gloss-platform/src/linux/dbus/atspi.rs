@@ -1,5 +1,5 @@
-//! 无障碍总线协议底座（系统（Linux））：总线地址解析、线程缓存连接与
-//! 无障碍协议（AT-SPI）的对象面调用。
+//! 无障碍总线协议底座（系统（Linux））：总线地址解析、线程缓存连接、
+//! 无障碍协议（AT-SPI）的对象面调用与选区变更事件的订阅。
 //!
 //! 只懂协议：地址取环境变量（AT_SPI_BUS_ADDRESS），缺席或为空则向会话总
 //! 线的地址接口（org.a11y.Bus）询问；连接按线程缓存，成功的读取留存连接，失
@@ -11,10 +11,16 @@
 //! 只做流程装配。旧版无障碍实现没有批量取子接口（GetChildren）时按索引
 //! 逐个取子兜底，逐子经调用计费门约束，越界空引用是枚举终点、错误答复如
 //! 实上抛（由绑定按枝处理）。读取在平台事件线程上调用。
+//! 选区变更事件的订阅同样收口本模块：向登记处（org.a11y.atspi.Registry）
+//! 登记事件名一次并挂一条信号匹配规则，事件按先行实测形状广播（两个整数
+//! 为零、数据为空串，选区起止不在载荷里），解码只取发送方连接名与对象路
+//! 径，形态不合（缺发送方或缺路径）的信号按忽略处理；登记失败留警告痕、
+//! 匹配规则照挂。控件外接矩形（Component.GetExtents）按屏幕坐标系取整矩
+//! 形，是选区停顿锚点的唯一来源（先行实测：字符外接矩形取不到）。
 //!
 //! 第一层测试不需要真总线：假服务架在进程内套接字对（UnixStream）上，经
 //! 点对点连接对接，测试装置见文件尾的假树装置（fake），旧式与批式两
-//! 种取子答复形态都可编排。
+//! 种取子答复形态都可编排，假树还可按实测信号形状广播选区事件。
 
 use std::cell::RefCell;
 use std::env;
@@ -23,11 +29,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use gloss_core::log::{debug, thread, warn};
 use gloss_core::model::GlossError;
 use zbus::Address;
+use zbus::MatchRule;
 use zbus::blocking::Connection;
+use zbus::blocking::MessageIterator;
 use zbus::blocking::Proxy;
 use zbus::blocking::connection::Builder;
+use zbus::message::Type;
 use zbus::zvariant::OwnedObjectPath;
 
 pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_millis(100);
@@ -50,8 +60,17 @@ const DAEMON_PATH: &str = "/org/freedesktop/DBus";
 const DAEMON_INTERFACE: &str = "org.freedesktop.DBus";
 const PROCESS_ID_METHOD: &str = "GetConnectionUnixProcessID";
 const MAX_CHILDREN_PER_NODE: usize = 256;
+const SELECTION_EVENT: &str = "object:text-selection-changed";
+pub(crate) const EVENT_INTERFACE: &str = "org.a11y.atspi.Event.Object";
+pub(crate) const EVENT_MEMBER: &str = "TextSelectionChanged";
+const REGISTRY_EVENT_PATH: &str = "/org/a11y/atspi/registry";
+const REGISTRY_INTERFACE: &str = "org.a11y.atspi.Registry";
+const REGISTER_METHOD: &str = "RegisterEvent";
+const COMPONENT_INTERFACE: &str = "org.a11y.atspi.Component";
+const EXTENTS_METHOD: &str = "GetExtents";
+const SCREEN_COORDINATES: i32 = 0;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct Node {
     pub(crate) bus: String,
     pub(crate) path: String,
@@ -277,6 +296,99 @@ pub(crate) fn text(
         .map_err(|err| GlossError::Config(format!("atspi get text: {err}")))
 }
 
+pub(crate) fn extents(
+    connection: &Connection,
+    node: &Node,
+) -> Result<(i32, i32, i32, i32), GlossError> {
+    proxy(connection, &node.bus, &node.path, COMPONENT_INTERFACE)?
+        .call(EXTENTS_METHOD, &SCREEN_COORDINATES)
+        .map_err(|err| GlossError::Config(format!("atspi get extents: {err}")))
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) enum SelectionSignal {
+    From(Node),
+    Ignored,
+}
+
+#[derive(Debug)]
+pub(crate) struct Subscription {
+    connection: Connection,
+    signals: MessageIterator,
+}
+
+pub(crate) fn subscribe_selection(
+    builder: Option<Builder<'static>>,
+) -> Result<Subscription, GlossError> {
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
+    let connection = match builder {
+        Some(builder) => connect(builder, deadline)?,
+        None => connect(required_builder(deadline)?, deadline)?,
+    };
+    register_event(&connection);
+    let signals = MessageIterator::for_match_rule(selection_rule()?, &connection, None)
+        .map_err(|err| GlossError::Config(format!("atspi selection subscribe: {err}")))?;
+    Ok(Subscription {
+        connection,
+        signals,
+    })
+}
+
+fn selection_rule() -> Result<MatchRule<'static>, GlossError> {
+    MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(EVENT_INTERFACE)
+        .and_then(|rule| rule.member(EVENT_MEMBER))
+        .map(|rule| rule.build())
+        .map_err(|err| GlossError::Config(format!("atspi selection match rule: {err}")))
+}
+
+fn register_event(connection: &Connection) {
+    let outcome = proxy(
+        connection,
+        REGISTRY_BUS_NAME,
+        REGISTRY_EVENT_PATH,
+        REGISTRY_INTERFACE,
+    )
+    .and_then(|registry| {
+        let registered: zbus::Result<()> = registry.call(REGISTER_METHOD, &SELECTION_EVENT);
+        registered.map_err(|err| GlossError::Config(format!("atspi registry register: {err}")))
+    });
+    if let Err(err) = outcome {
+        warn!(
+            thread = thread::MOUSE_TAP,
+            error = %err,
+            "selection event registration at the atspi registry failed, keeping the match rule only"
+        );
+    }
+}
+
+impl Subscription {
+    pub(crate) fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    pub(crate) fn next(&mut self) -> Option<SelectionSignal> {
+        let message = match self.signals.next()? {
+            Ok(message) => message,
+            Err(err) => {
+                debug!(
+                    thread = thread::MOUSE_TAP,
+                    error = %err,
+                    "selection signal dropped"
+                );
+                return Some(SelectionSignal::Ignored);
+            }
+        };
+        let header = message.header();
+        let (sender, path) = match (header.sender(), header.path()) {
+            (Some(sender), Some(path)) => (sender.as_str(), path.as_str()),
+            _ => return Some(SelectionSignal::Ignored),
+        };
+        Some(SelectionSignal::From(Node::new(sender, path)))
+    }
+}
+
 thread_local! {
     static BUS: RefCell<Option<Connection>> = const { RefCell::new(None) };
     static CONNECT_IN_FLIGHT: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
@@ -287,11 +399,32 @@ mod tests {
     use std::collections::HashMap;
 
     use gloss_core::model::GlossError;
+    use zbus::zvariant::Value;
 
+    use super::SelectionSignal;
     use super::fake::{Node as FakeNode, Overflow, serve};
 
     fn always() -> bool {
         true
+    }
+
+    fn text_tree(node: FakeNode) -> super::fake::Tree {
+        serve(vec![(super::fake::TEXT_NODE, node)], HashMap::new(), &[])
+    }
+
+    fn broadcast(server: &zbus::blocking::Connection, path: &str, stamped: bool) {
+        let builder =
+            zbus::message::Message::signal(path, super::EVENT_INTERFACE, super::EVENT_MEMBER)
+                .expect("signal builder");
+        let builder = if stamped {
+            builder.sender(":1.7").expect("stamped sender connection")
+        } else {
+            builder
+        };
+        let message = builder
+            .build(&("", 0_i32, 0_i32, Value::from("")))
+            .expect("signal message");
+        server.send(&message).expect("send the broadcast");
     }
 
     #[test]
@@ -426,6 +559,75 @@ mod tests {
             "null references inside the batch reply are not children"
         );
     }
+
+    #[test]
+    fn the_selection_event_shape_matches_the_measured_broadcast() {
+        assert_eq!(
+            super::SELECTION_EVENT,
+            "object:text-selection-changed",
+            "the registry hears the selection change event name"
+        );
+        assert_eq!(
+            super::EVENT_INTERFACE,
+            "org.a11y.atspi.Event.Object",
+            "the broadcast rides the object event interface"
+        );
+        assert_eq!(
+            super::EVENT_MEMBER,
+            "TextSelectionChanged",
+            "the broadcast member is the selection change signal"
+        );
+    }
+
+    #[test]
+    fn the_subscription_registers_once_at_the_registry() {
+        let tree = text_tree(FakeNode::new());
+        let subscription = super::subscribe_selection(Some(tree.builder()))
+            .expect("subscription over the fake bus");
+        drop(subscription);
+        assert_eq!(
+            tree.counts.registers(),
+            1,
+            "the registry hears the event exactly once per subscription"
+        );
+    }
+
+    #[test]
+    fn a_broadcast_selection_change_decodes_to_the_source_reference() {
+        let tree = text_tree(FakeNode::new().selecting((2, 7), "words"));
+        let (builder, server) = tree.serve();
+        let mut subscription =
+            super::subscribe_selection(Some(builder)).expect("subscription over the fake bus");
+        let server = server.recv().expect("fake bus server connection");
+        broadcast(&server, super::fake::TEXT_NODE, true);
+        match subscription
+            .next()
+            .expect("the signal reaches the subscription")
+        {
+            SelectionSignal::From(node) => {
+                assert_eq!(node.bus, ":1.7", "the sender connection names the source");
+                assert_eq!(node.path, super::fake::TEXT_NODE, "the path is the source");
+            }
+            SelectionSignal::Ignored => {
+                panic!("a shaped signal must decode to a source reference")
+            }
+        }
+    }
+
+    #[test]
+    fn a_signal_without_a_source_connection_is_ignored() {
+        let tree = text_tree(FakeNode::new().selecting((2, 7), "words"));
+        let (builder, server) = tree.serve();
+        let mut subscription =
+            super::subscribe_selection(Some(builder)).expect("subscription over the fake bus");
+        let server = server.recv().expect("fake bus server connection");
+        broadcast(&server, super::fake::TEXT_NODE, false);
+        assert_eq!(
+            subscription.next(),
+            Some(SelectionSignal::Ignored),
+            "a signal without a sender has no source to attribute, it is dropped"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -460,6 +662,8 @@ pub(crate) mod fake {
         index: std::sync::atomic::AtomicUsize,
         texts: std::sync::atomic::AtomicUsize,
         ids: std::sync::atomic::AtomicUsize,
+        extents: std::sync::atomic::AtomicUsize,
+        registers: std::sync::atomic::AtomicUsize,
     }
 
     impl Counts {
@@ -470,6 +674,8 @@ pub(crate) mod fake {
                 index: Default::default(),
                 texts: Default::default(),
                 ids: Default::default(),
+                extents: Default::default(),
+                registers: Default::default(),
             }
         }
 
@@ -493,8 +699,22 @@ pub(crate) mod fake {
             self.ids.load(std::sync::atomic::Ordering::Relaxed)
         }
 
+        pub(crate) fn extents(&self) -> usize {
+            self.extents.load(std::sync::atomic::Ordering::Relaxed)
+        }
+
+        pub(crate) fn registers(&self) -> usize {
+            self.registers.load(std::sync::atomic::Ordering::Relaxed)
+        }
+
         pub(crate) fn traffic(&self) -> usize {
-            self.states() + self.batch() + self.index() + self.texts() + self.ids()
+            self.states()
+                + self.batch()
+                + self.index()
+                + self.texts()
+                + self.ids()
+                + self.extents()
+                + self.registers()
         }
     }
 
@@ -508,6 +728,7 @@ pub(crate) mod fake {
         selections: i32,
         range: (i32, i32),
         text: String,
+        extents: Option<(i32, i32, i32, i32)>,
     }
 
     impl Node {
@@ -522,6 +743,7 @@ pub(crate) mod fake {
                 selections: 0,
                 range: (0, 0),
                 text: String::new(),
+                extents: None,
             }
         }
 
@@ -571,6 +793,11 @@ pub(crate) mod fake {
             self.text = text.to_owned();
             self
         }
+
+        pub(crate) fn extents(mut self, rect: (i32, i32, i32, i32)) -> Self {
+            self.extents = Some(rect);
+            self
+        }
     }
 
     #[derive(Clone)]
@@ -581,33 +808,56 @@ pub(crate) mod fake {
         servers: Arc<Mutex<Vec<Connection>>>,
     }
 
+    fn serve_node<'a>(
+        server: Builder<'a>,
+        path: &'a str,
+        node: &Arc<Node>,
+        counts: &Arc<Counts>,
+    ) -> Builder<'a> {
+        let server = server
+            .serve_at(
+                path,
+                Accessible {
+                    node: Arc::clone(node),
+                    counts: Arc::clone(counts),
+                },
+            )
+            .expect("serve the fake accessible interface");
+        let server = if node.textual {
+            server
+                .serve_at(
+                    path,
+                    Text {
+                        node: Arc::clone(node),
+                        counts: Arc::clone(counts),
+                    },
+                )
+                .expect("serve the fake text interface")
+        } else {
+            server
+        };
+        if let Some(rect) = node.extents {
+            return server
+                .serve_at(
+                    path,
+                    Component {
+                        rect,
+                        counts: Arc::clone(counts),
+                    },
+                )
+                .expect("serve the fake component interface");
+        }
+        server
+    }
+
     impl Shared {
-        fn serve(&self, stream: UnixStream, counts: &Arc<Counts>) {
+        fn serve(&self, stream: UnixStream, counts: &Arc<Counts>) -> Connection {
             let mut server = Builder::async_io_unix_stream(stream)
                 .server(Guid::generate())
                 .expect("fake server builder")
                 .p2p();
             for (path, node) in self.nodes.iter() {
-                server = server
-                    .serve_at(
-                        path.as_str(),
-                        Accessible {
-                            node: Arc::clone(node),
-                            counts: Arc::clone(counts),
-                        },
-                    )
-                    .expect("serve the fake accessible interface");
-                if node.textual {
-                    server = server
-                        .serve_at(
-                            path.as_str(),
-                            Text {
-                                node: Arc::clone(node),
-                                counts: Arc::clone(counts),
-                            },
-                        )
-                        .expect("serve the fake text interface");
-                }
+                server = serve_node(server, path, node, counts);
             }
             server = server
                 .serve_at(
@@ -619,11 +869,20 @@ pub(crate) mod fake {
                     },
                 )
                 .expect("serve the fake daemon interface");
+            server = server
+                .serve_at(
+                    super::REGISTRY_EVENT_PATH,
+                    Registry {
+                        counts: Arc::clone(counts),
+                    },
+                )
+                .expect("serve the fake registry interface");
             let connection = server.build().expect("fake bus server connection");
             self.servers
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
-                .push(connection);
+                .push(connection.clone());
+            connection
         }
     }
 
@@ -655,16 +914,28 @@ pub(crate) mod fake {
 
     impl Tree {
         pub(crate) fn builder(&self) -> Builder<'static> {
+            self.serve().0
+        }
+
+        pub(crate) fn serve(&self) -> (Builder<'static>, std::sync::mpsc::Receiver<Connection>) {
             let (server_stream, client_stream) = UnixStream::pair().expect("socket pair");
             let shared = self.shared.clone();
             let counts = Arc::clone(&self.counts);
+            let (sender, receiver) = std::sync::mpsc::channel();
             let _spawned = std::thread::Builder::new()
                 .name("fake-atspi-server".into())
-                .spawn(move || shared.serve(server_stream, &counts))
+                .spawn(move || {
+                    let connection = shared.serve(server_stream, &counts);
+                    #[allow(clippy::let_underscore_must_use)]
+                    let _ = sender.send(connection);
+                })
                 .expect("fake bus server thread");
-            Builder::async_io_unix_stream(client_stream)
-                .p2p()
-                .method_timeout(Duration::from_secs(10))
+            (
+                Builder::async_io_unix_stream(client_stream)
+                    .p2p()
+                    .method_timeout(Duration::from_secs(10)),
+                receiver,
+            )
         }
 
         pub(crate) fn connect(&self) -> zbus::Result<Connection> {
@@ -794,5 +1065,35 @@ pub(crate) mod fake {
                 .copied()
                 .ok_or_else(|| zbus::fdo::Error::Failed("no such connection on this bus".into()))
         }
+    }
+
+    struct Component {
+        rect: (i32, i32, i32, i32),
+        counts: Arc<Counts>,
+    }
+
+    #[zbus::interface(name = "org.a11y.atspi.Component")]
+    impl Component {
+        fn get_extents(&self, _coordinate_type: i32) -> (i32, i32, i32, i32) {
+            self.counts
+                .extents
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.rect
+        }
+    }
+
+    struct Registry {
+        counts: Arc<Counts>,
+    }
+
+    #[zbus::interface(name = "org.a11y.atspi.Registry")]
+    impl Registry {
+        fn register_event(&self, _event: &str) {
+            self.counts
+                .registers
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+
+        fn deregister_event(&self, _event: &str) {}
     }
 }
