@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22 |
+| 发版人工步骤 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 |
 | 集成测试 | 0 | 0 | 0 | 27 | 5 | 2 | 43 | 0 | 77 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 271 | 280 | 377 | 51 | 109 | 425 | 8 | 1521 |
+| 单元测试 | 0 | 272 | 280 | 377 | 51 | 109 | 425 | 8 | 1522 |
 
-登记文件行数：`bdd.md`（本文件） 605 行、[gloss-core.md](gloss-core.md) 393 行、[gloss-platform.md](gloss-platform.md) 570 行、[gloss-app.md](gloss-app.md) 709 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 620 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 570 行、[gloss-app.md](gloss-app.md) 709 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -420,6 +420,21 @@
 6. 恢复原键盘布局设置；`just logs` 无 `panic`
 
 - 更新时间：2026-12-28
+
+### password_manager_frontmost_blocks_the_trigger_on_linux
+
+- 测试目标：验证场景闸门在系统（Linux）真机上按合并后的进程名表拦截名单内前台应用（移植方案场景探针与敏感应用名单节，人工测试项 `L4-11` 的系统（Linux）半边）：名单内前台应用命中进程名表，拦截只回显命中的名单条目、所选文字不进日志。
+- 测试场景：给定名单内密码管理器（如 `keepassxc`）在前台的系统（Linux）会话，当在其窗口内拖选文字后松开，则本轮无浮层、无取材与任务，日志留触发被拦的警告行且回显命中的名单条目；切到名单外应用重复划词照常触发。
+- 测试步骤：
+
+1. 安装并打开名单内密码管理器使其窗口在前台：发行版仓库的密码管理器（`keepassxc`），或系统自带的密码与密钥应用（`seahorse`）
+2. 运行应用，在该密码管理器窗口内拖选任意文字后松开
+3. 确认本轮无浮层弹出
+4. `just logs` 检索 `trigger suppressed by the sensitive content guard`：有警告行，因由回显命中的名单条目（如 `keepassxc`），不含所选文字
+5. 前台切到名单外应用（如 `gnome-text-editor`）重复划词：浮层照常弹出且原文与所选文字一致
+6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-29
 
 ### pages_source_is_github_actions
 

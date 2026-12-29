@@ -87,6 +87,16 @@
   敏感命中、名单外进程不命中；钉住两份名单串联后系统（macOS）行为不变
   （该测试在两平台都跑，名单外的资源管理器（explorer.exe）必须放行）。
 
+## linux_process_names_block_the_scene_gate（2026-12-29，移植 M1-07）
+
+- 验收意图：进程名表合并后系统（Linux）侧走同一张表——名单内映像名
+  `seahorse`、`keepassxc` 命中，带空格的映像名 `Proton Pass` 规范化去空格
+  后命中 `protonpass` 键（去空格半边此前没有系统（Linux）实例，这条补上
+  实例）；名单外的 `mono` 与 `gnome-calculator` 放行。`mono` 一例同时把
+  写明的盲区钉在明面上：`keepass2` 经 Mono 运行时拉起时进程映像不是
+  `keepass2`，名单按设计不覆盖（取舍见 guard_comment.md 的 SENSITIVE_APPS
+  节），谁若日后往表里塞运行时名让 `mono` 命中，这条当场红。
+
 ## 性质测试（mod prop，轻量形式化方法方案 P2，2026-12-04）
 
 - 构造性性质组内联在本文件的 `mod prop`（第一层（L1）单元测试），对应不变量 INV-9
