@@ -3,11 +3,14 @@
 //!
 //! 流程按方案 5.3 与先行实测（S4）落定：事件载荷不带选区起止（两个整数
 //! 为零、数据为空串），来源只凭信号的连接名与对象路径识别；收到即记录来
-//! 源与时刻，自身进程发出的事件按连接名查进程号丢弃——进程号按连接名缓
-//! 存，每条连接至多查询一次，查不到的连接视作外部来源；拖选中的事件洪峰
-//! 靠“同源只留最后一次”合并，监听线程只做事件搬运（照搬共享按钮事件的
-//! 回调形状），停顿合并与触发判定在平台事件线程的轮询侧完成——与拖选判
-//! 定的轮询形状对齐，监听线程与事件线程就此隔离。
+//! 源与时刻，并按连接名查总线对端进程号——进程号按连接名缓存，每条连接
+//! 至多查询一次，查不到的连接视作外部来源；进程号顺路喂给场景探针的来源
+//! 记录入口（移植方案 5.7：Wayland 档的前台应用取最近一次选区事件的来源
+//! 应用，由监听线程把来源的进程名与是否自身写进共享槽，探针只读），自身
+//! 连接的事件记槽不触发；拖选中的事件洪峰靠“同源只留最后一次”合并，监
+//! 听线程只做事件搬运与来源记录（照搬共享按钮事件的回调形状），停顿合并
+//! 与触发判定在平台事件线程的轮询侧完成——与拖选判定的轮询形状对齐，监
+//! 听线程与事件线程就此隔离。
 //! 停顿满静默窗口（250 毫秒，先行实测有余量）后按序取选中数、起止偏移与
 //! 文本：零选区、起止相等、超共享选区字节上限或空文本都视作折叠点击或退
 //! 化选区，不触发；锚点只取来源控件的外接矩形右下角，字符外接矩形在新版
@@ -25,9 +28,10 @@
 //! 中失效，即总线断开，才异步置位标志）。
 //!
 //! 第一层测试不需要真总线：停顿合并与触发判定是纯逻辑（合成时刻驱动，计
-//! 时断言不进普通测试）；自身过滤用注入的进程号解析闭包压出；订阅端到端
-//! 架在进程内假树上，假服务按实测信号形状广播选区事件，锚点行为以协议调
-//! 用计数与假矩形锁定。
+//! 时断言不进普通测试）；自身过滤用注入的进程号解析闭包压出；来源记录用
+//! 注入的记录闭包压出（生产接线写场景探针的共享槽，测试收进信道断言，全
+//! 局槽位不出现在任何测试断言里）；订阅端到端架在进程内假树上，假服务按
+//! 实测信号形状广播选区事件，锚点行为以协议调用计数与假矩形锁定。
 
 use std::collections::HashMap;
 use std::sync::{Arc, atomic::AtomicBool};
@@ -44,6 +48,7 @@ use crate::common::composite::READ_WAIT_BUDGET;
 use crate::common::gesture::spawn_tap;
 use crate::common::image::MAX_SELECTION_BYTES;
 use crate::linux::dbus::atspi as protocol;
+use crate::linux::scene;
 
 const SILENCE_WINDOW: Duration = Duration::from_millis(250);
 
@@ -66,8 +71,19 @@ impl PauseSource {
     }
 
     fn spawn_on(builder: Option<Builder<'static>>) -> (Option<Self>, Arc<AtomicBool>) {
+        Self::spawn_on_with(builder, Box::new(scene::record_source_app))
+    }
+
+    fn spawn_on_with(
+        builder: Option<Builder<'static>>,
+        scene: SceneRecorder,
+    ) -> (Option<Self>, Arc<AtomicBool>) {
         let degraded = Arc::new(AtomicBool::new(false));
-        let events = spawn_tap(Arc::clone(&degraded), |sink| created(builder, sink), run);
+        let events = spawn_tap(
+            Arc::clone(&degraded),
+            |sink| created_with(builder, sink, scene),
+            run,
+        );
         let source = events.map(|events| Self {
             events,
             detector: PauseDetector::default(),
@@ -148,11 +164,15 @@ struct ListenHandle {
     subscription: protocol::Subscription,
     sink: Box<dyn Fn(PauseEvent)>,
     own: OwnFilter,
+    scene: SceneRecorder,
 }
 
-fn created(
+type SceneRecorder = Box<dyn Fn(Option<u32>, bool) + Send>;
+
+fn created_with(
     builder: Option<Builder<'static>>,
     sink: Box<dyn Fn(PauseEvent)>,
+    scene: SceneRecorder,
 ) -> Result<ListenHandle, GlossError> {
     let subscription = protocol::subscribe_selection(builder)?;
     let connection = subscription.connection().clone();
@@ -162,6 +182,7 @@ fn created(
         }),
         subscription,
         sink,
+        scene,
     })
 }
 
@@ -169,7 +190,9 @@ fn run(mut handle: ListenHandle) {
     loop {
         match handle.subscription.next() {
             Some(protocol::SelectionSignal::From(source)) => {
-                if handle.own.excludes(&source.bus) {
+                let (pid, is_own) = handle.own.resolve(&source.bus);
+                (handle.scene)(pid, is_own);
+                if is_own {
                     continue;
                 }
                 (handle.sink)(PauseEvent {
@@ -200,12 +223,12 @@ impl OwnFilter {
         }
     }
 
-    fn excludes(&mut self, bus: &str) -> bool {
+    fn resolve(&mut self, bus: &str) -> (Option<u32>, bool) {
         let process = self
             .by_bus
             .entry(bus.to_owned())
             .or_insert_with(|| (self.resolve)(bus));
-        *process == Some(self.own)
+        (*process, *process == Some(self.own))
     }
 }
 
@@ -296,7 +319,7 @@ fn anchor(
 mod tests {
     use std::sync::atomic::Ordering;
 
-    use crossbeam_channel::unbounded;
+    use crossbeam_channel::{Receiver, unbounded};
     use gloss_core::log::capture;
     use zbus::zvariant::Value;
 
@@ -430,12 +453,31 @@ mod tests {
         OwnFilter::with_resolver(4242, move |bus| map.get(bus).copied().flatten())
     }
 
+    fn sceneless() -> SceneRecorder {
+        Box::new(|_, _| {})
+    }
+
+    fn scene_recorder() -> (SceneRecorder, Receiver<(Option<u32>, bool)>) {
+        let (sender, receiver) = unbounded();
+        (
+            Box::new(move |pid, is_self| {
+                if sender.send((pid, is_self)).is_err() {
+                    warn!(
+                        thread = thread::MOUSE_TAP,
+                        "the scene record receiver is gone, the record is dropped"
+                    );
+                }
+            }),
+            receiver,
+        )
+    }
+
     #[test]
-    fn a_connection_matching_the_own_process_is_filtered() {
+    fn a_connection_matching_the_own_process_resolves_as_own() {
         let mut filter = resolver(HashMap::from([(":1.1".to_owned(), Some(4242))]));
         assert!(
-            filter.excludes(":1.1"),
-            "the connection that owns this process must be dropped"
+            filter.resolve(":1.1").1,
+            "the connection that owns this process must be flagged own"
         );
     }
 
@@ -451,8 +493,11 @@ mod tests {
                 None
             }
         });
-        assert!(!filter.excludes(":1.1"), "a foreign connection passes");
-        assert!(!filter.excludes(":1.1"), "the same connection passes again");
+        assert!(!filter.resolve(":1.1").1, "a foreign connection passes");
+        assert!(
+            !filter.resolve(":1.1").1,
+            "the same connection passes again"
+        );
         assert_eq!(
             calls.load(Ordering::Relaxed),
             1,
@@ -463,8 +508,10 @@ mod tests {
     #[test]
     fn an_unresolvable_connection_is_treated_as_foreign() {
         let mut filter = resolver(HashMap::from([(":1.9".to_owned(), None)]));
+        let (pid, is_own) = filter.resolve(":1.9");
+        assert_eq!(pid, None, "no pid leaves the scene record without a name");
         assert!(
-            !filter.excludes(":1.9"),
+            !is_own,
             "a pid that cannot be resolved must never be mistaken for this process"
         );
     }
@@ -601,7 +648,7 @@ mod tests {
     fn a_broadcast_selection_change_reaches_the_queue_with_its_source() {
         let tree = selecting_tree((2, 7), "words", Some((10, 20, 300, 40)));
         let (builder, server) = tree.serve();
-        let (source, degraded) = PauseSource::spawn_on(Some(builder));
+        let (source, degraded) = PauseSource::spawn_on_with(Some(builder), sceneless());
         let source = source.expect("the subscription over the fake bus succeeds");
         assert!(
             !degraded.load(Ordering::Relaxed),
@@ -629,7 +676,7 @@ mod tests {
             &[],
         );
         let (builder, server) = tree.serve();
-        let (source, _degraded) = PauseSource::spawn_on(Some(builder));
+        let (source, _degraded) = PauseSource::spawn_on_with(Some(builder), sceneless());
         let source = source.expect("the subscription over the fake bus succeeds");
         let server = server.recv().expect("fake bus server connection");
         emit_from(&server, Some(":1.7"));
@@ -654,10 +701,85 @@ mod tests {
     }
 
     #[test]
+    fn a_selection_event_records_its_source_app_for_the_scene_probe() {
+        let tree = fake::serve(
+            vec![(SOURCE_PATH, FakeNode::new())],
+            HashMap::from([(":1.9".to_owned(), 7)]),
+            &[],
+        );
+        let (builder, server) = tree.serve();
+        let (scene, records) = scene_recorder();
+        let (_source, _degraded) = PauseSource::spawn_on_with(Some(builder), scene);
+        let server = server.recv().expect("fake bus server connection");
+        emit_from(&server, Some(":1.9"));
+        let (pid, is_self) = records
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the source app reaches the scene record");
+        assert_eq!(
+            pid,
+            Some(7),
+            "the connection's pid feeds the scene record for the process name lookup"
+        );
+        assert!(
+            !is_self,
+            "a foreign connection is never recorded as the app itself"
+        );
+    }
+
+    #[test]
+    fn an_own_connection_event_records_self_but_never_reaches_the_queue() {
+        let own = std::process::id();
+        let tree = fake::serve(
+            vec![(SOURCE_PATH, FakeNode::new())],
+            HashMap::from([(":1.7".to_owned(), own)]),
+            &[],
+        );
+        let (builder, server) = tree.serve();
+        let (scene, records) = scene_recorder();
+        let (source, _degraded) = PauseSource::spawn_on_with(Some(builder), scene);
+        let source = source.expect("the subscription over the fake bus succeeds");
+        let server = server.recv().expect("fake bus server connection");
+        emit_from(&server, Some(":1.7"));
+        let (pid, is_self) = records
+            .recv_timeout(Duration::from_secs(5))
+            .expect("an own event still feeds the scene record");
+        assert_eq!(pid, Some(own), "the own connection's pid feeds the record");
+        assert!(
+            is_self,
+            "the scene record carries whether the source is the app itself"
+        );
+        assert!(
+            source.events().try_recv().is_err(),
+            "an own event only updates the scene record, it never triggers"
+        );
+    }
+
+    #[test]
+    fn an_unresolvable_source_records_no_pid_for_the_scene_probe() {
+        let tree = fake::serve(vec![(SOURCE_PATH, FakeNode::new())], HashMap::new(), &[]);
+        let (builder, server) = tree.serve();
+        let (scene, records) = scene_recorder();
+        let (_source, _degraded) = PauseSource::spawn_on_with(Some(builder), scene);
+        let server = server.recv().expect("fake bus server connection");
+        emit_from(&server, Some(":1.8"));
+        let (pid, is_self) = records
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the record entry still fires without a resolvable pid");
+        assert_eq!(
+            pid, None,
+            "an unresolvable connection records no pid, the slot clears"
+        );
+        assert!(
+            !is_self,
+            "a connection without a resolvable pid stays foreign by rule"
+        );
+    }
+
+    #[test]
     fn a_signal_without_a_source_connection_never_reaches_the_queue() {
         let tree = selecting_tree((2, 7), "words", Some((10, 20, 300, 40)));
         let (builder, server) = tree.serve();
-        let (source, _degraded) = PauseSource::spawn_on(Some(builder));
+        let (source, _degraded) = PauseSource::spawn_on_with(Some(builder), sceneless());
         let source = source.expect("the subscription over the fake bus succeeds");
         let server = server.recv().expect("fake bus server connection");
         emit_from(&server, None);
@@ -680,11 +802,14 @@ mod tests {
         let (stream, peer) = std::os::unix::net::UnixStream::pair().expect("socket pair");
         drop(peer);
         let text = capture(|| {
-            let (source, degraded) = PauseSource::spawn_on(Some(
-                zbus::blocking::connection::Builder::async_io_unix_stream(stream)
-                    .p2p()
-                    .method_timeout(Duration::from_secs(10)),
-            ));
+            let (source, degraded) = PauseSource::spawn_on_with(
+                Some(
+                    zbus::blocking::connection::Builder::async_io_unix_stream(stream)
+                        .p2p()
+                        .method_timeout(Duration::from_secs(10)),
+                ),
+                sceneless(),
+            );
             assert!(source.is_none(), "a dead bus yields no trigger source");
             assert!(
                 !degraded.load(Ordering::Relaxed),

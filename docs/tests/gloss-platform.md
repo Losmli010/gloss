@@ -237,9 +237,9 @@
 | the_same_source_keeps_only_the_latest_arrival | 同源洪峰只留最后一次到达 | 给定同源连发的停顿事件，当注入判定器并在静默窗口内重复到达，则挂起槽位只留最后一次时刻、窗口满后恰触发一次且槽位消费不再重发 | 2026-12-29 |
 | independent_sources_pause_and_fire_in_arrival_order | 异源停顿互不干扰且按到达序触发 | 给定两个不同来源错时到达的停顿事件，当按合成时刻两次问询到期，则先静默的来源先触发、后静默的随后触发且各自只触发一次 | 2026-12-29 |
 | poll_returns_anchors_for_due_sources_only | 轮询只为到期来源产出锚点 | 给定注入锚点闭包与合成时刻的轮询侧判定，当经端口轮询三轮，则只有停顿满静默窗口的来源产出锚点、未到期来源保留到下轮、抽干的队列不再产出 | 2026-12-29 |
-| a_connection_matching_the_own_process_is_filtered | 自身连接按进程号过滤 | 给定解析到本进程进程号的连接名，当自身过滤判定，则该来源被丢弃 | 2026-12-29 |
-| the_process_id_lookup_is_cached_per_connection | 进程号查询按连接名缓存 | 给定计数解析闭包与同连接名的两次事件，当两次自身过滤判定，则解析闭包恰调用一次（查询按连接名缓存，不逐事件付费） | 2026-12-29 |
-| an_unresolvable_connection_is_treated_as_foreign | 查不到进程号的连接按外部处理 | 给定解析不出进程号的连接名，当自身过滤判定，则视作外部来源放行（绝不把查不到误判成本进程） | 2026-12-29 |
+| a_connection_matching_the_own_process_resolves_as_own | 自身连接按进程号判自身 | 给定解析到本进程进程号的连接名，当来源判定解析，则该连接判为自身（监听线程据此记槽不触发） | 2026-12-30 |
+| the_process_id_lookup_is_cached_per_connection | 进程号查询按连接名缓存 | 给定计数解析闭包与同连接名的两次判定，当两次来源判定解析，则解析闭包恰调用一次（查询按连接名缓存，不逐事件付费） | 2026-12-30 |
+| an_unresolvable_connection_is_treated_as_foreign | 查不到进程号的连接按外部处理 | 给定解析不出进程号的连接名，当来源判定解析，则进程号为空且视作外部来源放行（绝不把查不到误判成本进程） | 2026-12-30 |
 | a_due_pause_fires_the_control_rect_anchor | 停顿触发取控件矩形右下角 | 给定假树上带选区与控件外接矩形的来源，当停顿触发一次，则锚点取控件矩形右下角且取选区数、取选区、取文本、取矩形恰各一次 | 2026-12-29 |
 | a_folded_click_is_filtered_by_the_selection_trio | 折叠点击被选区三连查询滤掉 | 给定假树上起止相等的来源，当停顿触发一次，则不触发且取文本与取矩形的调用恰为零（起止相等先滤） | 2026-12-29 |
 | a_zero_selection_reports_no_trigger | 零选区不触发 | 给定假树上选中清单为零的来源，当停顿触发一次，则不触发且只付取选区数一次调用 | 2026-12-29 |
@@ -248,6 +248,9 @@
 | a_missing_control_rect_leaves_a_trace_and_no_trigger | 矩形取不到留痕且不触发 | 给定假树上无控件外接矩形的来源，当停顿触发一次，则不触发且留一条锚点不可用的警告日志（方案 5.3 第 4 步的缝） | 2026-12-29 |
 | a_broadcast_selection_change_reaches_the_queue_with_its_source | 广播选区事件携来源进队列 | 给定进程内假树按实测信号形状广播的选区事件，当订阅端到端驱动，则监听线程把连接名与对象路径封成停顿事件送进队列（载荷不带选区起止） | 2026-12-29 |
 | the_own_process_is_dropped_at_receipt_and_cached_per_connection | 自身事件收取即弃且查询按连接缓存 | 给定进程号映射含本进程与外部连接的假树与两次同连接加一次外部连接广播，当订阅端到端驱动，则两次自身事件都收取即弃（外部连接事件随后入队即证明前两条按序消费完毕）、进程号查询恰两次且自身连接恰一次（缓存后重复事件不付费） | 2026-12-29 |
+| a_selection_event_records_its_source_app_for_the_scene_probe | 选区事件把来源应用记给场景探针 | 给定进程号映射含外部连接的假树与注入的场景记录闭包，当广播一条选区事件，则监听线程把连接名解析出的进程号连同自身标记喂给记录入口（进程名解析住场景探针侧） | 2026-12-30 |
+| an_own_connection_event_records_self_but_never_reaches_the_queue | 自身连接事件记槽不触发 | 给定进程号映射为本进程的假树与注入的场景记录闭包，当广播一条自身连接事件，则记录闭包收到进程号加自身为真、触发队列保持为空（记槽与触发过滤互不影响） | 2026-12-30 |
+| an_unresolvable_source_records_no_pid_for_the_scene_probe | 查不到进程号的来源按空记录 | 给定进程号映射为空的假树与注入的场景记录闭包，当广播一条选区事件，则记录闭包收到空进程号与自身为假（探针侧按无来源覆盖共享槽） | 2026-12-30 |
 | a_signal_without_a_source_connection_never_reaches_the_queue | 无发送方信号不进队列 | 给定无发送方与带发送方两条按序广播的选区事件，当订阅端到端驱动，则只有带发送方的一条以来源封包进队列 | 2026-12-29 |
 | a_dead_a11y_bus_leaves_the_source_absent_with_a_cold_flag | 死总线交回缺席且降级标志保持冷 | 给定死对端内存流的订阅构造器，当装配选区停顿提供方，则手势源交回空、降级标志不置真（启动失败与运行中失效语义随脚手架）且留警告痕 | 2026-12-29 |
 
@@ -278,6 +281,13 @@
 | --- | --- | --- | --- |
 | proc_image_name_survives_full_path_extraction | 可执行文件路径取末段去扩展名 | 给定正斜杠整路径、深层整路径、裸名、多点文件名与尾分隔符路径五例，当 `image_name`，则依次取到文件名与去扩展名进程名、尾分隔符返回空 | 2026-12-26 |
 | scene_probe_facts_have_secure_input_off_and_optional_front_app | 探针快照安全输入恒关且前台应用可缺席 | 当读一次场景事实，则安全输入态恒为假，报告出的前台应用（如在场）至少带一个可用标识 | 2026-12-26 |
+| unsupported_sessions_report_no_front_app | 档位外交回空事实 | 给定档位不支持的会话画像，当读一次前台应用，则返回空事实（不出假查询） | 2026-12-30 |
+| wayland_front_app_follows_the_recorded_source | Wayland 档前台应用随最近一次记录的来源 | 给定共享槽的记录入口与 Wayland 档分派，当先读一次、再记入本进程进程号、随后记入空进程号各读一次，则初始为空事实、记入后前台应用带自身标记与可执行文件名、清空后回到空事实（监听线程写槽、探针只读） | 2026-12-30 |
+| the_recorded_process_maps_to_both_identities_and_self_flag | 记录的进程名映射两路标识并携带自身标记 | 给定记录的进程名与自身标记，当映射为前台应用，则套标识填可执行文件名、名称填去扩展名进程名、自身标记原样携带（语义与 X11 档一致） | 2026-12-30 |
+| a_cleared_slot_reports_no_front_app | 无记录映射空事实 | 给定空槽，当映射为前台应用，则返回空事实（无来源不伪造应用） | 2026-12-30 |
+| the_slot_keeps_only_the_latest_source | 共享槽只留最近一次来源 | 给定空槽与两次记录，当逐次记录后读最近来源，则初始为空、首次记录生效、再次记录整体替换（含自身标记） | 2026-12-30 |
+| an_unresolvable_source_clears_the_slot | 解析不出的来源清空共享槽 | 给定已记录来源的槽，当记录一条空进程名，则最近来源变回空（不沿用上一次的应用名冒充本次来源） | 2026-12-30 |
+| the_own_process_image_resolves_by_pid | 进程号解析进程名 | 给定本进程进程号、空进程号与无进程表条目的进程号三例，当解析进程名，则本进程解出非空名、其余返回空 | 2026-12-30 |
 
 ### `crates/gloss-platform/src/linux/selection/atspi.rs`
 
