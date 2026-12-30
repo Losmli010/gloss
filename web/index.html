@@ -291,6 +291,15 @@
         </ol>
         <p class="why">当前程序未做代码签名，首次运行需以上述方式放行；这只跳过系统的一次性确认，不改动程序内容。</p>
       </div>
+      <div class="guide reveal" id="note-linux">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>系统（Linux）使用提示</h3>
+        <ul>
+          <li>要求装有 XWayland：Wayland 会话下窗口与剪贴板都经 XWayland 承载，缺它时启动即报错退出；X11 会话不依赖它。</li>
+          <li>请从启动器或终端启动：从文件管理器启动会继承受限进程标签，读写 <code>snap</code> 应用的无障碍树一律被拒，划词读不到。</li>
+          <li><code>Qt</code> 与 <code>Chromium</code> 系应用默认不建无障碍树：划词主路读不到，X11 会话走剪贴板兜底，Wayland 会话不触发。</li>
+        </ul>
+        <p class="why">正式安装包随后续里程碑提供；Wayland 会话靠选区停顿触发，全选、扩选与双击选词同样生效，且只覆盖已建无障碍树的应用。</p>
+      </div>
     </div>
   </section>
 
