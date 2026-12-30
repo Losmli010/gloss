@@ -623,6 +623,24 @@
 | zip_with_an_app_missing_macos_dir_is_invalid_structure | 包结构检查 | 给定缺 `Contents/MacOS` 的 `.app` `zip`，当 `replace`，则报 `InvalidStructure` 且原 `bundle` 原样、解压现场清空 | 2026-11-17 |
 | unwritable_dir_is_reported_before_anything_is_touched | 只读目录前置拒绝 | 给定只读的 `bundle` 目录，当 `replace`（共享替换编排），则前置报 `Unwritable` 且 `bundle` 未被触碰 | 2026-11-17 |
 
+### `crates/gloss-app/src/update/install_flat.rs`
+
+平铺载荷原位替换（`L1`，压缩包（zip）库构造夹具；系统（Windows）与系统（Linux）目标面共用，随测试矩阵在两平台运行器执行）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| flat_replace_swaps_the_executable_and_side_files | 可执行文件加旁置文件换装 | 给定含可执行文件与旁置文件的 `zip` 与旧安装位，当 `replace`，则新文件就位原路径、腾位副本清除、解压现场清空 | 2026-12-30 |
+| flat_replace_rejects_a_zip_without_the_executable | 包结构检查 | 给定不含可执行文件的 `zip`，当 `replace`，则报 `InvalidStructure` 且已安装文件原样、解压现场清空 | 2026-12-30 |
+
+### `crates/gloss-app/src/update/install_linux.rs`
+
+系统（Linux）原位替换（`L1`，纯文件系统夹具；目标面测试，随测试矩阵在系统（Linux）运行器执行）。
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| restore_exec_bit_on_a_non_executable_file_grants_all_classes | 恢复可执行位补齐三类执行位 | 给定无可执行位的落盘新可执行文件（权限八进制 0644），当恢复可执行位，则属主、属组与其他三类的执行位全部置上 | 2026-12-30 |
+| restore_exec_bit_keeps_the_rest_of_the_mode | 恢复可执行位最小变更 | 给定权限八进制 0600 的落盘新可执行文件，当恢复可执行位，则只有执行位翻转、其余权限位原样 | 2026-12-30 |
+
 ### `crates/gloss-app/src/update/install_shared.rs`
 
 原位替换共享核心（`L1`，纯文件系统夹具，两平台载荷契约在任一宿主同跑）。
@@ -638,15 +656,6 @@
 | swap_rolls_back_everything_when_a_move_fails | 换装失败全量回滚 | 给定首条目成功、次条目源缺席的条目表，当换装失败，则报 `Move` 且已就位与已腾位的条目全部回到旧内容 | 2026-11-07 |
 | swap_reports_a_stash_failure_with_the_dst_untouched | 腾位失败不动安装位 | 给定腾位路径不可达的条目，当换装，则报 `Stash` 且安装位旧载荷原样 | 2026-11-07 |
 | swap_clears_a_stale_stash_before_swapping | 上次换装残留先清场 | 给定腾位路径上的上次残留，当换装，则先清场并成功就位、无残留 | 2026-11-07 |
-
-### `crates/gloss-app/src/update/install_windows.rs`
-
-系统（Windows）原位替换（`L1`，压缩包（zip）库构造夹具；目标面测试，随测试矩阵在系统（Windows）运行器执行）。
-
-| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
-| --- | --- | --- | --- |
-| windows_replace_swaps_the_executable_and_side_files | 可执行文件加旁置文件换装 | 给定含可执行文件与旁置文件的 `zip` 与旧安装位，当 `replace`，则新文件就位原路径、腾位副本清除、解压现场清空 | 2026-11-07 |
-| windows_replace_rejects_a_zip_without_the_executable | 包结构检查 | 给定不含可执行文件的 `zip`，当 `replace`，则报 `InvalidStructure` 且已安装文件原样、解压现场清空 | 2026-11-17 |
 
 ### `crates/gloss-app/src/update/manifest.rs`
 

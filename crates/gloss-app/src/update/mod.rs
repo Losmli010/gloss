@@ -19,10 +19,15 @@ pub mod install;
 #[cfg(target_os = "windows")]
 #[path = "install_windows.rs"]
 pub mod install;
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+#[cfg(target_os = "linux")]
+#[path = "install_linux.rs"]
+pub mod install;
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 #[path = "install_stub.rs"]
 pub mod install;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+mod install_flat;
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod install_shared;
 pub mod manifest;
 mod net;
