@@ -17,3 +17,10 @@
 - 新增 `test_windows_entry_carries_no_installer_field`：Windows 条目恰为
   `url/size/sha256`，无 `dmg_url`（条目字段平台条件化的锁定）。
 - 新增 `test_missing_windows_zip_rejected`：Windows 压缩包缺文件同样拒绝。
+
+## 发布矩阵加系统（Linux）目标（2026-12-31，与 gen_manifest 同批）
+
+- 夹具补 Linux 压缩包产物（无镜像——矩阵本就不要求）。
+- 新增 `test_linux_entry_carries_no_installer_field`：Linux 条目恰为
+  `url/size/sha256`，无 `dmg_url`（条目字段平台条件化的锁定，Windows 先例同款）。
+- 新增 `test_missing_linux_zip_rejected`：Linux 压缩包缺文件同样拒绝。

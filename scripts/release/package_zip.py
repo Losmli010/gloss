@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """把发布构建的可执行文件压成便携压缩包（zip）。
-用法：python3 scripts/release/package_zip.py <gloss.exe> <output.zip> [--allow-dll <name>]...
-可执行文件与同目录旁置的动态库（dll）压进压缩包根；旁置动态库按显式放行
-名单收口（--allow-dll），名单可重复、缺省为空；名单外的动态库与放行而缺位
-的动态库都显式报错不打包——构建目录里的杂散动态库会随自更新换装落到用户
-安装位。自更新按可执行文件名在解包现场定位载荷，旁置文件随行换装（载荷结
-构契约见更新模块的共享核心）。
+用法：python3 scripts/release/package_zip.py <gloss-executable> <output.zip> [--sidecar-ext <ext>] [--allow-sidecar <name>]...
+可执行文件与同目录旁置的动态库压进压缩包根；旁置动态库按扩展名识别，
+扩展名经旗标（--sidecar-ext）指定——缺省动态库扩展名（dll）对应系统
+（Windows）形态，系统（Linux）传共享库扩展名（so）；旁置动态库按显式
+放行名单收口（--allow-sidecar），名单可重复、缺省为空；名单外的动态库
+与放行而缺位的动态库都显式报错不打包——构建目录里的杂散动态库会随自
+更新换装落到用户安装位。自更新按可执行文件名在解包现场定位载荷，旁置
+文件随行换装（载荷结构契约见更新模块的共享核心）。
 """
 
 from __future__ import annotations
@@ -15,27 +17,29 @@ import sys
 import zipfile
 
 
-def payload_files(exe: str, allowed_dlls: list[str]) -> list[str]:
-    """载荷清单：可执行文件本体加放行名单内的同目录旁置动态库（dll），按文件名排序保证清单稳定。"""
+def payload_files(exe: str, sidecar_ext: str, allowed_sidecars: list[str]) -> list[str]:
+    """载荷清单：可执行文件本体加放行名单内的同目录旁置动态库（按给定扩展名识别），按文件名排序保证清单稳定。"""
     directory = os.path.dirname(os.path.abspath(exe))
     exe_name = os.path.basename(exe)
-    allowed = {name.lower() for name in allowed_dlls}
+    allowed = {name.lower() for name in allowed_sidecars}
+    suffix = ".%s" % sidecar_ext.lower()
     on_disk = {
         name.lower(): name
         for name in sorted(os.listdir(directory))
-        if name.lower().endswith(".dll")
+        if name.lower().endswith(suffix)
     }
     stray = sorted(name for lower, name in on_disk.items() if lower not in allowed)
     if stray:
         raise SystemExit(
-            "error: unexpected dll(s) beside the executable: %s"
-            " (allow-list them with --allow-dll or remove them from the"
+            "error: unexpected sidecar file(s) beside the executable: %s"
+            " (allow-list them with --allow-sidecar or remove them from the"
             " build directory)" % ", ".join(stray)
         )
     missing = sorted(lower for lower in allowed if lower not in on_disk)
     if missing:
         raise SystemExit(
-            "error: allowed dll(s) not found beside the executable: %s" % ", ".join(missing)
+            "error: allowed sidecar file(s) not found beside the executable: %s"
+            % ", ".join(missing)
         )
     names = [exe_name]
     names.extend(on_disk[lower] for lower in sorted(allowed))
@@ -44,20 +48,27 @@ def payload_files(exe: str, allowed_dlls: list[str]) -> list[str]:
 
 def main() -> int:
     argv = sys.argv[1:]
+    sidecar_ext = "dll"
     allowed: list[str] = []
     rest: list[str] = []
     while argv:
         arg = argv.pop(0)
-        if arg == "--allow-dll":
+        if arg == "--sidecar-ext":
             if not argv:
-                print("error: --allow-dll needs a value", file=sys.stderr)
+                print("error: --sidecar-ext needs a value", file=sys.stderr)
+                return 2
+            sidecar_ext = argv.pop(0)
+        elif arg == "--allow-sidecar":
+            if not argv:
+                print("error: --allow-sidecar needs a value", file=sys.stderr)
                 return 2
             allowed.append(argv.pop(0))
         else:
             rest.append(arg)
     if len(rest) != 2:
         print(
-            "usage: %s <path/to/gloss.exe> <output.zip> [--allow-dll <name>]..." % sys.argv[0],
+            "usage: %s <path/to/gloss-executable> <output.zip>"
+            " [--sidecar-ext <ext>] [--allow-sidecar <name>]..." % sys.argv[0],
             file=sys.stderr,
         )
         return 2
@@ -72,7 +83,7 @@ def main() -> int:
         )
         return 1
     try:
-        files = payload_files(exe, allowed)
+        files = payload_files(exe, sidecar_ext, allowed)
     except SystemExit as failure:
         print(failure.code, file=sys.stderr)
         return 1

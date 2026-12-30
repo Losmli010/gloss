@@ -340,3 +340,14 @@
 - `flame` 与 `flame-startup` 的注释补注采样底座（提权跟踪采样 dtrace）仅系统
   （macOS）在册可用——两条配方的采样链都落在该采样器上，其余宿主不适用；测试配方
   的显示服务分流与共享面注释已随持续集成批次落地，本批只补宿主注记。
+
+## package-linux 与 gen-manifest 注释（2026-12-31，Linux 移植 M3-02）
+
+- 新增 `package-linux`：发布构建出裸可执行文件后压缩成便携压缩包（zip），产物落构建目录
+  （构建产物目录经 `CARGO_TARGET_DIR` 缺省回退，与 `plumb-corpus` 同款透传），形态照系统
+  （Windows）的平铺载荷——自更新的载荷定位按可执行文件名搜索，包根平铺即最小形态；旁置
+  动态库按 `so` 扩展名识别（`--sidecar-ext so`），发布构建零旁置动态库，名单恒空，杂散
+  文件显式报错不打包。配方不含冒烟——冒烟按 `package-macos` 先例单列（`smoke-app`）。
+- `gen-manifest` 的注释补产物矩阵：系统（Windows）与系统（Linux）只要压缩包，镜像
+  （dmg）仅系统（macOS）平台携带；矩阵单点在 `gen_manifest.py` 的发布矩阵（见其记录
+  文件），配方注释只同步交产物口径。

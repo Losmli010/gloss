@@ -323,6 +323,10 @@ package-macos: build-release
     {{py}} scripts/release/bundle_dmg.py "$app"
     echo "artifacts: $app and ${app%.app}.dmg"
 
+# 发布打包（系统（Linux））：发布构建出裸可执行文件，压缩成便携压缩包（zip），形态照系统（Windows）
+package-linux: build-release
+    {{py}} scripts/release/package_zip.py "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss" "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss.zip" --sidecar-ext so
+
 # 发布冒烟：启动应用包，验证能启动、活得住、日志无崩溃
 smoke-app app:
     {{py}} scripts/release/smoke_app.py {{app}}
@@ -331,7 +335,7 @@ smoke-app app:
 release-check tag:
     {{py}} scripts/release/check_release_tag.py {{tag}}
 
-# 本地生成站点更新清单打到标准输出（产物目录按发布矩阵交产物：系统（macOS）要压缩包与镜像，系统（Windows）只要压缩包）
+# 本地生成站点更新清单打到标准输出（产物目录按发布矩阵交产物：系统（macOS）要压缩包与镜像，系统（Windows）与系统（Linux）只要压缩包）
 gen-manifest tag artifacts-dir:
     {{py}} scripts/release/gen_manifest.py {{tag}} {{artifacts-dir}}
 

@@ -4,7 +4,7 @@
 体积与散列从产物文件实测计算，产物缺文件即失败，不得发出残缺清单。
 用法：python3 scripts/release/gen_manifest.py <tag> <artifacts-dir>，
   产物目录按发布矩阵交产物：系统（macOS）双架构各要压缩包与镜像，
-  系统（Windows）只要压缩包。
+  系统（Windows）与系统（Linux）只要压缩包。
 """
 
 from __future__ import annotations
@@ -21,11 +21,12 @@ import check_release_tag
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BASE_URL = "https://losmli010.github.io/gloss/latest"
 # 发布矩阵：压缩包（zip）全平台必交，镜像（dmg）仅系统（macOS）平台携带——
-# 系统（Windows）的便携压缩包即最终产物，条目不带安装器字段
+# 系统（Windows）与系统（Linux）的便携压缩包即最终产物，条目不带安装器字段
 PLATFORM_EXTS = {
     "aarch64-apple-darwin": ("zip", "dmg"),
     "x86_64-apple-darwin": ("zip", "dmg"),
     "x86_64-pc-windows-msvc": ("zip",),
+    "x86_64-unknown-linux-gnu": ("zip",),
 }
 TARGETS = tuple(PLATFORM_EXTS)
 
