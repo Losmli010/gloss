@@ -322,6 +322,10 @@
 | an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
 | an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
 | a_sentinel_readback_declines_the_round | 读回哨兵占位串按未复制拒轮 | 给定读回等于哨兵占位串、读回真实选区与失败轮三种结果，当读回防线判定，则占位串轮上抛读取不可用（外部组件抢注边界）、其余原样通过 | 2026-12-28 |
+| the_x11_tier_injects_without_paying_the_active_window_query | X11 档直通注入不付活动窗口查询 | 给定会话档判 X11 档与活动窗口在场、缺席与查询失败三种查询结果，当注入档位闸门判定，则一律放行且查询结果不参与判定（X11 档所有窗口都是 X11 窗口） | 2026-12-30 |
+| the_wayland_tier_injects_only_over_an_active_x11_window | Wayland 档只对活动 X11 窗口注入 | 给定会话档判 Wayland 档与活动窗口在场与缺席两种查询结果，当注入档位闸门判定，则在场放行、缺席上抛平台未支持——原生 Wayland 窗口持焦点时活动窗口属性取零（实测记录 S3（d）），注入到不了目标就不注入 | 2026-12-30 |
+| an_unresolvable_active_window_surfaces_the_query_failure | 活动窗口查询失败原样上抛 | 给定会话档判 Wayland 档与查询失败的查询结果，当注入档位闸门判定，则原样上抛查询失败（焦点判不了不冒充原生窗口） | 2026-12-30 |
+| the_unsupported_tier_declines_the_injection | 档位外不注入 | 给定会话档判不支持的档位，当注入档位闸门判定，则上抛平台未支持 | 2026-12-30 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 
@@ -367,6 +371,9 @@
 | --- | --- | --- | --- |
 | first_u32_reads_the_leading_four_bytes_in_native_order | 四字节取值按本机字节序取首值 | 给定本机字节序编码的无符号三十二位整数及其双份拼接字节，当 `first_u32`，则各取到首份整数值 | 2026-12-26 |
 | absent_or_misshapen_values_read_as_absent | 空与残值读作缺席 | 给定空字节与三字节残值，当 `first_u32`，则一律返回缺席（探针按无事实放行的输入面） | 2026-12-26 |
+| the_active_window_reads_the_root_property_value | 活动窗口读根窗口属性值 | 给定内存双工流上预置活动窗口属性的假显示服务，当活动窗口查询，则读回预置窗口号 | 2026-12-30 |
+| a_zero_active_window_reads_as_absent | 零值活动窗口读作缺席 | 给定预置零值活动窗口属性的假显示服务，当活动窗口查询，则交回缺席——原生 Wayland 窗口持焦点时属性取零（实测记录 S3（d）），零值同缺席 | 2026-12-30 |
+| an_absent_active_window_property_reads_as_absent | 属性缺席读作缺席 | 给定活动窗口属性缺席的假显示服务，当活动窗口查询，则交回缺席 | 2026-12-30 |
 
 ### `crates/gloss-platform/src/linux/x11/selection.rs`
 
@@ -399,6 +406,8 @@
 | keycodes_resolve_from_the_first_matching_keycode_in_map_order | 键码取键表序首个命中 | 给定键值分布在不同键码各列的键表与残列形态，当解析目标键值，则取键表序首个命中的键码、残列与零列宽返回缺席 | 2026-12-28 |
 | the_claim_step_runs_after_resolution_and_before_the_first_injection | 归属动作先于键序且在解析后 | 给定假显示服务与记录动作时刻的归属闭包，当注入复制快捷键，则闭包恰调一次且调用时伪造事件计数为零、其后伪造事件满四步 | 2026-12-28 |
 | a_failed_claim_skips_the_injection | 归属动作失败即弃键序 | 给定交回失败的归属闭包，当注入复制快捷键，则上抛闭包错误且伪造事件为零 | 2026-12-28 |
+| the_gate_runs_before_any_server_traffic_and_the_claim | 注入闸门先于服务器往来与归属动作 | 给定预置键表的假显示服务与记录次序的闸门与归属闭包，当注入复制快捷键，则闸门先于归属动作运行且扩展协商在闸门之后恰一次（地点先于手段） | 2026-12-30 |
+| a_declining_gate_declines_before_negotiation_claim_and_injection | 注入闸门拒绝即弃且零副作用 | 给定交回平台未支持的注入闸门与记录归属动作的闭包，当注入复制快捷键，则上抛平台未支持且扩展协商、归属动作与伪造事件三者皆零（闸门拒绝不触用户键盘与剪贴板归属） | 2026-12-30 |
 
 ### `crates/gloss-platform/src/macos/appearance/icon.rs`
 

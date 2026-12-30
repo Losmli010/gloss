@@ -4,13 +4,17 @@
 //! 只懂协议：连接展示标记（DISPLAY）指到的显示服务、协商测试扩展版本、读
 //! 当前键表（GetKeyboardMapping）与伪造核心按键事件（FakeInput）。复制快
 //! 捷键是四步键序：控制键按下、复制文本键按下、复制文本键释放、控制键释
-//! 放，与另两个平台的复制键序同形。键码按当前键表跨组解析——全部键码 ×
+//! 放，与另两个平台的复制键序同形。注入前置一步地点闸门（闭包注入）：底
+//! 座不识会话档，闸门由绑定侧提供，连上后在协商、解析与归属动作之前运行，
+//! 拒绝原样上抛且不协商扩展、不读键表、不占归属、不伪造事件——Wayland 档
+//! 焦点在原生 Wayland 窗口时注入本就到不了目标，先行拒绝免去无谓的板面占
+//! 归属与确认等待（实测记录 S3（c））。键码按当前键表跨组解析——全部键码 ×
 //! 全部列（换档位与键组一并扫描），不写死任何布局的固定键码；解析不出控
 //! 制键或复制文本键的键码返回平台未支持（键表不含该拉丁字母的布局，目标
 //! 应用也不认替代键序，实测记录 S2）。解析与键序之间留给注入方一步归属动
-//! 作（兜底注入的哨兵占归属）：先解析、后占归属、再注入，未支持的布局不
-//! 触用户键盘也不占归属。单步伪造失败按已注入的按下键逆序补放释放，不留
-//! 卡住的修饰键。零手写外部函数接口、零不安全块。
+//! 作（兜底注入的哨兵占归属）：先闸门、再解析、后占归属、再注入，闸门拒
+//! 绝与未支持的布局都不触用户键盘也不占归属。单步伪造失败按已注入的按下
+//! 键逆序补放释放，不留卡住的修饰键。零手写外部函数接口、零不安全块。
 //!
 //! 第一层测试不需要真机：连接可架在内存双工流上，键表与键序由测试装置的
 //! 假显示服务预置与记录。
@@ -31,16 +35,19 @@ const C_KEYSYM: u32 = 0x0063;
 pub(crate) type CopySequence = [(u8, bool); 4];
 
 pub(crate) fn inject_copy(
+    gate: impl FnOnce(&RustConnection) -> Result<(), GlossError>,
     claim: impl FnOnce() -> Result<(), GlossError>,
 ) -> Result<(), GlossError> {
     let connection = super::connect()?;
-    inject_copy_on(&connection, claim)
+    inject_copy_on(&connection, gate, claim)
 }
 
 pub(crate) fn inject_copy_on(
     connection: &RustConnection,
+    gate: impl FnOnce(&RustConnection) -> Result<(), GlossError>,
     claim: impl FnOnce() -> Result<(), GlossError>,
 ) -> Result<(), GlossError> {
+    gate(connection)?;
     negotiate(connection)?;
     let sequence = copy_sequence(connection)?;
     claim()?;
@@ -176,6 +183,7 @@ mod tests {
         keysyms: Vec<u32>,
         faked: Vec<(u8, bool)>,
         fail_fake_at: usize,
+        negotiated: usize,
     }
 
     struct FakeServer {
@@ -188,6 +196,7 @@ mod tests {
                 keysyms: keymap.to_vec(),
                 faked: Vec::new(),
                 fail_fake_at,
+                negotiated: 0,
             }));
             let dispatch_state = Arc::clone(&state);
             let (stream, _core) = fake_server::FakeServer::spawn(
@@ -208,9 +217,17 @@ mod tests {
         fn faked(&self) -> Vec<(u8, bool)> {
             self.state.lock().unwrap().faked.clone()
         }
+
+        fn negotiated(&self) -> usize {
+            self.state.lock().unwrap().negotiated
+        }
     }
 
     fn no_claim() -> Result<(), GlossError> {
+        Ok(())
+    }
+
+    fn allow_gate(_: &RustConnection) -> Result<(), GlossError> {
         Ok(())
     }
 
@@ -222,6 +239,7 @@ mod tests {
     ) {
         match (request[0], request[1]) {
             (XTEST_MAJOR_OPCODE, XTEST_MINOR_GET_VERSION) => {
+                state.lock().unwrap().negotiated += 1;
                 let mut bytes = vec![1u8, XTEST_MAJOR];
                 bytes.extend(seq.to_ne_bytes());
                 bytes.extend(0u32.to_ne_bytes());
@@ -300,7 +318,7 @@ mod tests {
     fn injection_runs_the_four_step_sequence_with_the_resolved_keycodes() {
         let (stream, server) = FakeServer::spawn(&keymap_with(0), usize::MAX);
         let connection = fake_server::connect_to(stream);
-        inject_copy_on(&connection, no_claim).expect("injection succeeds");
+        inject_copy_on(&connection, allow_gate, no_claim).expect("injection succeeds");
         assert_eq!(
             server.faked(),
             vec![(37, true), (54, true), (54, false), (37, false)],
@@ -312,7 +330,7 @@ mod tests {
     fn keysym_resolution_scans_every_column_of_the_keymap() {
         let (stream, server) = FakeServer::spawn(&keymap_with(2), usize::MAX);
         let connection = fake_server::connect_to(stream);
-        inject_copy_on(&connection, no_claim).expect("a second group C resolves");
+        inject_copy_on(&connection, allow_gate, no_claim).expect("a second group C resolves");
         assert_eq!(
             server.faked()[1],
             (C_KEYCODE, true),
@@ -329,7 +347,8 @@ mod tests {
         }
         let (stream, server) = FakeServer::spawn(&keymap, usize::MAX);
         let connection = fake_server::connect_to(stream);
-        let outcome = inject_copy_on(&connection, no_claim).expect_err("no latin C on the keymap");
+        let outcome = inject_copy_on(&connection, allow_gate, no_claim)
+            .expect_err("no latin C on the keymap");
         assert_eq!(
             outcome,
             GlossError::PlatformUnsupported,
@@ -345,7 +364,8 @@ mod tests {
     fn a_failed_injection_step_releases_the_pressed_keys_in_reverse() {
         let (stream, server) = FakeServer::spawn(&keymap_with(0), 1);
         let connection = fake_server::connect_to(stream);
-        let outcome = inject_copy_on(&connection, no_claim).expect_err("the second step fails");
+        let outcome =
+            inject_copy_on(&connection, allow_gate, no_claim).expect_err("the second step fails");
         assert_eq!(outcome, GlossError::SelectionUnavailable);
         assert_eq!(
             server.faked(),
@@ -380,7 +400,7 @@ mod tests {
         let (stream, server) = FakeServer::spawn(&keymap_with(0), usize::MAX);
         let connection = fake_server::connect_to(stream);
         let faked_at_claim = std::cell::Cell::new(0usize);
-        inject_copy_on(&connection, || {
+        inject_copy_on(&connection, allow_gate, || {
             faked_at_claim.set(server.faked().len());
             Ok(())
         })
@@ -397,12 +417,77 @@ mod tests {
     fn a_failed_claim_skips_the_injection() {
         let (stream, server) = FakeServer::spawn(&keymap_with(0), usize::MAX);
         let connection = fake_server::connect_to(stream);
-        let outcome = inject_copy_on(&connection, || Err(GlossError::SelectionUnavailable))
-            .expect_err("the ownership step fails");
+        let outcome = inject_copy_on(&connection, allow_gate, || {
+            Err(GlossError::SelectionUnavailable)
+        })
+        .expect_err("the ownership step fails");
         assert_eq!(outcome, GlossError::SelectionUnavailable);
         assert!(
             server.faked().is_empty(),
             "a failed ownership step must not touch the user's keyboard"
+        );
+    }
+
+    #[test]
+    fn the_gate_runs_before_any_server_traffic_and_the_claim() {
+        let (stream, server) = FakeServer::spawn(&keymap_with(0), usize::MAX);
+        let connection = fake_server::connect_to(stream);
+        let gate_order = std::cell::Cell::new(None::<&'static str>);
+        inject_copy_on(
+            &connection,
+            |_| {
+                gate_order.set(Some("gate"));
+                Ok(())
+            },
+            || {
+                gate_order.set(Some("claim"));
+                Ok(())
+            },
+        )
+        .expect("an allowing gate lets the round through");
+        assert_eq!(
+            gate_order.get(),
+            Some("claim"),
+            "the claim runs after the gate, keeping the gate the earliest step"
+        );
+        assert_eq!(
+            server.negotiated(),
+            1,
+            "the extension negotiation happens after the allowing gate"
+        );
+    }
+
+    #[test]
+    fn a_declining_gate_declines_before_negotiation_claim_and_injection() {
+        let (stream, server) = FakeServer::spawn(&keymap_with(0), usize::MAX);
+        let connection = fake_server::connect_to(stream);
+        let claimed = std::cell::Cell::new(false);
+        let outcome = inject_copy_on(
+            &connection,
+            |_| Err(GlossError::PlatformUnsupported),
+            || {
+                claimed.set(true);
+                Ok(())
+            },
+        )
+        .expect_err("a declining gate refuses the round");
+        assert_eq!(
+            outcome,
+            GlossError::PlatformUnsupported,
+            "a gate refusal surfaces verbatim as platform unsupported"
+        );
+        assert_eq!(
+            server.negotiated(),
+            0,
+            "a declined round pays no extension negotiation"
+        );
+        assert!(
+            !claimed.get(),
+            "a declined round claims no clipboard ownership"
+        );
+        assert!(
+            server.faked().is_empty(),
+            "a declined round must not touch the user's keyboard"
         );
     }
 }
