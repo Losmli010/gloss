@@ -30,6 +30,8 @@ jobs:
             os: macos-latest
           - target: x86_64-pc-windows-msvc
             os: windows-latest
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
 
     runs-on: ${{ matrix.os }}
     env:
@@ -81,6 +83,15 @@ jobs:
           python -m pip install --quiet pytest
           python -m pip install markdown-it-py==$(python scripts/tool_version.py markdown-it-py)
           python -m pip install mdit-py-plugins==$(python scripts/tool_version.py mdit-py-plugins)
+
+      # 冒烟在无头显示服务（Xvfb）下真拉起产物，运行时库装持续集成测试腿同款的一批
+      # （包清单单源）：窗口库（winit）运行时装载的库与图形后端（Vulkan）的软件
+      # 实现（lavapipe）在列，字体两族供字体发现走真实路径
+      - name: Install display packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 fonts-noto-cjk fonts-dejavu-core
 
       # 工具链提前到脚本单测之前：检查器单测要先经配方构建规范引擎二进制
       - name: Install Rust toolchain
@@ -179,6 +190,32 @@ jobs:
 
       - name: Upload artifacts (Windows)
         if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gloss-${{ matrix.target }}
+          path: gloss-${{ steps.version.outputs.version }}-${{ matrix.target }}.zip
+          if-no-files-found: error
+
+      # 系统（Linux）腿整块收尾：无打包工具（cargo-bundle）代跑构建，发布二进制
+      # 显式构建；便携压缩包（zip）即最终产物，旁置动态库扩展名传共享库（so）；
+      # 冒烟在无头显示服务（Xvfb）下真拉起发布构建产物，判定三条照冒烟脚本；
+      # 压缩包随上传进入发布页，站点部署作业的清单生成按发布矩阵收本包
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./scripts/release/smoke_app.py "target/${{ matrix.target }}/release/gloss"
+
+      - name: Package artifacts (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          STEM="gloss-${{ steps.version.outputs.version }}-${{ matrix.target }}"
+          python scripts/release/package_zip.py "target/${{ matrix.target }}/release/gloss" "$STEM.zip" --sidecar-ext so
+
+      - name: Upload artifacts (Linux)
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: gloss-${{ matrix.target }}
