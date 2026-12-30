@@ -189,6 +189,19 @@ tokio = {
   ]
 }
 
+# 系统（Windows）与系统（Linux）共用的自更新整包解压按目标门控：两平台的
+# 便携压缩包同形（平铺载荷），解压同走进程内压缩包（zip）库。发布打包只出压缩
+# （deflate）形态的便携包，解压路径消毒（拒越界条目与符号链接外逃）由解压库承担；
+# 不开其余压缩格式与时间戳特性。
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+zip = {
+  version = "9.4",
+  default-features = false,
+  features = [
+    "deflate-flate2",
+  ]
+}
+
 # 系统（Linux）专属依赖按目标门控：图形后端与窗口库的目标特性、系统字体
 # 发现在此声明，其余目标不编译。
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -272,15 +285,6 @@ windows = {
   default-features = false,
   features = [
     "Win32_Graphics_DirectWrite",
-  ]
-}
-# 自更新整包的解压：发布打包只出压缩（deflate）形态的便携包，解压路径消毒
-# （拒越界条目与符号链接外逃）由解压库承担；不开其余压缩格式与时间戳特性。
-zip = {
-  version = "9.4",
-  default-features = false,
-  features = [
-    "deflate-flate2",
   ]
 }
 
