@@ -28,3 +28,14 @@
 
 - 检查项文档：<https://embarkstudios.github.io/cargo-deny/checks/index.html>
 - 豁免登记原表述：把 advisory id 登记进 ignore 表，并写清豁免理由与跟踪项。
+
+## 键值总线未知头字段豁免的解除（2026-12-30，移植 M2-03 评审）
+
+- 登记 `RUSTSEC-2026-0724` 时按公告当时的措辞认定修复版本在键值总线（zbus）
+  第 6 发布线，托盘栈钉在第 5 线故登记豁免；其后同线补版（5.19.1 起）落地
+  修复，公告的修复区间实为第 5 线 5.19.1 起或 6.9.0 起。2026-12-30 依赖锁
+  随两条新发布公告（`RUSTSEC-2026-0740`、`RUSTSEC-2026-0741`，晚于主分支
+  最近一次绿灯发布）刷到 zbus 5.19.2，本豁免随之了结、条目移除；安全审计
+  侧（.cargo/audit.toml）的豁免按两处同步的约定一并移除。锁刷新只动
+  zbus 家族四件（zbus、zbus_macros、zvariant、zvariant_utils），Cargo.toml
+  零改动，依赖树单版本口径不变。

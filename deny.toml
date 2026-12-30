@@ -10,7 +10,6 @@ ignore = [
   # 不解析外部输入。等语法库（syntect）迁移到后继配置解析库（yaml-rust2）与新主版本的编码库（bincode）后移除。
   { id = "RUSTSEC-2024-0320", reason = "yaml-rust 0.4 来自 syntect 的语法加载器；只解析内置 dump，不读外部 YAML。跟踪 syntect 迁移到 yaml-rust2。" },
   { id = "RUSTSEC-2025-0141", reason = "bincode 1.x 来自 syntect 的 dump 加载器；只读内置 dump。跟踪 syntect 升级 bincode。" },
-  { id = "RUSTSEC-2026-0724", reason = "键值总线（zbus）5.19 的未知头字段消息可中断 D-Bus 连接（中危 5.5，可用性影响，非内存安全）。修复版本在 zbus 6.9，而托盘栈（托盘图标 0.28 的键值网络标准特性经 ksni 0.3）钉在 zbus 5 发布线：升 6 会在依赖树并存两个大版本或引入异步运行时，均违背方案的依赖约束。跟踪 ksni 0.4 生态稳定后随托盘栈整体升级解除本豁免。" },
 ]
 
 [licenses]
