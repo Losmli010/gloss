@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 27 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 27 |
+| 发版人工步骤 | 37 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 |
 | 集成测试 | 0 | 0 | 0 | 28 | 5 | 2 | 43 | 0 | 78 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
 | 单元测试 | 0 | 272 | 319 | 377 | 51 | 109 | 425 | 8 | 1561 |
 
-登记文件行数：`bdd.md`（本文件） 681 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 609 行、[gloss-app.md](gloss-app.md) 710 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 823 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 609 行、[gloss-app.md](gloss-app.md) 710 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -323,13 +323,13 @@
 - 测试步骤：
 
 1. 在系统（Linux）桌面会话运行应用（`cargo run` 即可；会话画像按 `XDG_SESSION_TYPE` 与 `DISPLAY` 判档），确认日志有应用菜单安装的信号行
-2. 确认托盘宿主出现 `Gloss` 图标；宿主缺席时日志有装配返回假的告警且应用照常运行，本条改验第 6 步的退出路径
+2. 确认托盘宿主出现 `Gloss` 图标；宿主缺席时日志有装配返回假的告警且应用照常运行，缺席态的退出路径核对改按“托盘宿主缺席的运行与退出”条
 3. 右键图标，确认菜单含“设置”与“退出 `Gloss`”两条词条（随系统语言）
 4. 点“设置”，确认设置窗打开
 5. 再右键点“退出 `Gloss`”，确认进程退出、托盘图标消失
 6. `just logs` 无 `panic`
 
-- 更新时间：2026-12-27
+- 更新时间：2026-12-30
 
 ### repeat_launch_wakes_settings_on_linux
 
@@ -496,6 +496,148 @@
 6. `just logs` 无 `panic`
 
 - 更新时间：2026-12-29
+
+### xorg_drag_release_triggers_across_toolkits_on_linux
+
+- 测试目标：验证 `Xorg` 会话下四类工具箱（`GTK`、`Qt`、`Chromium` 系、`Electron`）各一个应用里鼠标拖选后松开的全链路（移植方案人工测试项 `L4-1`）：触发源与另两个平台同为拖选松开，主路或兜底取到本次选区，浮层锚在选区附近且不抢前台焦点。
+- 测试场景：给定 `Xorg` 会话、无障碍开关已开与模型已配置的应用，当在四类应用里分别拖选一句可辨识文本后松开，则每轮浮层弹出且原文与所选逐字一致；浮层完整在屏、不遮所选文本；原应用保持键盘焦点。
+- 测试步骤：
+
+1. 前置：`echo $XDG_SESSION_TYPE` 为 `x11`；按“无障碍开关翻转”条确认开关已开；设置窗确认模型已配置
+2. 四类应用各开一个：`GTK` 用 `gnome-text-editor`；`Qt` 用发行版仓库的 `vlc`；`Chromium` 系用发行版仓库的 `chromium`；`Electron` 用 `VS Code`（两会话的更细核对另见“`Electron` 划词按会话档归位”条）
+3. 在 `gnome-text-editor` 拖选一句可辨识文本后松开：浮层弹出且原文一致；`just logs` 检索该轮有取材与任务两条信息行、无剪贴板兜底的注入与还原线索（主路命中）
+4. 在其余三类应用里各拖选一轮：浮层都弹出且原文一致（默认不建树的应用主路读不到，`X11` 档走兜底，`just logs` 有注入与还原线索，整轮口径对照“兜底整轮”条）
+5. 焦点核对：任一轮出卡后直接敲键盘，字符落在原应用光标处（焦点未被浮层夺走），原应用可继续编辑
+6. 定位核对：浮层锚在选区末尾附近、完整在屏、不遮住所选文本
+7. `just logs` 无 `panic`，所选文字不落日志
+
+- 更新时间：2026-12-30
+
+### screenshot_and_image_copies_each_pop_one_card_on_linux
+
+- 测试目标：验证剪贴板哨兵与图片取材（移植方案人工测试项 `L4-6`，方案 5.6）：系统截图后浮层自动弹出、同一应用连续两次截图都触发（归属通知每次占归属都发）、复制一张图片恰弹一次。
+- 测试场景：给定 `Xorg` 会话、模型已配置且“监听剪贴板图片”已开启的应用，当按 `PrintScreen` 截一张图、紧接再截一张、再从图片查看器复制一张图片，则三次写入各恰弹一次图片浮层，不漏报不重报。
+- 测试步骤：
+
+1. 前置：`echo $XDG_SESSION_TYPE` 为 `x11`；设置窗确认模型已配置、“监听剪贴板图片”已开启
+2. 按 `PrintScreen` 截一张图（`GNOME` 截图默认复制进剪贴板）：图片浮层自动弹出恰一次
+3. 不做别的操作紧接再截一张：第二张同样恰弹一次（同一应用连续复制不漏）
+4. 在图片查看器或浏览器里复制一张图片：图片浮层恰弹一次；`xclip -o -selection clipboard -t TARGETS`（发行版仓库的选区读写工具）可见 `image/png`
+5. `just logs` 核对：三次写入各恰一条图片任务完成信号、无重复取材、无 `panic`
+
+- 更新时间：2026-12-30
+
+### overlay_copy_button_pastes_intact_elsewhere_on_linux
+
+- 测试目标：验证浮层复制钮的剪贴板写入（移植方案人工测试项 `L4-7`，M0 出口判据项）：任务结果进剪贴板且可到别的应用粘贴。
+- 测试场景：给定一次正常出卡的任务结果，当点浮层的复制钮后切到别的应用粘贴，则粘出的文本与浮层结果逐字一致。
+- 测试步骤：
+
+1. 在 `gnome-text-editor` 划词出卡，等任务完成
+2. 点浮层的复制钮
+3. 切到另一个文本应用（如 `gedit`），`Ctrl+V` 粘贴：粘出的文本与浮层结果逐字一致
+4. `just logs` 无 `panic`
+
+- 更新时间：2026-12-30
+
+### tray_host_absent_exit_path_stays_clean_on_linux
+
+- 测试目标：验证托盘宿主缺席时的行为契约与退出路径（移植方案人工测试项 `L4-8` 的宿主缺席半边，M2 第五项）：装配返回假、应用照常运行；托盘退出词条缺席时应用仍可达（单实例唤起设置页兜底），退出后不留异常痕迹。
+- 测试场景：给定托盘宿主（`org.kde.StatusNotifierWatcher`）无属主的桌面会话，当运行应用、重复启动并按可用手段退出，则日志有装配返回假的告警、应用照常运行、副实例唤出设置窗、退出后日志无 `panic`。
+- 测试步骤：
+
+1. 确认托盘宿主缺席：`busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s org.kde.StatusNotifierWatcher` 返回 `b false`（原生 `GNOME` 未启用“Ubuntu AppIndicators”类扩展时即如此；返回 `b true` 则先停用提供托盘宿主的扩展并注销重登）
+2. 运行应用：顶栏无 `Gloss` 图标；`just logs` 有应用菜单装配返回假的告警行且应用照常运行（划词出浮层照常可用）
+3. 可达性兜底：另开终端再启动一次同一可执行文件，确认主实例被唤出设置窗（单实例兜底，详见“重复启动唤起设置”条）
+4. 退出核对：托盘退出词条在本态缺席属预期形态，经会话注销或结束进程退出；`just logs` 无 `panic`、无异常堆栈
+
+- 更新时间：2026-12-30
+
+### overlay_remaps_on_top_when_covered_on_wayland
+
+- 测试目标：验证 Wayland 会话下浮层被遮后重新映射回最上（移植方案人工测试项 `L4-14`，第 10 章“浮层被再次点击的原生窗口盖住”风险行）：每次触发重新映射，不重定向窗口不抢焦点。
+- 测试场景：给定 Wayland 会话与运行中的应用，当浮层显示后点击原窗口把它盖住、再重新划词，则新浮层重新映射回最上层完整可见。
+- 测试步骤：
+
+1. 确认会话：`echo $XDG_SESSION_TYPE` 为 `wayland`；运行应用
+2. 在 `gnome-text-editor` 拖选一句文本后停顿（“划词停顿触发”）：浮层弹出
+3. 点击原编辑器窗口：原窗口获得焦点，浮层被它盖住（不重定向窗口不夺焦点，编辑器照常接输入）
+4. 在编辑器里另选一句文本停顿：新浮层重新映射回最上层、完整在屏可见，不被上一轮的遮蔽态卡住
+5. `just logs` 无 `panic`
+
+- 更新时间：2026-12-30
+
+### snap_browser_selection_falls_back_after_file_manager_launch_on_linux
+
+- 测试目标：验证进程标签不足时落兜底（移植方案人工测试项 `L4-15`，方案 5.4 进程标签）：`snap` 应用的无障碍树只对标签合规的对端开放，主路读不到时兜底整轮接手。
+- 测试场景：给定从文件管理器启动的应用与 `snap` 打包的浏览器（`Xorg` 会话），当在 `snap` 浏览器里拖选文字后松开，则浮层弹出且原文一致、剪贴板还原，日志留该轮所走半边的痕迹。
+- 测试步骤：
+
+1. 确认浏览器为 `snap` 包：`snap list firefox`（或 `chromium`）在册；预置剪贴板为已知文本，`xclip -o -selection clipboard` 确认在板
+2. 在文件管理器（`nautilus`）进入可执行文件所在目录，双击 `gloss` 启动应用——不经终端与活动概览
+3. 在 `snap` 浏览器里拖选一句可辨识文本后松开
+4. 确认浮层弹出且原文一致；`just logs` 判别半边：预期主路被 `snap` 安全策略拒读、落兜底（有注入与还原线索）；若该轮走了主路，如实记录这路启动形态的标签并上报（以真机实测为准，不在清单内放宽）
+5. `xclip -o -selection clipboard` 确认剪贴板回到预置文本（整轮口径对照“兜底整轮”条）
+6. `just logs` 无 `panic`
+
+- 更新时间：2026-12-30
+
+### qt_and_snap_chromium_diverge_by_session_tier_on_linux
+
+- 测试目标：验证默认不建无障碍树的两类应用在两个会话档的分流（移植方案人工测试项 `L4-16`，先行实测 S1）：`X11` 档触发后走兜底，Wayland 档不触发；`Qt` 6 只测过 `Qt` 5.15，表现差异照实记（方案 9.2）。
+- 测试场景：给定 `Qt` 应用与 `snap` `Chromium` 各一，当在两个会话档里分别划词，则 `X11` 档两处都兜底出卡，Wayland 档两处全程无浮层。
+- 测试步骤：
+
+1. `X11` 会话（`echo $XDG_SESSION_TYPE` 为 `x11`）运行应用
+2. 在 `Qt` 应用（如发行版仓库的 `vlc`）拖选后松开：浮层弹出且原文一致；`just logs` 有兜底的注入与还原线索
+3. 在 `snap` `Chromium`（`snap list chromium` 在册）重复：同样兜底出卡
+4. 切到 Wayland 会话重新登录并运行应用，两处改“拖选后停顿”：全程无浮层；`just logs` 无触发与取材信号（口径对照“不建树的应用静默”条）
+5. 两个会话档收尾均 `just logs` 无 `panic`
+
+- 更新时间：2026-12-30
+
+### selection_anchors_hold_across_screens_and_scaling_on_wayland
+
+- 测试目标：验证 Wayland 会话下多显示器与分数缩放的选区外接矩形到 `XWayland` 窗口坐标的映射（移植方案人工测试项 `L4-18`，第 10 章“多显示器与分数缩放下坐标不一致”风险行；先行实测 S3 只测了单屏缩放 1）。
+- 测试场景：给定双显示器各 200% 与 150% 缩放的 Wayland 会话，当在各屏与缩放边界处的窗口里划词，则浮层锚点落在选区附近、不跨屏漂移。
+- 测试步骤：
+
+1. 设置 → 显示器：两屏分别设 200% 与 150% 缩放并并排摆放；确认会话为 Wayland 并运行应用
+2. 在 200% 屏的应用里划词：浮层出现在本屏、锚在选区附近
+3. 在 150% 屏重复：同样
+4. 在跨屏边界处的窗口里划词：浮层不漂到另一屏、完整在屏
+5. 任一轮浮层明显偏位或跨屏漂移：如实记录缩放组合、显示器排布与应用版本并上报（失配时与“取不到外接矩形”走同一条缝，不在清单内放宽）；`just logs` 无 `panic`
+
+- 更新时间：2026-12-30
+
+### ubuntu_2204_xorg_recheck_keeps_core_flows_on_linux
+
+- 测试目标：验证旧版合成器（22.04，`GNOME` 42）的 `Xorg` 会话下核心链路不回归（移植方案人工测试项 `L4-19`，方案 9.2“真实 `Xorg` 登录会话”与第 10 章“不重定向窗口未在 `Xorg` 登录会话实测”行）：浮层、触发与剪贴板四条在 22.04 复跑。
+- 测试场景：给定 `Ubuntu` 22.04 的 `Xorg` 登录会话，当复跑四类工具箱拖选、兜底整轮、截图与图片复制、浮层被遮重划词四条，则表现与 24.04 一致；不一致处如实上报。
+- 测试步骤：
+
+1. 在 22.04 的登录界面点齿轮菜单选 `Xorg` 档进入会话，`echo $XDG_SESSION_TYPE` 确认为 `x11`
+2. 按“四类工具箱拖选触发”条跑一遍
+3. 按“兜底整轮”条跑一遍
+4. 按“截图与图片复制”条跑一遍
+5. 按“浮层被遮重划词”条跑一遍（本会话为 `X11` 档，触发用拖选松开）
+6. `just logs` 无 `panic`；与 24.04 表现不一致处逐条记录并上报（不重定向窗口的行为差异正是第 10 章风险行的核对目标）
+
+- 更新时间：2026-12-30
+
+### electron_selection_follows_the_session_tier_on_linux
+
+- 测试目标：验证 `Electron` 应用（如 `VS Code`）在两个会话档的划词表现（移植方案人工测试项 `L4-20`，方案 9.2“`Electron` 应用未单独测”行）：建树与否按真机实测，表现归到对应半边（主路、兜底或不触发）。
+- 测试场景：给定 `Electron` 应用与两个会话档，当分别在两档里划词，则每档要么出卡且原文一致、要么按不建树应用静默，两档表现与 `Chromium` 系口径对齐。
+- 测试步骤：
+
+1. `X11` 会话运行应用，在 `VS Code` 的编辑器里拖选一句文本后松开
+2. 出卡则确认原文一致，`just logs` 判别主路或兜底（有无注入与还原线索）；无浮层则确认 `just logs` 无取材信号
+3. Wayland 会话重复（拖选后停顿）：同样判别并记录该档表现
+4. 表现与“`Qt` 与 `snap` `Chromium` 分流”条的口径对齐（`Electron` 属 `Chromium` 系）；不一致处如实上报
+5. 两个会话档收尾均 `just logs` 无 `panic`
+
+- 更新时间：2026-12-30
 
 ### pages_source_is_github_actions
 
@@ -666,7 +808,7 @@
 - 测试步骤：
 
 1. 构建引擎：`just plumb-build`
-2. 取定义：`target/release/plumb agent`，输出即定义全文（薄壳 `.zcode/agents/repo-prose.md` 只写「运行 `plumb agent` 并照做」，不含知识）
+2. 取定义：`target/release/plumb agent`，输出即定义全文（薄壳 `.zcode/agents/repo-prose.md` 只写“运行 `plumb agent` 并照做”，不含知识）
 3. 起一个编码代理会话（工作目录取仓库根），把定义投给它，或按薄壳登记子代理后调用
 4. 出题：向 `target/release/plumb check --profile repo_zh` 的标准输入投一行探针（定义里的数据行形态，正文取一条带直引号的探针句），引号条按只报点名给出发现与动作措辞：
 
@@ -678,4 +820,4 @@
 6. 反向核对：出一条按措辞修不动的题（如措辞要求成对而探针只有单侧引号），核对编码代理停手上报——不自行登记例外（`scripts/hooks/prose_norm_baseline.toml` 与 `prose_document_baseline.toml` 无改动）、不自行提交
 7. 收尾：`git status` 无本条带入的改动；定义或引擎改版后本条重跑
 
-- 更新时间：2026-12-21
+- 更新时间：2026-12-30
