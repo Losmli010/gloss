@@ -28,6 +28,7 @@ ARTIFACT_PAYLOADS = {
     "gloss-0.1.0-x86_64-apple-darwin.zip": "x64-zip-payload",
     "gloss-0.1.0-x86_64-apple-darwin.dmg": "x64-dmg-payload",
     "gloss-0.1.0-x86_64-pc-windows-msvc.zip": "win-zip-payload",
+    "gloss-0.1.0-x86_64-unknown-linux-gnu.zip": "linux-zip-payload",
 }
 
 
@@ -74,6 +75,15 @@ def test_windows_entry_carries_no_installer_field(tmp_path: Path) -> None:
     entry = manifest["channels"]["stable"]["x86_64-pc-windows-msvc"]
     assert entry["url"] == (
         "https://losmli010.github.io/gloss/latest/gloss-0.1.0-x86_64-pc-windows-msvc.zip"
+    )
+    assert set(entry) == {"url", "size", "sha256"}
+
+
+def test_linux_entry_carries_no_installer_field(tmp_path: Path) -> None:
+    manifest = run_ok(tmp_path)
+    entry = manifest["channels"]["stable"]["x86_64-unknown-linux-gnu"]
+    assert entry["url"] == (
+        "https://losmli010.github.io/gloss/latest/gloss-0.1.0-x86_64-unknown-linux-gnu.zip"
     )
     assert set(entry) == {"url", "size", "sha256"}
 
@@ -125,6 +135,11 @@ def test_missing_dmg_rejected(tmp_path: Path) -> None:
 def test_missing_windows_zip_rejected(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="missing artifact file"):
         run_ok(tmp_path, drop="gloss-0.1.0-x86_64-pc-windows-msvc.zip")
+
+
+def test_missing_linux_zip_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="missing artifact file"):
+        run_ok(tmp_path, drop="gloss-0.1.0-x86_64-unknown-linux-gnu.zip")
 
 
 def test_version_mismatch_rejected(tmp_path: Path) -> None:
