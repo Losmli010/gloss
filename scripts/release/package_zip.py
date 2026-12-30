@@ -2,27 +2,37 @@
 """把发布构建的可执行文件压成便携压缩包（zip）。
 用法：python3 scripts/release/package_zip.py <gloss-executable> <output.zip> [--sidecar-ext <ext>] [--allow-sidecar <name>]...
 可执行文件与同目录旁置的动态库压进压缩包根；旁置动态库按扩展名识别，
-扩展名经旗标（--sidecar-ext）指定——缺省动态库扩展名（dll）对应系统
-（Windows）形态，系统（Linux）传共享库扩展名（so）；旁置动态库按显式
-放行名单收口（--allow-sidecar），名单可重复、缺省为空；名单外的动态库
-与放行而缺位的动态库都显式报错不打包——构建目录里的杂散动态库会随自
-更新换装落到用户安装位。自更新按可执行文件名在解包现场定位载荷，旁置
-文件随行换装（载荷结构契约见更新模块的共享核心）。
+扩展名经旗标（--sidecar-ext）指定，收不带点与分隔符的裸词形态；缺省
+动态库扩展名（dll）对应系统（Windows）形态，系统（Linux）传共享库
+扩展名（so）。旁置动态库按显式放行名单收口（--allow-sidecar），名单
+可重复、缺省为空；名单外的动态库与放行而缺位的动态库都显式报错不打包
+——构建目录里的杂散动态库会随自更新换装落到用户安装位。自更新按可执
+行文件名在解包现场定位载荷，旁置文件随行换装（载荷结构契约见更新模块
+的共享核心）。
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
 import zipfile
 
+SIDE_EXT_RE = re.compile(r"[a-z0-9]+")
+
 
 def payload_files(exe: str, sidecar_ext: str, allowed_sidecars: list[str]) -> list[str]:
-    """载荷清单：可执行文件本体加放行名单内的同目录旁置动态库（按给定扩展名识别），按文件名排序保证清单稳定。"""
+    """载荷清单：可执行文件本体加放行名单内的同目录旁置动态库（按给定扩展名识别），按文件名排序保证清单稳定；扩展名收不带点与分隔符的裸词，畸形值显式报错。"""
+    ext = sidecar_ext.lower()
+    if not SIDE_EXT_RE.fullmatch(ext):
+        raise SystemExit(
+            "error: sidecar extension must be a bare word like dll or so"
+            " (no dots or separators): %s" % sidecar_ext
+        )
     directory = os.path.dirname(os.path.abspath(exe))
     exe_name = os.path.basename(exe)
     allowed = {name.lower() for name in allowed_sidecars}
-    suffix = ".%s" % sidecar_ext.lower()
+    suffix = ".%s" % ext
     on_disk = {
         name.lower(): name
         for name in sorted(os.listdir(directory))
@@ -58,6 +68,12 @@ def main() -> int:
                 print("error: --sidecar-ext needs a value", file=sys.stderr)
                 return 2
             sidecar_ext = argv.pop(0)
+            if not SIDE_EXT_RE.fullmatch(sidecar_ext.lower()):
+                print(
+                    "error: --sidecar-ext takes a bare word like dll or so (no dots or separators)",
+                    file=sys.stderr,
+                )
+                return 2
         elif arg == "--allow-sidecar":
             if not argv:
                 print("error: --allow-sidecar needs a value", file=sys.stderr)
