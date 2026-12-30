@@ -11,8 +11,13 @@
 //! 未复制处理（桌面剪贴板管理器一类外部组件会在注入窗口内对哨兵占归属即时
 //! 抢注）；注入复制快捷键走测试扩展（XTest）注入（x11 目录的注入底座），键
 //! 码按当前键表跨组解析，解析不出返回平台未支持——解析先于占归属与注入，
-//! 未支持的布局不触用户剪贴板与键盘。读取在平台事件线程上调用，收尾同线
-//! 程。
+//! 未支持的布局不触用户剪贴板与键盘。注入前置一步会话档闸门，Wayland 档
+//! 取材链路适配的注入限制落此（方案 5.5 与实测记录 S3）：X11 档所有窗口
+//! 都是 X11 窗口，直通不付活动窗口查询；Wayland 档先读活动窗口（x11 目录
+//! 的窗口管理提示查询），活动窗口缺席即焦点在原生 Wayland 窗口（属性取
+//! 零，实测记录 S3（d）），注入本就到不了目标，不注入直接返回平台未支持、
+//! 不占归属、不触用户键盘——这类应用既然能触发，主路多半读得到；档位外的
+//! 会话不注入。读取在平台事件线程上调用，收尾同线程。
 //!
 //! 第一层测试不需要真机：快照与还原的保全与放弃判定用纯函数断言，快照的图
 //! 像半边经协议底座的内存流假显示服务预置；注入键序与确认监视的账目语义随
@@ -25,6 +30,7 @@ use std::io::Cursor;
 
 use gloss_core::log::{debug, error, thread};
 use gloss_core::model::GlossError;
+use x11rb::rust_connection::RustConnection;
 
 use crate::clipboard::{WatchRoundFlag, clipboard_change_count};
 use crate::common::fallback::{
@@ -32,6 +38,7 @@ use crate::common::fallback::{
     read_with_fallback, restore_with_retry,
 };
 use crate::common::image::MAX_PIXELS;
+use crate::linux::session::{SessionProfile, profile};
 use crate::linux::x11;
 
 const SENTINEL_TEXT: &str = "gloss-clipboard-sentinel";
@@ -111,12 +118,13 @@ fn preserved_image() -> Option<SavedContent> {
 
 fn inject_copy_key() -> Result<(), GlossError> {
     let claim = || x11::selection::shared_claim_with_sentinel(SENTINEL_TEXT);
-    match x11::test::inject_copy(claim) {
+    match x11::test::inject_copy(injection_gate, claim) {
         Ok(()) => Ok(()),
         Err(err @ GlossError::PlatformUnsupported) => {
             debug!(
                 thread = thread::EVENT,
-                "copy keysym missing on the current keymap, fallback unsupported"
+                "fallback injection unsupported: focus outside X11 or copy keysym \
+                 missing on the current keymap"
             );
             Err(err)
         }
@@ -128,6 +136,25 @@ fn inject_copy_key() -> Result<(), GlossError> {
             );
             Err(GlossError::SelectionUnavailable)
         }
+    }
+}
+
+fn injection_gate(connection: &RustConnection) -> Result<(), GlossError> {
+    gate_for(profile(), x11::active_window(connection))
+}
+
+fn gate_for(
+    session: &SessionProfile,
+    active_window: Result<Option<u32>, GlossError>,
+) -> Result<(), GlossError> {
+    match session {
+        SessionProfile::X11 => Ok(()),
+        SessionProfile::Wayland => match active_window {
+            Ok(Some(_)) => Ok(()),
+            Ok(None) => Err(GlossError::PlatformUnsupported),
+            Err(err) => Err(err),
+        },
+        SessionProfile::Unsupported => Err(GlossError::PlatformUnsupported),
     }
 }
 
@@ -217,8 +244,10 @@ mod tests {
     use gloss_core::model::GlossError;
 
     use super::decline_sentinel_readback;
+    use super::gate_for;
     use super::{SENTINEL_TEXT, SavedContent, snapshot_decision};
     use crate::common::image::MAX_SELECTION_BYTES;
+    use crate::linux::session::SessionProfile;
     use crate::linux::x11::selection::tests_harness::{encoded_png_2x2, install_connected_host};
 
     #[test]
@@ -301,5 +330,63 @@ mod tests {
         let err = super::restore_image(b"not a png".as_ref())
             .expect_err("an undecodable snapshot cannot be restored");
         assert_eq!(err, GlossError::ImageUnavailable);
+    }
+
+    #[test]
+    fn the_x11_tier_injects_without_paying_the_active_window_query() {
+        assert_eq!(
+            gate_for(&SessionProfile::X11, Ok(Some(0x2a))),
+            Ok(()),
+            "an active X11 window injects as before"
+        );
+        assert_eq!(
+            gate_for(&SessionProfile::X11, Ok(None)),
+            Ok(()),
+            "every window in the X11 tier is an X11 window, so an absent \
+             active-window answer needs no gate"
+        );
+        assert_eq!(
+            gate_for(
+                &SessionProfile::X11,
+                Err(GlossError::Config("x11: down".into()))
+            ),
+            Ok(()),
+            "the tier never consults the query, so a failed query cannot block it"
+        );
+    }
+
+    #[test]
+    fn the_wayland_tier_injects_only_over_an_active_x11_window() {
+        assert_eq!(
+            gate_for(&SessionProfile::Wayland, Ok(Some(0x2a))),
+            Ok(()),
+            "focus on an X11 (XWayland) window keeps the fallback injectable"
+        );
+        assert_eq!(
+            gate_for(&SessionProfile::Wayland, Ok(None)),
+            Err(GlossError::PlatformUnsupported),
+            "a native wayland window holding focus zeroes the active window \
+             (S3(d)): injection never reaches it, decline without injecting"
+        );
+    }
+
+    #[test]
+    fn an_unresolvable_active_window_surfaces_the_query_failure() {
+        let err = GlossError::Config("x11: down".into());
+        assert_eq!(
+            gate_for(&SessionProfile::Wayland, Err(err.clone())),
+            Err(err),
+            "an undecidable focus propagates the query failure instead of \
+             pretending the window is native"
+        );
+    }
+
+    #[test]
+    fn the_unsupported_tier_declines_the_injection() {
+        assert_eq!(
+            gate_for(&SessionProfile::Unsupported, Ok(Some(0x2a))),
+            Err(GlossError::PlatformUnsupported),
+            "outside both tiers there is no injection to gate"
+        );
     }
 }

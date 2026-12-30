@@ -11,7 +11,10 @@
 //!
 //! 长度为四字节的取值按本机字节序解析成无符号三十二位整数；属性缺席、
 //! 取值形态不符（空、非整四字节）都返回缺席，调用方按“无事实”处理——
-//! 探针读不到不该升级成拦截。
+//! 探针读不到不该升级成拦截。活动窗口号单独交出：原生 Wayland 窗口持焦点
+//! 时活动窗口属性取零（实测记录 S3（d）），值缺席与零值同作缺席，进程号
+//! 查询与兜底注入的档位闸门各自消费（进程号查询按窗口续读，注入闸门按窗
+//! 口在场与否分派）。
 //!
 //! 第一层测试不需要真机：连接可架在内存双工流上，测试装置（fake_server）
 //! 提供内存双工流与一个只讲所需协议子集的假显示服务，选区传输与输入底座
@@ -35,23 +38,26 @@ pub(crate) fn connect() -> Result<RustConnection, GlossError> {
     Ok(connection)
 }
 
-pub(crate) fn active_window_process_id(
-    connection: &RustConnection,
-) -> Result<Option<u32>, GlossError> {
+pub(crate) fn active_window(connection: &RustConnection) -> Result<Option<u32>, GlossError> {
     let root = connection
         .setup()
         .roots
         .first()
         .map(|screen| screen.root)
         .ok_or_else(|| GlossError::Config("x11: server reports no screen".into()))?;
-    let window = get_u32(
+    Ok(get_u32(
         connection,
         root,
         intern(connection, ACTIVE_WINDOW_ATOM)?,
         AtomEnum::WINDOW,
     )?
-    .filter(|window| *window != 0);
-    let Some(window) = window else {
+    .filter(|window| *window != 0))
+}
+
+pub(crate) fn active_window_process_id(
+    connection: &RustConnection,
+) -> Result<Option<u32>, GlossError> {
+    let Some(window) = active_window(connection)? else {
         return Ok(None);
     };
     get_u32(
@@ -303,7 +309,17 @@ pub(crate) mod fake_server {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use x11rb::rust_connection::DefaultStream;
+
+    use super::fake_server;
     use super::first_u32;
+
+    const MAJOR_OPCODE_INTERN_ATOM: u8 = 16;
+    const MAJOR_OPCODE_GET_PROPERTY: u8 = 20;
+    const WINDOW_TYPE_ATOM: u32 = 33;
+    const ACTIVE_WINDOW_ATOM_ID: u32 = 1_770;
 
     #[test]
     fn first_u32_reads_the_leading_four_bytes_in_native_order() {
@@ -318,5 +334,74 @@ mod tests {
     fn absent_or_misshapen_values_read_as_absent() {
         assert_eq!(first_u32(&[]), None);
         assert_eq!(first_u32(&[1, 2, 3]), None);
+    }
+
+    fn staged_active_window(active: Option<u32>) -> DefaultStream {
+        let (stream, _server) = fake_server::FakeServer::spawn(&[], move |writer| {
+            Arc::new(move |seq: u16, request: &[u8]| match request[0] {
+                MAJOR_OPCODE_INTERN_ATOM => {
+                    let mut bytes = vec![1u8, 0];
+                    bytes.extend(seq.to_ne_bytes());
+                    bytes.extend(0u32.to_ne_bytes());
+                    bytes.extend(ACTIVE_WINDOW_ATOM_ID.to_ne_bytes());
+                    bytes.extend([0u8; 20]);
+                    fake_server::deliver(&writer, &bytes);
+                }
+                MAJOR_OPCODE_GET_PROPERTY => match active {
+                    Some(value) => {
+                        let mut bytes = vec![1u8, 32];
+                        bytes.extend(seq.to_ne_bytes());
+                        bytes.extend(1u32.to_ne_bytes());
+                        bytes.extend(WINDOW_TYPE_ATOM.to_ne_bytes());
+                        bytes.extend(0u32.to_ne_bytes());
+                        bytes.extend(1u32.to_ne_bytes());
+                        bytes.extend([0u8; 12]);
+                        bytes.extend(value.to_ne_bytes());
+                        fake_server::deliver(&writer, &bytes);
+                    }
+                    None => {
+                        let mut bytes = vec![1u8, 0];
+                        bytes.extend(seq.to_ne_bytes());
+                        bytes.extend(0u32.to_ne_bytes());
+                        bytes.extend(0u32.to_ne_bytes());
+                        bytes.extend(0u32.to_ne_bytes());
+                        bytes.extend(0u32.to_ne_bytes());
+                        bytes.extend([0u8; 12]);
+                        fake_server::deliver(&writer, &bytes);
+                    }
+                },
+                opcode => panic!("unexpected request opcode {opcode}"),
+            })
+        });
+        stream
+    }
+
+    fn active_window_on(active: Option<u32>) -> Result<Option<u32>, gloss_core::model::GlossError> {
+        let connection = fake_server::connect_to(staged_active_window(active));
+        super::active_window(&connection)
+    }
+
+    #[test]
+    fn the_active_window_reads_the_root_property_value() {
+        assert_eq!(
+            active_window_on(Some(0x2a)),
+            Ok(Some(0x2a)),
+            "an X11 window holding focus surfaces as the active window"
+        );
+    }
+
+    #[test]
+    fn a_zero_active_window_reads_as_absent() {
+        assert_eq!(
+            active_window_on(Some(0)),
+            Ok(None),
+            "a native wayland window holding focus zeroes the property (S3(d)), \
+             and zero means absent like an unset property"
+        );
+    }
+
+    #[test]
+    fn an_absent_active_window_property_reads_as_absent() {
+        assert_eq!(active_window_on(None), Ok(None));
     }
 }
