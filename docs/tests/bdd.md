@@ -13,13 +13,13 @@
 | 类别 | `bdd.md`（本文件） | [gloss-core.md](gloss-core.md) | [gloss-platform.md](gloss-platform.md) | [gloss-app.md](gloss-app.md) | [gloss-llm.md](gloss-llm.md) | [gloss-eval.md](gloss-eval.md) | [gloss-plumb.md](gloss-plumb.md) | [gloss.md](gloss.md) | 合计 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 人工测试 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
-| 发版人工步骤 | 37 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 37 |
+| 发版人工步骤 | 39 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 39 |
 | 集成测试 | 0 | 0 | 0 | 28 | 5 | 2 | 43 | 0 | 78 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
 | 单元测试 | 0 | 272 | 319 | 379 | 51 | 109 | 425 | 8 | 1563 |
 
-登记文件行数：`bdd.md`（本文件） 823 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 609 行、[gloss-app.md](gloss-app.md) 719 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 852 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 609 行、[gloss-app.md](gloss-app.md) 719 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -639,6 +639,35 @@
 
 - 更新时间：2026-12-30
 
+### linux_release_assets_and_first_open_walkthrough
+
+- 测试目标：验证系统（Linux）发布资产与官网首次打开指引（Linux）逐步可照抄走通（发版人工步骤的系统（Linux）段：压缩包资产、解压即用、桌面入口自动创建、密钥落系统密钥服务（Secret Service）默认钥匙环）。
+- 测试场景：给定一个带系统（Linux）产物的新发布版本与系统（Linux）真机，当按官网下载区指引下载并首次打开，则发布页含系统（Linux）压缩包资产、站点下载卡直链与体积注入、解压即启动、桌面入口自动创建、密钥保存成功。
+- 测试步骤：
+
+1. 打开 `GitHub` `Release`，确认新版本资产含系统（Linux）压缩包 1 个，资产名形如 `gloss-<version>-x86_64-unknown-linux-gnu.zip`（版本号随标签）；打开站点下载区切到 `Linux x64`，确认压缩包直链指向 `latest/` 对应文件且体积注入
+2. 解压到任意可写目录，从终端运行 `./gloss`；先 `chmod -x gloss` 再 `chmod +x gloss` 走一遍，覆盖个别解压工具丢可执行位的路径（指引含 `chmod +x` 补救）
+3. 确认应用启动、`just logs` 里程碑行齐；确认 `~/.local/share/applications/gloss.desktop` 的 `Exec` 指向解压目录内的可执行文件
+4. 设置页保存模型密钥：钥匙环未锁定时静默入库，锁定时系统弹解锁框、解锁后保存成功（细则见“锁定钥匙环保存”条）
+5. 从启动器检索 `Gloss` 并启动，确认桌面入口可用
+6. 收尾 `just logs` 无 `panic`
+
+- 更新时间：2026-12-31
+
+### real_update_round_trip_on_linux
+
+- 测试目标：验证系统（Linux）真机上的真实清单拉取、整包下载校验与可执行文件替换重启（自更新人工项按移植方案 7.4 的 `L4-12` 登记，依赖已发布的系统（Linux）压缩包资产）。
+- 测试场景：给定运行着旧版 `Gloss` 便携压缩包（zip）的系统（Linux）真机（有网络），当设置页手动检查更新并确认下载、确认重启替换，则应用升到清单版本并正常启动，安装目录无替换残留。
+- 测试步骤：
+
+1. 在系统（Linux）真机把上一个发布版本的便携压缩包（zip）解压到独立目录，从终端运行 `./gloss`
+2. 设置页点“检查更新”，确认提示新版与目标版本
+3. 确认下载，等待“更新就绪”提示
+4. 点“重启更新”，确认替换后应用以新版本启动（进程重启且 `gloss` 已换新、可执行位保持）
+5. 检查安装目录无 `.old` 残留、无解包临时目录残留；`just logs` 无 `panic`
+
+- 更新时间：2026-12-31
+
 ### pages_source_is_github_actions
 
 - 测试目标：验证仓库 `GitHub` `Pages` 已启用且 `source` 为 `GitHub` `Actions`（`deploy-web` `job` 的前置，一次性）。
@@ -659,12 +688,12 @@
 
 1. 打开 `https://losmli010.github.io/gloss/`
 2. 依次点导航“任务、技术、下载、更新”，确认锚点跳转
-3. 确认版本号显示；切换“苹果芯片（Apple Silicon）”“英特尔芯片（Intel）”与 `Windows x64`，确认下载链接随之指向对应平台的 `latest` 文件：系统（Windows）落压缩包（zip），苹果与英特尔芯片落镜像（dmg）
-4. 确认首次打开指引随所选平台切换：系统（macOS）显示镜像拖入与放行指引，系统（Windows）显示解压与 `SmartScreen`“更多信息 → 仍要运行”指引
-5. 直接访问 `https://losmli010.github.io/gloss/manifest.json`，确认 `schema/version/channels` 三平台字段齐备：苹果与英特尔芯片条目带 `dmg_url`，`Windows` 条目无安装器字段
+3. 确认版本号显示；切换“苹果芯片（Apple Silicon）”“英特尔芯片（Intel）”`Windows x64` 与 `Linux x64`，确认下载链接随之指向对应平台的 `latest` 文件：系统（Windows）与系统（Linux）落压缩包（zip），苹果与英特尔芯片落镜像（dmg）
+4. 确认首次打开指引随所选平台切换：系统（macOS）显示镜像拖入与放行指引，系统（Windows）显示解压与 `SmartScreen`“更多信息 → 仍要运行”指引，系统（Linux）显示解压、终端启动、桌面入口与钥匙环解锁指引；“系统（Linux）使用提示”块恒显
+5. 直接访问 `https://losmli010.github.io/gloss/manifest.json`，确认 `schema/version/channels` 四平台字段齐备：苹果与英特尔芯片条目带 `dmg_url`，`Windows` 与 `Linux` 条目无安装器字段
 6. 降级路径：本地 `just site-preview`（无 `manifest.json`）打开页面，确认显示“未能获取最新版本信息”且下载按钮退到 `GitHub` `Releases` 外链
 
-- 更新时间：2026-11-07
+- 更新时间：2026-12-31
 
 ### real_update_round_trip_on_device
 
@@ -688,10 +717,10 @@
 
 1. 本地 `just release-check vX.Y.Z` 确认版本一致后打 `tag` 并推送
 2. 在 `Actions` 观察 `release` `workflow`：`build` → `release` → `deploy-web` 依次成功
-3. 打开 `GitHub` `Release`，确认三平台共 5 个资产：苹果与英特尔芯片各 `zip` 与 `dmg` 共 4 个，`Windows` 压缩包 1 个
-4. 打开站点确认 `manifest.json` 的 `version` 与 `tag`（去 `v`）一致，`latest/` 下 5 个文件可下载
+3. 打开 `GitHub` `Release`，确认四平台共 6 个资产：苹果与英特尔芯片各 `zip` 与 `dmg` 共 4 个，`Windows` 与 `Linux` 压缩包各 1 个
+4. 打开站点确认 `manifest.json` 的 `version` 与 `tag`（去 `v`）一致，`latest/` 下 6 个文件可下载
 
-- 更新时间：2026-11-07
+- 更新时间：2026-12-31
 
 ### first_launch_guides_accessibility
 
