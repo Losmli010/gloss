@@ -43,8 +43,8 @@ fn run() -> StartupResult {
     if !wiring::claim_single_instance(platform.ports.instance.as_ref())? {
         return Ok(());
     }
-    log::milestone("03_config");
     let (config, store) = wiring::load_config(&platform.ports)?;
+    log::milestone("03_config");
     let service = build_service(&config, &store)?;
     log::milestone("04_engine");
     wiring::run_event_loop(platform, config, store, service)

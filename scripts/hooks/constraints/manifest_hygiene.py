@@ -1,6 +1,8 @@
-"""约束门禁·清单卫生：版本单点维护、依赖只开需要的特性、依赖无死条目——
-子包的版本与语言版本继承工作区，字面量只在根清单的工作区段；第三方依赖声明
-必须关闭默认特性，且必须在源码面有使用证据；条目行尾放行标记豁免并须注明
+"""约束门禁·清单卫生：版本单点维护、依赖只开需要的特性、依赖无死条目、
+受监视依赖在锁文件里单一版本——子包的版本与语言版本继承工作区，字面量只在
+根清单的工作区段；第三方依赖声明必须关闭默认特性，且必须在源码面有使用证据；
+受监视依赖的版本在锁文件里只允许一个（依赖方案把键值总线等关键栈钉在单一
+版本上，依赖合规工具对多版本只告警不判罚）；条目行尾放行标记豁免并须注明
 缘由，缺失即判罚。违规经统一诊断出口带规则标识报告，证据为完整条目不截断。
 判定口径与取舍见记录文件。
 """
@@ -18,6 +20,7 @@ from . import manifests
 RULE_VERSION_SINGLE = "VERSION-SINGLE"
 RULE_DEFAULT_FEATURES = "DEFAULT-FEATURES"
 RULE_DEAD_DEP = "DEAD-DEP"
+RULE_LOCK_SINGLE = "LOCK-SINGLE"
 
 VERSION_SINGLE_REMEDY = (
     "keep the version and edition literals only in the root [workspace.package] section"
@@ -27,6 +30,12 @@ DEFAULT_FEATURES_REMEDY = "add default-features = false to the dependency declar
 DEAD_DEP_REMEDY = (
     "use it, drop it, or add a deps:allow marker with a reason at the end of the entry line"
 )
+LOCK_SINGLE_REMEDY = "keep exactly one version of the crate across the dependency tree"
+
+# 锁文件单一版本的受监视依赖：依赖方案把键值总线（zbus）钉在全依赖树单一
+# 版本上（目标条件编译的绑定栈经托盘与密钥两条入口汇于同一版本），依赖合规
+# 工具对多版本只告警，判罚收在本检查。
+SINGLE_VERSION_CRATES = ("zbus",)
 
 INHERITED_FIELDS = ("version", "edition")
 
@@ -165,4 +174,46 @@ def run(
             "no dead dependencies (%d third-party declarations scanned, %d deps:allow)"
             % (dead_scanned, dead_allowed)
         )
+
+    lock_path = os.path.join(root, "Cargo.lock")
+    if not os.path.isfile(lock_path):
+        oks.append("single dependency-tree version (no lockfile, nothing checked)")
+    else:
+        versions: dict[str, set[str]] = {}
+        crate = None
+        in_package = False
+        for line in manifests.read_text(lock_path, loader).split("\n"):
+            stripped = line.strip()
+            if stripped == "[[package]]":
+                in_package = True
+                crate = None
+            elif stripped.startswith("["):
+                in_package = False
+            elif in_package and stripped.startswith('name = "'):
+                crate = stripped[len('name = "') : -1]
+            elif (
+                in_package and crate in SINGLE_VERSION_CRATES and stripped.startswith('version = "')
+            ):
+                versions.setdefault(crate, set()).add(stripped[len('version = "') : -1])
+        watched_dirty = False
+        for crate_name in SINGLE_VERSION_CRATES:
+            found = sorted(versions.get(crate_name, ()))
+            if len(found) <= 1:
+                continue
+            watched_dirty = True
+            rep.note(
+                gate_report.Finding(
+                    rule=RULE_LOCK_SINGLE,
+                    path=manifests.rel(root, lock_path),
+                    line=0,
+                    message="single dependency-tree version: lockfile holds %s %s"
+                    % (crate_name, " and ".join(found)),
+                    remedy=LOCK_SINGLE_REMEDY,
+                )
+            )
+        if not watched_dirty:
+            detail = ", ".join(
+                "%s at %d version(s)" % (n, len(versions.get(n, ()))) for n in SINGLE_VERSION_CRATES
+            )
+            oks.append("single dependency-tree version (%s)" % detail)
     return oks, rep.lines

@@ -33,6 +33,7 @@ OK_STEMS = (
     "single version source",
     "default features off",
     "no dead dependencies",
+    "single dependency-tree version",
     "stub copies identical",
     "line cap",
     "no leftover task markers",
@@ -145,7 +146,7 @@ def test_gate_clean_repo_passes_with_exit_zero(tmp_path: Path) -> None:
     git_repo(tmp_path)
     proc = run_gate(tmp_path)
     assert proc.returncode == 0
-    assert b"constraint checks passed (22 checks)" in proc.stdout
+    assert b"constraint checks passed (23 checks)" in proc.stdout
 
 
 def test_gate_extra_argument_is_a_usage_error(tmp_path: Path) -> None:
@@ -186,7 +187,7 @@ def test_gate_non_repo_environment_loud_skips(tmp_path: Path) -> None:
     fixtures.new_fixture(tmp_path)
     proc = run_gate(tmp_path)
     assert proc.returncode == 0
-    assert b"constraint checks passed (21 checks)" in proc.stdout
+    assert b"constraint checks passed (22 checks)" in proc.stdout
     assert "task-marker scan skipped" in proc.stderr.decode("utf-8")
 
 
