@@ -162,7 +162,12 @@ jobs:
         # 系统（Linux）腿在无头显示服务下跑全量配方：显示服务环境变量在，
         # 配方自动走全量臂，第三层（L3）双自检随本腿运行，预算沿用现有数值
         # （软件图形后端（lavapipe）读数远在预算内，偶发失败先复跑）。
+        # 测试二进制偶发段塞（SIGSEGV）信号中止：回溯环境变量让复现时留下
+        # 归因线索（恐慌回溯与中止前的现场输出）；该失败类按“复跑一次定性”
+        # 口径并入自动复跑判据（复跑脚本登记），复现即红灯保持。
         if: runner.os == 'Linux'
+        env:
+          RUST_BACKTRACE: "1"
         run: xvfb-run -a just test
 
       - name: Run selftest report wrapper
