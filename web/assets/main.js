@@ -8,15 +8,17 @@ document.documentElement.classList.add('js');
 // 声明前的暂时性死区、整个脚本当场中止。
 document.getElementById('guide-macos').hidden = false;
 document.getElementById('guide-windows').hidden = true;
+document.getElementById('guide-linux').hidden = true;
 
 // 下载契约：同源更新清单由持续集成（CI）注入，提供稳定渠道各平台的直链地址与体积；
 // 取不到或校验不过则整体降级到发布托管。镜像（dmg）仅系统（macOS）平台携带，
-// 系统（Windows）的便携压缩包（zip）即最终产物。
+// 系统（Windows）与系统（Linux）的便携压缩包（zip）即最终产物。
 const RELEASES_LATEST = 'https://github.com/Losmli010/gloss/releases/latest';
 const ARCHES = {
   'aarch64-apple-darwin': { label: '苹果芯片（Apple Silicon）', short: 'aarch64' },
   'x86_64-apple-darwin': { label: '英特尔芯片（Intel）', short: 'x86_64' },
-  'x86_64-pc-windows-msvc': { label: 'Windows x64', short: 'win' }
+  'x86_64-pc-windows-msvc': { label: 'Windows x64', short: 'win' },
+  'x86_64-unknown-linux-gnu': { label: 'Linux x64', short: 'linux' }
 };
 let arch = 'aarch64-apple-darwin';
 let userPicked = false;
@@ -44,9 +46,11 @@ function manifestLooksValid(m) {
   });
 }
 
-// 密钥存放的说明按平台分词：系统（macOS）报本机钥匙串，系统（Windows）报凭据管理器
+// 密钥存放的说明按平台分词：系统（macOS）报本机钥匙串，系统（Windows）报凭据管理器，系统（Linux）报密钥服务
 function keychainNote(triple) {
-  return triple === 'x86_64-pc-windows-msvc' ? '密钥只存 Windows 凭据管理器' : '密钥只存本机钥匙串（Keychain）';
+  if (triple === 'x86_64-pc-windows-msvc') return '密钥只存 Windows 凭据管理器';
+  if (triple === 'x86_64-unknown-linux-gnu') return '密钥只存系统密钥服务（Secret Service）';
+  return '密钥只存本机钥匙串（Keychain）';
 }
 
 function render() {
@@ -58,7 +62,8 @@ function render() {
   $('hero-arch-label').textContent = ARCHES[arch].label;
   $('hero-keychain').textContent = keychainNote(arch);
   $('guide-macos').hidden = !arch.endsWith('-apple-darwin');
-  $('guide-windows').hidden = arch.endsWith('-apple-darwin');
+  $('guide-windows').hidden = arch !== 'x86_64-pc-windows-msvc';
+  $('guide-linux').hidden = arch !== 'x86_64-unknown-linux-gnu';
   $$('#hero-split .menu-item').forEach((item) => {
     item.setAttribute('aria-checked', String(item.dataset.arch === arch));
     const e = entryFor(item.dataset.arch);
@@ -94,12 +99,14 @@ fetch('manifest.json')
     render();
   });
 
-// 本机平台识别：系统（Windows）访客按浏览器标识直接落压缩包（首发只发布单一目标）；
+// 本机平台识别：系统（Windows）与系统（Linux）访客按浏览器标识直接落压缩包，
+// 两平台都只发布单一目标；安卓的浏览器标识同样含系统（Linux）字样，先剥除再判。
 // 系统（macOS）访客再细分架构——网页图形（WebGL）渲染器名优先：新架构报苹果芯片，
 // 旧架构报芯片厂商（Intel/AMD/NVIDIA）系；该口径天然兼容转译层下浏览器跑在新架构的
 // 边界——按图形硬件（GPU）而非浏览器架构选包，取不到再走客户端提示；都取不到保持默认。
 async function detectArch() {
   if (/Windows/i.test(navigator.userAgent)) return 'x86_64-pc-windows-msvc';
+  if (/Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent)) return 'x86_64-unknown-linux-gnu';
   if (!/Mac/i.test(navigator.userAgent)) return null;
   try {
     const canvas = document.createElement('canvas');

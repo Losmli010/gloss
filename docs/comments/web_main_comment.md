@@ -34,3 +34,20 @@
 - 测试口径：页内行为用浏览器自动化验证（三卡渲染、清单注入后的直链与
   体积、三种 UA 的识别、指引切换与 manifestLooksValid 三例），登记见
   `docs/tests/bdd.md` 的 `pages_site_point_check`。
+
+## 系统（Linux）第三目标（2026-12-31，移植 M3-05）
+
+- **ARCHES 扩第四目标**：`x86_64-unknown-linux-gnu`（标签“Linux x64”，短名
+  `linux` 供下载卡元素 id 拼接）；系统（Linux）与系统（Windows）同为便携
+  压缩包（zip）单目标，manifest 条目无镜像字段，`(dmg_url || url)` 逐级兜底
+  原样兼容。
+- **keychainNote 三平台分词**：Windows 报凭据管理器之外补系统（Linux）报
+  “系统密钥服务（Secret Service）”——密钥服务是平台层密钥半边绑定与方案
+  5.8 的登记称谓；三元表达式改两级条件加缺省返回。
+- **detectArch 加系统（Linux）一级**：浏览器标识含 Linux 且非安卓直接落
+  `x86_64-unknown-linux-gnu`（安卓标识同样带 Linux 词，先剥除）；darwin
+  细分的网页图形（WebGL）/客户端提示两级原样保留。
+- **指引切换三块**：`render()` 改按三元组精确匹配切 `guide-macos`、
+  `guide-windows` 与 `guide-linux` 的 `hidden`（原 darwin 后缀二分表达式
+  换成相等判定，三块互斥）；无脚本首段的缺省收起同步补 Linux 块——渐进
+  增强口径不变，无脚本访客三块都可见。
