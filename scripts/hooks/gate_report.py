@@ -47,6 +47,7 @@ REGISTERED_RULES = frozenset(
         "VERSION-SINGLE",
         "DEFAULT-FEATURES",
         "DEAD-DEP",
+        "LOCK-SINGLE",
         "LINE-CAP",
         "TASK-MARKER",
         "LANGSPEC-LITERAL",
