@@ -158,14 +158,16 @@ jobs:
         if: runner.os != 'Linux'
         run: just test
 
-      - name: Run shared tests
-        # 系统（Linux）腿在无头显示服务下跑共享面；第三层（L3）双自检随后续
-        # 里程碑并入，届时本步骤换回全量配方。
+      - name: Run tests (headless display)
+        # 系统（Linux）腿在无头显示服务下跑全量配方：显示服务环境变量在，
+        # 配方自动走全量臂，第三层（L3）双自检随本腿运行，预算沿用现有数值
+        # （软件图形后端（lavapipe）读数远在预算内，偶发失败先复跑）。
         if: runner.os == 'Linux'
-        run: xvfb-run -a just test-shared
+        run: xvfb-run -a just test
 
       - name: Run selftest report wrapper
-        # 第三层（L3）自检的预算判定与内存采样只在系统（macOS）有效，系统（Windows）不进性能信号采集
+        # 第三层（L3）性能信号采集只在系统（macOS）腿执行；预算判定在自检本体，
+        # 系统（Linux）腿随全量配方同跑本体，不重复采集
         if: runner.os == 'macOS' && always()
         run: just selftest-report target/perf/selftest.jsonl
 

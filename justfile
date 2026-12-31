@@ -230,7 +230,7 @@ test:
 # 显示服务分流探测（系统（Linux）全量臂）：显示服务环境变量任一在即视为有显示服务
 test_by_display := 'if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then PROPTEST_CASES=' + prop_cases + ' cargo test --workspace --all-features; else just test-shared; fi'
 
-# 共享面测试：全工作区目标，根包的测试桩单独补跑，第三层（L3）双自检暂不进系统（Windows）与系统（Linux）的持续集成腿
+# 共享面测试：全工作区目标，根包的测试桩单独补跑，第三层（L3）双自检暂不进系统（Windows）的持续集成腿；系统（Linux）腿走全量配方，本配方是其无显示服务环境的全量口径
 test-shared:
     PROPTEST_CASES={{prop_cases}} cargo test --workspace --all-features --exclude gloss
     PROPTEST_CASES={{prop_cases}} cargo test -p gloss --all-features --bin gloss
