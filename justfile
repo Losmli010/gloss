@@ -323,9 +323,9 @@ package-macos: build-release
     {{py}} scripts/release/bundle_dmg.py "$app"
     echo "artifacts: $app and ${app%.app}.dmg"
 
-# 发布打包（系统（Linux））：发布构建出裸可执行文件，压缩成便携压缩包（zip），形态照系统（Windows）
+# 发布打包（系统（Linux））：发布构建出裸可执行文件，压缩成便携压缩包（zip），形态照系统（Windows）；桌面入口图标随包：梯内最大档作包内名（gloss.png），入口指向与可执行文件同目录的该文件
 package-linux: build-release
-    {{py}} scripts/release/package_zip.py "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss" "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss.zip" --sidecar-ext so
+    {{py}} scripts/release/package_zip.py "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss" "${CARGO_TARGET_DIR:-$PWD/target}/release/gloss.zip" --sidecar-ext so --icon assets/icons/gloss-icon-256.png
 
 # 发布冒烟：启动应用包，验证能启动、活得住、日志无崩溃
 smoke-app app:

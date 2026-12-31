@@ -197,9 +197,10 @@ jobs:
           if-no-files-found: error
 
       # 系统（Linux）腿整块收尾：无打包工具（cargo-bundle）代跑构建，发布二进制
-      # 显式构建；便携压缩包（zip）即最终产物，旁置动态库扩展名传共享库（so）；
-      # 冒烟在无头显示服务（Xvfb）下真拉起发布构建产物，判定三条照冒烟脚本；
-      # 压缩包随上传进入发布页，站点部署作业的清单生成按发布矩阵收本包
+      # 显式构建；便携压缩包（zip）即最终产物，旁置动态库扩展名传共享库（so），
+      # 桌面入口图标随包：包内名（gloss.png）即入口指向的与可执行文件同目录
+      # 位图；冒烟在无头显示服务（Xvfb）下真拉起发布构建产物，判定三条照冒烟
+      # 脚本；压缩包随上传进入发布页，站点部署作业的清单生成按发布矩阵收本包
       - name: Build (Linux)
         if: runner.os == 'Linux'
         run: cargo build --release --target ${{ matrix.target }}
@@ -212,7 +213,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           STEM="gloss-${{ steps.version.outputs.version }}-${{ matrix.target }}"
-          python scripts/release/package_zip.py "target/${{ matrix.target }}/release/gloss" "$STEM.zip" --sidecar-ext so
+          python scripts/release/package_zip.py "target/${{ matrix.target }}/release/gloss" "$STEM.zip" --sidecar-ext so --icon assets/icons/gloss-icon-256.png
 
       - name: Upload artifacts (Linux)
         if: runner.os == 'Linux'
