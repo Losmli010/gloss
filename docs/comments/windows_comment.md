@@ -72,7 +72,7 @@
 - `handle_refcount`：浮层句柄的引用计数：唯一窗口只显隐不重建，计数应恒定不变，显隐自检用它验证无窗口泄漏。
 - `overlay_handle` / `settings_handle`：共享句柄（surface 要持有窗口到 'static）。
 - `show_settings`：显示设置窗口并置前（已可见则只是聚焦）；标题由调用方按当前界面语言给（`Text::app.settings_title`），草稿与文案表都由调用方管理。
-- `settle_settings_focus`：设置窗口激活请求的补发点，壳层在设置窗每帧绘制前调用：`show_settings` 记下的待补发标志只在窗口库确认可见（`is_visible` 为真）时消费并再发一次 `focus_window`，未可见则留到下一帧。
+- `settle_settings_focus`：设置窗口激活请求的补发点，壳层在设置窗每帧绘制前调用：`show_settings` 记下的待补发标志只在窗口库确认可见（`is_visible` 为真）时消费并再发一次 `focus_window`，未可见则留到下一帧。标志只在隐藏到显示的转换武装：`show_settings` 先读窗口是否已可见，已可见则即时请求本就生效、不武装——武装了却没有帧去消费（已可见的分支不请求重绘），标志会挂到未来任意一帧（如用户切走焦点后的焦点变化帧）把焦点抢回（评审抓出，2027-01-01）。
 - `hide_settings`：隐藏设置窗口（关闭按钮/保存完成）；窗口本体保留，渲染帧由壳层随关闭释放（见 `crate::present::workspace::drop_settings_frame`）。
 - `matches_overlay` / `matches_settings`：事件是否来自浮层/设置窗口。
 - `request_redraw` / `request_redraw_settings`：请求重绘浮层/设置窗口。

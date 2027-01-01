@@ -4,7 +4,8 @@
 //! 一回每次启动都在窗口管理器跟前过一遍无谓的接管，健康会话上还闪一下）。
 //! 设置窗口的激活请求分两步：显示时立即请求一次（另两个平台即刻生效），
 //! 并在窗口库确认可见后的首帧补发一次（系统（Linux）的窗口库要等可见性
-//! 通知才认窗口可见，映射后的首次请求是空操作）。
+//! 通知才认窗口可见，映射后的首次请求是空操作）；补发只在隐藏到显示的转换
+//! 武装——窗口已可见时即时请求本就生效，再武装只会挂到未来某帧抢回焦点。
 
 use std::sync::Arc;
 
@@ -430,10 +431,11 @@ impl WindowManager {
     }
 
     pub fn show_settings(&mut self, title: &str) {
+        let already_visible = self.settings.is_visible() == Some(true);
         self.settings.set_title(title);
         self.settings.set_visible(true);
         self.settings.focus_window();
-        self.settings_focus_pending = true;
+        self.settings_focus_pending = !already_visible;
     }
 
     pub fn settle_settings_focus(&mut self) {

@@ -444,7 +444,17 @@ pub(crate) fn shared_claim_with_sentinel(text: &str) -> Result<(), GlossError> {
 }
 
 pub(crate) fn shared_clipboard_held() -> bool {
-    with_shared_host(|host| host.clipboard_held()).unwrap_or(false)
+    match with_shared_host(|host| host.clipboard_held()) {
+        Ok(held) => held,
+        Err(err) => {
+            debug!(
+                thread = thread::EVENT,
+                error = %err,
+                "clipboard ownership query failed, sentinel restore declined"
+            );
+            false
+        }
+    }
 }
 
 pub(crate) fn shared_clipboard_owner_present() -> Option<bool> {
