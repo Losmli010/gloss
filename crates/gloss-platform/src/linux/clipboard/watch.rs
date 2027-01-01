@@ -9,10 +9,10 @@
 //! 剪贴板监视端口（轮询产出契约观察事件）。构造时读一次累计数记基线：
 //! 启动时的既有剪贴板内容不触发；连接缺席时基线缺失，哨兵在首次轮询就地
 //! 武装，语义不变。轮询接共享新鲜度门：计入的归属通知时间戳晚于最近一次
-//! 划词释放（同一服务器毫秒时钟，按 X 时间戳回绕规则比先后）才触发——
-//! 划词命令执行期间落下的截图复制不再以迟到观察顶掉刚出的划词浮层；无
-//! 拖选记录或读不到变化时刻不设门。真机人工测试（写真实剪贴板观察哨兵
-//! 与取材读取器）留在平台侧。
+//! 划词释放（同一服务器毫秒时钟，先后判定由手势槽的共享谓词承担）才触
+//! 发——划词命令执行期间落下的截图复制不再以迟到观察顶掉刚出的划词浮
+//! 层；无拖选记录或读不到变化时刻不设门。真机人工测试（写真实剪贴板观
+//! 察哨兵与取材读取器）留在平台侧。
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -39,26 +39,12 @@ impl ClipboardWatcher for ClipboardWatchSource {
             Instant::now(),
             clipboard_change_count,
             clipboard_has_image,
-            image_copy_predates_last_drag,
+            || gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
         )
         .into_iter()
         .map(|_| ClipboardImageObserved)
         .collect()
     }
-}
-
-fn image_copy_predates_last_drag() -> bool {
-    let Some(change) = clipboard_last_change_ms() else {
-        return false;
-    };
-    let Ok(drag) = u32::try_from(gesture::last_drag_release_ms().unwrap_or(0)) else {
-        return false;
-    };
-    drag != 0 && x_timestamp_after(drag, change)
-}
-
-fn x_timestamp_after(later: u32, earlier: u32) -> bool {
-    later != earlier && later.wrapping_sub(earlier) < 1 << 31
 }
 
 #[cfg(test)]
@@ -99,12 +85,9 @@ mod tests {
         let base = Instant::now();
         let tick = Duration::from_millis(300);
         let poll_at = |watch: &mut ClipboardWatchSource, at: Instant| {
-            watch.poll_at_with_freshness(
-                at,
-                clipboard_change_count,
-                clipboard_has_image,
-                image_copy_predates_last_drag,
-            )
+            watch.poll_at_with_freshness(at, clipboard_change_count, clipboard_has_image, || {
+                gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms())
+            })
         };
 
         installed
@@ -138,25 +121,25 @@ mod tests {
             .stage_targets(&[installed.server.png_atom()]);
         installed.server.claim_at(0x2222, 400);
         assert!(
-            !image_copy_predates_last_drag(),
+            !gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
             "no drag record means no gate"
         );
         set_last_drag_release_ms_for_test(600);
         assert!(
-            image_copy_predates_last_drag(),
+            gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
             "a drag after the change makes the copy stale"
         );
         assert!(
-            !x_timestamp_after(400, 600),
-            "a change after the drag is not stale"
-        );
-        assert!(
-            !x_timestamp_after(600, 600),
+            !gesture::clipboard_image_predates_last_drag(Some(600)),
             "an equal timestamp defers to the fire"
         );
         assert!(
-            x_timestamp_after(600, u32::MAX - 10),
+            gesture::clipboard_image_predates_last_drag(Some(u32::MAX - 10)),
             "the comparison wraps with the server clock"
+        );
+        assert!(
+            !gesture::clipboard_image_predates_last_drag(None),
+            "a missing change clock opens the gate"
         );
         set_last_drag_release_ms_for_test(0);
     }

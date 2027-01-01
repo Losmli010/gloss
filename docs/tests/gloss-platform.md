@@ -111,6 +111,7 @@
 | a_failed_creation_leaves_the_source_absent_and_the_flag_cold | 创建失败源缺席且不置运行中标志 | 给定创建相即回报失败的替身监听闭包，当 `spawn_listening` 同步握手返回，则手势源缺席、降级标志保持为假（启动失败不经运行中标志表达） | 2026-11-14 |
 | events_beyond_the_queue_capacity_are_dropped_without_blocking | 队列满丢弃且汇点不阻塞 | 给定创建相在回报前一次性投递超出队列容量（256 格）的完整手势事件对，当轮询，则容量内的手势照常判定、溢出对被丢弃且汇点不阻塞（投递先于同步握手完成，无时序竞态） | 2026-11-14 |
 | a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not | 判定达标的拖选释放把毫秒时刻写进最近拖选时刻槽 | 给定事件通道与经轮询驱动的达标拖选释放，当轮询，则槽记释放时刻毫秒数；随后的原地点击轮询不产出手势也不移动槽 | 2027-01-01 |
+| the_freshness_predicate_compares_same_clock_timestamps_with_wrap | 新鲜度谓词按同钟回绕规则比先后 | 给定拖选槽缺席、与变化时刻同刻、晚于与早于变化时刻、以及时钟回绕边界各形态，当谓词判定，则依次为不设门、不判旧、判旧、不判旧与判旧 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/common/image.rs`
 

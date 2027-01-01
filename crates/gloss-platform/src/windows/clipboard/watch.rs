@@ -15,6 +15,8 @@ use std::time::Instant;
 
 use gloss_core::ports::{ClipboardImageObserved, ClipboardWatcher};
 
+use crate::common::gesture;
+
 pub use crate::common::clipboard_watch::{
     ClipboardWatchSource, PasteboardImageObserved, PasteboardObserver, RoundWrites, WatchRoundFlag,
 };
@@ -33,7 +35,7 @@ impl ClipboardWatcher for ClipboardWatchSource {
             Instant::now(),
             clipboard_sequence_number,
             clipboard_has_image,
-            || false,
+            || gesture::clipboard_image_predates_last_drag(None),
         )
         .into_iter()
         .map(|_| ClipboardImageObserved)

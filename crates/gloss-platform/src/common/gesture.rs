@@ -17,8 +17,10 @@
 //! 不安全块。
 //!
 //! 判定达标的拖选释放把事件时间（毫秒）记进本模块的最近拖选时刻槽：同一
-//! 平台事件时钟的消费者（如剪贴板哨兵的新鲜度门）据此判断别的系统事件是
-//! 发生在最近一次划词之前还是之后。槽只记时间不做判定，跨时钟不可比。
+//! 平台事件时钟的消费者据此判断别的系统事件是发生在最近一次划词之前还是
+//! 之后。同钟先后判定随槽供给（剪贴板哨兵的新鲜度门经共享谓词取用）：时间差按毫秒回绕规则比先后（同一时钟 49.7 天回绕
+//! 一周内的标准比较），拖选槽缺席、变化时刻缺席或两者同刻都不判旧——读不
+//! 到事实不设门。跨时钟的事实不可进此判定。
 
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -46,6 +48,19 @@ pub(crate) fn last_drag_release_ms() -> Option<u64> {
         0 => None,
         ms => Some(ms),
     }
+}
+
+pub(crate) fn clipboard_image_predates_last_drag(change_ms: Option<u32>) -> bool {
+    let Some(drag) = last_drag_release_ms() else {
+        return false;
+    };
+    let Ok(drag) = u32::try_from(drag) else {
+        return false;
+    };
+    let Some(change) = change_ms else {
+        return false;
+    };
+    drag != 0 && drag != change && drag.wrapping_sub(change) < 1 << 31
 }
 
 fn record_drag_release(time: Duration) {
@@ -350,6 +365,39 @@ mod tests {
             "a click must not move the last-drag clock slot"
         );
 
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn the_freshness_predicate_compares_same_clock_timestamps_with_wrap() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        assert!(
+            !clipboard_image_predates_last_drag(Some(400)),
+            "no drag record means no gate"
+        );
+
+        LAST_DRAG_RELEASE_MS.store(600, Ordering::Relaxed);
+        assert!(
+            !clipboard_image_predates_last_drag(None),
+            "a missing change clock opens the gate"
+        );
+        assert!(
+            !clipboard_image_predates_last_drag(Some(600)),
+            "an equal timestamp defers to the fire"
+        );
+        assert!(
+            clipboard_image_predates_last_drag(Some(400)),
+            "a drag after the change makes the copy stale"
+        );
+        assert!(
+            !clipboard_image_predates_last_drag(Some(700)),
+            "a change after the drag is fresh"
+        );
+        assert!(
+            clipboard_image_predates_last_drag(Some(u32::MAX - 10)),
+            "the comparison wraps with the platform clock"
+        );
         LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
     }
 
