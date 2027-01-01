@@ -1,5 +1,11 @@
 //! 窗口管理器：浮层（预创建复用，只显隐不反复销毁）与设置窗口
-//!（普通带标题栏窗口，关闭即隐藏）。
+//!（普通带标题栏窗口，关闭即隐藏）。两个窗口都隐藏创建：创建期属性就带
+//! 不可见，映射只在真正显示时发生一次（不再创建即映射再立刻撤回，那一来
+//! 一回每次启动都在窗口管理器跟前过一遍无谓的接管，健康会话上还闪一下）。
+//! 设置窗口的激活请求分两步：显示时立即请求一次（另两个平台即刻生效），
+//! 并在窗口库确认可见后的首帧补发一次（系统（Linux）的窗口库要等可见性
+//! 通知才认窗口可见，映射后的首次请求是空操作）；补发只在隐藏到显示的转换
+//! 武装——窗口已可见时即时请求本就生效，再武装只会挂到未来某帧抢回焦点。
 
 use std::sync::Arc;
 
@@ -130,6 +136,7 @@ pub struct WindowManager {
     placement: Placement,
     settings: Arc<Window>,
     user_resize: Option<UserResizeAnchor>,
+    settings_focus_pending: bool,
 }
 
 struct UserResizeAnchor {
@@ -152,7 +159,8 @@ fn overlay_attributes() -> WindowAttributes {
         .with_decorations(false)
         .with_window_level(WindowLevel::AlwaysOnTop)
         .with_resizable(false)
-        .with_transparent(true);
+        .with_transparent(true)
+        .with_visible(false);
     #[cfg(target_os = "windows")]
     {
         use winit::platform::windows::WindowAttributesExtWindows;
@@ -179,7 +187,8 @@ fn settings_attributes() -> WindowAttributes {
         ))
         .with_window_level(WindowLevel::AlwaysOnTop)
         .with_resizable(true)
-        .with_min_inner_size(LogicalSize::new(380.0, 420.0));
+        .with_min_inner_size(LogicalSize::new(380.0, 420.0))
+        .with_visible(false);
     #[cfg(target_os = "linux")]
     {
         use winit::platform::x11::WindowAttributesExtX11;
@@ -191,10 +200,7 @@ fn settings_attributes() -> WindowAttributes {
 impl WindowManager {
     pub fn new(event_loop: &ActiveEventLoop) -> Result<Self, OsError> {
         let overlay = event_loop.create_window(overlay_attributes())?;
-        overlay.set_visible(false);
-
         let settings = event_loop.create_window(settings_attributes())?;
-        settings.set_visible(false);
 
         Ok(Self {
             overlay: Arc::new(overlay),
@@ -202,6 +208,7 @@ impl WindowManager {
             placement: Placement::Centered,
             settings: Arc::new(settings),
             user_resize: None,
+            settings_focus_pending: false,
         })
     }
 
@@ -423,9 +430,19 @@ impl WindowManager {
         Arc::clone(&self.settings)
     }
 
-    pub fn show_settings(&self, title: &str) {
+    pub fn show_settings(&mut self, title: &str) {
+        let already_visible = self.settings.is_visible() == Some(true);
         self.settings.set_title(title);
         self.settings.set_visible(true);
+        self.settings.focus_window();
+        self.settings_focus_pending = !already_visible;
+    }
+
+    pub fn settle_settings_focus(&mut self) {
+        if !self.settings_focus_pending || self.settings.is_visible() != Some(true) {
+            return;
+        }
+        self.settings_focus_pending = false;
         self.settings.focus_window();
     }
 

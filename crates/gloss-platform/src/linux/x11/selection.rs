@@ -13,6 +13,11 @@
 //! 用请求——目标清单答复文本两个目标、文本目标答复哨兵字节、其余目标按
 //! 属主拒答（应答通知的属性置空）。归属旁落（他人占归属）即清哨兵。
 //!
+//! 归属查询两面：板上是否有属主（快照据此把无主板的“读不到文本”判为空
+//! 板而非不可保全——空板按空板保全、恢复轮清板，兜底不再因空板放弃）与
+//! 归属是否仍在本宿主（兜底失败轮据此判定板上是本轮自己的哨兵而非他人
+//! 内容，收尾按快照恢复，哨兵不在用户剪贴板上残留）。
+//!
 //! 设界对齐共享层：目标清单与目标字节都受共享取材字节上限
 //! （MAX_SELECTION_BYTES）约束，属主拒绝、目标缺席、清单与字节超单次回复
 //! 上限、等待超时分别落入无图与图片不可用；大块传输（INCR）不做分块续传，
@@ -195,6 +200,28 @@ impl SelectionHost {
         })?;
         self.sentinel = Some(text.to_owned().into_bytes());
         Ok(())
+    }
+
+    fn owner(&mut self) -> Result<u32, GlossError> {
+        self.pump()?;
+        let selection = self.atoms.clipboard;
+        self.send(move |connection| {
+            let reply = connection
+                .get_selection_owner(selection)
+                .map_err(x11_error)?
+                .reply()
+                .map_err(x11_error)?;
+            Ok(reply.owner)
+        })
+    }
+
+    fn clipboard_held(&mut self) -> Result<bool, GlossError> {
+        let held_by_us = self.owner()? == self.window;
+        Ok(held_by_us && self.sentinel.is_some())
+    }
+
+    fn clipboard_owner_present(&mut self) -> Result<bool, GlossError> {
+        Ok(self.owner()? != x11rb::NONE)
     }
 
     fn serve_sentinel(&mut self, request: SelectionRequestEvent) {
@@ -416,6 +443,24 @@ pub(crate) fn shared_claim_with_sentinel(text: &str) -> Result<(), GlossError> {
     with_shared_host(|host| host.claim_with_sentinel(text))
 }
 
+pub(crate) fn shared_clipboard_held() -> bool {
+    match with_shared_host(|host| host.clipboard_held()) {
+        Ok(held) => held,
+        Err(err) => {
+            debug!(
+                thread = thread::EVENT,
+                error = %err,
+                "clipboard ownership query failed, sentinel restore declined"
+            );
+            false
+        }
+    }
+}
+
+pub(crate) fn shared_clipboard_owner_present() -> Option<bool> {
+    with_shared_host(|host| host.clipboard_owner_present()).ok()
+}
+
 pub(crate) fn shared_has_image() -> bool {
     with_shared_host(|host| Ok(host.clipboard_has_image())).unwrap_or(false)
 }
@@ -441,6 +486,7 @@ pub(crate) mod tests_harness {
     const MAJOR_OPCODE_GET_PROPERTY: u8 = 20;
     const MAJOR_OPCODE_CONVERT_SELECTION: u8 = 24;
     const MAJOR_OPCODE_SET_SELECTION_OWNER: u8 = 22;
+    const MAJOR_OPCODE_GET_SELECTION_OWNER: u8 = 23;
     const MAJOR_OPCODE_CHANGE_PROPERTY: u8 = 18;
     const MAJOR_OPCODE_SEND_EVENT: u8 = 25;
     const MAJOR_OPCODE_GET_INPUT_FOCUS: u8 = 43;
@@ -549,7 +595,8 @@ pub(crate) mod tests_harness {
 
         pub(crate) fn claim(&self, owner: u32) {
             let (seq, window, selection) = {
-                let state = self.state.lock().unwrap();
+                let mut state = self.state.lock().unwrap();
+                state.owner_set = Some((owner, state.clipboard));
                 (self.core.latest_seq(), state.window, state.clipboard)
             };
             let mut bytes = vec![XFIXES_FIRST_EVENT, 0];
@@ -752,6 +799,7 @@ pub(crate) mod tests_harness {
                 let selection = u32::from_ne_bytes(request[8..12].try_into().unwrap());
                 state.lock().unwrap().owner_set = Some((owner, selection));
             }
+            MAJOR_OPCODE_GET_SELECTION_OWNER => get_selection_owner(writer, state, seq),
             MAJOR_OPCODE_CHANGE_PROPERTY => {
                 let units = u32::from_ne_bytes(request[20..24].try_into().unwrap()) as usize;
                 let format = usize::from(request[16] / 8).max(1);
@@ -779,6 +827,24 @@ pub(crate) mod tests_harness {
             },
             opcode => panic!("unexpected request opcode {opcode}"),
         }
+    }
+
+    fn get_selection_owner(
+        writer: &Arc<Mutex<UnixStream>>,
+        state: &Arc<Mutex<ServerState>>,
+        seq: u16,
+    ) {
+        let owner = state
+            .lock()
+            .unwrap()
+            .owner_set
+            .map_or(0, |(owner, _)| owner);
+        let mut bytes = vec![1u8, 0];
+        bytes.extend(seq.to_ne_bytes());
+        bytes.extend(0u32.to_ne_bytes());
+        bytes.extend(owner.to_ne_bytes());
+        bytes.extend([0u8; 20]);
+        fake_server::deliver(writer, &bytes);
     }
 
     fn get_input_focus(writer: &Arc<Mutex<UnixStream>>, seq: u16) {
@@ -998,6 +1064,49 @@ mod tests {
             server.owner_set(),
             Some((server.host_window(), server.clipboard_atom())),
             "the claim must reach the server as the host window owning CLIPBOARD"
+        );
+    }
+
+    #[test]
+    fn clipboard_held_is_true_only_while_the_sentinel_still_owns_the_board() {
+        let (mut host, server) = connected_host();
+        assert!(
+            !host.clipboard_held().expect("owner query"),
+            "before any claim the board is not ours"
+        );
+        host.claim_with_sentinel("gloss-clipboard-sentinel")
+            .expect("claim");
+        assert!(
+            host.clipboard_held().expect("owner query"),
+            "an unconfirmed round leaves the sentinel in place: still ours"
+        );
+        server.claim(0x7171);
+        assert!(
+            !host.clipboard_held().expect("owner query"),
+            "once another owner took the board it is no longer ours"
+        );
+        host.claim_with_sentinel("gloss-clipboard-sentinel")
+            .expect("claim");
+        server.claim(0);
+        assert!(
+            !host.clipboard_held().expect("owner query"),
+            "an abandoned board reads as not ours, not as a held sentinel"
+        );
+    }
+
+    #[test]
+    fn clipboard_owner_present_follows_the_live_selection_owner() {
+        let (mut host, server) = connected_host();
+        assert!(
+            !host.clipboard_owner_present().expect("owner query"),
+            "a board nobody owns is empty"
+        );
+        server.claim(0x1111);
+        assert!(host.clipboard_owner_present().expect("owner query"));
+        server.claim(0);
+        assert!(
+            !host.clipboard_owner_present().expect("owner query"),
+            "releasing the selection empties the board again"
         );
     }
 

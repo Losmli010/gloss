@@ -43,6 +43,9 @@
 | a_declined_snapshot_stays_idle_without_injecting | 快照放弃轮空转不注入 | 给定快照整轮放弃的替身，当 `read_with` 一轮，则注入与监视都不触碰、空收尾无恢复也无归因 | 2026-11-17 |
 | dropping_a_settle_without_finish_restores_the_snapshot | 未收口的收尾按快照恢复 | 给定成功轮的收尾不经 `finish` 直接丢弃，当收尾析构（Drop）展开，则按快照恢复原剪贴板且不进写盘归因 | 2026-11-17 |
 | an_unavailable_monitor_declines_without_injecting | 监视不可用放弃不注入 | 给定监视基线建立失败的替身与零确认窗，当 `read_with` 一轮，则不注入、按失败轮收口（不恢复、归因记零） | 2026-11-17 |
+| an_unconfirmed_round_stays_unrestored_without_a_claim | 未确认轮默认不恢复 | 给定监视读数恒不前进与零确认窗的替身板面，当 `read_with` 一轮并直接收口，则上抛读取不可用、不恢复且归因记零（共享流程的失败轮口径不变） | 2027-01-01 |
+| a_claimed_board_promotes_the_unconfirmed_round_to_a_restore | 占板未确认轮改判为恢复轮 | 给定同一未确认轮的收尾，当经 `restore_if` 以持板为真改判后收口，则按快照恢复一次且恢复写盘计入本轮归因（归因记一） | 2027-01-01 |
+| restore_if_never_downgrades_a_planned_restore | 改判只升不降 | 给定复制已确认且现值仍为自身读回的成功轮，当以持板为假改判后收口，则仍按快照恢复（成功轮的现值守卫不被覆盖） | 2027-01-01 |
 | a_failed_injection_skips_restore_with_zero_attribution | 注入失败不重注入且不恢复 | 给定注入即失败的替身与零确认窗，当 `read_with` 一轮，则注入恰 1 次（失败即弃）、失败轮不恢复且归因记零 | 2026-11-17 |
 | change_is_detected_when_generation_bumps | 写入确认按代数探测 | 给定基线代数 0 与第 3 轮才变化的探针，当 `wait_for_write`，则返回确认读数 1 且恰好轮询 3 次。沿革：随共享层上移合并两侧镜像（系统（Windows）侧原名以序列号前缀区分）；2026-11-21 起返回确认读数供注入跳变实测取差 | 2026-11-21 |
 | timeout_returns_empty_without_hanging | 超时返回不悬挂 | 给定探针恒不变化，当到截止时间，则返回空读数且 2 秒内返回。沿革：2026-11-17 随共享层上移合并两侧镜像（系统（Windows）侧原名以序列号前缀区分）；2026-11-21 返回形态由否改空读数，随名更新 | 2026-11-21 |
@@ -317,7 +320,10 @@
 | --- | --- | --- | --- |
 | snapshot_keeps_readable_text_verbatim（clipboard） | 可读文本快照原样保全 | 给定可读文本的板面读取结果，当快照判定，则保全为文本快照 | 2026-12-28 |
 | a_textless_board_is_preserved_as_png_bytes | 无文本板面保图片目标字节 | 给定无文本与预置图片目标（image/png）字节的假显示服务，当快照判定，则保全为图片快照（原字节） | 2026-12-28 |
-| a_board_with_nothing_preservable_declines_the_round | 无可保全内容弃轮 | 给定无文本且目标清单无图片目标的假显示服务，当快照判定，则交回空（快照保不住就不注入） | 2026-12-28 |
+| an_empty_board_is_preserved_as_empty | 空板按空板保全 | 给定无文本且无人占归属的假显示服务，当快照判定，则保全为空板快照（恢复轮清板，空板不再是兜底的放弃理由） | 2027-01-01 |
+| a_board_with_nothing_preservable_declines_the_round | 有主而无文本无图弃轮 | 给定无文本、他人占归属且目标清单无图片目标的假显示服务，当快照判定，则交回空（有主内容保全不了就不注入） | 2027-01-01 |
+| an_unqueryable_owner_is_not_assumed_empty | 属主判不出不冒充空板 | 给定图片目标缺席的读取结果，当属主查询分别交回缺席、在场与（图片在手时）不被咨询三种形态，则属主缺席与在场都交回空、图片在手时不问属主直接保全图片 | 2027-01-01 |
+| a_failed_image_read_declines_without_consulting_the_owner | 图片读失败不问属主 | 给定图片读取失败的结果与一问即恐慌的属主闭包，当保全判定，则交回空且属主闭包不被调用 | 2027-01-01 |
 | a_failed_text_read_declines_the_round | 文本读失败弃轮 | 给定内容缺席之外形态的板面读取失败，当快照判定，则交回空（板面状态不明不注入） | 2026-12-28 |
 | an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
 | an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
@@ -382,6 +388,8 @@
 | assembly_completes_the_handshake_and_resolves_the_selection_atoms | 内存流握手装配成功且原子对齐 | 给定套接字对内存双工流上的假显示服务，当装配选区宿主并以假服务预置含图片目标的目标清单做一次有图判定与一次归属累计读数，则判定为真且累计读数为零（握手、原子登记与窗口装配全部成立） | 2026-12-26 |
 | every_ownership_claim_advances_the_cumulative_count | 每次占归属恰计一条 | 给定装配好的选区宿主，当假显示服务同窗口连续两次占归属再放弃归属，则累计读数依次为二与三（同窗口重复占归属与放弃归属各计一条，对应实测记录 S8） | 2026-12-26 |
 | our_own_sentinel_claim_stays_ledger_neutral_and_lands_on_the_server | 自身占归属账目中性且到达服务器 | 给定装配好的选区宿主，当哨兵占归属，则累计读数不变且服务器收到宿主窗口占剪贴板归属的请求（账目口径：自身占归属不计数，协议面确实占上） | 2026-12-28 |
+| clipboard_held_is_true_only_while_the_sentinel_still_owns_the_board | 持板判定跟随现属主与哨兵在位 | 给定装配好的选区宿主，当先无占归属、哨兵占归属、他人占归属、再占归属后放弃归属，则持板判定依次为假、真、假、假（归属离开自己或板被放弃都不算持板） | 2027-01-01 |
+| clipboard_owner_present_follows_the_live_selection_owner | 有主判定跟随现属主 | 给定装配好的选区宿主，当无人占归属、他人占归属再放弃归属，则有主判定依次为假、真、假（空板与有主板的判据） | 2027-01-01 |
 | the_sentinel_answers_a_targets_request_with_the_text_targets | 哨兵应答目标清单 | 给定哨兵在位的选区宿主与注入的目标清单取用，当宿主消费事件，则请求者属性收到文本两目标的目标清单且应答通知带原属性 | 2026-12-28 |
 | the_sentinel_answers_text_requests_with_the_sentinel_bytes | 哨兵应答文本取用 | 给定哨兵在位的选区宿主与注入的文本目标取用，当宿主消费事件，则请求者属性收到哨兵字节 | 2026-12-28 |
 | unknown_targets_and_a_lost_ownership_refuse_without_writes | 未知目标与归属旁落拒答 | 给定哨兵在位时取未知目标、归属旁落后再取文本两步，当宿主消费事件，则两步都无属性写入且应答通知属性置空 | 2026-12-28 |

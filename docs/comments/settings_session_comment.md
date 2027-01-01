@@ -22,6 +22,7 @@
 - 2026-09-22 顺手把设置窗标题按当前界面语言写入（`WindowManager::show_settings(title)`）：标题是用户可见文案，不能留在 windows.rs 里写死中文。写在这里而不是“逐帧比对语言”的理由见 windows_comment.md。
 - 打开设置窗口的统一入口（托盘的 `OpenSettingsRequested` 与浮层失败卡的“打开设置”走同一条路）。窗口已可见时只聚焦；否则以当前快照开一个新编辑会话——未保存的草稿随旧会话一并作废。
 - 窗口标题按当前界面语言写入：窗内文案取自同一份快照语言，两者同语。
+- 2027-01-01 `show_settings` 改为 `&mut self`（记激活补发标志），这里的窗口借用随之取可变；补发机制见 windows_comment.md。
 
 ## GlossApp::save_settings（保存流程）
 

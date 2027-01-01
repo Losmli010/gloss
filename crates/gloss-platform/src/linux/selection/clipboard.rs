@@ -3,21 +3,27 @@
 //! 无障碍总线读不到选区时的兜底通道的绑定面：装配骨架与共享流程（平台中立
 //! 共享层）只经绑定束触板，本模块提供系统（Linux）的原语——写盘归因基线取
 //! 归属通知的累计数；快照保文本，板上无文本时保图片目标（image/png）的字
-//! 节，都取不到或超限放弃兜底（只保两种内容，富文本在兜底后丢失，记为行为
-//! 差异）；还原经跨平台兜底库（arboard）写回文本或图像，写盘数按单次写回恰
-//! 一次占归属自报；写入确认监视以归属通知累计数承载代数——注入前由本应用
-//! 占住剪贴板归属并放入哨兵（选区宿主应答哨兵取用，本应用自身的占归属不进
-//! 累计数），归属离开自己（他人占归属）即确认，读回等于哨兵占位串的轮次按
-//! 未复制处理（桌面剪贴板管理器一类外部组件会在注入窗口内对哨兵占归属即时
-//! 抢注）；注入复制快捷键走测试扩展（XTest）注入（x11 目录的注入底座），键
-//! 码按当前键表跨组解析，解析不出返回平台未支持——解析先于占归属与注入，
-//! 未支持的布局不触用户剪贴板与键盘。注入前置一步会话档闸门，Wayland 档
-//! 取材链路适配的注入限制落此（方案 5.5 与实测记录 S3）：X11 档所有窗口
-//! 都是 X11 窗口，直通不付活动窗口查询；Wayland 档先读活动窗口（x11 目录
-//! 的窗口管理提示查询），活动窗口缺席即焦点在原生 Wayland 窗口（属性取
-//! 零，实测记录 S3（d）），注入本就到不了目标，不注入直接返回平台未支持、
-//! 不占归属、不触用户键盘——这类应用既然能触发，主路多半读得到；档位外的
-//! 会话不注入。读取在平台事件线程上调用，收尾同线程。
+//! 节，板上无人占归属（空板）按空板保全、恢复轮清板（与另两个平台同界，
+//! 空板不再是兜底的放弃理由），其余取不到或超限放弃兜底（只保两种内容，
+//! 富文本在兜底后丢失，记为行为差异）；还原经跨平台兜底库（arboard）写回
+//! 文本或图像，写盘数按单次写回恰一次占归属自报；写入确认监视以归属通知
+//! 累计数承载代数——注入前由本应用占住剪贴板归属并放入哨兵（选区宿主应
+//! 答哨兵取用，本应用自身的占归属不进累计数），归属离开自己（他人占归
+//! 属）即确认，读回等于哨兵占位串的轮次按未复制处理（桌面剪贴板管理器一
+//! 类外部组件会在注入窗口内对哨兵占归属即时抢注）；注入复制快捷键走测试
+//! 扩展（XTest）注入（x11 目录的注入底座），键码按当前键表跨组解析，解析
+//! 不出返回平台未支持——解析先于占归属与注入，未支持的布局不触用户剪贴
+//! 板与键盘。注入前置一步会话档闸门，Wayland 档取材链路适配的注入限制落
+//! 此（方案 5.5 与实测记录 S3）：X11 档所有窗口都是 X11 窗口，直通不付活
+//! 动窗口查询；Wayland 档先读活动窗口（x11 目录的窗口管理提示查询），活动
+//! 窗口缺席即焦点在原生 Wayland 窗口（属性取零，实测记录 S3（d）），注入
+//! 本就到不了目标，不注入直接返回平台未支持、不占归属、不触用户键盘——这
+//! 类应用既然能触发，主路多半读得到；档位外的会话不注入。失败轮的收尾
+//! 有一处例外于共享流程的“一律不恢复”：注入未确认时归属仍在自己的哨兵，
+//! 板上的哨兵是本轮副产物，收尾照常按快照恢复（空板即清板）——否则用户
+//! 的剪贴板被哨兵顶替且永不还原，残留的哨兵还会让下一轮快照读取去等自家
+//! 不在位的应答（跨平台兜底库逐格式超时，一次读取可拖到二十余秒）。读取
+//! 在平台事件线程上调用，收尾同线程。
 //!
 //! 第一层测试不需要真机：快照与还原的保全与放弃判定用纯函数断言，快照的图
 //! 像半边经协议底座的内存流假显示服务预置；注入键序与确认监视的账目语义随
@@ -62,6 +68,7 @@ impl ClipboardFallbackReader {
                 restore: restore_and_log,
                 monitor: clipboard_change_count,
                 inject: inject_copy_key,
+                board_claimed: || x11::selection::shared_clipboard_held(),
             },
         );
         (decline_sentinel_readback(outcome), settle)
@@ -84,6 +91,7 @@ fn decline_sentinel_readback(outcome: Result<String, GlossError>) -> Result<Stri
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum SavedContent {
+    Empty,
     Text(String),
     Image(Vec<u8>),
 }
@@ -103,13 +111,39 @@ fn snapshot_decision(read_text: Result<String, arboard::Error>) -> Option<SavedC
 }
 
 fn preserved_image() -> Option<SavedContent> {
-    match x11::selection::shared_read_png() {
+    preserved_decision(x11::selection::shared_read_png(), || {
+        x11::selection::shared_clipboard_owner_present()
+    })
+}
+
+fn preserved_decision(
+    png: Result<Option<Vec<u8>>, GlossError>,
+    owner_present: impl FnOnce() -> Option<bool>,
+) -> Option<SavedContent> {
+    match png {
         Ok(Some(bytes)) => Some(SavedContent::Image(bytes)),
-        outcome => {
+        Ok(None) => match owner_present() {
+            Some(false) => Some(SavedContent::Empty),
+            Some(true) => {
+                debug!(
+                    thread = thread::EVENT,
+                    "non-text board content cannot be preserved, fallback declined"
+                );
+                None
+            }
+            None => {
+                debug!(
+                    thread = thread::EVENT,
+                    "clipboard owner unknown, fallback declined"
+                );
+                None
+            }
+        },
+        Err(err) => {
             debug!(
                 thread = thread::EVENT,
-                readable = outcome.is_ok(),
-                "non-text board content cannot be preserved, fallback declined"
+                error = %err,
+                "clipboard image read failed, fallback declined"
             );
             None
         }
@@ -162,6 +196,7 @@ fn gate_for(
 enum RestoreStage {
     #[default]
     Clipboard,
+    Clear,
     Set,
     Write,
 }
@@ -189,6 +224,10 @@ fn restore_once(saved: &SavedContent) -> RestoreOutcome<RestoreStage> {
         status: 0,
     };
     let failure = match saved {
+        SavedContent::Empty => Clipboard::new()
+            .map_err(|_| RestoreStage::Clipboard)
+            .and_then(|mut board| board.clear().map_err(|_| RestoreStage::Clear))
+            .err(),
         SavedContent::Text(text) => Clipboard::new()
             .and_then(|mut board| board.set_text(text.to_owned()))
             .err()
@@ -245,7 +284,7 @@ mod tests {
 
     use super::decline_sentinel_readback;
     use super::gate_for;
-    use super::{SENTINEL_TEXT, SavedContent, snapshot_decision};
+    use super::{SENTINEL_TEXT, SavedContent, preserved_decision, snapshot_decision};
     use crate::common::image::MAX_SELECTION_BYTES;
     use crate::linux::session::SessionProfile;
     use crate::linux::x11::selection::tests_harness::{encoded_png_2x2, install_connected_host};
@@ -291,13 +330,58 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_board_is_preserved_as_empty() {
+        let installed = install_connected_host();
+        assert_eq!(
+            snapshot_decision(Err(arboard::Error::ContentNotAvailable)),
+            Some(SavedContent::Empty),
+            "a board nobody owns is faithfully restorable by clearing, so the \
+             fallback proceeds instead of declining"
+        );
+        drop(installed);
+    }
+
+    #[test]
     fn a_board_with_nothing_preservable_declines_the_round() {
         let installed = install_connected_host();
+        installed.server.claim(0x0777);
         installed.server.stage_targets(&[0x0777]);
         assert_eq!(
             snapshot_decision(Err(arboard::Error::ContentNotAvailable)),
             None,
-            "a textless board without an image cannot be faithfully restored"
+            "a textless board with an owner but without an image cannot be \
+             faithfully restored"
+        );
+    }
+
+    #[test]
+    fn an_unqueryable_owner_is_not_assumed_empty() {
+        assert_eq!(
+            preserved_decision(Ok(None), || None),
+            None,
+            "when the owner cannot be queried the board is not presumed empty: \
+             restoring would clear content that was never preserved"
+        );
+        assert_eq!(
+            preserved_decision(Ok(None), || Some(true)),
+            None,
+            "an owner without text or image is not preservable"
+        );
+        assert_eq!(
+            preserved_decision(Ok(Some(vec![7, 7])), || None),
+            Some(SavedContent::Image(vec![7, 7])),
+            "a readable image is preserved without consulting the owner"
+        );
+    }
+
+    #[test]
+    fn a_failed_image_read_declines_without_consulting_the_owner() {
+        assert_eq!(
+            preserved_decision(Err(GlossError::ImageUnavailable), || {
+                panic!("the owner query must not run after a failed image read")
+            }),
+            None,
+            "an oversize or incremental image declines the round as before"
         );
     }
 

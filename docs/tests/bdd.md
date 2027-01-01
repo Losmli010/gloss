@@ -17,9 +17,9 @@
 | 集成测试 | 0 | 0 | 0 | 28 | 5 | 2 | 43 | 0 | 78 |
 | 性能测试 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | 快照测试 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 47 |
-| 单元测试 | 0 | 272 | 319 | 379 | 51 | 109 | 425 | 8 | 1563 |
+| 单元测试 | 0 | 272 | 327 | 379 | 51 | 109 | 425 | 8 | 1571 |
 
-登记文件行数：`bdd.md`（本文件） 852 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 609 行、[gloss-app.md](gloss-app.md) 719 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
+登记文件行数：`bdd.md`（本文件） 855 行、[gloss-core.md](gloss-core.md) 394 行、[gloss-platform.md](gloss-platform.md) 617 行、[gloss-app.md](gloss-app.md) 719 行、[gloss-llm.md](gloss-llm.md) 78 行、[gloss-eval.md](gloss-eval.md) 220 行、[gloss-plumb.md](gloss-plumb.md) 849 行、[gloss.md](gloss.md) 32 行。
 
 ## 人工测试
 
@@ -325,11 +325,12 @@
 1. 在系统（Linux）桌面会话运行应用（`cargo run` 即可；会话画像按 `XDG_SESSION_TYPE` 与 `DISPLAY` 判档），确认日志有应用菜单安装的信号行
 2. 确认托盘宿主出现 `Gloss` 图标；宿主缺席时日志有装配返回假的告警且应用照常运行，缺席态的退出路径核对改按“托盘宿主缺席的运行与退出”条
 3. 右键图标，确认菜单含“设置”与“退出 `Gloss`”两条词条（随系统语言）
-4. 点“设置”，确认设置窗打开
+4. 点“设置”，确认设置窗打开并带键盘焦点（可直接在接口密钥框输入）
 5. 再右键点“退出 `Gloss`”，确认进程退出、托盘图标消失
 6. `just logs` 无 `panic`
+7. 设置窗不露面时先排除环境：系统（GNOME）46 起的 X11 会话靠辅助进程 `mutter-x11-frames` 画服务端标题栏，它崩溃后窗口管理器（mutter）不重拉、所有带服务端装饰的新窗口（含 `xmessage`）都不露面（用 `xprop` 读该窗口的 `WM_STATE`，见图标态）；重新拉起该辅助进程或重登后再测
 
-- 更新时间：2026-12-30
+- 更新时间：2027-01-01
 
 ### repeat_launch_wakes_settings_on_linux
 
@@ -339,10 +340,10 @@
 
 1. 在有会话总线的桌面会话运行应用，确认日志有单实例角色解析为主实例的信号行
 2. 另开终端再启动一次同一可执行文件，确认第二进程很快退出（退出码零），其日志有副角色与“已有实例在跑、已请求彼端打开设置”两条信号行
-3. 确认主实例打开设置窗（主实例日志有设置窗打开的信号行）
+3. 确认主实例打开设置窗并带键盘焦点（主实例日志有设置窗打开的信号行；不露面时按托盘菜单条的排除步骤排除服务端装饰辅助进程）
 4. 无会话总线的环境按主实例处理（守卫视总线缺席为主实例），属预期降级
 
-- 更新时间：2026-12-27
+- 更新时间：2027-01-01
 
 ### desktop_shortcut_is_ensured_on_startup_on_linux
 
@@ -402,9 +403,11 @@
 4. 用 `xclip -o -selection clipboard` 读取剪贴板，确认回到第 1 步的预置文本（快照还原）
 5. （可选）预置一张图片进剪贴板后重复划词：确认浮层按文字弹出、收尾后图片仍在板（图片快照还原半边）
 6. （可选）富内容行为差异：在浏览器里选中带格式的富文本（含链接或加粗）按 `Ctrl+C`，用 `xclip -o -selection clipboard -t TARGETS` 确认板上多格式（如 `text/html`），再在该应用划词走兜底；收尾后用同一条命令确认板上只剩文本与图片目标、富格式半边丢失而文本内容仍在（快照只保文本与图像两种，富文本在兜底后丢失，方案 5.5 的行为差异）
-7. `just logs` 无 `panic`
+7. 空板：让剪贴板无人占归属（复制后关闭来源应用，或 `pkill xclip`；`xclip -o -selection clipboard` 报目标不可用），在该应用里拖选后松开，确认浮层照常弹出、收尾后 `xclip -o` 仍报目标不可用（空板按空板保全、恢复轮清板，不再因空板放弃兜底）
+8. 未确认轮不残留哨兵：预置已知文本后，在按 `Ctrl+C` 不产生写入的位置划词（主路读不到且无可复制选区，如桌面空白处拖选），确认本轮无浮层、`xclip -o -selection clipboard` 读回预置文本而不是哨兵占位串 `gloss-clipboard-sentinel`；紧接着再划一次词，确认本轮在一两秒内收口（`just logs` 没有连续的读剪贴板超时行）
+9. `just logs` 无 `panic`
 
-- 更新时间：2026-12-28
+- 更新时间：2027-01-01
 
 ### unresolvable_copy_keysym_layout_declines_on_linux
 
