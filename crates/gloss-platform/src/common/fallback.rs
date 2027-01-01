@@ -15,10 +15,11 @@
 //! 是本轮之外的新写入或注入副产物，都不是可覆盖的内容。未确认时重注入一
 //! 轮再等一个完整超时窗口。产物与收尾分离：恢复决策与写盘归因装在恢复收
 //! 尾结构里，调用方在取材产物上抛之后收口——恢复写盘不挡在弹窗链路上。
-//! 失败轮一律不恢复有一个绑定侧的例外入口：注入原语若在注入时本身就改写了
-//! 板面（先占归属放哨兵再注入），未确认时板上留下的是本轮副产物而非“未
-//! 变”，绑定侧经收尾结构的改判入口把这种失败轮按快照恢复，
-//! 改判只升不降——成功轮的现值守卫判定不被覆盖。
+//! 失败轮一律不恢复有一个绑定侧的例外：注入原语若在注入时本身就改写了板
+//! 面（先占归属放哨兵再注入），未确认时板上留下的是本轮副产物而非“未变”，
+//! 应按快照恢复。绑定束的板面占用判定（board_claimed）回答这一事实——只有先
+//! 占归属的平台会答真，其余平台恒假；装配骨架在失败轮据它改判收尾结构，改
+//! 判只升不降，成功轮的现值守卫判定不被覆盖。
 //! 写盘轮次经取材轮次闩锁向哨兵自报计数归因（见剪贴板监视共享模块的轮次
 //! 写入闩锁）。读取须在平台事件线程上调用，收尾同线程。
 //!
@@ -225,6 +226,7 @@ pub(crate) struct FallbackBindings<S, P, Sn, M, I> {
     pub(crate) restore: fn(&S) -> u64,
     pub(crate) monitor: M,
     pub(crate) inject: I,
+    pub(crate) board_claimed: fn() -> bool,
 }
 
 pub(crate) fn read_with_fallback<S, P, Sn, M, I>(
@@ -257,8 +259,9 @@ where
         restore,
         monitor,
         inject,
+        board_claimed,
     } = bindings;
-    read_with(
+    let (outcome, settle) = read_with(
         round,
         WRITE_CONFIRM_TIMEOUT,
         FallbackBoard {
@@ -269,7 +272,9 @@ where
             inject,
             read_text: move || clipboard.get_text(),
         },
-    )
+    );
+    let claimed = outcome.is_err() && board_claimed();
+    (outcome, settle.restore_if(claimed))
 }
 
 pub(crate) fn read_with<S, P, Sn, M, I, T>(

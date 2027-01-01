@@ -61,6 +61,7 @@ impl ClipboardFallbackReader {
                     }
                 },
                 inject: inject_copy_key,
+                board_claimed: || false,
             },
         )
     }

@@ -68,9 +68,9 @@ impl ClipboardFallbackReader {
                 restore: restore_and_log,
                 monitor: clipboard_change_count,
                 inject: inject_copy_key,
+                board_claimed: || x11::selection::shared_clipboard_held(),
             },
         );
-        let settle = settle.restore_if(outcome.is_err() && x11::selection::shared_clipboard_held());
         (decline_sentinel_readback(outcome), settle)
     }
 }
