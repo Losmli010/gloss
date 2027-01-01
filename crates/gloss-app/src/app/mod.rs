@@ -211,6 +211,9 @@ impl GlossApp {
         let Some(frame) = self.workspace.settings_frame.as_mut() else {
             return;
         };
+        if let Some(windows) = &mut self.workspace.windows {
+            windows.settle_settings_focus();
+        }
         let (repaint, action) =
             render_frame_with(frame, |ui| settings::draw(ui, state, &update_state, text));
         self.workspace.settings_repaint = repaint;

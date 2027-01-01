@@ -15,6 +15,10 @@
 //! 是本轮之外的新写入或注入副产物，都不是可覆盖的内容。未确认时重注入一
 //! 轮再等一个完整超时窗口。产物与收尾分离：恢复决策与写盘归因装在恢复收
 //! 尾结构里，调用方在取材产物上抛之后收口——恢复写盘不挡在弹窗链路上。
+//! 失败轮一律不恢复有一个绑定侧的例外入口：注入原语若在注入时本身就改写了
+//! 板面（先占归属放哨兵再注入），未确认时板上留下的是本轮副产物而非“未
+//! 变”，绑定侧经收尾结构的改判入口把这种失败轮按快照恢复，
+//! 改判只升不降——成功轮的现值守卫判定不被覆盖。
 //! 写盘轮次经取材轮次闩锁向哨兵自报计数归因（见剪贴板监视共享模块的轮次
 //! 写入闩锁）。读取须在平台事件线程上调用，收尾同线程。
 //!
@@ -191,6 +195,13 @@ impl<S> FallbackSettle<S> {
             pre: self.report.pre,
             ours: acquired + restored,
         });
+    }
+
+    pub(crate) fn restore_if(mut self, claimed: bool) -> Self {
+        if claimed {
+            self.restore = true;
+        }
+        self
     }
 
     #[cfg(test)]
@@ -425,7 +436,10 @@ mod tests {
 
     use super::super::clipboard_watch::{RoundWrites, WatchRoundFlag};
 
-    use super::{FallbackBoard, RestoreOutcome, read_with, restore_with_retry, wait_for_write};
+    use super::{
+        FallbackBoard, FallbackSettle, RestoreOutcome, read_with, restore_with_retry,
+        wait_for_write,
+    };
 
     #[derive(Debug, PartialEq)]
     struct Snapshot(&'static str);
@@ -992,6 +1006,84 @@ mod tests {
             "监视不可用按失败轮收口，不恢复"
         );
         assert_eq!(restore_log(), Vec::<&str>::new());
+    }
+
+    fn unconfirmed_round(
+        round: WatchRoundFlag,
+    ) -> (Result<String, GlossError>, FallbackSettle<Snapshot>) {
+        read_with(
+            round,
+            Duration::ZERO,
+            FallbackBoard {
+                pre_count: || 7,
+                snapshot: |_| Some(Snapshot("saved-content")),
+                restore: recorded_restore,
+                monitor: || Some(0),
+                inject: || Ok(()),
+                read_text: || Ok("on the board".to_owned()),
+            },
+        )
+    }
+
+    #[test]
+    fn an_unconfirmed_round_stays_unrestored_without_a_claim() {
+        let round = WatchRoundFlag::default();
+        let (outcome, settle) = unconfirmed_round(round.clone());
+        assert_eq!(outcome, Err(GlossError::SelectionUnavailable));
+        settle.finish();
+        assert_eq!(
+            restore_log(),
+            Vec::<&str>::new(),
+            "an unconfirmed round leaves the board alone by default"
+        );
+        assert_eq!(
+            round.peek(),
+            Some(RoundWrites { pre: 7, ours: 0 }),
+            "nothing of ours reached the board"
+        );
+    }
+
+    #[test]
+    fn a_claimed_board_promotes_the_unconfirmed_round_to_a_restore() {
+        let round = WatchRoundFlag::default();
+        let (outcome, settle) = unconfirmed_round(round.clone());
+        assert_eq!(outcome, Err(GlossError::SelectionUnavailable));
+        settle.restore_if(true).finish();
+        assert_eq!(
+            restore_log(),
+            vec!["saved-content"],
+            "the board still holds this round's claim: the snapshot goes back"
+        );
+        assert_eq!(
+            round.peek(),
+            Some(RoundWrites { pre: 7, ours: 1 }),
+            "the restoring write is attributed to this round"
+        );
+    }
+
+    #[test]
+    fn restore_if_never_downgrades_a_planned_restore() {
+        let round = WatchRoundFlag::default();
+        let (outcome, settle) = read_with(
+            round.clone(),
+            Duration::ZERO,
+            FallbackBoard {
+                pre_count: || 7,
+                snapshot: |_| Some(Snapshot("saved-content")),
+                restore: recorded_restore,
+                monitor: confirmed_monitor(),
+                inject: || Ok(()),
+                read_text: || Ok("copied".to_owned()),
+            },
+        );
+        assert_eq!(outcome, Ok("copied".to_owned()), "the copy is confirmed");
+        settle.restore_if(false).finish();
+        assert_eq!(
+            restore_log(),
+            vec!["saved-content"],
+            "a successful round still restores its snapshot after a declined \
+             promotion: the flag only ever rises"
+        );
     }
 
     #[test]

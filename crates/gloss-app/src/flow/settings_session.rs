@@ -16,13 +16,13 @@ impl GlossApp {
             .gloss_app_settings_title
             .as_str();
         if self.settings.is_some() {
-            if let Some(windows) = &self.workspace.windows {
+            if let Some(windows) = &mut self.workspace.windows {
                 windows.show_settings(title);
             }
             return;
         }
         self.settings = Some(crate::ui::settings::open(&self.env.config.snapshot()));
-        if let Some(windows) = &self.workspace.windows {
+        if let Some(windows) = &mut self.workspace.windows {
             windows.show_settings(title);
             windows.request_redraw_settings();
         }
