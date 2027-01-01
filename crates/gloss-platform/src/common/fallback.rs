@@ -28,10 +28,11 @@
 //! 系统（Windows）为剪贴板序列号差。复制写盘数与恢复写盘数都按真实计数增
 //! 量自报：复制写盘数在恢复开始前取监视读数与确认基线之差，覆盖注入引发
 //! 的全部写入（目标应用一次复制往往清板加多个风格各记一跳，其余格式的落
-//! 地可能晚于读回定稿）；恢复被跳过时改取读回定稿读数，板上的外来内容留
-//! 给哨兵放行。恢复写盘数按实际发生的写盘（系统（macOS）的清板数、系统
-//! （Windows）的序列号跳变数）自报，供计数归因对齐哨兵口径。时序与预算
-//! 常量随本模块单源。
+//! 地可能晚于读回定稿），成功轮与失败轮同规——失败轮漏计会让注入引发的
+//! 写入被哨兵判成外来复制，恢复回板的原图随之伪触发；恢复被跳过时改取读
+//! 回定稿读数，板上的外来内容留给哨兵放行。恢复写盘数按实际发生的写盘（系
+//! 统（macOS）的清板数、系统（Windows）的序列号跳变数）自报，供计数归因
+//! 对齐哨兵口径。时序与预算常量随本模块单源。
 
 use std::time::{Duration, Instant};
 
@@ -312,18 +313,10 @@ where
     let mut monitor = monitor;
     let (outcome, readback_jumps, baseline) =
         attempt(confirm_timeout, &mut read_text, &mut monitor, inject);
-    let report = if outcome.is_ok() {
-        RoundReport {
-            pre,
-            probe: probe_from(baseline, monitor),
-            readback_jumps,
-        }
-    } else {
-        RoundReport {
-            pre,
-            probe: None,
-            readback_jumps: 0,
-        }
+    let report = RoundReport {
+        pre,
+        probe: probe_from(baseline, monitor),
+        readback_jumps,
     };
     let restore = board_still_holds_our_read(&outcome, &mut read_text);
     (
@@ -435,16 +428,22 @@ fn wait_for_write(
 mod tests {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
     use std::time::{Duration, Instant};
 
     use gloss_core::model::GlossError;
 
-    use super::super::clipboard_watch::{RoundWrites, WatchRoundFlag};
+    use super::super::clipboard_watch::{ClipboardWatchSource, RoundWrites, WatchRoundFlag};
 
     use super::{
         FallbackBoard, FallbackSettle, RestoreOutcome, read_with, restore_with_retry,
         wait_for_write,
     };
+
+    fn t(seconds: u64) -> Instant {
+        Instant::now() + Duration::from_secs(seconds)
+    }
 
     #[derive(Debug, PartialEq)]
     struct Snapshot(&'static str);
@@ -504,6 +503,46 @@ mod tests {
         assert_eq!(outcome.stage, Stage::Fresh);
         assert_eq!(outcome.status, 0);
         assert_eq!(calls.get(), 1);
+    }
+
+    #[test]
+    fn a_failed_round_still_attributes_the_writes_its_injection_caused() {
+        let calls = Cell::new(0u32);
+        let monitor = move || {
+            calls.set(calls.get() + 1);
+            Some(if calls.get() >= 4 { 9 } else { 7 })
+        };
+        let mut watch = ClipboardWatchSource::arm(Arc::new(AtomicBool::new(true)), || Some(6));
+        let round = watch.round_flag();
+        let board = FallbackBoard {
+            pre_count: || 6,
+            snapshot: |_| Some(Snapshot("image")),
+            restore: recorded_restore,
+            monitor,
+            inject: || Ok(()),
+            read_text: || Err(arboard::Error::ContentNotAvailable),
+        };
+        let (_, settle) = read_with(round.clone(), Duration::ZERO, board);
+        let settle = settle.restore_if(true);
+        settle.finish();
+
+        assert_eq!(
+            round.peek(),
+            Some(RoundWrites { pre: 6, ours: 3 }),
+            "the injection-caused jumps (baseline 7 to finish 9) plus the \
+             restore write are all attributed on a failed round too"
+        );
+
+        let events = watch.poll_at(t(0), || Some(9), || true);
+        assert!(
+            events.is_empty(),
+            "the restored image must not fire as a foreign user copy"
+        );
+        let events = watch.poll_at(t(1), || Some(9), || true);
+        assert!(
+            events.is_empty(),
+            "the consumed round never refires on the same reading"
+        );
     }
 
     #[test]

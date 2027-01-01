@@ -6,7 +6,8 @@
 //! 属（兜底注入前的哨兵占归属）不进累计数——注入轮的写盘归因以“累计数是
 //! 他人归属变更”为口径，哨兵轮次闩锁据此对齐。有图判定读目标清单
 //! （TARGETS），取材直取图片目标（image/png）的字节，经共享归一化管
-//! 线解码。
+//! 线解码。每次计入的归属通知都记下通知自带的服务器毫秒时间戳作“最近变
+//! 化时刻”，与划词释放时刻同钟可比（哨兵的新鲜度门据此判先后）。
 //!
 //! 哨兵占归属：兜底注入前由本应用占住剪贴板归属并放入哨兵文本（注入复制
 //! 快捷键的确认基线，以“归属离开自己”为基线），哨兵在位期间本宿主应答取
@@ -84,6 +85,7 @@ pub(crate) struct SelectionHost {
     window: u32,
     atoms: Atoms,
     ownership_count: u64,
+    last_change_ms: Option<u32>,
     pending_notify: Option<SelectionNotifyEvent>,
     sentinel: Option<Vec<u8>>,
     broken: bool,
@@ -138,6 +140,7 @@ impl SelectionHost {
             window,
             atoms,
             ownership_count: 0,
+            last_change_ms: None,
             pending_notify: None,
             sentinel: None,
             broken: false,
@@ -186,7 +189,13 @@ impl SelectionHost {
             return;
         }
         self.ownership_count += 1;
+        self.last_change_ms = Some(event.timestamp);
         self.sentinel = None;
+    }
+
+    fn last_change_ms(&mut self) -> Option<u32> {
+        self.pump().ok()?;
+        self.last_change_ms
     }
 
     fn claim_with_sentinel(&mut self, text: &str) -> Result<(), GlossError> {
@@ -439,6 +448,12 @@ pub(crate) fn shared_ownership_count() -> Option<u64> {
         .flatten()
 }
 
+pub(crate) fn shared_last_change_ms() -> Option<u32> {
+    with_shared_host(|host| Ok(host.last_change_ms()))
+        .ok()
+        .flatten()
+}
+
 pub(crate) fn shared_claim_with_sentinel(text: &str) -> Result<(), GlossError> {
     with_shared_host(|host| host.claim_with_sentinel(text))
 }
@@ -594,6 +609,11 @@ pub(crate) mod tests_harness {
         }
 
         pub(crate) fn claim(&self, owner: u32) {
+            let timestamp = self.state.lock().unwrap().window;
+            self.claim_at(owner, timestamp);
+        }
+
+        pub(crate) fn claim_at(&self, owner: u32, timestamp: u32) {
             let (seq, window, selection) = {
                 let mut state = self.state.lock().unwrap();
                 state.owner_set = Some((owner, state.clipboard));
@@ -604,7 +624,7 @@ pub(crate) mod tests_harness {
             bytes.extend(window.to_ne_bytes());
             bytes.extend(owner.to_ne_bytes());
             bytes.extend(selection.to_ne_bytes());
-            bytes.extend(0u32.to_ne_bytes());
+            bytes.extend(timestamp.to_ne_bytes());
             bytes.extend(0u32.to_ne_bytes());
             bytes.extend([0u8; 8]);
             self.core.deliver(&bytes);
@@ -1046,6 +1066,30 @@ mod tests {
             host.ownership_count(),
             Some(3),
             "abandoning ownership counts too"
+        );
+    }
+
+    #[test]
+    fn the_last_counted_notify_stamps_its_server_timestamp() {
+        let (mut host, server) = connected_host();
+        assert_eq!(
+            host.last_change_ms(),
+            None,
+            "no ownership change means no change clock yet"
+        );
+        server.claim_at(0x1111, 700);
+        assert_eq!(host.last_change_ms(), Some(700));
+        server.claim_at(0x2222, 900);
+        assert_eq!(
+            host.last_change_ms(),
+            Some(900),
+            "the newest counted notify carries the change clock"
+        );
+        server.claim(0x3333);
+        assert_eq!(
+            host.last_change_ms(),
+            Some(server.host_window()),
+            "the default claim stamps the harness default, not a stale one"
         );
     }
 

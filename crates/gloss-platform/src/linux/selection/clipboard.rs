@@ -18,7 +18,13 @@
 //! 动窗口查询；Wayland 档先读活动窗口（x11 目录的窗口管理提示查询），活动
 //! 窗口缺席即焦点在原生 Wayland 窗口（属性取零，实测记录 S3（d）），注入
 //! 本就到不了目标，不注入直接返回平台未支持、不占归属、不触用户键盘——这
-//! 类应用既然能触发，主路多半读得到；档位外的会话不注入。失败轮的收尾
+//! 类应用既然能触发，主路多半读得到；档位外的会话不注入。会话档闸门之后
+//! 还有一道前台闸门：注入把复制键序送进焦点窗口，终类应用把它当中断
+//! 信号（SIGINT）而非复制，误注入会打断前台正在跑的命令并在命令行留下
+//! 中断回显（^C）；焦点窗口的进程名（活动窗口进程号读进程表）命中终类名单即先行
+//! 拒绝（平台未支持，不占归属、不触键盘），名单外与解析不出（无进程号、
+//! 进程退场）照常注入——读不到事实不升级成拦截。名单是常见终类进程名的
+//! 保守集合，匹配不区分拉丁字母大小写，终类之外的应用不受影响。失败轮的收尾
 //! 有一处例外于共享流程的“一律不恢复”：注入未确认时归属仍在自己的哨兵，
 //! 板上的哨兵是本轮副产物，收尾照常按快照恢复（空板即清板）——否则用户
 //! 的剪贴板被哨兵顶替且永不还原，残留的哨兵还会让下一轮快照读取去等自家
@@ -34,7 +40,7 @@ use arboard::Clipboard;
 use arboard::ImageData;
 use std::io::Cursor;
 
-use gloss_core::log::{debug, error, thread};
+use gloss_core::log::{debug, error, info, thread};
 use gloss_core::model::GlossError;
 use x11rb::rust_connection::RustConnection;
 
@@ -44,6 +50,7 @@ use crate::common::fallback::{
     read_with_fallback, restore_with_retry,
 };
 use crate::common::image::MAX_PIXELS;
+use crate::linux::scene;
 use crate::linux::session::{SessionProfile, profile};
 use crate::linux::x11;
 
@@ -157,8 +164,8 @@ fn inject_copy_key() -> Result<(), GlossError> {
         Err(err @ GlossError::PlatformUnsupported) => {
             debug!(
                 thread = thread::EVENT,
-                "fallback injection unsupported: focus outside X11 or copy keysym \
-                 missing on the current keymap"
+                "fallback injection unsupported: focus outside X11, a terminal \
+                 front app, or copy keysym missing on the current keymap"
             );
             Err(err)
         }
@@ -174,10 +181,20 @@ fn inject_copy_key() -> Result<(), GlossError> {
 }
 
 fn injection_gate(connection: &RustConnection) -> Result<(), GlossError> {
-    gate_for(profile(), x11::active_window(connection))
+    let front = front_process(connection);
+    gate_for(profile(), x11::active_window(connection), front.as_deref())
 }
 
 fn gate_for(
+    session: &SessionProfile,
+    active_window: Result<Option<u32>, GlossError>,
+    front: Option<&str>,
+) -> Result<(), GlossError> {
+    session_gate(session, active_window)?;
+    terminal_gate(front)
+}
+
+fn session_gate(
     session: &SessionProfile,
     active_window: Result<Option<u32>, GlossError>,
 ) -> Result<(), GlossError> {
@@ -190,6 +207,52 @@ fn gate_for(
         },
         SessionProfile::Unsupported => Err(GlossError::PlatformUnsupported),
     }
+}
+
+fn terminal_gate(front: Option<&str>) -> Result<(), GlossError> {
+    let Some(name) = front else {
+        return Ok(());
+    };
+    if TERMINAL_PROCESSES.contains(&name.to_ascii_lowercase().as_str()) {
+        info!(
+            thread = thread::EVENT,
+            front = name,
+            "copy injection skipped: the front app is a terminal, Ctrl+C would \
+             signal it instead of copying"
+        );
+        return Err(GlossError::PlatformUnsupported);
+    }
+    Ok(())
+}
+
+const TERMINAL_PROCESSES: [&str; 19] = [
+    "alacritty",
+    "foot",
+    "gnome-terminal",
+    "gnome-terminal-server",
+    "kgx",
+    "kitty",
+    "konsole",
+    "lxterminal",
+    "mate-terminal",
+    "ptyxis",
+    "qterminal",
+    "st",
+    "terminator",
+    "tilix",
+    "urxvt",
+    "wezterm",
+    "xfce4-terminal",
+    "xterm",
+    "yakuake",
+];
+
+fn front_process(connection: &RustConnection) -> Option<String> {
+    let pid = x11::active_window_process_id(connection).ok()??;
+    let image = scene::process_image(pid)?;
+    let image_path = image.to_string_lossy();
+    let (_, stem) = scene::image_name(&image_path)?;
+    Some(stem.to_owned())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -419,12 +482,12 @@ mod tests {
     #[test]
     fn the_x11_tier_injects_without_paying_the_active_window_query() {
         assert_eq!(
-            gate_for(&SessionProfile::X11, Ok(Some(0x2a))),
+            gate_for(&SessionProfile::X11, Ok(Some(0x2a)), None),
             Ok(()),
             "an active X11 window injects as before"
         );
         assert_eq!(
-            gate_for(&SessionProfile::X11, Ok(None)),
+            gate_for(&SessionProfile::X11, Ok(None), None),
             Ok(()),
             "every window in the X11 tier is an X11 window, so an absent \
              active-window answer needs no gate"
@@ -432,7 +495,8 @@ mod tests {
         assert_eq!(
             gate_for(
                 &SessionProfile::X11,
-                Err(GlossError::Config("x11: down".into()))
+                Err(GlossError::Config("x11: down".into())),
+                None
             ),
             Ok(()),
             "the tier never consults the query, so a failed query cannot block it"
@@ -442,12 +506,12 @@ mod tests {
     #[test]
     fn the_wayland_tier_injects_only_over_an_active_x11_window() {
         assert_eq!(
-            gate_for(&SessionProfile::Wayland, Ok(Some(0x2a))),
+            gate_for(&SessionProfile::Wayland, Ok(Some(0x2a)), None),
             Ok(()),
             "focus on an X11 (XWayland) window keeps the fallback injectable"
         );
         assert_eq!(
-            gate_for(&SessionProfile::Wayland, Ok(None)),
+            gate_for(&SessionProfile::Wayland, Ok(None), None),
             Err(GlossError::PlatformUnsupported),
             "a native wayland window holding focus zeroes the active window \
              (S3(d)): injection never reaches it, decline without injecting"
@@ -458,7 +522,7 @@ mod tests {
     fn an_unresolvable_active_window_surfaces_the_query_failure() {
         let err = GlossError::Config("x11: down".into());
         assert_eq!(
-            gate_for(&SessionProfile::Wayland, Err(err.clone())),
+            gate_for(&SessionProfile::Wayland, Err(err.clone()), None),
             Err(err),
             "an undecidable focus propagates the query failure instead of \
              pretending the window is native"
@@ -468,9 +532,60 @@ mod tests {
     #[test]
     fn the_unsupported_tier_declines_the_injection() {
         assert_eq!(
-            gate_for(&SessionProfile::Unsupported, Ok(Some(0x2a))),
+            gate_for(&SessionProfile::Unsupported, Ok(Some(0x2a)), None),
             Err(GlossError::PlatformUnsupported),
             "outside both tiers there is no injection to gate"
+        );
+    }
+
+    #[test]
+    fn a_terminal_front_app_declines_the_injection_before_any_keyboard() {
+        assert_eq!(
+            gate_for(
+                &SessionProfile::X11,
+                Ok(Some(0x2a)),
+                Some("gnome-terminal-server")
+            ),
+            Err(GlossError::PlatformUnsupported),
+            "Ctrl+C in a terminal signals the foreground command instead of \
+             copying, so the injection declines"
+        );
+        assert_eq!(
+            gate_for(&SessionProfile::X11, Ok(Some(0x2a)), Some("XTERM")),
+            Err(GlossError::PlatformUnsupported),
+            "the terminal list matches ASCII case-insensitively"
+        );
+        assert_eq!(
+            gate_for(&SessionProfile::Wayland, Ok(Some(0x2a)), Some("konsole")),
+            Err(GlossError::PlatformUnsupported),
+            "the terminal gate rides on top of the session gate for both tiers"
+        );
+    }
+
+    #[test]
+    fn a_non_terminal_front_app_keeps_the_injection() {
+        assert_eq!(
+            gate_for(&SessionProfile::X11, Ok(Some(0x2a)), Some("firefox")),
+            Ok(()),
+            "apps that treat Ctrl+C as copy keep the fallback"
+        );
+        assert_eq!(
+            gate_for(
+                &SessionProfile::X11,
+                Ok(Some(0x2a)),
+                Some("terminal-emulator")
+            ),
+            Ok(()),
+            "a name outside the conservative list is not presumed a terminal"
+        );
+    }
+
+    #[test]
+    fn an_unresolvable_front_app_does_not_block_the_injection() {
+        assert_eq!(
+            gate_for(&SessionProfile::X11, Ok(Some(0x2a)), None),
+            Ok(()),
+            "a missing process name is not upgraded into a block"
         );
     }
 }

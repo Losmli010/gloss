@@ -15,11 +15,15 @@
 //! 无停止接口，监听线程随进程退出消亡；运行中失效经标志异步置位，启动
 //! 失败不经标志表达。本模块零目标条件编译、零外部函数接口（FFI）、零
 //! 不安全块。
+//!
+//! 判定达标的拖选释放把事件时间（毫秒）记进本模块的最近拖选时刻槽：同一
+//! 平台事件时钟的消费者（如剪贴板哨兵的新鲜度门）据此判断别的系统事件是
+//! 发生在最近一次划词之前还是之后。槽只记时间不做判定，跨时钟不可比。
 
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -34,6 +38,27 @@ const DRAG_THRESHOLD: f64 = 12.0;
 const MIN_PRESS: Duration = Duration::from_millis(150);
 
 const QUEUE_CAPACITY: usize = 256;
+
+static LAST_DRAG_RELEASE_MS: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn last_drag_release_ms() -> Option<u64> {
+    match LAST_DRAG_RELEASE_MS.load(Ordering::Relaxed) {
+        0 => None,
+        ms => Some(ms),
+    }
+}
+
+fn record_drag_release(time: Duration) {
+    LAST_DRAG_RELEASE_MS.store(
+        u64::try_from(time.as_millis()).unwrap_or(0),
+        Ordering::Relaxed,
+    );
+}
+
+#[cfg(test)]
+pub(crate) fn set_last_drag_release_ms_for_test(ms: u64) {
+    LAST_DRAG_RELEASE_MS.store(ms, Ordering::Relaxed);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ButtonEvent {
@@ -53,6 +78,7 @@ pub type Sink = Box<dyn Fn(ButtonEvent)>;
 #[derive(Default)]
 struct GestureDetector {
     press: Option<Press>,
+    qualified_release: Option<Duration>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,6 +94,9 @@ impl GestureDetector {
             if let Some(pos) = self.feed(event) {
                 fired.push(pos);
             }
+        }
+        if let Some(time) = self.qualified_release.take() {
+            record_drag_release(time);
         }
         fired
     }
@@ -86,8 +115,12 @@ impl GestureDetector {
                 let dx = event.pos.0 - start.pos.0;
                 let dy = event.pos.1 - start.pos.1;
                 let held = event.time.saturating_sub(start.time);
-                (held >= MIN_PRESS && dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD)
-                    .then_some(event.pos)
+                let qualified =
+                    held >= MIN_PRESS && dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD;
+                if qualified {
+                    self.qualified_release = Some(event.time);
+                }
+                qualified.then_some(event.pos)
             }
             (LeftButton::Released, None) => None,
         }
@@ -214,6 +247,9 @@ fn tap_loop<P, C, R, H, E>(
 }
 
 #[cfg(test)]
+pub(crate) static SLOT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crossbeam_channel::unbounded;
@@ -279,6 +315,42 @@ mod tests {
             None,
             "a 10ms flick with ample displacement must not fire"
         );
+    }
+
+    #[test]
+    fn a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        let (tx, rx) = unbounded();
+        let mut source = MouseSource {
+            events: rx,
+            detector: GestureDetector::default(),
+        };
+
+        tx.send(pressed((10.0, 10.0), secs(1))).unwrap();
+        tx.send(released(
+            (140.0, 30.0),
+            secs(1) + Duration::from_millis(400),
+        ))
+        .unwrap();
+        assert_eq!(source.poll().len(), 1);
+        assert_eq!(
+            last_drag_release_ms(),
+            Some(1400),
+            "the qualifying release time lands in the slot in milliseconds"
+        );
+
+        tx.send(pressed((10.0, 10.0), secs(2))).unwrap();
+        tx.send(released((10.0, 10.0), secs(2) + Duration::from_millis(400)))
+            .unwrap();
+        assert!(source.poll().is_empty(), "a plain click is not a gesture");
+        assert_eq!(
+            last_drag_release_ms(),
+            Some(1400),
+            "a click must not move the last-drag clock slot"
+        );
+
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
     }
 
     #[test]

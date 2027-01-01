@@ -11,11 +11,19 @@
 //! 本应用写入吞掉、外来写入触发是防误触发的核心不变量——超出本轮自报写盘
 //! 数的变化是轮次内外来写入（用户的真实复制），照常触发；其余（注入复制与
 //! 恢复写回等本应用副产物）吞掉并重记基线。
+//!
+//! 新鲜度门：平台侧可注入“此刻的图片复制是否早于最近一次划词”的判定闭包，
+//! 为真时观察静默吞掉并重记基线。系统事件与取材命令在同一平台事件线程顺
+//! 序到达，划词命令执行期间落下的图片复制会晚于划词产物才被轮询看到；不
+//! 设此门，迟到的图片观察以更新的代数顶掉刚出的划词浮层，浮层不再“随模
+//! 式正确”。判定随平台时钟语义，共享层不比大小。
 
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+
+use gloss_core::log::{info, thread};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -116,11 +124,22 @@ impl ClipboardWatchSource {
         self.round.clone()
     }
 
+    #[cfg(test)]
     pub(crate) fn poll_at(
+        &mut self,
+        now: Instant,
+        count: impl FnMut() -> Option<u64>,
+        has_image: impl FnOnce() -> bool,
+    ) -> Vec<PasteboardImageObserved> {
+        self.poll_at_with_freshness(now, count, has_image, || false)
+    }
+
+    pub(crate) fn poll_at_with_freshness(
         &mut self,
         now: Instant,
         mut count: impl FnMut() -> Option<u64>,
         has_image: impl FnOnce() -> bool,
+        image_predates_last_drag: impl FnOnce() -> bool,
     ) -> Vec<PasteboardImageObserved> {
         if let Some(writes) = self.round.take() {
             let Some(current) = count() else {
@@ -154,6 +173,13 @@ impl ClipboardWatchSource {
         }
         self.seen = Some(current);
         if !has_image() {
+            return Vec::new();
+        }
+        if image_predates_last_drag() {
+            info!(
+                thread = thread::EVENT,
+                "clipboard image copy predates the last selection gesture, trigger suppressed"
+            );
             return Vec::new();
         }
         self.observer.record(current);
@@ -320,6 +346,31 @@ mod tests {
             vec![PasteboardImageObserved],
             "a user copy inside the round is not swallowed"
         );
+        assert!(watch.observer.matches(8), "the observed count is recorded");
+    }
+
+    #[test]
+    fn a_stale_image_copy_is_suppressed_and_rebaselined_without_a_refire() {
+        let mut watch = source(true, 7);
+        let events = watch.poll_at_with_freshness(t(0), || Some(8), || true, || true);
+        assert!(
+            events.is_empty(),
+            "a copy older than the last selection gesture is not an observation"
+        );
+        assert_eq!(
+            watch.seen,
+            Some(8),
+            "the suppressed change must be consumed so it never refires"
+        );
+        let events = watch.poll_at_with_freshness(t(1), || Some(8), || true, || false);
+        assert!(events.is_empty(), "no observation without a further change");
+    }
+
+    #[test]
+    fn a_fresh_image_copy_fires_when_the_freshness_gate_stays_open() {
+        let mut watch = source(true, 7);
+        let events = watch.poll_at_with_freshness(t(0), || Some(8), || true, || false);
+        assert_eq!(events, vec![PasteboardImageObserved]);
         assert!(watch.observer.matches(8), "the observed count is recorded");
     }
 

@@ -33,6 +33,10 @@ pub(crate) fn clipboard_change_count() -> Option<u64> {
     selection::shared_ownership_count()
 }
 
+pub(crate) fn clipboard_last_change_ms() -> Option<u32> {
+    selection::shared_last_change_ms()
+}
+
 pub(crate) fn clipboard_has_image() -> bool {
     selection::shared_has_image()
 }

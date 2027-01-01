@@ -29,10 +29,11 @@ impl ClipboardWatchSource {
 
 impl ClipboardWatcher for ClipboardWatchSource {
     fn poll(&mut self) -> Vec<ClipboardImageObserved> {
-        self.poll_at(
+        self.poll_at_with_freshness(
             Instant::now(),
             pasteboard_change_count,
             pasteboard_has_image,
+            || false,
         )
         .into_iter()
         .map(|_| ClipboardImageObserved)
