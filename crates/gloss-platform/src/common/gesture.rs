@@ -484,6 +484,8 @@ mod tests {
 
     #[test]
     fn poll_drains_channel_through_state_machine() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
         let (tx, rx) = unbounded::<ButtonEvent>();
         let mut detector = GestureDetector::default();
         tx.send(pressed((0.0, 0.0), secs(1))).unwrap();
@@ -491,6 +493,7 @@ mod tests {
             .unwrap();
         assert_eq!(detector.poll(&rx), vec![(100.0, 0.0)]);
         assert!(detector.poll(&rx).is_empty(), "drained queue stays empty");
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
     }
 
     #[test]
@@ -508,6 +511,8 @@ mod tests {
 
     #[test]
     fn events_beyond_the_queue_capacity_are_dropped_without_blocking() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
         let gestures = QUEUE_CAPACITY / 2;
         let (source, _degraded) = MouseSource::spawn_listening(
             move |sink: Sink| -> Result<(), ()> {
@@ -529,6 +534,7 @@ mod tests {
             gestures,
             "capacity holds whole gesture pairs; the overflowing pair is dropped"
         );
+        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
         assert!(source.poll().is_empty(), "the overflow stays dropped");
     }
 }

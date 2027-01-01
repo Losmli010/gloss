@@ -335,7 +335,7 @@
 | an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
 | an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
 | a_sentinel_readback_declines_the_round | 读回哨兵占位串按未复制拒轮 | 给定读回等于哨兵占位串、读回真实选区与失败轮三种结果，当读回防线判定，则占位串轮上抛读取不可用（外部组件抢注边界）、其余原样通过 | 2026-12-28 |
-| the_x11_tier_injects_without_paying_the_active_window_query | X11 档直通注入不付活动窗口查询 | 给定会话档判 X11 档与活动窗口在场、缺席与查询失败三种查询结果，当注入档位闸门判定，则一律放行且查询结果不参与判定（X11 档所有窗口都是 X11 窗口） | 2026-12-30 |
+| the_x11_tier_gate_never_consults_the_active_window_answer | X11 档档位闸门不消费活动窗口答复 | 给定会话档判 X11 档与活动窗口在场、缺席与查询失败三种查询结果，当注入档位闸门判定，则一律放行且查询结果不参与判定（X11 档所有窗口都是 X11 窗口） | 2026-12-30 |
 | the_wayland_tier_injects_only_over_an_active_x11_window | Wayland 档只对活动 X11 窗口注入 | 给定会话档判 Wayland 档与活动窗口在场与缺席两种查询结果，当注入档位闸门判定，则在场放行、缺席上抛平台未支持——原生 Wayland 窗口持焦点时活动窗口属性取零（实测记录 S3（d）），注入到不了目标就不注入 | 2026-12-30 |
 | an_unresolvable_active_window_surfaces_the_query_failure | 活动窗口查询失败原样上抛 | 给定会话档判 Wayland 档与查询失败的查询结果，当注入档位闸门判定，则原样上抛查询失败（焦点判不了不冒充原生窗口） | 2026-12-30 |
 | the_unsupported_tier_declines_the_injection | 档位外不注入 | 给定会话档判不支持的档位，当注入档位闸门判定，则上抛平台未支持 | 2026-12-30 |

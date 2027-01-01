@@ -19,7 +19,8 @@
 //! 窗口缺席即焦点在原生 Wayland 窗口（属性取零，实测记录 S3（d）），注入
 //! 本就到不了目标，不注入直接返回平台未支持、不占归属、不触用户键盘——这
 //! 类应用既然能触发，主路多半读得到；档位外的会话不注入。会话档闸门之后
-//! 还有一道前台闸门：注入把复制键序送进焦点窗口，终类应用把它当中断
+//! 还有一道前台闸门（X11 档照付活动窗口与进程表查询，档位闸门本身不再免
+//! 查询）：注入把复制键序送进焦点窗口，终类应用把它当中断
 //! 信号（SIGINT）而非复制，误注入会打断前台正在跑的命令并在命令行留下
 //! 中断回显（^C）；焦点窗口的进程名（活动窗口进程号读进程表）命中终类名单即先行
 //! 拒绝（平台未支持，不占归属、不触键盘），名单外与解析不出（无进程号、
@@ -181,8 +182,12 @@ fn inject_copy_key() -> Result<(), GlossError> {
 }
 
 fn injection_gate(connection: &RustConnection) -> Result<(), GlossError> {
-    let front = front_process(connection);
-    gate_for(profile(), x11::active_window(connection), front.as_deref())
+    let window = x11::active_window(connection);
+    let front = match &window {
+        Ok(Some(window)) => front_process(connection, *window),
+        _ => None,
+    };
+    gate_for(profile(), window, front.as_deref())
 }
 
 fn gate_for(
@@ -241,14 +246,14 @@ const TERMINAL_PROCESSES: [&str; 19] = [
     "terminator",
     "tilix",
     "urxvt",
-    "wezterm",
+    "wezterm-gui",
     "xfce4-terminal",
     "xterm",
     "yakuake",
 ];
 
-fn front_process(connection: &RustConnection) -> Option<String> {
-    let pid = x11::active_window_process_id(connection).ok()??;
+fn front_process(connection: &RustConnection, window: u32) -> Option<String> {
+    let pid = x11::window_process_id(connection, window).ok()??;
     let image = scene::process_image(pid)?;
     let image_path = image.to_string_lossy();
     let (_, stem) = scene::image_name(&image_path)?;
@@ -480,7 +485,7 @@ mod tests {
     }
 
     #[test]
-    fn the_x11_tier_injects_without_paying_the_active_window_query() {
+    fn the_x11_tier_gate_never_consults_the_active_window_answer() {
         assert_eq!(
             gate_for(&SessionProfile::X11, Ok(Some(0x2a)), None),
             Ok(()),

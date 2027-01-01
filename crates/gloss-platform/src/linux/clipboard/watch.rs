@@ -115,6 +115,7 @@ mod tests {
     #[test]
     fn without_a_drag_record_or_a_change_clock_the_gate_stays_open() {
         let _guard = SLOT_LOCK.lock().unwrap();
+        set_last_drag_release_ms_for_test(0);
         let installed = install_connected_host();
         installed
             .server
