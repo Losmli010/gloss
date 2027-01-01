@@ -156,7 +156,7 @@ mod tests {
 
     use super::super::fake_server;
     use super::*;
-    use crate::common::gesture::MouseSource;
+    use crate::common::gesture::{MouseSource, SLOT_LOCK, set_last_drag_release_ms_for_test};
 
     const INPUT_MAJOR_OPCODE: u8 = 131;
     const INPUT_FIRST_EVENT: u8 = 85;
@@ -399,6 +399,8 @@ mod tests {
 
     #[test]
     fn an_injected_drag_release_yields_the_selection_gesture() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        set_last_drag_release_ms_for_test(0);
         let (stream, server) = FakeServer::spawn(true);
         let (source, degraded) = spawn_source(stream);
         let mut source = source.expect("the subscription must resolve");
@@ -419,6 +421,7 @@ mod tests {
             "the release position (queried from the pointer) is the gesture anchor"
         );
         assert!(source.poll().is_empty(), "drained gestures stay drained");
+        set_last_drag_release_ms_for_test(0);
     }
 
     #[test]

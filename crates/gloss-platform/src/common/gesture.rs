@@ -335,7 +335,7 @@ mod tests {
     #[test]
     fn a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not() {
         let _guard = SLOT_LOCK.lock().unwrap();
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
         let (tx, rx) = unbounded();
         let mut source = MouseSource {
             events: rx,
@@ -365,13 +365,13 @@ mod tests {
             "a click must not move the last-drag clock slot"
         );
 
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
     }
 
     #[test]
     fn the_freshness_predicate_compares_same_clock_timestamps_with_wrap() {
         let _guard = SLOT_LOCK.lock().unwrap();
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
         assert!(
             !clipboard_image_predates_last_drag(Some(400)),
             "no drag record means no gate"
@@ -398,7 +398,7 @@ mod tests {
             clipboard_image_predates_last_drag(Some(u32::MAX - 10)),
             "the comparison wraps with the platform clock"
         );
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
     }
 
     #[test]
@@ -485,7 +485,7 @@ mod tests {
     #[test]
     fn poll_drains_channel_through_state_machine() {
         let _guard = SLOT_LOCK.lock().unwrap();
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
         let (tx, rx) = unbounded::<ButtonEvent>();
         let mut detector = GestureDetector::default();
         tx.send(pressed((0.0, 0.0), secs(1))).unwrap();
@@ -493,7 +493,7 @@ mod tests {
             .unwrap();
         assert_eq!(detector.poll(&rx), vec![(100.0, 0.0)]);
         assert!(detector.poll(&rx).is_empty(), "drained queue stays empty");
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
     }
 
     #[test]
@@ -512,7 +512,7 @@ mod tests {
     #[test]
     fn events_beyond_the_queue_capacity_are_dropped_without_blocking() {
         let _guard = SLOT_LOCK.lock().unwrap();
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
         let gestures = QUEUE_CAPACITY / 2;
         let (source, _degraded) = MouseSource::spawn_listening(
             move |sink: Sink| -> Result<(), ()> {
@@ -534,7 +534,7 @@ mod tests {
             gestures,
             "capacity holds whole gesture pairs; the overflowing pair is dropped"
         );
-        LAST_DRAG_RELEASE_MS.store(0, Ordering::Relaxed);
+        set_last_drag_release_ms_for_test(0);
         assert!(source.poll().is_empty(), "the overflow stays dropped");
     }
 }
