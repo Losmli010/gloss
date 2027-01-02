@@ -163,7 +163,7 @@ pub(super) enum SealTint {
 pub(super) fn seal(ui: &mut egui::Ui, text: &'static Text, label: &'static str, tint: SealTint) {
     let colors = palette(ui);
     let (fg, fill, line) = match tint {
-        SealTint::Ink => (colors.paper, ui.visuals().strong_text_color(), Stroke::NONE),
+        SealTint::Ink => (colors.on_ink, colors.ink, Stroke::NONE),
         SealTint::Zhu => (colors.paper, colors.seal, Stroke::NONE),
         SealTint::Wei => {
             let dim = ui.visuals().weak_text_color();

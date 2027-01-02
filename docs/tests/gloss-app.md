@@ -584,6 +584,12 @@
 | arrow_keys_yield_to_the_focused_text_input | 输入框持焦时方向键归光标 | 给定视口溢出的设置窗，当点端点输入框持焦后按下方向键，则“更新”分区纹丝不动（`egui` 文本编辑不消费按键事件，守卫缺席即双触发滚动） | 2026-11-03 |
 | arrow_keys_yield_to_the_open_combo | 下拉展开时方向键归弹层 | 给定视口溢出的设置窗，当把目标语言下拉滚入视野点开并按下方向键，则弹层背后的“更新”分区纹丝不动（守卫取 `Popup::is_any_open`，`Context` 侧查询恒不命中） | 2026-11-03 |
 
+### `crates/gloss-app/src/ui/style/palette.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| ink_and_on_ink_meet_small_text_contrast_in_both_palettes | 经印字底对比达小字下限 | 给定明暗两份调色板，当按网页内容无障碍指南（WCAG）相对亮度算 `ink`/`on_ink` 对比度，则两态都不低于 4.5，即 12 像素印文的小字下限；深色无快照基线，本条是深色可读性的唯一门禁 | 2027-01-02 |
+
 ### `crates/gloss-app/src/ui/style/tokens.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
