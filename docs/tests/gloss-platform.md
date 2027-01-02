@@ -425,6 +425,7 @@
 | a_primary_claim_stamps_its_own_clock_without_touching_the_clipboard_ledger | 主选区占归属只记自己的变化时刻 | 给定装配好的选区宿主，当假显示服务以时间戳 320 占主选区归属、再占剪贴板归属，则主选区变化时刻为 320 且剪贴板累计数依次为零与一、剪贴板变化时刻不受主选区影响 | 2027-01-02 |
 | a_primary_utf8_reply_returns_the_text | 主选区直读取回预置文本 | 给定假显示服务预置主选区文本目标的字节，当按共享读等待预算直读一次，则返回预置文本 | 2027-01-02 |
 | a_primary_reply_beyond_the_direct_shape_or_not_utf8_delivers_nothing | 超直传形态或编码无效的主选区应答判交付不出 | 给定假显示服务预置截断属性、其余类型应答、无效字节、空文本与拒绝应答五种形态，当各直读一次，则一律交付不出 | 2027-01-02 |
+| a_late_reply_from_the_other_selection_is_not_claimed_by_the_next_read | 迟到的跨选区应答不被下一次转换错认 | 给定假显示服务先投递带本宿主属性原子但选区原子为主选区之外的迟到应答、再预置主选区文本，当直读一次，则错配应答被丢弃、真实应答照常认领返回文本 | 2027-01-02 |
 
 ### `crates/gloss-platform/src/linux/x11/selection/transfer.rs`
 

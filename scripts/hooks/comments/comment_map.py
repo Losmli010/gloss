@@ -120,6 +120,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 家族前缀，平台共享层持语义裸名
     "crates/gloss-app/src/ui/code_hl/fallback.rs": "code_hl_fallback",
     "crates/gloss-platform/src/common/fallback.rs": "fallback",
+    # 终类门族与恰两平台同形的托盘族同构：骨架单源住族模块，名单与探针留平台
+    "crates/gloss-platform/src/terminal_gate.rs": "terminal_gate",
     # 组合取材上移共享层后与两侧绑定文件撞名：共享层持语义裸名，绑定侧带平台前缀
     "crates/gloss-platform/src/common/composite.rs": "composite",
     "crates/gloss-platform/src/macos/selection/composite.rs": "macos_composite",

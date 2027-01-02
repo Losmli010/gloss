@@ -11,7 +11,9 @@
 //! （FFI）模块，业务模块不直接声明外部符号。本入口按目标声明平台目录，再把
 //! 子模块重新导出为平台无关路径——消费方的引用面不随编译目标变化，平台专属
 //! 依赖也只在对应目标编译；恰好两平台同形的托盘菜单住族目录（tray），目标
-//! 门同样落在本入口，两个平台目录的同名菜单模块各留一行别名。装配面收敛在
+//! 门同样落在本入口，两个平台目录的同名菜单模块各留一行别名；注入选区复
+//! 制的终类前台闸门骨架同理住族模块（terminal_gate），名单与探针留各平台。
+//! 装配面收敛在
 //! 装配契约模块（bootstrap）：入口与
 //! 应用层只经平台句柄（Platform）取平台能力，不引用平台具体类型。端口实现
 //! 在平台事件线程上被调用，线程约束见各平台模块头；要求主线程的调用（如图标
@@ -33,6 +35,8 @@ pub(crate) mod event_thread;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub(crate) mod terminal_gate;
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 pub(crate) mod tray;
 #[cfg(target_os = "windows")]

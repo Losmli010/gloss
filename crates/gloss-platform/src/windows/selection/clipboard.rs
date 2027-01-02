@@ -18,11 +18,10 @@ mod restore;
 mod snapshot;
 
 use crate::clipboard::{WatchRoundFlag, clipboard_sequence_number};
-use crate::common::fallback::{
-    FallbackBindings, FallbackSettle, read_with_fallback, terminal_front_gate,
-};
+use crate::common::fallback::{FallbackBindings, FallbackSettle, read_with_fallback};
 use crate::ffi::inject;
 use crate::scene;
+use crate::terminal_gate;
 
 use gloss_core::log::{info, thread};
 use gloss_core::model::GlossError;
@@ -94,7 +93,7 @@ impl ChangeMonitor {
 }
 
 fn inject_copy_key() -> Result<(), GlossError> {
-    terminal_front_gate(
+    terminal_gate::front_declines(
         scene::foreground_process_stem().as_deref(),
         &TERMINAL_PROCESSES,
     )?;
@@ -126,17 +125,17 @@ mod tests {
     use gloss_core::model::GlossError;
 
     use super::TERMINAL_PROCESSES;
-    use crate::common::fallback::terminal_front_gate;
+    use crate::terminal_gate;
 
     #[test]
     fn a_windows_terminal_front_app_declines_the_injection_before_any_keyboard() {
         assert_eq!(
-            terminal_front_gate(Some("WindowsTerminal"), &TERMINAL_PROCESSES),
+            terminal_gate::front_declines(Some("WindowsTerminal"), &TERMINAL_PROCESSES),
             Err(GlossError::PlatformUnsupported),
             "Ctrl+C in Windows Terminal signals the console child instead of copying"
         );
         assert_eq!(
-            terminal_front_gate(Some("OpenConsole"), &TERMINAL_PROCESSES),
+            terminal_gate::front_declines(Some("OpenConsole"), &TERMINAL_PROCESSES),
             Err(GlossError::PlatformUnsupported),
             "the list matches ASCII case-insensitively"
         );
@@ -145,17 +144,17 @@ mod tests {
     #[test]
     fn a_non_terminal_windows_front_app_keeps_the_injection() {
         assert_eq!(
-            terminal_front_gate(Some("firefox"), &TERMINAL_PROCESSES),
+            terminal_gate::front_declines(Some("firefox"), &TERMINAL_PROCESSES),
             Ok(()),
             "apps that treat Ctrl+C as copy keep the fallback"
         );
         assert_eq!(
-            terminal_front_gate(Some("terminal-emulator"), &TERMINAL_PROCESSES),
+            terminal_gate::front_declines(Some("terminal-emulator"), &TERMINAL_PROCESSES),
             Ok(()),
             "a name outside the conservative list is not presumed a terminal"
         );
         assert_eq!(
-            terminal_front_gate(None, &TERMINAL_PROCESSES),
+            terminal_gate::front_declines(None, &TERMINAL_PROCESSES),
             Ok(()),
             "a missing process name is not upgraded into a block"
         );

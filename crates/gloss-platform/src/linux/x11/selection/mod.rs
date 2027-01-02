@@ -538,6 +538,21 @@ pub(crate) mod tests_harness {
             self.state.lock().unwrap().png
         }
 
+        pub(crate) fn deliver_stray_notify(&self, selection: u32, property: u32) {
+            let seq = self.core.latest_seq();
+            let target = super::UTF8_STRING_ATOM;
+            deliver_core_notify_test(
+                &self.core,
+                seq,
+                CoreNotify {
+                    requestor: self.host_window(),
+                    selection,
+                    target,
+                    property,
+                },
+            );
+        }
+
         pub(crate) fn stage_targets(&self, atoms: &[u32]) {
             let mut state = self.state.lock().unwrap();
             state.staged_targets = Some(atoms.to_vec());
@@ -879,6 +894,18 @@ pub(crate) mod tests_harness {
         bytes.extend(notify.property.to_ne_bytes());
         bytes.extend([0u8; 8]);
         fake_server::deliver(writer, &bytes);
+    }
+
+    fn deliver_core_notify_test(core: &fake_server::FakeServer, seq: u16, notify: CoreNotify) {
+        let mut bytes = vec![CORE_SELECTION_NOTIFY, 0];
+        bytes.extend(seq.to_ne_bytes());
+        bytes.extend(0u32.to_ne_bytes());
+        bytes.extend(notify.requestor.to_ne_bytes());
+        bytes.extend(notify.selection.to_ne_bytes());
+        bytes.extend(notify.target.to_ne_bytes());
+        bytes.extend(notify.property.to_ne_bytes());
+        bytes.extend([0u8; 8]);
+        core.deliver(&bytes);
     }
 
     fn pack_words(atoms: &[u32]) -> Vec<u8> {
@@ -1275,6 +1302,19 @@ mod tests {
         assert_eq!(
             host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
             Some("terminal words".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_late_reply_from_the_other_selection_is_not_claimed_by_the_next_read() {
+        let (mut host, server) = connected_host();
+        server.stage_primary_text(b"terminal words");
+        server.deliver_stray_notify(server.clipboard_atom(), host.atoms.property);
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            Some("terminal words".to_owned()),
+            "a stale reply wearing our property atom but carrying the other \
+             selection is discarded, the real answer is still claimed"
         );
     }
 

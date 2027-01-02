@@ -23,14 +23,8 @@
 //! 写盘轮次经取材轮次闩锁向哨兵自报计数归因（见剪贴板监视共享模块的轮次
 //! 写入闩锁）。读取须在平台事件线程上调用，收尾同线程。
 //!
-//! 终类前台闸门：复制键序（控制键加复制文本键）送进终类应用是中断信号
-//! （SIGINT）而非复制，误注入会打断前台正在跑的命令并在命令行留下中断回
-//! 显（^C）。注入前按前台进程名对照平台名单先行拒绝（平台未支持，不占归
-//! 属、不触键盘）——骨架随本模块单源，名单各平台自持一份保守集合（系统
-//! （Linux）注入测试扩展（XTest）键序、系统（Windows）注入按键注入键序，
-//! 两平台同形同险），匹配不区分拉丁字母大小写，名单外与解析不出（无进程
-//! 名）照常注入，读不到事实不升级成拦截；系统（macOS）的复制键序是命令
-//! 键加复制文本键，在终类应用里同为复制，信号风险不存在，不设此门。
+//! 终类前台闸门住恰两平台同形的族模块（系统（macOS）键序在终类同为复制、
+//! 豁免不设门），本模块不含平台缝。
 //!
 //! 失败原因可见性：兜底轮放弃与失败的原因（板不可用、快照放弃、监视缺
 //! 席、写入未确认、读回超时）记可见级别（info），成功路径的竞态细节（读
@@ -55,25 +49,6 @@ use gloss_core::log::{debug, info, thread};
 use gloss_core::model::GlossError;
 
 use super::clipboard_watch::{RoundWrites, WatchRoundFlag};
-
-pub(crate) fn terminal_front_gate(
-    front: Option<&str>,
-    terminals: &[&str],
-) -> Result<(), GlossError> {
-    let Some(name) = front else {
-        return Ok(());
-    };
-    if terminals.contains(&name.to_ascii_lowercase().as_str()) {
-        info!(
-            thread = thread::EVENT,
-            front = name,
-            "copy injection skipped: the front app is a terminal, Ctrl+C would \
-             signal it instead of copying"
-        );
-        return Err(GlossError::PlatformUnsupported);
-    }
-    Ok(())
-}
 
 const WRITE_CONFIRM_TIMEOUT: Duration = Duration::from_millis(800);
 

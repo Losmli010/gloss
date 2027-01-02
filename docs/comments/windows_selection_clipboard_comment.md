@@ -20,5 +20,5 @@
 
 ## 终类前台闸门接入（2027-01-02，终类划词的直读根治）
 
-- 注入前挂终类前台闸门（对照骨架随共享兜底流程，名单在本模块）：控制键加复制文本键的键序在部分终类即便有选区也当中断信号（alacritty、wezterm-gui、mintty 等默认把复制交给别的键序），前台进程名命中名单即先行拒绝（平台未支持，不触键盘）；名单是保守集合（windowsterminal、openconsole、conhost、mintty、alacritty、wezterm-gui、hyper），名单外与解析不出照常注入。前台进程名取场景探针同款的前台窗口进程查询（映像名去扩展名的进程名）。
+- 注入前挂终类前台闸门（对照骨架随终类门族单源，名单在本模块）：控制键加复制文本键的键序在部分终类即便有选区也当中断信号（alacritty、wezterm-gui、mintty 等默认把复制交给别的键序），前台进程名命中名单即先行拒绝（平台未支持，不触键盘）；名单是保守集合（windowsterminal、openconsole、conhost、mintty、alacritty、wezterm-gui、hyper），名单外与解析不出照常注入。前台进程名取场景探针同款的前台窗口进程查询（映像名去扩展名的进程名）。
 - 注入失败日志从 debug 提到 info（与另两个平台同批）。

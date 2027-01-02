@@ -26,7 +26,7 @@
 //! 拒绝（平台未支持，不占归属、不触键盘），名单外与解析不出（无进程号、
 //! 进程退场）照常注入——读不到事实不升级成拦截。名单是常见终类进程名的
 //! 保守集合，匹配不区分拉丁字母大小写，终类之外的应用不受影响；对照骨架
-//! 随共享兜底流程（common）单源，本模块提供名单与前台进程名探针。失败轮的收尾
+//! 随终类门族单源（包入口按目标门收），本模块提供名单与前台进程名探针。失败轮的收尾
 //! 有一处例外于共享流程的“一律不恢复”：注入未确认时归属仍在自己的哨兵，
 //! 板上的哨兵是本轮副产物，收尾照常按快照恢复（空板即清板）——否则用户
 //! 的剪贴板被哨兵顶替且永不还原，残留的哨兵还会让下一轮快照读取去等自家
@@ -49,12 +49,13 @@ use x11rb::rust_connection::RustConnection;
 use crate::clipboard::{WatchRoundFlag, clipboard_change_count};
 use crate::common::fallback::{
     FallbackBindings, FallbackSettle, RESTORE_ATTEMPTS, RESTORE_RETRY_DELAY, RestoreOutcome,
-    read_with_fallback, restore_with_retry, terminal_front_gate,
+    read_with_fallback, restore_with_retry,
 };
 use crate::common::image::MAX_PIXELS;
 use crate::linux::scene;
 use crate::linux::session::{SessionProfile, profile};
 use crate::linux::x11;
+use crate::terminal_gate;
 
 const SENTINEL_TEXT: &str = "gloss-clipboard-sentinel";
 
@@ -216,7 +217,7 @@ fn session_gate(
 }
 
 fn terminal_gate(front: Option<&str>) -> Result<(), GlossError> {
-    terminal_front_gate(front, &TERMINAL_PROCESSES)
+    terminal_gate::front_declines(front, &TERMINAL_PROCESSES)
 }
 
 const TERMINAL_PROCESSES: [&str; 19] = [
