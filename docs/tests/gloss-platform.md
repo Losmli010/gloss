@@ -30,6 +30,8 @@
 | a_restore_self_reporting_full_jumps_is_swallowed | 恢复写盘按真实跳变数自报即被吞 | 给定武装哨兵（基线 7）与按跳变口径置位的闩锁（前置 7、自报 5：取材 1 加清板 1 加放回 3），当轮询读到计数 12 且判定有图（板上正是被恢复的图），则闩锁按计数归因吞掉、无观察事件、基线重记到 12（恢复写盘不得被当成用户复制） | 2026-11-14 |
 | a_restore_underreporting_jumps_fires_a_spurious_observation | 恢复写盘少报跳变即伪触发（反向钉子） | 给定武装哨兵（基线 7）与少报的闩锁（前置 7、自报 2），当轮询读到计数 12 且判定有图，则差额判为外来写入并产出观察事件（钉住写盘归因必须按真实跳变数自报：少报会让恢复的图伪装成用户复制） | 2026-11-14 |
 | observer_mismatch_flags_the_race | 观察记录比对判竞态 | 给定观察记录，当现值与记录一致则匹配；记录更新后旧值不匹配、新值匹配（记录与现值之间被覆盖即竞态） | 2026-11-14 |
+| a_stale_image_copy_is_suppressed_and_rebaselined_without_a_refire | 早于最近划词的图片复制吞掉并重记基线 | 给定武装哨兵（基线 7）与新鲜度门判旧（计数前进到 8 且判定有图、闭包判复制早于最近一次划词），当轮询，则无观察事件且基线就地重记到 8；同读数下一轮门开也不重发 | 2027-01-01 |
+| a_fresh_image_copy_fires_when_the_freshness_gate_stays_open | 新鲜度门开照常触发恰一次 | 给定武装哨兵（基线 7）与门判不旧，当计数前进到 8 且判定有图，则产出观察事件、观察记录更新为 8 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/common/fallback.rs`
 
@@ -57,6 +59,7 @@
 | retry_stops_at_the_first_success | 恢复重试首次成功即止 | 给定第 1 次即成功的单次恢复与 3 次上限，当 `restore_with_retry`，则只调 1 次、成功返回、写盘数记 1 且环节重置为成功形态 | 2026-11-17 |
 | retry_counts_the_writes_of_every_attempt_until_success | 恢复重试累加各次尝试的实际写盘数 | 给定依次“写 1 失败、写 0 失败、写 1 成功”的单次恢复与 3 次上限，当 `restore_with_retry`，则调满 3 次、成功返回且写盘数记 2 | 2026-11-17 |
 | exhausted_retries_carry_the_last_attempt_stage_status_and_total_writes | 恢复耗尽保留末次环节状态码与总写盘数 | 给定两次皆失败的单次恢复（首次环节记 5 写 1、末次环节记 42 写 0），当 `restore_with_retry`，则失败返回、写盘数记 1、环节与状态码取末次 | 2026-11-17 |
+| a_failed_round_still_attributes_the_writes_its_injection_caused | 失败轮同样归因注入引发的写盘 | 给定共享哨兵（基线 6）与失败轮（注入后确认超时、确认基线 7、收尾前监视读数 9、恢复自报 1），当失败轮收尾并消费闩锁，则归因为实测二跳加恢复一、板上恢复图不作为外来复制触发、基线越过本轮且同读数不重发 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/common/composite.rs`
 
@@ -107,6 +110,8 @@
 | poll_drains_channel_through_state_machine | `poll` 抽干通道过状态机 | 给定事件通道，当 `poll`，则抽干并经状态机计数（第二次 `poll` 为 0） | 2026-11-14 |
 | a_failed_creation_leaves_the_source_absent_and_the_flag_cold | 创建失败源缺席且不置运行中标志 | 给定创建相即回报失败的替身监听闭包，当 `spawn_listening` 同步握手返回，则手势源缺席、降级标志保持为假（启动失败不经运行中标志表达） | 2026-11-14 |
 | events_beyond_the_queue_capacity_are_dropped_without_blocking | 队列满丢弃且汇点不阻塞 | 给定创建相在回报前一次性投递超出队列容量（256 格）的完整手势事件对，当轮询，则容量内的手势照常判定、溢出对被丢弃且汇点不阻塞（投递先于同步握手完成，无时序竞态） | 2026-11-14 |
+| a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not | 判定达标的拖选释放把毫秒时刻写进最近拖选时刻槽 | 给定事件通道与经轮询驱动的达标拖选释放，当轮询，则槽记释放时刻毫秒数；随后的原地点击轮询不产出手势也不移动槽 | 2027-01-01 |
+| the_freshness_predicate_compares_same_clock_timestamps_with_wrap | 新鲜度谓词按同钟回绕规则比先后 | 给定拖选槽缺席、与变化时刻同刻、晚于与早于变化时刻、以及时钟回绕边界各形态，当谓词判定，则依次为不设门、不判旧、判旧、不判旧与判旧 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/common/image.rs`
 
@@ -190,6 +195,8 @@
 | an_image_copy_fires_once_and_stays_quiet_without_a_change | 一次图片复制恰发一次观察 | 给定构造即武装的共享哨兵，内存流宿主上假显示服务预置含图片目标的目标清单并占归属，当轮询，则产出恰一个观察事件且随后无变化时不重发 | 2026-12-26 |
 | a_text_write_is_consumed_without_firing | 无图清单的归属变化不触发 | 给定构造即武装的共享哨兵，假显示服务预置纯文本目标清单并占归属，当轮询，则无观察事件（计数前进被有图判定消费） | 2026-12-26 |
 | alternating_text_and_image_copies_fire_exactly_once_per_image_copy | 交替复制下每次图片复制恰观察一次 | 给定构造即武装的共享哨兵与假显示服务，当文本与图片复制连续交替（图片复制、纯文本复制、图片复制、兜底轮自报写盘一次、轮外真实图片复制），则每次图片复制恰产出一个观察事件且同读数轮询不重发、纯文本复制只前进计数不触发也不再重看类型、本应用兜底轮的自写被取材轮次闩锁吞掉且基线前移、轮次外的真实复制照常触发 | 2026-12-29 |
+| an_image_copy_older_than_the_last_drag_stays_suppressed | 早于最近划词的复制静默吞掉、晚于的照常触发 | 给定构造即武装的共享哨兵、假显示服务可控时间戳与拖选槽置 500 毫秒，当时间戳 400 的图片复制后轮询，则无观察事件且基线前移（不重发）；再以时间戳 600 的图片复制后轮询，则恰产出一个观察事件 | 2027-01-01 |
+| without_a_drag_record_or_a_change_clock_the_gate_stays_open | 无拖选记录不设门；回绕与相等时间戳的口径 | 给定最近变化时刻 400 与拖选槽缺席，当判新鲜度，则不设门；拖选 600 时判旧；比较函数按时间戳回绕规则比先后、相等不判旧 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/linux/dbus/a11y.rs`
 
@@ -328,10 +335,13 @@
 | an_oversize_or_unavailable_image_declines_the_round | 图片超限判弃轮 | 给定无文本且图片目标超单次回复上限的假显示服务，当快照判定，则交回空（超限内容不保全） | 2026-12-28 |
 | an_undecodable_snapshot_declines_the_restore | 不可解码快照还原失败 | 给定不可解码的图片快照字节，当还原一次，则还原失败轮无写盘数 | 2026-12-28 |
 | a_sentinel_readback_declines_the_round | 读回哨兵占位串按未复制拒轮 | 给定读回等于哨兵占位串、读回真实选区与失败轮三种结果，当读回防线判定，则占位串轮上抛读取不可用（外部组件抢注边界）、其余原样通过 | 2026-12-28 |
-| the_x11_tier_injects_without_paying_the_active_window_query | X11 档直通注入不付活动窗口查询 | 给定会话档判 X11 档与活动窗口在场、缺席与查询失败三种查询结果，当注入档位闸门判定，则一律放行且查询结果不参与判定（X11 档所有窗口都是 X11 窗口） | 2026-12-30 |
+| the_x11_tier_gate_never_consults_the_active_window_answer | X11 档档位闸门不消费活动窗口答复 | 给定会话档判 X11 档与活动窗口在场、缺席与查询失败三种查询结果，当注入档位闸门判定，则一律放行且查询结果不参与判定（X11 档所有窗口都是 X11 窗口） | 2026-12-30 |
 | the_wayland_tier_injects_only_over_an_active_x11_window | Wayland 档只对活动 X11 窗口注入 | 给定会话档判 Wayland 档与活动窗口在场与缺席两种查询结果，当注入档位闸门判定，则在场放行、缺席上抛平台未支持——原生 Wayland 窗口持焦点时活动窗口属性取零（实测记录 S3（d）），注入到不了目标就不注入 | 2026-12-30 |
 | an_unresolvable_active_window_surfaces_the_query_failure | 活动窗口查询失败原样上抛 | 给定会话档判 Wayland 档与查询失败的查询结果，当注入档位闸门判定，则原样上抛查询失败（焦点判不了不冒充原生窗口） | 2026-12-30 |
 | the_unsupported_tier_declines_the_injection | 档位外不注入 | 给定会话档判不支持的档位，当注入档位闸门判定，则上抛平台未支持 | 2026-12-30 |
+| a_terminal_front_app_declines_the_injection_before_any_keyboard | 终类前台应用先行拒绝注入 | 给定会话档与终类前台（gnome-terminal-server），连同其大小写不同写法与 Wayland 档变体，当注入档位闸门判定，则上抛平台未支持——终类把复制键序当中断信号，不占归属不触键盘 | 2027-01-01 |
+| a_non_terminal_front_app_keeps_the_injection | 名单外前台照常注入 | 给定名单外进程名前台（firefox）与形似终类但不在名单的名字，当注入档位闸门判定，则放行——保守名单不误伤 | 2027-01-01 |
+| an_unresolvable_front_app_does_not_block_the_injection | 前台解析不出不拦截 | 给定前台进程名缺席，当注入档位闸门判定，则放行（读不到事实不升级成拦截） | 2027-01-01 |
 
 ### `crates/gloss-platform/src/linux/session.rs`
 
@@ -401,6 +411,7 @@
 | a_refused_or_empty_target_delivers_nothing | 属主拒绝与空属性判交付不出 | 给定假显示服务对图片目标拒绝应答与预置空属性两态，当各读一次图片目标，则一律返回空读取（共享层留警告痕的交付不出路） | 2026-12-26 |
 | a_silent_owner_exhausts_the_wait_budget | 无应答属主耗尽等待预算 | 给定假显示服务对图片目标不应答且等待预算取零，当读一次图片目标，则预算即耗尽并返回空读取（等待节奏不进计时断言） | 2026-12-26 |
 | atom_lists_parse_native_order_words | 清单字节按本机字节序切词 | 给定本机字节序编码的两个词与三字节残值，当解析清单，则前者得两词、后者残词丢弃得空 | 2026-12-26 |
+| the_last_counted_notify_stamps_its_server_timestamp | 计入的归属通知记下服务器时间戳 | 给定装配好的选区宿主，当无占归属、假显示服务以时间戳 700 与 900 先后占归属、再以缺省占归属，则最近变化时刻依次为空、700、900 与装置缺省 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/linux/x11/test.rs`
 

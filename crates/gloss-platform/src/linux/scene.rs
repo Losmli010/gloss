@@ -119,11 +119,11 @@ fn front_app_from(source: Option<SourceApp>) -> Option<FrontApp> {
     })
 }
 
-fn process_image(pid: u32) -> Option<PathBuf> {
+pub(crate) fn process_image(pid: u32) -> Option<PathBuf> {
     std::fs::read_link(PathBuf::from(format!("/proc/{pid}/exe"))).ok()
 }
 
-fn image_name(path: &str) -> Option<(&str, &str)> {
+pub(crate) fn image_name(path: &str) -> Option<(&str, &str)> {
     let file = path.rsplit('/').next()?;
     if file.is_empty() {
         return None;

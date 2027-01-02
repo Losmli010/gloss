@@ -34,3 +34,9 @@
   务的占归属登记随通知同步，属主查询有据可答）。原“无可保全内容弃轮”用例改名换义：原
   用例预置的目标清单无图片目标却无人占归属，在新口径下恰是空板，改判保全为空板；要压
   出“放弃”须显式让他人占归属。
+- `a_terminal_front_app_declines_the_injection_before_any_keyboard`：终
+  类进程名（含大小写不敏感与 Wayland 档）先行拒绝注入。
+- `a_non_terminal_front_app_keeps_the_injection`：名单外应用照常注入，不
+  被保守名单误伤。
+- `an_unresolvable_front_app_does_not_block_the_injection`：解析不出不升
+  级成拦截。三例锁定前台闸门与既有会话档闸门的叠序。

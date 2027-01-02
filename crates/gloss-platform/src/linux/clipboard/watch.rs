@@ -2,14 +2,17 @@
 //! 系统（Linux）原语。
 //!
 //! 共享形状（基线武装、查询节流与取材轮次的计数归因）住平台中立共享层
-//! （common）；本模块只提供“读变更计数”与“是否有图”两个原语闭包——
-//! 变更计数是修复扩展（XFixes）归属通知的累计数，有图判定读目标清单
-//! （TARGETS），同一应用连续两次复制同样能触发（实测记录 S8）——并把哨
-//! 兵实现核心层
+//! （common）；本模块只提供“读变更计数”“最近变化时刻”与“是否有图”
+//! 三个原语闭包——变更计数是修复扩展（XFixes）归属通知的累计数，变化时
+//! 刻取通知自带的服务器毫秒时间戳，有图判定读目标清单（TARGETS），同一
+//! 应用连续两次复制同样能触发（实测记录 S8）——并把哨兵实现核心层
 //! 剪贴板监视端口（轮询产出契约观察事件）。构造时读一次累计数记基线：
 //! 启动时的既有剪贴板内容不触发；连接缺席时基线缺失，哨兵在首次轮询就地
-//! 武装，语义不变。真机人工测试（写真实剪贴板观察哨兵与取材读取器）留在
-//! 平台侧。
+//! 武装，语义不变。轮询接共享新鲜度门：计入的归属通知时间戳晚于最近一次
+//! 划词释放（同一服务器毫秒时钟，先后判定由手势槽的共享谓词承担）才触
+//! 发——划词命令执行期间落下的截图复制不再以迟到观察顶掉刚出的划词浮
+//! 层；无拖选记录或读不到变化时刻不设门。真机人工测试（写真实剪贴板观
+//! 察哨兵与取材读取器）留在平台侧。
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -20,8 +23,9 @@ use gloss_core::ports::{ClipboardImageObserved, ClipboardWatcher};
 pub use crate::common::clipboard_watch::{
     ClipboardWatchSource, PasteboardImageObserved, PasteboardObserver, RoundWrites, WatchRoundFlag,
 };
+use crate::common::gesture;
 
-use super::{clipboard_change_count, clipboard_has_image};
+use super::{clipboard_change_count, clipboard_has_image, clipboard_last_change_ms};
 
 impl ClipboardWatchSource {
     pub fn new(enabled: Arc<AtomicBool>) -> Self {
@@ -31,10 +35,15 @@ impl ClipboardWatchSource {
 
 impl ClipboardWatcher for ClipboardWatchSource {
     fn poll(&mut self) -> Vec<ClipboardImageObserved> {
-        self.poll_at(Instant::now(), clipboard_change_count, clipboard_has_image)
-            .into_iter()
-            .map(|_| ClipboardImageObserved)
-            .collect()
+        self.poll_at_with_freshness(
+            Instant::now(),
+            clipboard_change_count,
+            clipboard_has_image,
+            || gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
+        )
+        .into_iter()
+        .map(|_| ClipboardImageObserved)
+        .collect()
     }
 }
 
@@ -47,6 +56,7 @@ mod tests {
     use gloss_core::ports::ClipboardWatcher as _;
 
     use super::*;
+    use crate::common::gesture::{SLOT_LOCK, set_last_drag_release_ms_for_test};
     use crate::linux::clipboard::{clipboard_change_count, clipboard_has_image};
     use crate::linux::x11::selection::tests_harness::install_connected_host;
 
@@ -64,6 +74,75 @@ mod tests {
             watch.poll().is_empty(),
             "no further observation without a change"
         );
+    }
+
+    #[test]
+    fn an_image_copy_older_than_the_last_drag_stays_suppressed() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        let installed = install_connected_host();
+        let mut watch = ClipboardWatchSource::new(Arc::new(AtomicBool::new(true)));
+        set_last_drag_release_ms_for_test(500);
+        let base = Instant::now();
+        let tick = Duration::from_millis(300);
+        let poll_at = |watch: &mut ClipboardWatchSource, at: Instant| {
+            watch.poll_at_with_freshness(at, clipboard_change_count, clipboard_has_image, || {
+                gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms())
+            })
+        };
+
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim_at(0x2222, 400);
+        assert!(
+            watch.poll().is_empty(),
+            "a copy stamped before the drag is not an observation"
+        );
+        assert!(
+            poll_at(&mut watch, base + tick).is_empty(),
+            "the suppressed change must be consumed without a refire"
+        );
+
+        installed.server.claim_at(0x3333, 600);
+        assert_eq!(
+            poll_at(&mut watch, base + 2 * tick).len(),
+            1,
+            "a copy stamped after the drag fires"
+        );
+        set_last_drag_release_ms_for_test(0);
+    }
+
+    #[test]
+    fn without_a_drag_record_or_a_change_clock_the_gate_stays_open() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        set_last_drag_release_ms_for_test(0);
+        let installed = install_connected_host();
+        installed
+            .server
+            .stage_targets(&[installed.server.png_atom()]);
+        installed.server.claim_at(0x2222, 400);
+        assert!(
+            !gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
+            "no drag record means no gate"
+        );
+        set_last_drag_release_ms_for_test(600);
+        assert!(
+            gesture::clipboard_image_predates_last_drag(clipboard_last_change_ms()),
+            "a drag after the change makes the copy stale"
+        );
+        assert!(
+            !gesture::clipboard_image_predates_last_drag(Some(600)),
+            "an equal timestamp defers to the fire"
+        );
+        assert!(
+            gesture::clipboard_image_predates_last_drag(Some(u32::MAX - 10)),
+            "the comparison wraps with the server clock"
+        );
+        assert!(
+            !gesture::clipboard_image_predates_last_drag(None),
+            "a missing change clock opens the gate"
+        );
+        set_last_drag_release_ms_for_test(0);
     }
 
     #[test]

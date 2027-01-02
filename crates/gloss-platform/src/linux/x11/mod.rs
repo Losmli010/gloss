@@ -60,6 +60,13 @@ pub(crate) fn active_window_process_id(
     let Some(window) = active_window(connection)? else {
         return Ok(None);
     };
+    window_process_id(connection, window)
+}
+
+pub(crate) fn window_process_id(
+    connection: &RustConnection,
+    window: u32,
+) -> Result<Option<u32>, GlossError> {
     get_u32(
         connection,
         window,
