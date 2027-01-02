@@ -39,6 +39,12 @@ fn frontmost_app() -> Option<FrontApp> {
     Some(identity)
 }
 
+pub(crate) fn foreground_process_stem() -> Option<String> {
+    let (image_path, _) = foreground::foreground_image_name()?;
+    let (_, stem) = image_name(&image_path)?;
+    Some(stem.to_owned())
+}
+
 fn image_name(path: &str) -> Option<(&str, &str)> {
     let file = path.rsplit(['\\', '/']).next()?;
     if file.is_empty() {

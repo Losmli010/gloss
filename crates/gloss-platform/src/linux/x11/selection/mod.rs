@@ -1,13 +1,17 @@
-//! X11 协议底座（Linux）的选区传输：剪贴板（CLIPBOARD）选区的原子名、等待
-//! 超时与传输尺寸上限集中在本模块，连接复用协议底座的展示标记装配（x11
-//! 模块入口），绑定侧（剪贴板目录）只做取用。归属通知（XFixes）的累计数是
-//! 哨兵的变更计数：每一次成功占归属都发一条通知，同窗口重复占归属与放弃
-//! 归属各发一条（实测记录 S8），累计数前进即剪贴板变化；本应用自身的占归
-//! 属（兜底注入前的哨兵占归属）不进累计数——注入轮的写盘归因以“累计数是
-//! 他人归属变更”为口径，哨兵轮次闩锁据此对齐。有图判定读目标清单
-//! （TARGETS），取材直取图片目标（image/png）的字节，经共享归一化管
-//! 线解码。每次计入的归属通知都记下通知自带的服务器毫秒时间戳作“最近变
-//! 化时刻”，与划词释放时刻同钟可比（哨兵的新鲜度门据此判先后）。
+//! X11 协议底座（Linux）的选区传输：宿主状态、连接单例与归属账本；传输
+//! 面（选区转换、哨兵应答与直读）住子模块（transfer）。剪贴板（CLIPBOARD）
+//! 选区的原子名、等待超时与传输尺寸上限集中在传输面，连接复用协议底座的
+//! 展示标记装配（x11 模块入口），绑定侧（剪贴板目录与选区目录）只做取用。
+//! 归属通知（XFixes）的累计数是哨兵的变更计数：每一次成功占归属都发一条
+//! 通知，同窗口重复占归属与放弃归属各发一条（实测记录 S8），累计数前进即
+//! 剪贴板变化；本应用自身的占归属（兜底注入前的哨兵占归属）不进累计数—
+//! —注入轮的写盘归因以“累计数是他人归属变更”为口径，哨兵轮次闩锁据此
+//! 对齐。有图判定读目标清单（TARGETS），取材直取图片目标（image/png）的
+//! 字节，经共享归一化管线解码；主选区（PRIMARY）直读供兜底链的注入前中
+//! 段（选区目录的直读器），账本与传输面同宿主。每次计入的归属通知都记下
+//! 通知自带的服务器毫秒时间戳作“最近变化时刻”，剪贴板与主选区各记一份，
+//! 与划词按压、释放时刻同钟可比（哨兵的新鲜度门与直读器的覆盖门据此判先
+//! 后）。
 //!
 //! 哨兵占归属：兜底注入前由本应用占住剪贴板归属并放入哨兵文本（注入复制
 //! 快捷键的确认基线，以“归属离开自己”为基线），哨兵在位期间本宿主应答取
@@ -34,7 +38,6 @@
 //! 流入连接。
 
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, Instant};
 
 use gloss_core::log::{debug, thread};
 use gloss_core::model::GlossError;
@@ -42,20 +45,16 @@ use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xfixes::{ConnectionExt as XfixesExt, SelectionEventMask};
 use x11rb::protocol::xproto::{
-    AtomEnum, ConnectionExt as XprotoExt, CreateWindowAux, EventMask, GetPropertyReply, PropMode,
-    SELECTION_NOTIFY_EVENT, SelectionNotifyEvent, SelectionRequestEvent, WindowClass,
+    AtomEnum, ConnectionExt as XprotoExt, CreateWindowAux, SelectionNotifyEvent, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
-use x11rb::x11_utils::Serialize;
 
 use crate::common::composite::READ_WAIT_BUDGET;
-use crate::common::image::MAX_SELECTION_BYTES;
+
+pub(super) mod transfer;
 
 const CLIPBOARD_ATOM: &str = "CLIPBOARD";
-const TARGETS_ATOM: &str = "TARGETS";
-const PNG_TARGET: &str = "image/png";
-const INCR_TARGET: &str = "INCR";
-const PROPERTY_ATOM: &str = "GLOSS_CLIPBOARD_PROP";
+const PRIMARY_ATOM: &str = "PRIMARY";
 
 const XFIXES_MAJOR: u32 = 6;
 const XFIXES_MINOR: u32 = 0;
@@ -64,14 +63,11 @@ const UTF8_STRING_ATOM: u32 = 53;
 
 const CURRENT_TIME: u32 = 0;
 
-const NOTIFY_PACING: Duration = Duration::from_millis(5);
-
-const PROPERTY_REPLY_UNITS: u32 = (MAX_SELECTION_BYTES / 4) as u32;
-
 static SHARED_HOST: Mutex<Option<SelectionHost>> = Mutex::new(None);
 
 struct Atoms {
     clipboard: u32,
+    primary: u32,
     targets: u32,
     png: u32,
     incr: u32,
@@ -86,6 +82,7 @@ pub(crate) struct SelectionHost {
     atoms: Atoms,
     ownership_count: u64,
     last_change_ms: Option<u32>,
+    primary_last_change_ms: Option<u32>,
     pending_notify: Option<SelectionNotifyEvent>,
     sentinel: Option<Vec<u8>>,
     broken: bool,
@@ -114,15 +111,7 @@ impl SelectionHost {
                 &CreateWindowAux::new(),
             )
             .map_err(x11_error)?;
-        let atoms = Atoms {
-            clipboard: intern(&connection, CLIPBOARD_ATOM, true)?,
-            targets: intern(&connection, TARGETS_ATOM, true)?,
-            png: intern(&connection, PNG_TARGET, true)?,
-            incr: intern(&connection, INCR_TARGET, true)?,
-            property: intern(&connection, PROPERTY_ATOM, false)?,
-            utf8_string: UTF8_STRING_ATOM,
-            string: u32::from(AtomEnum::STRING),
-        };
+        let atoms = intern_atoms(&connection)?;
         connection
             .xfixes_query_version(XFIXES_MAJOR, XFIXES_MINOR)
             .map_err(x11_error)?
@@ -131,9 +120,11 @@ impl SelectionHost {
         let mask = SelectionEventMask::SET_SELECTION_OWNER
             | SelectionEventMask::SELECTION_WINDOW_DESTROY
             | SelectionEventMask::SELECTION_CLIENT_CLOSE;
-        connection
-            .xfixes_select_selection_input(window, atoms.clipboard, mask)
-            .map_err(x11_error)?;
+        for selection in [atoms.clipboard, atoms.primary] {
+            connection
+                .xfixes_select_selection_input(window, selection, mask)
+                .map_err(x11_error)?;
+        }
         connection.flush().map_err(x11_error)?;
         Ok(Self {
             connection,
@@ -141,6 +132,7 @@ impl SelectionHost {
             atoms,
             ownership_count: 0,
             last_change_ms: None,
+            primary_last_change_ms: None,
             pending_notify: None,
             sentinel: None,
             broken: false,
@@ -188,6 +180,10 @@ impl SelectionHost {
         if event.owner == self.window {
             return;
         }
+        if event.selection == self.atoms.primary {
+            self.primary_last_change_ms = Some(event.timestamp);
+            return;
+        }
         self.ownership_count += 1;
         self.last_change_ms = Some(event.timestamp);
         self.sentinel = None;
@@ -198,192 +194,23 @@ impl SelectionHost {
         self.last_change_ms
     }
 
-    fn claim_with_sentinel(&mut self, text: &str) -> Result<(), GlossError> {
-        let (window, selection) = (self.window, self.atoms.clipboard);
-        self.send(|connection| {
-            connection
-                .set_selection_owner(window, selection, CURRENT_TIME)
-                .map_err(x11_error)?
-                .check()
-                .map_err(x11_error)
-        })?;
-        self.sentinel = Some(text.to_owned().into_bytes());
-        Ok(())
+    fn primary_last_change_ms(&mut self) -> Option<u32> {
+        self.pump().ok()?;
+        self.primary_last_change_ms
     }
+}
 
-    fn owner(&mut self) -> Result<u32, GlossError> {
-        self.pump()?;
-        let selection = self.atoms.clipboard;
-        self.send(move |connection| {
-            let reply = connection
-                .get_selection_owner(selection)
-                .map_err(x11_error)?
-                .reply()
-                .map_err(x11_error)?;
-            Ok(reply.owner)
-        })
-    }
-
-    fn clipboard_held(&mut self) -> Result<bool, GlossError> {
-        let held_by_us = self.owner()? == self.window;
-        Ok(held_by_us && self.sentinel.is_some())
-    }
-
-    fn clipboard_owner_present(&mut self) -> Result<bool, GlossError> {
-        Ok(self.owner()? != x11rb::NONE)
-    }
-
-    fn serve_sentinel(&mut self, request: SelectionRequestEvent) {
-        if let Err(err) = self.answer_request(request) {
-            debug!(thread = thread::EVENT, error = %err, "sentinel serve failed");
-        }
-    }
-
-    fn answer_request(&mut self, request: SelectionRequestEvent) -> Result<(), GlossError> {
-        let served = self.sentinel_payload(&request);
-        let acknowledged = served.is_some();
-        let (requestor, selection, target, property) = (
-            request.requestor,
-            request.selection,
-            request.target,
-            request.property,
-        );
-        self.send(move |connection| {
-            if let Some((type_, format, data)) = &served {
-                let units = u32::try_from(data.len())
-                    .map(|len| len * 8 / u32::from(*format))
-                    .unwrap_or(0);
-                connection
-                    .change_property(
-                        PropMode::REPLACE,
-                        requestor,
-                        property,
-                        *type_,
-                        *format,
-                        units,
-                        data,
-                    )
-                    .map_err(x11_error)?;
-            }
-            let mut event = [0u8; 32];
-            let notify = SelectionNotifyEvent {
-                response_type: SELECTION_NOTIFY_EVENT,
-                sequence: 0,
-                time: CURRENT_TIME,
-                requestor,
-                selection,
-                target,
-                property: if acknowledged { property } else { 0 },
-            };
-            event
-                .iter_mut()
-                .zip(notify.serialize())
-                .for_each(|(slot, byte)| *slot = byte);
-            connection
-                .send_event(false, requestor, EventMask::NO_EVENT, event)
-                .map_err(x11_error)?;
-            connection.flush().map_err(x11_error)?;
-            Ok(())
-        })
-    }
-
-    fn sentinel_payload(&self, request: &SelectionRequestEvent) -> Option<(u32, u8, Vec<u8>)> {
-        let text = self.sentinel.as_ref()?;
-        if request.selection != self.atoms.clipboard {
-            return None;
-        }
-        match request.target {
-            target if target == self.atoms.targets => {
-                let targets = [self.atoms.utf8_string, self.atoms.string];
-                Some((
-                    u32::from(AtomEnum::ATOM),
-                    32,
-                    targets.iter().flat_map(|atom| atom.to_ne_bytes()).collect(),
-                ))
-            }
-            target if target == self.atoms.utf8_string || target == self.atoms.string => {
-                Some((target, 8, text.clone()))
-            }
-            _ => None,
-        }
-    }
-
-    fn clipboard_has_image(&mut self) -> bool {
-        let targets = match self.request_selection(self.atoms.targets, READ_WAIT_BUDGET) {
-            Ok(Some(reply))
-                if reply.type_ == u32::from(AtomEnum::ATOM) && reply.bytes_after == 0 =>
-            {
-                reply
-            }
-            _ => return false,
-        };
-        atom_list(&targets.value).contains(&self.atoms.png)
-    }
-
-    fn read_clipboard_png(&mut self, budget: Duration) -> Result<Option<Vec<u8>>, GlossError> {
-        let Some(reply) = self.request_selection(self.atoms.png, budget)? else {
-            return Ok(None);
-        };
-        if reply.type_ == self.atoms.incr || reply.bytes_after != 0 {
-            debug!(
-                thread = thread::EVENT,
-                bytes = reply.value.len(),
-                "clipboard image beyond the direct transfer shape, image unavailable"
-            );
-            return Err(GlossError::ImageUnavailable);
-        }
-        if reply.type_ == self.atoms.png && !reply.value.is_empty() {
-            return Ok(Some(reply.value));
-        }
-        Ok(None)
-    }
-
-    fn request_selection(
-        &mut self,
-        target: u32,
-        budget: Duration,
-    ) -> Result<Option<GetPropertyReply>, GlossError> {
-        self.pending_notify = None;
-        let (requestor, selection, property) =
-            (self.window, self.atoms.clipboard, self.atoms.property);
-        self.send(move |connection| {
-            connection
-                .convert_selection(requestor, selection, target, property, CURRENT_TIME)
-                .map_err(x11_error)?;
-            Ok(())
-        })?;
-        let started = Instant::now();
-        loop {
-            self.pump()?;
-            if let Some(notify) = self.pending_notify.take() {
-                if notify.property != self.atoms.property {
-                    return Ok(None);
-                }
-                return self.fetch_property().map(Some);
-            }
-            if started.elapsed() >= budget {
-                return Ok(None);
-            }
-            std::thread::sleep(NOTIFY_PACING);
-        }
-    }
-
-    fn fetch_property(&mut self) -> Result<GetPropertyReply, GlossError> {
-        let (window, property) = (self.window, self.atoms.property);
-        self.send(move |connection| {
-            let cookie = connection
-                .get_property(
-                    false,
-                    window,
-                    property,
-                    AtomEnum::ANY,
-                    0,
-                    PROPERTY_REPLY_UNITS,
-                )
-                .map_err(x11_error)?;
-            cookie.reply().map_err(x11_error)
-        })
-    }
+fn intern_atoms(connection: &RustConnection) -> Result<Atoms, GlossError> {
+    Ok(Atoms {
+        clipboard: intern(connection, CLIPBOARD_ATOM, true)?,
+        primary: intern(connection, PRIMARY_ATOM, true)?,
+        targets: intern(connection, transfer::TARGETS_ATOM, true)?,
+        png: intern(connection, transfer::PNG_TARGET, true)?,
+        incr: intern(connection, transfer::INCR_TARGET, true)?,
+        property: intern(connection, transfer::PROPERTY_ATOM, false)?,
+        utf8_string: UTF8_STRING_ATOM,
+        string: u32::from(AtomEnum::STRING),
+    })
 }
 
 fn root_window(connection: &RustConnection) -> Result<u32, GlossError> {
@@ -405,14 +232,6 @@ fn intern(
         .map_err(x11_error)?;
     let reply = cookie.reply().map_err(x11_error)?;
     Ok(reply.atom)
-}
-
-fn atom_list(bytes: &[u8]) -> Vec<u32> {
-    bytes
-        .chunks_exact(4)
-        .filter_map(|chunk| chunk.try_into().ok())
-        .map(u32::from_ne_bytes)
-        .collect()
 }
 
 fn x11_error(err: impl std::fmt::Display) -> GlossError {
@@ -454,6 +273,12 @@ pub(crate) fn shared_last_change_ms() -> Option<u32> {
         .flatten()
 }
 
+pub(crate) fn shared_primary_last_change_ms() -> Option<u32> {
+    with_shared_host(|host| Ok(host.primary_last_change_ms()))
+        .ok()
+        .flatten()
+}
+
 pub(crate) fn shared_claim_with_sentinel(text: &str) -> Result<(), GlossError> {
     with_shared_host(|host| host.claim_with_sentinel(text))
 }
@@ -482,6 +307,10 @@ pub(crate) fn shared_has_image() -> bool {
 
 pub(crate) fn shared_read_png() -> Result<Option<Vec<u8>>, GlossError> {
     with_shared_host(|host| host.read_clipboard_png(READ_WAIT_BUDGET))
+}
+
+pub(crate) fn shared_read_primary_text() -> Result<Option<String>, GlossError> {
+    with_shared_host(|host| host.read_primary_text(READ_WAIT_BUDGET))
 }
 
 #[cfg(test)]
@@ -518,12 +347,14 @@ pub(crate) mod tests_harness {
         next_atom: u32,
         window: u32,
         clipboard: u32,
+        primary: u32,
         targets: u32,
         png: u32,
         incr: u32,
         staged_targets: Option<Vec<u32>>,
         staged_targets_bytes_after: u32,
         staged_png: Option<PngStaged>,
+        staged_text: Option<TextStaged>,
         staged_property: Option<PropertyStaged>,
         mode: RespondMode,
         owner_set: Option<(u32, u32)>,
@@ -538,12 +369,14 @@ pub(crate) mod tests_harness {
                 next_atom: 1000,
                 window: 0,
                 clipboard: 0,
+                primary: 0,
                 targets: 0,
                 png: 0,
                 incr: 0,
                 staged_targets: None,
                 staged_targets_bytes_after: 0,
                 staged_png: None,
+                staged_text: None,
                 staged_property: None,
                 mode: RespondMode::Answer,
                 owner_set: None,
@@ -572,6 +405,13 @@ pub(crate) mod tests_harness {
     #[derive(Clone)]
     struct PngStaged {
         incr: bool,
+        bytes: Vec<u8>,
+        bytes_after: u32,
+    }
+
+    #[derive(Clone)]
+    struct TextStaged {
+        type_: u32,
         bytes: Vec<u8>,
         bytes_after: u32,
     }
@@ -614,11 +454,24 @@ pub(crate) mod tests_harness {
         }
 
         pub(crate) fn claim_at(&self, owner: u32, timestamp: u32) {
-            let (seq, window, selection) = {
+            let (seq, selection) = {
                 let mut state = self.state.lock().unwrap();
                 state.owner_set = Some((owner, state.clipboard));
-                (self.core.latest_seq(), state.window, state.clipboard)
+                (self.core.latest_seq(), state.clipboard)
             };
+            self.deliver_ownership(seq, owner, selection, timestamp);
+        }
+
+        pub(crate) fn claim_primary_at(&self, owner: u32, timestamp: u32) {
+            let (seq, selection) = {
+                let state = self.state.lock().unwrap();
+                (self.core.latest_seq(), state.primary)
+            };
+            self.deliver_ownership(seq, owner, selection, timestamp);
+        }
+
+        fn deliver_ownership(&self, seq: u16, owner: u32, selection: u32, timestamp: u32) {
+            let window = self.state.lock().unwrap().window;
             let mut bytes = vec![XFIXES_FIRST_EVENT, 0];
             bytes.extend(seq.to_ne_bytes());
             bytes.extend(window.to_ne_bytes());
@@ -632,6 +485,10 @@ pub(crate) mod tests_harness {
 
         pub(crate) fn host_window(&self) -> u32 {
             self.state.lock().unwrap().window
+        }
+
+        pub(crate) fn drop_connection(&self) {
+            self.core.drop_connection();
         }
 
         pub(crate) fn owner_set(&self) -> Option<(u32, u32)> {
@@ -719,6 +576,20 @@ pub(crate) mod tests_harness {
             let mut state = self.state.lock().unwrap();
             state.staged_png = Some(PngStaged {
                 incr: false,
+                bytes: bytes.to_vec(),
+                bytes_after,
+            });
+            state.staged_property = None;
+        }
+
+        pub(crate) fn stage_primary_text(&self, bytes: &[u8]) {
+            self.stage_primary_bytes(super::UTF8_STRING_ATOM, bytes, 0);
+        }
+
+        pub(crate) fn stage_primary_bytes(&self, type_: u32, bytes: &[u8], bytes_after: u32) {
+            let mut state = self.state.lock().unwrap();
+            state.staged_text = Some(TextStaged {
+                type_,
                 bytes: bytes.to_vec(),
                 bytes_after,
             });
@@ -896,6 +767,7 @@ pub(crate) mod tests_harness {
             });
             match name.as_str() {
                 "CLIPBOARD" => state.clipboard = atom,
+                "PRIMARY" => state.primary = atom,
                 "TARGETS" => state.targets = atom,
                 "image/png" => state.png = atom,
                 "INCR" => state.incr = atom,
@@ -937,23 +809,7 @@ pub(crate) mod tests_harness {
                 );
             }
             RespondMode::Answer => {
-                state.staged_property = match target {
-                    t if t == state.targets => {
-                        state.staged_targets.as_ref().map(|atoms| PropertyStaged {
-                            type_: ATOM_TYPE,
-                            format: 32,
-                            value: pack_words(atoms),
-                            bytes_after: state.staged_targets_bytes_after,
-                        })
-                    }
-                    t if t == state.png => state.staged_png.as_ref().map(|png| PropertyStaged {
-                        type_: if png.incr { state.incr } else { state.png },
-                        format: 8,
-                        value: png.bytes.clone(),
-                        bytes_after: png.bytes_after,
-                    }),
-                    _ => None,
-                };
+                state.staged_property = staged_reply(&state, selection, target);
                 deliver_core_notify(
                     writer,
                     seq,
@@ -1028,6 +884,32 @@ pub(crate) mod tests_harness {
     fn pack_words(atoms: &[u32]) -> Vec<u8> {
         atoms.iter().flat_map(|atom| atom.to_ne_bytes()).collect()
     }
+
+    fn staged_reply(state: &ServerState, selection: u32, target: u32) -> Option<PropertyStaged> {
+        match target {
+            t if t == state.targets => state.staged_targets.as_ref().map(|atoms| PropertyStaged {
+                type_: ATOM_TYPE,
+                format: 32,
+                value: pack_words(atoms),
+                bytes_after: state.staged_targets_bytes_after,
+            }),
+            t if t == state.png => state.staged_png.as_ref().map(|png| PropertyStaged {
+                type_: if png.incr { state.incr } else { state.png },
+                format: 8,
+                value: png.bytes.clone(),
+                bytes_after: png.bytes_after,
+            }),
+            t if t == super::UTF8_STRING_ATOM && selection == state.primary => {
+                state.staged_text.as_ref().map(|text| PropertyStaged {
+                    type_: text.type_,
+                    format: 8,
+                    value: text.bytes.clone(),
+                    bytes_after: text.bytes_after,
+                })
+            }
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1035,9 +917,11 @@ mod tests {
     use std::time::Duration;
 
     use gloss_core::model::GlossError;
+    use x11rb::protocol::xproto::SELECTION_NOTIFY_EVENT;
 
     use super::tests_harness::{connected_host, encoded_png_2x2};
     use super::*;
+    use crate::common::image::MAX_SELECTION_BYTES;
 
     #[test]
     fn assembly_completes_the_handshake_and_resolves_the_selection_atoms() {
@@ -1357,13 +1241,75 @@ mod tests {
     }
 
     #[test]
-    fn atom_lists_parse_native_order_words() {
-        let words = [1u32.to_ne_bytes(), 2u32.to_ne_bytes()].concat();
-        assert_eq!(atom_list(&words), vec![1, 2]);
+    fn a_primary_claim_stamps_its_own_clock_without_touching_the_clipboard_ledger() {
+        let (mut host, server) = connected_host();
+        server.claim_primary_at(0x1111, 320);
         assert_eq!(
-            atom_list(&[1, 2, 3]),
-            Vec::<u32>::new(),
-            "a trailing partial word is dropped"
+            host.primary_last_change_ms(),
+            Some(320),
+            "the primary selection stamps its own change clock"
+        );
+        assert_eq!(
+            host.ownership_count(),
+            Some(0),
+            "primary ownership changes never enter the clipboard ledger"
+        );
+        assert_eq!(
+            host.last_change_ms(),
+            None,
+            "the clipboard change clock stays clean of primary claims"
+        );
+        server.claim(0x2222);
+        assert_eq!(host.ownership_count(), Some(1));
+        assert_eq!(
+            host.primary_last_change_ms(),
+            Some(320),
+            "clipboard claims leave the primary clock alone"
+        );
+    }
+
+    #[test]
+    fn a_primary_utf8_reply_returns_the_text() {
+        let (mut host, server) = connected_host();
+        server.stage_primary_text(b"terminal words");
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            Some("terminal words".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_primary_reply_beyond_the_direct_shape_or_not_utf8_delivers_nothing() {
+        let (mut host, server) = connected_host();
+        server.stage_primary_bytes(super::UTF8_STRING_ATOM, b"truncated", 64);
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            None,
+            "a reply beyond one read is not text"
+        );
+        server.stage_primary_bytes(server.png_atom(), b"compound-text-style", 0);
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            None,
+            "a reply in another type is not adopted as text"
+        );
+        server.stage_primary_text(&[0xff, 0xfe]);
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            None,
+            "bytes that are not valid utf-8 are not adopted"
+        );
+        server.stage_primary_text(b"");
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("read"),
+            None,
+            "an empty utf-8 reply is no text"
+        );
+        server.refuse_selection();
+        assert_eq!(
+            host.read_primary_text(READ_WAIT_BUDGET).expect("refused"),
+            None,
+            "a refused conversion delivers no text"
         );
     }
 }

@@ -6,8 +6,9 @@
 //! 变更计数与类型清单都是纯元数据查询，不触碰内容、不触发系统（macOS）
 //! 15 及以上的“允许粘贴”授权流程——并把哨兵实现核心层剪贴板监视端口
 //! （轮询产出契约观察事件）。构造时读一次变更计数记基线：启动时的既有
-//! 剪贴板内容不触发。真机人工测试（写真实剪贴板观察哨兵与取材读取器）
-//! 留在平台侧。
+//! 剪贴板内容不触发。轮询接共享观察门：本平台的变更计数不是服务器毫秒
+//! 钟，观察门按缺席时刻放行（两支时钟判定一并开）。真机人工测试（写真
+//! 实剪贴板观察哨兵与取材读取器）留在平台侧。
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -35,7 +36,7 @@ impl ClipboardWatcher for ClipboardWatchSource {
             Instant::now(),
             pasteboard_change_count,
             pasteboard_has_image,
-            || gesture::clipboard_image_predates_last_drag(None),
+            || gesture::clipboard_image_observation_is_stale(None),
         )
         .into_iter()
         .map(|_| ClipboardImageObserved)

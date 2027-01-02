@@ -23,6 +23,19 @@
 //! 写盘轮次经取材轮次闩锁向哨兵自报计数归因（见剪贴板监视共享模块的轮次
 //! 写入闩锁）。读取须在平台事件线程上调用，收尾同线程。
 //!
+//! 终类前台闸门：复制键序（控制键加复制文本键）送进终类应用是中断信号
+//! （SIGINT）而非复制，误注入会打断前台正在跑的命令并在命令行留下中断回
+//! 显（^C）。注入前按前台进程名对照平台名单先行拒绝（平台未支持，不占归
+//! 属、不触键盘）——骨架随本模块单源，名单各平台自持一份保守集合（系统
+//! （Linux）注入测试扩展（XTest）键序、系统（Windows）注入按键注入键序，
+//! 两平台同形同险），匹配不区分拉丁字母大小写，名单外与解析不出（无进程
+//! 名）照常注入，读不到事实不升级成拦截；系统（macOS）的复制键序是命令
+//! 键加复制文本键，在终类应用里同为复制，信号风险不存在，不设此门。
+//!
+//! 失败原因可见性：兜底轮放弃与失败的原因（板不可用、快照放弃、监视缺
+//! 席、写入未确认、读回超时）记可见级别（info），成功路径的竞态细节（读
+//! 回后被改）保持调试级别（debug）。
+//!
 //! 监视缝协议：注入前首调返回确认基线，此后每调返回代数现值，读不出返回
 //! 空、继续轮询。基线与代数同源：系统（macOS）为同步标志闩锁后的 0／1，
 //! 系统（Windows）为剪贴板序列号差。复制写盘数与恢复写盘数都按真实计数增
@@ -38,10 +51,29 @@ use std::time::{Duration, Instant};
 
 use arboard::{Clipboard, Error};
 
-use gloss_core::log::{debug, thread};
+use gloss_core::log::{debug, info, thread};
 use gloss_core::model::GlossError;
 
 use super::clipboard_watch::{RoundWrites, WatchRoundFlag};
+
+pub(crate) fn terminal_front_gate(
+    front: Option<&str>,
+    terminals: &[&str],
+) -> Result<(), GlossError> {
+    let Some(name) = front else {
+        return Ok(());
+    };
+    if terminals.contains(&name.to_ascii_lowercase().as_str()) {
+        info!(
+            thread = thread::EVENT,
+            front = name,
+            "copy injection skipped: the front app is a terminal, Ctrl+C would \
+             signal it instead of copying"
+        );
+        return Err(GlossError::PlatformUnsupported);
+    }
+    Ok(())
+}
 
 const WRITE_CONFIRM_TIMEOUT: Duration = Duration::from_millis(800);
 
@@ -243,7 +275,7 @@ where
     let mut clipboard = match Clipboard::new() {
         Ok(clipboard) => clipboard,
         Err(err) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 error = %err,
                 "clipboard unavailable, fallback read skipped"
@@ -300,7 +332,7 @@ where
     } = board;
     let pre = pre_count();
     let Some(saved) = snapshot(read_text()) else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "original clipboard content cannot be fully preserved, fallback declined"
         );
@@ -359,7 +391,7 @@ fn attempt(
     inject: impl Fn() -> Result<(), GlossError>,
 ) -> (Result<String, GlossError>, u64, Option<u64>) {
     let Some(baseline) = monitor() else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "change monitor unavailable, fallback declined"
         );
@@ -371,7 +403,7 @@ fn attempt(
     let mut deadline = Instant::now() + confirm_timeout;
     let mut confirmed = wait_for_write(baseline, monitor, deadline);
     if confirmed.is_none() {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "copy write not confirmed, retrying injection once"
         );
@@ -382,7 +414,7 @@ fn attempt(
         confirmed = wait_for_write(baseline, monitor, deadline);
     }
     let Some(confirmed) = confirmed else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "copy write not confirmed within timeout"
         );
@@ -396,7 +428,7 @@ fn attempt(
             return (Ok(text), reading.saturating_sub(baseline), Some(baseline));
         }
         if Instant::now() >= deadline {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 "copy confirmed but no text readable within timeout"
             );

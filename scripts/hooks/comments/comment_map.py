@@ -244,7 +244,10 @@ FAMILY_STEMS: dict[str, str] = {
     # 取材链路如实降级批次与共享层剪贴板写入及平台目录内两份选区模块撞名：
     # 系统（Linux）侧按家族前缀登记（裸名留给共享层写入与平台目录其余成员）
     "crates/gloss-platform/src/linux/selection/clipboard.rs": "linux_selection_clipboard",
-    "crates/gloss-platform/src/linux/x11/selection.rs": "linux_x11_selection",
+    "crates/gloss-platform/src/linux/selection/primary.rs": "linux_selection_primary",
+    # 选区宿主拆目录后传输面成子模块：与宿主状态记录按文件家族前缀分开
+    "crates/gloss-platform/src/linux/x11/selection/mod.rs": "linux_x11_selection",
+    "crates/gloss-platform/src/linux/x11/selection/transfer.rs": "linux_x11_selection_transfer",
     "crates/gloss-platform/src/linux/events/selection.rs": "linux_events_selection",
     # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
     # 前缀登记

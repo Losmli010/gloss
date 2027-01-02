@@ -25,7 +25,8 @@
 //! 中断回显（^C）；焦点窗口的进程名（活动窗口进程号读进程表）命中终类名单即先行
 //! 拒绝（平台未支持，不占归属、不触键盘），名单外与解析不出（无进程号、
 //! 进程退场）照常注入——读不到事实不升级成拦截。名单是常见终类进程名的
-//! 保守集合，匹配不区分拉丁字母大小写，终类之外的应用不受影响。失败轮的收尾
+//! 保守集合，匹配不区分拉丁字母大小写，终类之外的应用不受影响；对照骨架
+//! 随共享兜底流程（common）单源，本模块提供名单与前台进程名探针。失败轮的收尾
 //! 有一处例外于共享流程的“一律不恢复”：注入未确认时归属仍在自己的哨兵，
 //! 板上的哨兵是本轮副产物，收尾照常按快照恢复（空板即清板）——否则用户
 //! 的剪贴板被哨兵顶替且永不还原，残留的哨兵还会让下一轮快照读取去等自家
@@ -48,7 +49,7 @@ use x11rb::rust_connection::RustConnection;
 use crate::clipboard::{WatchRoundFlag, clipboard_change_count};
 use crate::common::fallback::{
     FallbackBindings, FallbackSettle, RESTORE_ATTEMPTS, RESTORE_RETRY_DELAY, RestoreOutcome,
-    read_with_fallback, restore_with_retry,
+    read_with_fallback, restore_with_retry, terminal_front_gate,
 };
 use crate::common::image::MAX_PIXELS;
 use crate::linux::scene;
@@ -86,7 +87,7 @@ impl ClipboardFallbackReader {
 fn decline_sentinel_readback(outcome: Result<String, GlossError>) -> Result<String, GlossError> {
     match outcome {
         Ok(text) if text == SENTINEL_TEXT => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 "sentinel text read back: an external owner re-claimed during the \
                  injection window, fallback declined"
@@ -109,7 +110,7 @@ fn snapshot_decision(read_text: Result<String, arboard::Error>) -> Option<SavedC
         Ok(text) => Some(SavedContent::Text(text)),
         Err(arboard::Error::ContentNotAvailable) => preserved_image(),
         Err(_) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 "clipboard text read failed, fallback declined"
             );
@@ -133,14 +134,14 @@ fn preserved_decision(
         Ok(None) => match owner_present() {
             Some(false) => Some(SavedContent::Empty),
             Some(true) => {
-                debug!(
+                info!(
                     thread = thread::EVENT,
                     "non-text board content cannot be preserved, fallback declined"
                 );
                 None
             }
             None => {
-                debug!(
+                info!(
                     thread = thread::EVENT,
                     "clipboard owner unknown, fallback declined"
                 );
@@ -148,7 +149,7 @@ fn preserved_decision(
             }
         },
         Err(err) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 error = %err,
                 "clipboard image read failed, fallback declined"
@@ -163,7 +164,7 @@ fn inject_copy_key() -> Result<(), GlossError> {
     match x11::test::inject_copy(injection_gate, claim) {
         Ok(()) => Ok(()),
         Err(err @ GlossError::PlatformUnsupported) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 "fallback injection unsupported: focus outside X11, a terminal \
                  front app, or copy keysym missing on the current keymap"
@@ -171,7 +172,7 @@ fn inject_copy_key() -> Result<(), GlossError> {
             Err(err)
         }
         Err(err) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 error = %err,
                 "copy key injection failed"
@@ -215,19 +216,7 @@ fn session_gate(
 }
 
 fn terminal_gate(front: Option<&str>) -> Result<(), GlossError> {
-    let Some(name) = front else {
-        return Ok(());
-    };
-    if TERMINAL_PROCESSES.contains(&name.to_ascii_lowercase().as_str()) {
-        info!(
-            thread = thread::EVENT,
-            front = name,
-            "copy injection skipped: the front app is a terminal, Ctrl+C would \
-             signal it instead of copying"
-        );
-        return Err(GlossError::PlatformUnsupported);
-    }
-    Ok(())
+    terminal_front_gate(front, &TERMINAL_PROCESSES)
 }
 
 const TERMINAL_PROCESSES: [&str; 19] = [

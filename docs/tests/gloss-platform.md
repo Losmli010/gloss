@@ -110,7 +110,9 @@
 | poll_drains_channel_through_state_machine | `poll` 抽干通道过状态机 | 给定事件通道，当 `poll`，则抽干并经状态机计数（第二次 `poll` 为 0） | 2026-11-14 |
 | a_failed_creation_leaves_the_source_absent_and_the_flag_cold | 创建失败源缺席且不置运行中标志 | 给定创建相即回报失败的替身监听闭包，当 `spawn_listening` 同步握手返回，则手势源缺席、降级标志保持为假（启动失败不经运行中标志表达） | 2026-11-14 |
 | events_beyond_the_queue_capacity_are_dropped_without_blocking | 队列满丢弃且汇点不阻塞 | 给定创建相在回报前一次性投递超出队列容量（256 格）的完整手势事件对，当轮询，则容量内的手势照常判定、溢出对被丢弃且汇点不阻塞（投递先于同步握手完成，无时序竞态） | 2026-11-14 |
-| a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not | 判定达标的拖选释放把毫秒时刻写进最近拖选时刻槽 | 给定事件通道与经轮询驱动的达标拖选释放，当轮询，则槽记释放时刻毫秒数；随后的原地点击轮询不产出手势也不移动槽 | 2027-01-01 |
+| a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not | 判定达标的拖选释放把按压与释放毫秒时刻写进最近拖选时刻槽 | 给定事件通道与经轮询驱动的达标拖选释放，当轮询，则槽记按压与释放两个时刻的毫秒数；随后的原地点击轮询不产出手势也不移动两槽 | 2027-01-02 |
+| the_primary_coverage_predicate_adopts_changes_since_the_press | 主选区覆盖门判变更是否落在本次手势覆盖窗 | 给定按压槽缺席、变化时刻缺席、按压同刻、按压之后、双击间隔余量内、余量之外与时钟回绕边界各形态，当覆盖门判定，则依次为采纳（缺席不设门三态）、采纳、采纳、采纳、采纳、判陈旧与按回绕判出界 | 2027-01-02 |
+| the_observation_gate_compounds_the_two_clocks | 哨兵观察门合成两支时钟判定 | 给定两槽缺席、变化早于手势窗、晚于释放、与释放同刻及拖选进行中各形态，当观察门判定，则依次为放行、判陈旧、新鲜、放行（等值让火）与判陈旧（释放门优先） | 2027-01-02 |
 | the_freshness_predicate_compares_same_clock_timestamps_with_wrap | 新鲜度谓词按同钟回绕规则比先后 | 给定拖选槽缺席、与变化时刻同刻、晚于与早于变化时刻、以及时钟回绕边界各形态，当谓词判定，则依次为不设门、不判旧、判旧、不判旧与判旧 | 2027-01-01 |
 
 ### `crates/gloss-platform/src/common/image.rs`
@@ -343,6 +345,15 @@
 | a_non_terminal_front_app_keeps_the_injection | 名单外前台照常注入 | 给定名单外进程名前台（firefox）与形似终类但不在名单的名字，当注入档位闸门判定，则放行——保守名单不误伤 | 2027-01-01 |
 | an_unresolvable_front_app_does_not_block_the_injection | 前台解析不出不拦截 | 给定前台进程名缺席，当注入档位闸门判定，则放行（读不到事实不升级成拦截） | 2027-01-01 |
 
+### `crates/gloss-platform/src/linux/selection/primary.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_fresh_primary_selection_is_adopted | 按压之后的主选区变更被直读采纳 | 给定手势按压槽为 400 且假显示服务以时间戳 500 占主选区归属并预置文本，当直读，则返回预置文本（本次手势的选区） | 2027-01-02 |
+| a_primary_selection_older_than_the_gesture_declines_as_empty | 手势之前的陈旧主选区按空选区改道 | 给定按压槽为 2000 且主选区变更停在与 500，当直读，则上抛空选区（陈旧文本不采纳，链路落注入兜底） | 2027-01-02 |
+| without_a_press_record_or_a_change_clock_the_gate_stays_open | 缺席事实不设覆盖门 | 给定无按压槽记录或无归属变化时刻而主选区有文本，当直读，则照常采纳（读不到事实不设门） | 2027-01-02 |
+| an_absent_or_unreadable_answer_maps_to_the_chain_semantics | 缺席应答与断链各按链路语义上抛 | 给定无属主无应答与连接断裂两态，当各直读一次，则依次上抛空选区与读取不可用 | 2027-01-02 |
+
 ### `crates/gloss-platform/src/linux/session.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
@@ -391,7 +402,7 @@
 | a_zero_active_window_reads_as_absent | 零值活动窗口读作缺席 | 给定预置零值活动窗口属性的假显示服务，当活动窗口查询，则交回缺席——原生 Wayland 窗口持焦点时属性取零（实测记录 S3（d）），零值同缺席 | 2026-12-30 |
 | an_absent_active_window_property_reads_as_absent | 属性缺席读作缺席 | 给定活动窗口属性缺席的假显示服务，当活动窗口查询，则交回缺席 | 2026-12-30 |
 
-### `crates/gloss-platform/src/linux/x11/selection.rs`
+### `crates/gloss-platform/src/linux/x11/selection/mod.rs`
 
 | 测试名称 | 测试目标 | 测试场景 | 更新时间 |
 | --- | --- | --- | --- |
@@ -410,8 +421,16 @@
 | a_property_beyond_one_reply_is_judged_unavailable | 超单次回复上限的属性判图片不可用 | 给定假显示服务把图片目标应答编排为带剩余字节数的截断属性，当读一次图片目标，则上抛图片不可用错误形态 | 2026-12-26 |
 | a_refused_or_empty_target_delivers_nothing | 属主拒绝与空属性判交付不出 | 给定假显示服务对图片目标拒绝应答与预置空属性两态，当各读一次图片目标，则一律返回空读取（共享层留警告痕的交付不出路） | 2026-12-26 |
 | a_silent_owner_exhausts_the_wait_budget | 无应答属主耗尽等待预算 | 给定假显示服务对图片目标不应答且等待预算取零，当读一次图片目标，则预算即耗尽并返回空读取（等待节奏不进计时断言） | 2026-12-26 |
-| atom_lists_parse_native_order_words | 清单字节按本机字节序切词 | 给定本机字节序编码的两个词与三字节残值，当解析清单，则前者得两词、后者残词丢弃得空 | 2026-12-26 |
 | the_last_counted_notify_stamps_its_server_timestamp | 计入的归属通知记下服务器时间戳 | 给定装配好的选区宿主，当无占归属、假显示服务以时间戳 700 与 900 先后占归属、再以缺省占归属，则最近变化时刻依次为空、700、900 与装置缺省 | 2027-01-01 |
+| a_primary_claim_stamps_its_own_clock_without_touching_the_clipboard_ledger | 主选区占归属只记自己的变化时刻 | 给定装配好的选区宿主，当假显示服务以时间戳 320 占主选区归属、再占剪贴板归属，则主选区变化时刻为 320 且剪贴板累计数依次为零与一、剪贴板变化时刻不受主选区影响 | 2027-01-02 |
+| a_primary_utf8_reply_returns_the_text | 主选区直读取回预置文本 | 给定假显示服务预置主选区文本目标的字节，当按共享读等待预算直读一次，则返回预置文本 | 2027-01-02 |
+| a_primary_reply_beyond_the_direct_shape_or_not_utf8_delivers_nothing | 超直传形态或编码无效的主选区应答判交付不出 | 给定假显示服务预置截断属性、其余类型应答、无效字节、空文本与拒绝应答五种形态，当各直读一次，则一律交付不出 | 2027-01-02 |
+
+### `crates/gloss-platform/src/linux/x11/selection/transfer.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| atom_lists_parse_native_order_words | 清单字节按本机字节序切词 | 给定本机字节序编码的两个词与三字节残值，当解析清单，则前者得两词、后者残词丢弃得空 | 2027-01-02 |
 
 ### `crates/gloss-platform/src/linux/x11/test.rs`
 
@@ -596,6 +615,13 @@
 | --- | --- | --- | --- |
 | image_name_survives_full_path_extraction | 进程映像名取路径末段去扩展名 | 给定反斜杠、正斜杠、裸名、多点文件名与裸目录五例路径，当 `image_name`，则依次取到映像名与去扩展名进程名、裸目录返回空 | 2026-11-06 |
 | front_app_probe_reports_a_usable_identity | 探针快照连贯且安全输入恒关 | 当读一次场景事实，则安全输入态恒为假，报告出的前台应用至少带一个可用标识 | 2026-11-06 |
+
+### `crates/gloss-platform/src/windows/selection/clipboard.rs`
+
+| 测试名称 | 测试目标 | 测试场景 | 更新时间 |
+| --- | --- | --- | --- |
+| a_windows_terminal_front_app_declines_the_injection_before_any_keyboard | 终类前台应用先行拒绝注入 | 给定名单内的前台进程名（含拉丁字母大小写不同写法），当终类闸门判定，则上抛平台未支持（控制键序在终类是中断信号，不触键盘） | 2027-01-02 |
+| a_non_terminal_windows_front_app_keeps_the_injection | 名单外与进程名缺席不拦截 | 给定名单外进程名与缺席进程名，当终类闸门判定，则放行（读不到事实不升级成拦截） | 2027-01-02 |
 
 ### `crates/gloss-platform/src/windows/selection/clipboard/restore.rs`
 

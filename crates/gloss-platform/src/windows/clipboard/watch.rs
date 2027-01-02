@@ -6,8 +6,9 @@
 //! 剪贴板序列号与图像格式存在性都是不开板的纯元数据查询，不取数据、
 //! 无副作用（系统（Windows）无“允许粘贴”授权流程）——并把哨兵实现核心
 //! 层剪贴板监视端口（轮询产出契约观察事件）。构造时读一次序列号记基线：
-//! 启动时的既有剪贴板内容不触发。真机人工测试（写真实剪贴板观察哨兵与
-//! 取材读取器）留在平台侧。
+//! 启动时的既有剪贴板内容不触发。轮询接共享观察门：本平台的序列号不是服
+//! 务器毫秒钟，观察门按缺席时刻放行（两支时钟判定一并开）。真机人工测试
+//! （写真实剪贴板观察哨兵与取材读取器）留在平台侧。
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -35,7 +36,7 @@ impl ClipboardWatcher for ClipboardWatchSource {
             Instant::now(),
             clipboard_sequence_number,
             clipboard_has_image,
-            || gesture::clipboard_image_predates_last_drag(None),
+            || gesture::clipboard_image_observation_is_stale(None),
         )
         .into_iter()
         .map(|_| ClipboardImageObserved)

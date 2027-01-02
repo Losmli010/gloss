@@ -8,17 +8,23 @@
 //! 基线取建立监视时的现值；注入复制快捷键走按键注入（SendInput），注入被
 //! 静默丢弃（对提权进程的注入，用户界面特权隔离（UIPI））或目标未响应时
 //! 序列号不动，共享流程据此重注入一轮，不区分提权与不支持（不做提权）。
-//! 读取在平台事件线程上调用（与用户界面自动化（UIA）主路同线程），收尾
-//! 同线程。
+//! 注入前置一步终类前台闸门（对照骨架随共享兜底流程单源，本模块提供名单
+//! 与前台进程名探针）：控制键加复制文本键的键序在部分终类即便有选区也当
+//! 中断信号（复制交给别的键序），前台进程名命中名单即先行拒绝（平台未支
+//! 持，不触键盘），名单外与解析不出照常注入。读取在平台事件线程上调用
+//! （与用户界面自动化（UIA）主路同线程），收尾同线程。
 
 mod restore;
 mod snapshot;
 
 use crate::clipboard::{WatchRoundFlag, clipboard_sequence_number};
-use crate::common::fallback::{FallbackBindings, FallbackSettle, read_with_fallback};
+use crate::common::fallback::{
+    FallbackBindings, FallbackSettle, read_with_fallback, terminal_front_gate,
+};
 use crate::ffi::inject;
+use crate::scene;
 
-use gloss_core::log::{debug, thread};
+use gloss_core::log::{info, thread};
 use gloss_core::model::GlossError;
 
 use restore::restore_and_log;
@@ -88,16 +94,71 @@ impl ChangeMonitor {
 }
 
 fn inject_copy_key() -> Result<(), GlossError> {
+    terminal_front_gate(
+        scene::foreground_process_stem().as_deref(),
+        &TERMINAL_PROCESSES,
+    )?;
     match inject::inject_copy() {
         Ok(()) => Ok(()),
         Err(failure) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 injected = failure.injected,
                 "copy key injection failed"
             );
             Err(GlossError::SelectionUnavailable)
         }
+    }
+}
+
+const TERMINAL_PROCESSES: [&str; 7] = [
+    "alacritty",
+    "conhost",
+    "hyper",
+    "mintty",
+    "openconsole",
+    "wezterm-gui",
+    "windowsterminal",
+];
+
+#[cfg(test)]
+mod tests {
+    use gloss_core::model::GlossError;
+
+    use super::TERMINAL_PROCESSES;
+    use crate::common::fallback::terminal_front_gate;
+
+    #[test]
+    fn a_windows_terminal_front_app_declines_the_injection_before_any_keyboard() {
+        assert_eq!(
+            terminal_front_gate(Some("WindowsTerminal"), &TERMINAL_PROCESSES),
+            Err(GlossError::PlatformUnsupported),
+            "Ctrl+C in Windows Terminal signals the console child instead of copying"
+        );
+        assert_eq!(
+            terminal_front_gate(Some("OpenConsole"), &TERMINAL_PROCESSES),
+            Err(GlossError::PlatformUnsupported),
+            "the list matches ASCII case-insensitively"
+        );
+    }
+
+    #[test]
+    fn a_non_terminal_windows_front_app_keeps_the_injection() {
+        assert_eq!(
+            terminal_front_gate(Some("firefox"), &TERMINAL_PROCESSES),
+            Ok(()),
+            "apps that treat Ctrl+C as copy keep the fallback"
+        );
+        assert_eq!(
+            terminal_front_gate(Some("terminal-emulator"), &TERMINAL_PROCESSES),
+            Ok(()),
+            "a name outside the conservative list is not presumed a terminal"
+        );
+        assert_eq!(
+            terminal_front_gate(None, &TERMINAL_PROCESSES),
+            Ok(()),
+            "a missing process name is not upgraded into a block"
+        );
     }
 }
 
