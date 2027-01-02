@@ -120,6 +120,8 @@ FAMILY_STEMS: dict[str, str] = {
     # 家族前缀，平台共享层持语义裸名
     "crates/gloss-app/src/ui/code_hl/fallback.rs": "code_hl_fallback",
     "crates/gloss-platform/src/common/fallback.rs": "fallback",
+    # 终类门族与恰两平台同形的托盘族同构：骨架单源住族模块，名单与探针留平台
+    "crates/gloss-platform/src/terminal_gate.rs": "terminal_gate",
     # 组合取材上移共享层后与两侧绑定文件撞名：共享层持语义裸名，绑定侧带平台前缀
     "crates/gloss-platform/src/common/composite.rs": "composite",
     "crates/gloss-platform/src/macos/selection/composite.rs": "macos_composite",
@@ -244,7 +246,10 @@ FAMILY_STEMS: dict[str, str] = {
     # 取材链路如实降级批次与共享层剪贴板写入及平台目录内两份选区模块撞名：
     # 系统（Linux）侧按家族前缀登记（裸名留给共享层写入与平台目录其余成员）
     "crates/gloss-platform/src/linux/selection/clipboard.rs": "linux_selection_clipboard",
-    "crates/gloss-platform/src/linux/x11/selection.rs": "linux_x11_selection",
+    "crates/gloss-platform/src/linux/selection/primary.rs": "linux_selection_primary",
+    # 选区宿主拆目录后传输面成子模块：与宿主状态记录按文件家族前缀分开
+    "crates/gloss-platform/src/linux/x11/selection/mod.rs": "linux_x11_selection",
+    "crates/gloss-platform/src/linux/x11/selection/transfer.rs": "linux_x11_selection_transfer",
     "crates/gloss-platform/src/linux/events/selection.rs": "linux_events_selection",
     # 会话画像与任务会话的壳侧管线状态撞名：壳侧持语义裸名，平台侧按家族
     # 前缀登记

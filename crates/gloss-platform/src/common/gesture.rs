@@ -7,20 +7,20 @@
 //! （系统（macOS）为纳秒、系统（Windows）为毫秒），判定只比较时长，单位
 //! 分叉不进共享层。
 //!
-//! 手势取“拖拽释放”：按压时长与位移双达标才算选择，分别滤掉瞬时甩动与
-//! 普通点击；最短按压时长、位移阈值与事件队列容量随本模块单源。监听线程
-//! 与有界事件队列随本模块：事件经恐慌（panic）屏障入队（满则丢弃，回调
-//! 不阻塞不越过语言（C）边界），手势判定在平台事件线程的轮询侧完成——
-//! 平台回调只做事件搬运的架构不变量由“回调只触汇点、汇点只入队”承担。
-//! 无停止接口，监听线程随进程退出消亡；运行中失效经标志异步置位，启动
-//! 失败不经标志表达。本模块零目标条件编译、零外部函数接口（FFI）、零
-//! 不安全块。
+//! 判定达标的拖选释放把按压与释放两个事件时间（毫秒）记进本模块的最近拖
+//! 选时刻槽：同一平台事件时钟的消费者据此判断别的系统事件是发生在最近一
+//! 次划词之前还是之后。同钟先后判定随槽供给（剪贴板哨兵的新鲜度门与主选
+//! 区覆盖门各经共享谓词取用）：时间差按毫秒回绕规则比先后（同一时钟 49.7
+//! 天回绕一周内的标准比较），拖选槽缺席、变化时刻缺席或两者同刻都不判
+//! 旧——读不到事实不设门。跨时钟的事实不可进此判定。
 //!
-//! 判定达标的拖选释放把事件时间（毫秒）记进本模块的最近拖选时刻槽：同一
-//! 平台事件时钟的消费者据此判断别的系统事件是发生在最近一次划词之前还是
-//! 之后。同钟先后判定随槽供给（剪贴板哨兵的新鲜度门经共享谓词取用）：时间差按毫秒回绕规则比先后（同一时钟 49.7 天回绕
-//! 一周内的标准比较），拖选槽缺席、变化时刻缺席或两者同刻都不判旧——读不
-//! 到事实不设门。跨时钟的事实不可进此判定。
+//! 两条谓词方向相反，口径一致：剪贴板的新鲜度门判“变化早于释放”（真=
+//! 陈旧=抑制），主选区的覆盖门判“变化不早于按压再让过一个双击间隔”（真
+//! =本次手势=采纳）——双击选词加拖拽扩展的首次占归属落在前半击（按压之
+//! 前一个双击间隔内），余量只让到间隔为止，更早的陈旧选区仍判出界。哨兵
+//! 的观察门是两者的合成：变化早于释放，或不落在本次手势的覆盖窗内，都算
+//! 迟到观察（覆盖窗不会放回释放窗放行的迟到变化，只可能多抑制）；没有同
+//! 钟变更计数的平台传缺席时刻，两支一并放行。
 
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -41,10 +41,21 @@ const MIN_PRESS: Duration = Duration::from_millis(150);
 
 const QUEUE_CAPACITY: usize = 256;
 
+const PRIMARY_COVERAGE_MARGIN_MS: u32 = 400;
+
 static LAST_DRAG_RELEASE_MS: AtomicU64 = AtomicU64::new(0);
+
+static LAST_DRAG_PRESS_MS: AtomicU64 = AtomicU64::new(0);
 
 pub(crate) fn last_drag_release_ms() -> Option<u64> {
     match LAST_DRAG_RELEASE_MS.load(Ordering::Relaxed) {
+        0 => None,
+        ms => Some(ms),
+    }
+}
+
+pub(crate) fn last_drag_press_ms() -> Option<u64> {
+    match LAST_DRAG_PRESS_MS.load(Ordering::Relaxed) {
         0 => None,
         ms => Some(ms),
     }
@@ -63,9 +74,30 @@ pub(crate) fn clipboard_image_predates_last_drag(change_ms: Option<u32>) -> bool
     drag != 0 && drag != change && drag.wrapping_sub(change) < 1 << 31
 }
 
-fn record_drag_release(time: Duration) {
+pub(crate) fn primary_selection_covers_last_drag(change_ms: Option<u32>) -> bool {
+    let Some(press) = last_drag_press_ms() else {
+        return true;
+    };
+    let Ok(press) = u32::try_from(press) else {
+        return true;
+    };
+    let Some(change) = change_ms else {
+        return true;
+    };
+    change.wrapping_sub(press.wrapping_sub(PRIMARY_COVERAGE_MARGIN_MS)) < 1 << 31
+}
+
+pub(crate) fn clipboard_image_observation_is_stale(change_ms: Option<u32>) -> bool {
+    clipboard_image_predates_last_drag(change_ms) || !primary_selection_covers_last_drag(change_ms)
+}
+
+fn record_drag_gesture(press: Duration, release: Duration) {
+    LAST_DRAG_PRESS_MS.store(
+        u64::try_from(press.as_millis()).unwrap_or(0),
+        Ordering::Relaxed,
+    );
     LAST_DRAG_RELEASE_MS.store(
-        u64::try_from(time.as_millis()).unwrap_or(0),
+        u64::try_from(release.as_millis()).unwrap_or(0),
         Ordering::Relaxed,
     );
 }
@@ -73,6 +105,11 @@ fn record_drag_release(time: Duration) {
 #[cfg(test)]
 pub(crate) fn set_last_drag_release_ms_for_test(ms: u64) {
     LAST_DRAG_RELEASE_MS.store(ms, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+pub(crate) fn set_last_drag_press_ms_for_test(ms: u64) {
+    LAST_DRAG_PRESS_MS.store(ms, Ordering::Relaxed);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -93,13 +130,19 @@ pub type Sink = Box<dyn Fn(ButtonEvent)>;
 #[derive(Default)]
 struct GestureDetector {
     press: Option<Press>,
-    qualified_release: Option<Duration>,
+    qualified: Option<QualifiedDrag>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Press {
     pos: (f64, f64),
     time: Duration,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct QualifiedDrag {
+    press: Duration,
+    release: Duration,
 }
 
 impl GestureDetector {
@@ -110,8 +153,8 @@ impl GestureDetector {
                 fired.push(pos);
             }
         }
-        if let Some(time) = self.qualified_release.take() {
-            record_drag_release(time);
+        if let Some(drag) = self.qualified.take() {
+            record_drag_gesture(drag.press, drag.release);
         }
         fired
     }
@@ -133,7 +176,10 @@ impl GestureDetector {
                 let qualified =
                     held >= MIN_PRESS && dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD;
                 if qualified {
-                    self.qualified_release = Some(event.time);
+                    self.qualified = Some(QualifiedDrag {
+                        press: start.time,
+                        release: event.time,
+                    });
                 }
                 qualified.then_some(event.pos)
             }
@@ -336,6 +382,7 @@ mod tests {
     fn a_judged_drag_release_stamps_the_clock_slot_and_a_click_does_not() {
         let _guard = SLOT_LOCK.lock().unwrap();
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
         let (tx, rx) = unbounded();
         let mut source = MouseSource {
             events: rx,
@@ -354,6 +401,11 @@ mod tests {
             Some(1400),
             "the qualifying release time lands in the slot in milliseconds"
         );
+        assert_eq!(
+            last_drag_press_ms(),
+            Some(1000),
+            "the gesture's own press time lands beside it"
+        );
 
         tx.send(pressed((10.0, 10.0), secs(2))).unwrap();
         tx.send(released((10.0, 10.0), secs(2) + Duration::from_millis(400)))
@@ -364,8 +416,14 @@ mod tests {
             Some(1400),
             "a click must not move the last-drag clock slot"
         );
+        assert_eq!(
+            last_drag_press_ms(),
+            Some(1000),
+            "a click must not move the press slot either"
+        );
 
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
     }
 
     #[test]
@@ -399,6 +457,81 @@ mod tests {
             "the comparison wraps with the platform clock"
         );
         set_last_drag_release_ms_for_test(0);
+    }
+
+    #[test]
+    fn the_primary_coverage_predicate_adopts_changes_since_the_press() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        set_last_drag_press_ms_for_test(0);
+        assert!(
+            primary_selection_covers_last_drag(None),
+            "no drag record means no gate"
+        );
+        assert!(
+            primary_selection_covers_last_drag(Some(7)),
+            "a missing press clock opens the gate, the read is never declined \
+             for a missing fact"
+        );
+
+        set_last_drag_press_ms_for_test(2000);
+        assert!(
+            primary_selection_covers_last_drag(None),
+            "a missing change clock opens the gate"
+        );
+        assert!(
+            primary_selection_covers_last_drag(Some(2000)),
+            "a claim at the press itself is this gesture's selection"
+        );
+        assert!(
+            primary_selection_covers_last_drag(Some(2500)),
+            "a claim after the press is fresh"
+        );
+        assert!(
+            primary_selection_covers_last_drag(Some(1600)),
+            "a claim within the double-click margin before the press is the \
+             word picked by the first click of an extend drag"
+        );
+        assert!(
+            !primary_selection_covers_last_drag(Some(1599)),
+            "a claim older than the margin reads as a stale selection"
+        );
+        assert!(
+            !primary_selection_covers_last_drag(Some(u32::MAX - 10)),
+            "the comparison wraps with the server clock"
+        );
+        set_last_drag_press_ms_for_test(0);
+    }
+
+    #[test]
+    fn the_observation_gate_compounds_the_two_clocks() {
+        let _guard = SLOT_LOCK.lock().unwrap();
+        set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
+        assert!(
+            !clipboard_image_observation_is_stale(None),
+            "absent clocks on both sides keep the gate open"
+        );
+
+        set_last_drag_release_ms_for_test(1000);
+        set_last_drag_press_ms_for_test(500);
+        assert!(
+            clipboard_image_observation_is_stale(Some(400)),
+            "a change before the gesture window is a stale observation"
+        );
+        assert!(
+            !clipboard_image_observation_is_stale(Some(1100)),
+            "a change after the release is fresh"
+        );
+        assert!(
+            !clipboard_image_observation_is_stale(Some(1000)),
+            "an equal timestamp defers to the fire"
+        );
+        assert!(
+            clipboard_image_observation_is_stale(Some(600)),
+            "a change during the drag still predates the release"
+        );
+        set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
     }
 
     #[test]
@@ -486,6 +619,7 @@ mod tests {
     fn poll_drains_channel_through_state_machine() {
         let _guard = SLOT_LOCK.lock().unwrap();
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
         let (tx, rx) = unbounded::<ButtonEvent>();
         let mut detector = GestureDetector::default();
         tx.send(pressed((0.0, 0.0), secs(1))).unwrap();
@@ -494,6 +628,7 @@ mod tests {
         assert_eq!(detector.poll(&rx), vec![(100.0, 0.0)]);
         assert!(detector.poll(&rx).is_empty(), "drained queue stays empty");
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
     }
 
     #[test]
@@ -513,6 +648,7 @@ mod tests {
     fn events_beyond_the_queue_capacity_are_dropped_without_blocking() {
         let _guard = SLOT_LOCK.lock().unwrap();
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
         let gestures = QUEUE_CAPACITY / 2;
         let (source, _degraded) = MouseSource::spawn_listening(
             move |sink: Sink| -> Result<(), ()> {
@@ -535,6 +671,7 @@ mod tests {
             "capacity holds whole gesture pairs; the overflowing pair is dropped"
         );
         set_last_drag_release_ms_for_test(0);
+        set_last_drag_press_ms_for_test(0);
         assert!(source.poll().is_empty(), "the overflow stays dropped");
     }
 }

@@ -6,8 +6,10 @@
 //! 按快照还原（边界见快照模块文档）；写入确认监视以粘贴板同步标志的闩锁
 //! 承载代数——标志在同步时被消费，错过的中间改动次数无从得知，只能回答
 //! “变没变”，基线恒为 0；注入复制快捷键走事件（HID）事件源四步键序，失败
-//! 即弃并逆序补发已按下的键。快照内容类型为全条目全风格原始字节。读取在
-//! 平台事件线程上调用，收尾同线程。
+//! 即弃并逆序补发已按下的键。快照内容类型为全条目全风格原始字节。注入
+//! 的复制键序是命令键加复制文本键，在终类应用里同为复制键序——信号风险
+//! （控制键序在终类是中断信号）不存在，不设另两个平台的终类前台闸门。读
+//! 取在平台事件线程上调用，收尾同线程。
 
 mod restore;
 mod snapshot;
@@ -17,7 +19,7 @@ use crate::common::fallback::{FallbackBindings, FallbackSettle, read_with_fallba
 use crate::ffi::event;
 use crate::ffi::pasteboard::{K_PASTEBOARD_MODIFIED, PasteboardSynchronize};
 
-use gloss_core::log::{debug, thread};
+use gloss_core::log::{info, thread};
 use gloss_core::model::GlossError;
 
 use restore::restore_and_log;
@@ -103,7 +105,7 @@ fn keys_to_release(sequence: &[(u16, bool, u64)], index: usize) -> Vec<u16> {
 
 fn inject_copy_key() -> Result<(), GlossError> {
     let Some(source) = event::new_hid_source() else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "copy key injection failed: no event source"
         );
@@ -118,7 +120,7 @@ fn inject_copy_key() -> Result<(), GlossError> {
     ];
     for (index, &(virtual_key, key_down, flags)) in sequence.iter().enumerate() {
         if !event::post_keyboard_event(&source, virtual_key, key_down, flags) {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 virtual_key, key_down, "copy key injection failed"
             );

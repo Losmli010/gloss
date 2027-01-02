@@ -23,6 +23,13 @@
 //! 写盘轮次经取材轮次闩锁向哨兵自报计数归因（见剪贴板监视共享模块的轮次
 //! 写入闩锁）。读取须在平台事件线程上调用，收尾同线程。
 //!
+//! 终类前台闸门住恰两平台同形的族模块（系统（macOS）键序在终类同为复制、
+//! 豁免不设门），本模块不含平台缝。
+//!
+//! 失败原因可见性：兜底轮放弃与失败的原因（板不可用、快照放弃、监视缺
+//! 席、写入未确认、读回超时）记可见级别（info），成功路径的竞态细节（读
+//! 回后被改）保持调试级别（debug）。
+//!
 //! 监视缝协议：注入前首调返回确认基线，此后每调返回代数现值，读不出返回
 //! 空、继续轮询。基线与代数同源：系统（macOS）为同步标志闩锁后的 0／1，
 //! 系统（Windows）为剪贴板序列号差。复制写盘数与恢复写盘数都按真实计数增
@@ -38,7 +45,7 @@ use std::time::{Duration, Instant};
 
 use arboard::{Clipboard, Error};
 
-use gloss_core::log::{debug, thread};
+use gloss_core::log::{debug, info, thread};
 use gloss_core::model::GlossError;
 
 use super::clipboard_watch::{RoundWrites, WatchRoundFlag};
@@ -243,7 +250,7 @@ where
     let mut clipboard = match Clipboard::new() {
         Ok(clipboard) => clipboard,
         Err(err) => {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 error = %err,
                 "clipboard unavailable, fallback read skipped"
@@ -300,7 +307,7 @@ where
     } = board;
     let pre = pre_count();
     let Some(saved) = snapshot(read_text()) else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "original clipboard content cannot be fully preserved, fallback declined"
         );
@@ -359,7 +366,7 @@ fn attempt(
     inject: impl Fn() -> Result<(), GlossError>,
 ) -> (Result<String, GlossError>, u64, Option<u64>) {
     let Some(baseline) = monitor() else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "change monitor unavailable, fallback declined"
         );
@@ -371,7 +378,7 @@ fn attempt(
     let mut deadline = Instant::now() + confirm_timeout;
     let mut confirmed = wait_for_write(baseline, monitor, deadline);
     if confirmed.is_none() {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "copy write not confirmed, retrying injection once"
         );
@@ -382,7 +389,7 @@ fn attempt(
         confirmed = wait_for_write(baseline, monitor, deadline);
     }
     let Some(confirmed) = confirmed else {
-        debug!(
+        info!(
             thread = thread::EVENT,
             "copy write not confirmed within timeout"
         );
@@ -396,7 +403,7 @@ fn attempt(
             return (Ok(text), reading.saturating_sub(baseline), Some(baseline));
         }
         if Instant::now() >= deadline {
-            debug!(
+            info!(
                 thread = thread::EVENT,
                 "copy confirmed but no text readable within timeout"
             );
