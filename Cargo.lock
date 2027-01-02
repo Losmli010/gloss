@@ -1741,7 +1741,7 @@ dependencies = [
 
 [[package]]
 name = "gloss"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "criterion",
  "crossbeam-channel",
@@ -1761,7 +1761,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-app"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "core-foundation 0.10.1",
  "core-text",
@@ -1801,7 +1801,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "arc-swap",
  "futures",
@@ -1821,7 +1821,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-eval"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "futures",
  "gloss-core",
@@ -1833,7 +1833,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-llm"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -1850,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-platform"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "arboard",
  "core-foundation 0.10.1",
@@ -1876,7 +1876,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-plumb"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "proptest",
  "regex",
@@ -1888,7 +1888,7 @@ dependencies = [
 
 [[package]]
 name = "gloss-verify"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gloss-app",
  "gloss-core",
