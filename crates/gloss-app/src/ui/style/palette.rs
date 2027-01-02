@@ -11,6 +11,8 @@ pub(crate) struct Palette {
     pub accent: Color32,
     pub seal: Color32,
     pub paper: Color32,
+    pub ink: Color32,
+    pub on_ink: Color32,
     pub code_bg: Color32,
     pub code_border: Color32,
     pub danger: Color32,
@@ -35,7 +37,9 @@ pub(crate) const LIGHT: Palette = Palette {
     is_dark: false,
     accent: SEAL_ZHU_LIGHT,
     seal: SEAL_ZHU_LIGHT,
-    paper: Color32::from_rgb(0xFF, 0xF6, 0xF2),
+    paper: PAPER_LIGHT,
+    ink: INK_SOOT,
+    on_ink: PAPER_LIGHT,
     code_bg: Color32::from_rgb(0xF5, 0xF7, 0xF9),
     code_border: Color32::from_rgba_premultiplied(2, 2, 3, 26),
     danger: DANGER,
@@ -61,7 +65,9 @@ pub(crate) const DARK: Palette = Palette {
     is_dark: true,
     accent: SEAL_ZHU_DARK,
     seal: SEAL_ZHU_DARK,
-    paper: Color32::from_rgb(0xF2, 0xE9, 0xE4),
+    paper: PAPER_DARK,
+    ink: PAPER_DARK,
+    on_ink: INK_SOOT,
     code_bg: Color32::from_rgb(0x16, 0x18, 0x1E),
     code_border: Color32::from_rgba_premultiplied(23, 23, 23, 23),
     danger: DANGER,
@@ -83,6 +89,12 @@ pub(crate) const DARK: Palette = Palette {
 const SEAL_ZHU_LIGHT: Color32 = Color32::from_rgb(0xB8, 0x43, 0x2F);
 
 const SEAL_ZHU_DARK: Color32 = Color32::from_rgb(0xE0, 0x6A, 0x52);
+
+const PAPER_LIGHT: Color32 = Color32::from_rgb(0xFF, 0xF6, 0xF2);
+
+const PAPER_DARK: Color32 = Color32::from_rgb(0xF2, 0xE9, 0xE4);
+
+const INK_SOOT: Color32 = Color32::from_rgb(0x2B, 0x26, 0x20);
 
 const DANGER: Color32 = Color32::from_rgb(0xC6, 0x28, 0x28);
 
@@ -109,4 +121,43 @@ pub(crate) fn with_alpha(color: Color32, alpha: f32) -> Color32 {
         color.b(),
         (alpha.clamp(0.0, 1.0) * 255.0).round() as u8,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn relative_luminance(color: Color32) -> f64 {
+        fn channel(value: u8) -> f64 {
+            let c = f64::from(value) / 255.0;
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        }
+        0.212_6 * channel(color.r()) + 0.715_2 * channel(color.g()) + 0.072_2 * channel(color.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f64 {
+        let (light, dark) = if relative_luminance(a) > relative_luminance(b) {
+            (relative_luminance(a), relative_luminance(b))
+        } else {
+            (relative_luminance(b), relative_luminance(a))
+        };
+        (light + 0.05) / (dark + 0.05)
+    }
+
+    #[test]
+    fn ink_and_on_ink_meet_small_text_contrast_in_both_palettes() {
+        for palette in [LIGHT, DARK] {
+            let ratio = contrast(palette.ink, palette.on_ink);
+            assert!(
+                ratio >= 4.5,
+                "经印字底对比 {} (is_dark={}) 不足小字下限 4.5",
+                ratio,
+                palette.is_dark
+            );
+        }
+    }
 }
